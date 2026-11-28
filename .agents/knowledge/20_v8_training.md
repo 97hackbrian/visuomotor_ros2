@@ -329,3 +329,65 @@ comandos (intervalo mediano 50 ms, p95 88 ms y máximo 107 ms). Corrió aislado 
 - **Informe final:** `final_report/final_model_report.png` (en inglés, para el paper) y `final_report/MODEL_CARD.md`.
 - **Siguiente paso** (con el OK del usuario): copiar `checkpoints/epoch_125` a `deploy/jetson/model/`, sincronizar el
   puente en la Jetson y reconstruir la imagen. El ensayo en el robot, solo con un pedido explícito para cada acción.
+
+## 8. Análisis a fondo y comparación con v7 (2026-11-28)
+
+Herramienta: `tools/xarm5/analyze_policy_results.py`. Figuras, `results.json` y la guía de divulgación con las leyendas
+para el artículo están en `experiments/v8_policy_results/`.
+- Usa las ventanas de las 23 demos de validación con 5 pasos DDIM, como la Jetson.
+- Los IC del 95 % son bootstrap por demo.
+- Usa `replay_policy_offline.py`, que ahora tiene `--save-traces` y `--seed`.
+
+- **Dónde aporta la política (fig. 2):**
+  - Solo le gana a la velocidad constante en el medio segundo antes de arrancar, cuando anticipa hacia dónde ir:
+    16 mm, contra 21 mm de la velocidad constante y 25 mm de quedarse quieto.
+  - En pleno movimiento la velocidad constante es mejor (11–13 mm contra ~22), y después de la llegada también (~5
+    contra 7–8 mm).
+  - Con imágenes de otra demo el error se duplica: usa la visión todo el tiempo.
+  - Mientras la mano todavía está quieta (−1 a −0,6 s), ya predice algo de movimiento y es peor que las líneas base.
+- **Decisiones (fig. 3):**
+  - Dirección desde el reposo: 50 % [36–67], contra 22 % [9–34] de la dirección media y 13 % con imágenes de otra demo.
+  - La señal de término cruza el umbral de 0,6 unos 0,1 s después de la llegada en las 18 demos alcanzables. En las 5
+    fuera del alcance no pasa de ~0,4.
+- **Ruta de la Jetson con 3 semillas (fig. 4):**
+  - Dentro del alcance para 18/18 en las tres, con 1, 2 y 1 prematuras.
+  - Parada → meta: mediana 17,9 / 14,6 / 15,7 mm, p90 33 / 29 / 31 y máximo 39 / 51 / 44.
+  - Solo `episode_37` cambia de resultado entre semillas (para, prematura, para).
+  - Orientación en la parada: mediana de 1,4–1,7° por grupo y máximo de 5,6°.
+- **Herramienta girada, el fallo de v7 en el robot:** a ±90° paran 4/4 y a 180°, 3/3, con 12 mm de mediana.
+- **El v7 desplegado sobre las mismas demos:**
+  - Dentro del alcance para en 7 de 18 y en 11 nunca para (0/4 a ±90°).
+  - F1 del done por ventana: 0,26 [0,08–0,42], contra 0,76 [0,61–0,86] de v8. Dirección desde el reposo: 40 % [28–56].
+  - Cautela: v7 se entrenó con la extrínseca vieja y con otra definición del done, así que solo se comparan las
+    decisiones. Que nunca pare no depende de eso: cada demo termina con ~2,5 s de quietud sobre la herramienta.
+- **Lazo cerrado simulado:** también con `episode_137` (180°) y `episode_87` (celda 9 a 90°). 0 rechazos del puente,
+  auto-stop y 20 Hz. Recorre el 83 % y el 67 % de la demo, porque la prueba no mide la llegada.
+- **Suavidad:** el p95 del paso entre comandos es de 6,0 mm (12 cm/s), contra 4,3 mm de la demo. Lo absorben el
+  suavizador de 1,5 Hz y el límite de velocidad del puente.
+- **Errores de figura encontrados al revisarlas como lector:**
+  - Una banda de n = 5 del mismo color parecía la incertidumbre de la curva principal.
+  - Las demos que nunca paran parecían buenas, porque su distancia se mide al final de la demo. Ahora van rayadas o
+    marcadas y fuera de la mediana.
+  - En el informe del modelo faltaba la línea base exigente.
+
+## 9. ¿Listo para la Jetson? (2026-11-28)
+
+- **Modelo: listo y verificado offline.**
+  - `config.json` es idéntico al de v7: misma arquitectura, así que la latencia medida (~69 ms con CUDA Graph y 5
+    pasos) debería mantenerse.
+  - Mismos parámetros de la Jetson (auto-stop 0,6 × 5, `cv2_area`, hemisferio `auto`).
+  - La cámara usa el mismo YAML que la recolección.
+- **Paquete:** `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/deploy_package/`, con los pasos en
+  `DEPLOY_STEPS.md`.
+  - Pesos con permisos 644 y `SHA256SUMS` (en el checkpoint están en 600).
+  - `config.json`, `training_meta.json` y `MODEL_CARD.md`.
+  - El informe y la vista de HOME3 de v8.
+  - `deploy/jetson/model/` sigue con v7 hasta el OK del usuario.
+- **Pendiente en la Jetson:**
+  - `git pull`: la caja 0,70 / ±0,35 y el alcance al 97 % vienen del YAML montado;
+  - reconstruir la imagen: el código del puente para ±177° con `clamp_yaw_near` (commit cc8e6ca) va dentro;
+  - copiar los pesos y la vista de HOME3, y comparar la vista antes de armar;
+  - medir la latencia;
+  - ensayar primero en dry-run y después a 5 cm/s.
+- **Sin medir hasta tener el robot:** la tasa de éxito real por categoría, que es la cifra central de todos los papers
+  de `bio/`, y la latencia del modelo nuevo en la Jetson.

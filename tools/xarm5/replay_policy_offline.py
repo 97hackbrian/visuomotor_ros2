@@ -88,6 +88,11 @@ def main(argv=None):
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--max-episodes", type=int, default=0)
     ap.add_argument("--label", default="")
+    ap.add_argument("--seed", type=int, default=0,
+                    help="semilla del ruido de la difusión en cada episodio; otras semillas miden si el auto-stop "
+                         "depende del muestreo, como en el robot")
+    ap.add_argument("--save-traces", action="store_true",
+                    help="guarda comandos y demo de cada episodio en replay_traces.npz (análisis y figuras)")
     args = ap.parse_args(argv)
     import zarr
 
@@ -118,7 +123,7 @@ def main(argv=None):
     rows, traces = [], {}
     for e in eps:
         g = root[e]
-        cmds, gt, stop_t = replay_episode(policy, g, params, device)
+        cmds, gt, stop_t = replay_episode(policy, g, params, device, seed=args.seed)
         err = np.linalg.norm(cmds[:, :3] - gt[:, :3], axis=1) * 1000.0
         q1 = cmds[:, 3:7] / np.linalg.norm(cmds[:, 3:7], axis=1, keepdims=True)
         rot = np.degrees(2 * np.arccos(np.clip(np.abs(np.sum(q1 * gt[:, 3:7], 1)), 0, 1)))
@@ -168,9 +173,13 @@ def main(argv=None):
                           "delay_s_median": float(np.median(ok)) if ok else None,
                           "premature_gt_1s": int(sum(d < -1.0 for d in ok)),
                           "stop_to_goal_mm_median": float(np.median(d2g))})
-    report = {"checkpoint": str(ckpt), "dataset": args.dataset, "params": args.params, "summary": summ,
-              "autostop_sweep": sweep, "episodes": rows}
+    report = {"checkpoint": str(ckpt), "dataset": args.dataset, "params": args.params, "seed": args.seed,
+              "summary": summ, "autostop_sweep": sweep, "episodes": rows}
     (out / "replay_report.json").write_text(json.dumps(report, indent=2))
+    if args.save_traces:
+        np.savez_compressed(out / "replay_traces.npz", episodes=np.array(list(traces)),
+                            **{f"{e}__cmds": c for e, (c, _, _, _) in traces.items()},
+                            **{f"{e}__demo": d for e, (_, d, _, _) in traces.items()})
     print(json.dumps(summ, indent=2))
     print("auto-stop sweep (thr, patience): " + " | ".join(
         f"{r['threshold']:.1f}/{r['patience']}: rate {r['stop_rate']:.2f} delay {r['delay_s_median']} "

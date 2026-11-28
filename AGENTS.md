@@ -336,6 +336,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
       - Terminó el 2026-11-28, en 26 h 17 min.
     - *Criterio:* la época se elige por comportamiento (validación contra la velocidad constante, F1 del done, ablación de imagen, reproducción offline y auto-stop), no por la última época ni por la pérdida. En v7 las métricas se estancaron hacia la época 230.
     - *Resultado (2026-11-28):* **época 125** (`checkpoints/epoch_125`), elegida para reemplazar al modelo v7 en la Jetson; desplegarla requiere el OK del usuario. F1 del done 0,761, el máximo de la corrida. En la ruta de la Jetson (auto-stop 0,60 × 5) para en las 18 demos de validación alcanzables, con 1 prematura y 17,9 mm de mediana entre la parada y la meta; el lazo cerrado simulado no tuvo rechazos. Las épocas siguientes solo bajaron el FDE 0,4 mm y empeoraron las decisiones que dependen de la imagen (la dirección desde el reposo y el final): memorizan las 207 demos. Sigue perdiendo con la velocidad constante en los promedios.
+    - *Análisis y comparación (2026-11-28):* sobre las mismas 18 demos de validación alcanzables, v8 para 18/18 en 3 semillas y el v7 desplegado, 7/18 (0/4 a ±90°); F1 del done por ventana 0,76 frente a 0,26. La política solo le gana a la velocidad constante antes de arrancar (anticipa hacia dónde ir): su valor está en las decisiones (dirección desde el reposo 50 % frente a 22 % de la dirección media; término). Figuras para divulgar y su guía: `experiments/v8_policy_results/`. Paquete de despliegue listo, sin desplegar: `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/deploy_package/`.
     - *Herramientas:*
       - `tools/train_with_monitor.sh`: entrenamiento desacoplado, sesión tmux con monitor, log y bloqueo de suspensión, `README.md` con el comando, y `--resume`.
       - `tools/training_monitor.py`: progreso, hora de fin, validación con líneas base, GPU y RAM, y rutas de las gráficas. Solo lee.
@@ -528,6 +529,9 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/training_monitor.py --
 
 # 51. Informe final del modelo elegido (figura + MODEL_CARD.md; no lo genera train.py). --calibration-replay: barrido del auto-stop solo con las demos alcanzables
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/report_real_model.py --run-dir visuomotor_core/outputs/<run> --epoch <N> --replay <run>/replay_e<N>/replay_report.json --calibration-replay <run>/replay_reach_e<N>/replay_report.json --closed-loop <run>/closed_loop_e<N> --out-dir <run>/final_report --model-card <run>/final_report/MODEL_CARD.md --autostop-threshold 0.6 --autostop-patience 5
+
+# 52. Análisis a fondo y figuras para divulgar (ventanas de validación con los pasos DDIM de la Jetson, error alineado al arranque y a la llegada, decisiones con IC bootstrap por demo, ruta de despliegue por categoría y modelo de referencia). Antes: replay_policy_offline.py --save-traces (y --seed N)
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/analyze_policy_results.py --run-dir visuomotor_core/outputs/<run> --epoch <N> --diagnostics <run>/baseline_diagnostics_e100-400 --replay <run>/replay_e<N> --replay-seeds <run>/replay_e<N>_s1 --reference-checkpoint deploy/jetson/model --reference-replay <run>/replay_ref --out-dir experiments/<carpeta>
 ```
 
 ---

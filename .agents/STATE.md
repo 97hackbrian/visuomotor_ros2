@@ -47,9 +47,13 @@
   - Ruta de la Jetson offline, con el auto-stop de `jetson_policy_params.yaml` (0,60 × 5), en las 18 demos de
     validación dentro del alcance: para 18/18, con 1 prematura. Parada → meta: mediana 17,9 mm, p90 32,6, máx 38,9.
     Las 5 fuera del alcance fallan igual en todas las épocas (3 no paran y 2 paran antes).
-  - Lazo cerrado ROS 2 simulado (`episode_7`): coseno 0,996, 0 rechazos del puente, 20 Hz. Recorre el 72 % de la
-    demo porque la prueba reproduce el video a su velocidad con el puente a 0,05 m/s (v7: 76–87 %, y llegó en el
-    robot): es una prueba de integración y de dirección, no de llegada.
+  - Lazo cerrado ROS 2 simulado (`episode_7`; también `episode_87`, celda 9, y `episode_137`, herramienta a 180°):
+    0 rechazos del puente, auto-stop, 20 Hz. Recorre el 67–83 % de la demo porque la prueba reproduce el video a su
+    velocidad con el puente a 0,05 m/s (v7: 76–87 %, y llegó en el robot): es una prueba de integración y de
+    dirección, no de llegada.
+  - Contra el v7 desplegado, sobre las mismas 18 demos alcanzables: v8 para 18/18 en 3 semillas; v7, 7/18 (0/4 a
+    ±90°), con F1 del done por ventana 0,26 frente a 0,76. La política solo le gana a la velocidad constante antes de
+    arrancar: su valor está en las decisiones. Análisis y figuras para divulgar: `experiments/v8_policy_results/`.
   - Por qué no la 400: las épocas extra solo bajaron el FDE 0,4 mm y empeoraron las decisiones que dependen de la
     imagen (dirección desde el reposo 52 % → 43 %; F1 del done 0,761 → 0,716). La pérdida de denoising de validación
     sube desde la época 10: memoriza. Entre la 125 y la 200 la diferencia es de una demo en 18: es un desempate
@@ -62,13 +66,13 @@
 
 ## 4. Pendientes, en orden
 
-1. **Desplegar la época 125 en la Jetson** (con el OK del usuario):
-   - copiar `checkpoints/epoch_125` a `deploy/jetson/model/`. El modelo v7 sigue en su corrida
-     (`train_real_v7x5v2_relative_ee_e300/checkpoints/epoch_200`);
-   - sincronizar el puente: giro de muñeca ±177° con `clamp_yaw_near`, caja 0,70 / ±0,35 / 0,70 y alcance al 97 %
-     (`xarm5_real_params.yaml`);
-   - reconstruir la imagen. El auto-stop se queda en 0,60 × 5;
-   - probar los bordes nuevos despacio en la celda.
+1. **Desplegar la época 125 en la Jetson** (con el OK del usuario; al 2026-11-28 no tiene la Jetson a mano):
+   - paquete listo y verificado (sha256): `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/deploy_package/`,
+     con los pasos en `DEPLOY_STEPS.md`. `deploy/jetson/model/` sigue con v7;
+   - en la Jetson: `git pull` (la caja 0,70 / ±0,35 / 0,70 y el alcance al 97 % vienen del YAML montado), reconstruir
+     la imagen (código del puente: muñeca ±177° con `clamp_yaw_near`), copiar pesos y vista de HOME3 de v8, comparar
+     la vista antes de armar y medir la latencia (`benchmark_jetson.py --steps 5`);
+   - el auto-stop se queda en 0,60 × 5; probar los bordes nuevos despacio en la celda.
 2. **Ensayo en el xArm5:** solo con un pedido explícito del usuario para cada acción y con el usuario en la parada de
    emergencia. Herramienta: `tools/xarm5/real_trials/run_trial.sh`. El piso del vigilante (brida a z ≥ 0,15 m) es
    obligatorio. No probar las 6 combinaciones sin final alcanzable.

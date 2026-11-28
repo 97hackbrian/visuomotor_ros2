@@ -870,6 +870,12 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       - El lazo cerrado simulado reproduce el video a la velocidad de la demo: mide la integración y la dirección, no la llegada (el robot recorre el 72–87 % de la demo).
     - Detalle en `.agents/knowledge/20_v8_training.md` §6–7.
 
+53. **Análisis a fondo de v8 y figuras para divulgar (2026-11-28):**
+    - *Hallazgo:* la velocidad constante gana en los promedios porque en pleno movimiento y tras la llegada extrapolar es más exacto; la política solo gana en el medio segundo antes de arrancar. Su valor está en las decisiones: hacia dónde arrancar (50 % frente a 22 % de la dirección media) y cuándo parar. Se ve alineando el error al arranque y a la llegada de cada demo, no en el promedio.
+    - *v7 contra v8 sobre las mismas demos:* el v7 desplegado no reconoce la llegada en 11 de las 18 demos alcanzables de v8 (0/4 con la herramienta a ±90°), lo mismo que le falló en el robot con la herramienta girada. v8 para en las 18 con 3 semillas.
+    - *Figuras:* revisarlas como lector antes de publicarlas. Se encontraron una banda de n = 5 que parecía la incertidumbre de la curva principal, demos sin parada que parecían buenas (su distancia se mide al final de la demo), leyendas que tapaban curvas y una línea base exigente que faltaba.
+    - *Divulgación:* los papers de `bio/` muestran los datos y su precisión, la cobertura, la elección del modelo, las líneas base y ablaciones, y la tasa de éxito real por condición. La última falta hasta tener la Jetson. Guía: `experiments/v8_policy_results/README.md`.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.
