@@ -333,8 +333,9 @@ El nodo de inferencia implementa dos capas independientes de detención:
       - 207 demos de entrenamiento y 23 de validación, partidas por episodio.
       - 400 épocas, a pedido del usuario: 530 800 pasos, 5,4 veces los de la corrida de v7.
       - Misma receta que el modelo que funcionó (`relative_ee`, EMA, `color_jitter`), con checkpoint y evaluación cada 5 épocas.
-      - Fin estimado: 2026-11-28, hacia las 13 h (hora local).
+      - Terminó el 2026-11-28, en 26 h 17 min.
     - *Criterio:* la época se elige por comportamiento (validación contra la velocidad constante, F1 del done, ablación de imagen, reproducción offline y auto-stop), no por la última época ni por la pérdida. En v7 las métricas se estancaron hacia la época 230.
+    - *Resultado (2026-11-28):* **época 125** (`checkpoints/epoch_125`), elegida para reemplazar al modelo v7 en la Jetson; desplegarla requiere el OK del usuario. F1 del done 0,761, el máximo de la corrida. En la ruta de la Jetson (auto-stop 0,60 × 5) para en las 18 demos de validación alcanzables, con 1 prematura y 17,9 mm de mediana entre la parada y la meta; el lazo cerrado simulado no tuvo rechazos. Las épocas siguientes solo bajaron el FDE 0,4 mm y empeoraron las decisiones que dependen de la imagen (la dirección desde el reposo y el final): memorizan las 207 demos. Sigue perdiendo con la velocidad constante en los promedios.
     - *Herramientas:*
       - `tools/train_with_monitor.sh`: entrenamiento desacoplado, sesión tmux con monitor, log y bloqueo de suspensión, `README.md` con el comando, y `--resume`.
       - `tools/training_monitor.py`: progreso, hora de fin, validación con líneas base, GPU y RAM, y rutas de las gráficas. Solo lee.

@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-11-27, Claude Code (Opus 5.5).
+> **Última actualización:** 2026-11-28, Claude Code (Opus 5.5).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,15 +13,8 @@
 
 ## 1. Qué corre ahora
 
-- **Entrenamiento de DP con v8** (`train_real_v8x5_relative_ee_e400`):
-  - empezó el 2026-11-27 a las 09:24 (−03); los logs van en UTC (12:24);
-  - va a 0,184 s por paso (4 min 04 s por época, 50 s por evaluación) y debería terminar el **2026-11-28 hacia las 13:15**;
-  - se mira con `tmux attach -t train_v8` (ventanas `monitor`, `log` y `sin_suspender`). `Ctrl-b d` sale sin detener
-    nada. Si la sesión se cerró: `TRAIN_TMUX_SESSION=train_v8 tools/train_with_monitor.sh train_real_v8x5_relative_ee_e400 --monitor-only`;
-  - la suspensión del equipo queda bloqueada mientras corre (`systemd-inhibit`);
-  - al terminar, una espera en segundo plano del agente corre `tools/diagnose_policy_baselines.py` con las épocas
-    100–400 (cada 25) en `<corrida>/baseline_diagnostics_e100-400/` (+ `.log`). Si esa sesión se perdió, lanzarlo a
-    mano (AGENTS §7, comando 19).
+- **Nada.** El entrenamiento de v8 terminó el 2026-11-28 a las 11:41 (−03): 400 épocas en 26 h 17 min, sin errores.
+  La sesión tmux `train_v8` ya no hace falta (`tmux kill-session -t train_v8`).
 - **Cámara y recolector:** cerrados desde el 2026-11-26.
 
 ## 2. Datasets (niveles de AGENTS §2.3)
@@ -30,7 +23,7 @@
 |---|---|---|
 | Crudo | `datasets/demonstrations_real_v8.zarr` + `datasets/raw_bags/demonstrations_real_v8/` | 252 episodios (0–251) en 2 sesiones. Solo crece |
 | Derivado | `datasets/demonstrations_real_v8_xarm5.zarr` | Armado v3: 230 demos, 95 429 frames, poses de DROID. Lo rehace `tools/xarm5/make_v8_training_set.sh` |
-| Funcional | `datasets/demonstrations_real_v8_xarm5_2026-11-27.zarr` | Copia congelada, solo lectura. **Es la que se entrena** |
+| Funcional | `datasets/demonstrations_real_v8_xarm5_2026-11-27.zarr` | Copia congelada, solo lectura. Entrenó `train_real_v8x5_relative_ee_e400` |
 | Funcional | `datasets/demonstrations_real_v7_xarm5_v2.zarr` | Entrenó el modelo desplegado. Para mezclar con v8 usar `v7_xarm5_v3` (extrínseca medida) |
 
 - **Pendientes de repetir (REPETIR), sin marcar:** `episode_237`, `episode_248` y `episode_249`, todas a 180°. Quedan
@@ -41,56 +34,48 @@
 
 ## 3. Modelos
 
-- **Desplegado en la Jetson:** época 200 de `visuomotor_core/outputs/train_real_v7x5v2_relative_ee_e300`.
+- **Desplegado en la Jetson (todavía):** época 200 de `visuomotor_core/outputs/train_real_v7x5v2_relative_ee_e300`.
   - Ensayo real del 2026-11-23: 9/14 llegaron y se detuvieron solos.
   - Falla con la herramienta girada y junto a la base.
-- **En entrenamiento:** `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400`. Detalle del entrenamiento en
-  `.agents/knowledge/20_v8_training.md`.
+- **Elegido para reemplazarlo:** época **125** de `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400`
+  (`checkpoints/epoch_125`). Desplegarlo requiere el OK del usuario. Detalle en `.agents/knowledge/20_v8_training.md`
+  §6–7.
   - Datos: la copia congelada del 2026-11-27, con 207 demos de entrenamiento y 23 de validación (por episodio).
-  - Configuración: `relative_ee`, EMA y `color_jitter`, 400 épocas. Checkpoint y evaluación por muestreo cada 5 épocas.
-  - Estado de un vistazo: `docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/training_monitor.py --run-dir visuomotor_core/outputs/train_real_v8x5_relative_ee_e400 --once --tz-offset "$(date +%z)"`.
-  - Parar limpio: `touch visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/STOP`. Reanudar:
-    `TRAIN_TMUX_SESSION=train_v8 tools/train_with_monitor.sh train_real_v8x5_relative_ee_e400 --resume`.
-  - Hasta la época 75: meseta en la validación (FDE 17,7 mm, F1 del done 0,75). La política usa la imagen: la
-    ablación sube el FDE un 65 %. Reproducción de la ruta de la Jetson con la época 75: en las 18 demos de
-    validación dentro del alcance, el auto-stop para 18/18 (1 prematura); los fallos se concentran en las 5 que
-    terminan fuera del alcance.
-  - Épocas 100–200: meseta (FDE 17,5 → 17,3 mm). F1 del done: máximo 0,761 en la 125 y 0,743 en la 200 (con 23
-    demos de validación puede ser ruido). La pérdida de denoising de validación sube desde la época 10 (0,013 →
-    0,044) y en el split de entrenamiento el FDE es 3,0 mm: memoriza, aunque el muestreo de validación no empeora.
-    Sigue perdiendo con la velocidad constante en los promedios (FDE 13,0 mm), como desde el inicio. Candidatas: la
-    125–135 y las de menor FDE.
-  - La última época no tiene por qué ser la mejor: en v7 las métricas se estancaron hacia la época 230 y el F1 del
-    done bajó después. La época se elige con el protocolo de `.agents/knowledge/20_v8_training.md` §5.
-  - Gráficas, refrescadas en cada evaluación:
-    - `losses/training_curves.png`;
-    - `evaluation/offline_eval_curves.png`;
-    - al terminar, `convergence/` y `final_report/`.
+  - Receta: `relative_ee`, EMA y `color_jitter`; 400 épocas, con checkpoint y evaluación cada 5.
+  - Validación: ADE 10,0 mm, ADE ejecutado 6,0, FDE 17,4, rotación 1,71° y F1 del done 0,761, el máximo de la
+    corrida. Con imágenes cruzadas el FDE sube un 67 %: usa la imagen.
+  - Ruta de la Jetson offline, con el auto-stop de `jetson_policy_params.yaml` (0,60 × 5), en las 18 demos de
+    validación dentro del alcance: para 18/18, con 1 prematura. Parada → meta: mediana 17,9 mm, p90 32,6, máx 38,9.
+    Las 5 fuera del alcance fallan igual en todas las épocas (3 no paran y 2 paran antes).
+  - Lazo cerrado ROS 2 simulado (`episode_7`): coseno 0,996, 0 rechazos del puente, 20 Hz.
+  - Por qué no la 400: las épocas extra solo bajaron el FDE 0,4 mm y empeoraron las decisiones que dependen de la
+    imagen (dirección desde el reposo 52 % → 43 %; F1 del done 0,761 → 0,716). La pérdida de denoising de validación
+    sube desde la época 10: memoriza. Entre la 125 y la 200 la diferencia es de una demo en 18: es un desempate
+    razonado, no una certeza.
+  - Sigue perdiendo con la velocidad constante en los promedios (FDE 13,0 mm). Su valor está en arrancar hacia la
+    herramienta y detenerse, y eso solo se comprueba de verdad en el robot.
+  - Gráficas, en la carpeta de la corrida: `losses/`, `evaluation/`, `convergence/`, `baseline_diagnostics_e100-400/`,
+    `replay_e<N>/`, `replay_reach_e125/` y `closed_loop_e125/`.
 
 ## 4. Pendientes, en orden
 
-1. **Elegir la época de v8 por comportamiento**, no por la pérdida:
-   - FDE de validación contra la línea base de velocidad constante;
-   - F1 del done;
-   - `tools/diagnose_policy_baselines.py` en varias épocas, que incluye la ablación de imagen;
-   - `tools/xarm5/replay_policy_offline.py` y `tools/xarm5/check_policy_closed_loop_sim.py`;
-   - calibrar el auto-stop (umbral × paciencia) con la reproducción offline.
-2. **Sincronizar la Jetson antes de cualquier ensayo:**
-   - giro de muñeca ±177° con `clamp_yaw_near`;
-   - caja 0,70 / ±0,35 / 0,70 y alcance al 97 % (`xarm5_real_params.yaml`);
-   - el modelo nuevo;
-   - reconstruir la imagen.
-   - Probar los bordes nuevos despacio en la celda.
-3. **Ensayo en el xArm5:** solo con un pedido explícito del usuario para cada acción y con el usuario en la parada de
+1. **Desplegar la época 125 en la Jetson** (con el OK del usuario):
+   - copiar `checkpoints/epoch_125` a `deploy/jetson/model/`. El modelo v7 sigue en su corrida
+     (`train_real_v7x5v2_relative_ee_e300/checkpoints/epoch_200`);
+   - sincronizar el puente: giro de muñeca ±177° con `clamp_yaw_near`, caja 0,70 / ±0,35 / 0,70 y alcance al 97 %
+     (`xarm5_real_params.yaml`);
+   - reconstruir la imagen. El auto-stop se queda en 0,60 × 5;
+   - probar los bordes nuevos despacio en la celda.
+2. **Ensayo en el xArm5:** solo con un pedido explícito del usuario para cada acción y con el usuario en la parada de
    emergencia. Herramienta: `tools/xarm5/real_trials/run_trial.sh`. El piso del vigilante (brida a z ≥ 0,15 m) es
-   obligatorio.
-4. **Regrabación (opcional):**
+   obligatorio. No probar las 6 combinaciones sin final alcanzable.
+3. **Regrabación (opcional):**
    - ~25–30 demos con el final en diagonal desde más cerca del robot, para las 6 combinaciones inalcanzables;
    - las 3 REPETIR.
    - Procedimiento: skill `v8-handheld-demo-collection`.
-5. **Ablación para el paper:** las 230 demos contra solo las factibles (137, con ≤ 5 % de frames fuera del alcance).
-   Un entrenamiento pesado a la vez.
-6. **Próxima sesión con el robot:** grabar también infra1/infra2 (con el emisor apagado) y calibrar con Kalibr, para
+4. **Ablación para el paper:** las 230 demos contra solo las factibles (137, con ≤ 5 % de frames fuera del alcance).
+   Un entrenamiento pesado a la vez. Con lo visto, bastan ~166 mil pasos (la época 125 de esta corrida).
+5. **Próxima sesión con el robot:** grabar también infra1/infra2 (con el emisor apagado) y calibrar con Kalibr, para
    probar VIO estéreo-inercial.
 
 ## 5. Reglas del usuario vigentes (además de AGENTS.md)
@@ -98,6 +83,9 @@
 - **Brazo:** nunca mover ni armar el xArm5 sin un pedido explícito para ESA acción. "Continúa" no basta.
 - **Entrenamiento:** uno pesado a la vez. Hay 31 GB de RAM, y tres a la vez cerraron la sesión gráfica.
   - Usar `--num_workers 6 --prefetch_factor 2 --max_rss_gb 12`.
+- **Créditos (2026-11-27):** en esperas largas, como un entrenamiento, dejar una espera silenciosa que avise una sola
+  vez (al terminar o si falla), no un monitor que despierte al agente en cada evaluación. El usuario mira el avance
+  en tmux.
 - **Git:** commit y push directo a `main`; una rama solo para resolver merges. Git solo en el host, nunca en el contenedor.
 - **Datos:**
   - Lo que no se usa o es de prueba se borra, pero dejando registro (informe, conocimiento y memoria).
@@ -119,7 +107,8 @@
 
 - **v8 de punta a punta:** `.agents/knowledge/19_v8_handheld_dataset_pipeline.md` (§1–9).
   - Métricas y revisión: `datasets/evaluations_real_v8_xarm5/README.md`.
-- **Entrenamiento v8:** `.agents/knowledge/20_v8_training.md` y el `README.md` de su carpeta de salida.
+- **Entrenamiento v8 y elección de la época:** `.agents/knowledge/20_v8_training.md` y el `README.md` de su carpeta
+  de salida.
 - **Recolección a mano (procedimiento que funcionó):** `.agents/skills/v8-handheld-demo-collection/SKILL.md`.
 - **xArm5 real:** `.agents/knowledge/16_xarm5_real_hardware_bringup.md`.
 - **Curación de v7 y acciones relativas:** `.agents/knowledge/17_real_vio_dataset_curation_and_relative_actions.md`.
@@ -129,5 +118,5 @@
 ## 7. Retomar en 2 minutos
 
 1. `git log --oneline -8` y `git status`, en el host.
-2. `tmux ls` y `docker ps`: ¿sigue el entrenamiento (`train_v8`)? Monitor del §3.
+2. `tmux ls` y `docker ps`: ¿corre algo? Para un entrenamiento, el monitor es el comando 50 de AGENTS §7.
 3. Leer el §4 y la última instrucción del usuario. Si no está escrita aquí, preguntarla antes de actuar.

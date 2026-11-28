@@ -98,7 +98,7 @@ forma continua y la hora estimada de fin visible, y que el resultado sea un mode
 - **Gráficas**, refrescadas en cada evaluación:
   - `losses/training_curves.png`;
   - `evaluation/offline_eval_curves.png`;
-  - al terminar, `convergence/` (criterios de parada) y `final_report/`.
+  - al terminar, `convergence/` (criterios de parada).
 - **Vigilante del agente (Claude Code):** una tarea Monitor sobre `training.log`. Avisa en cada `[Eval val]`, ante
   ERROR, Traceback, la guardia de RAM, una pérdida NaN o el fin, y si el proceso deja de existir. Dura 30 min y hay
   que volver a armarla.
@@ -249,4 +249,80 @@ quieto 14,8 / 8,5 mm (ADE / ejecutado).
 - **Al terminar:** una espera en segundo plano corre `tools/diagnose_policy_baselines.py` sobre las épocas 100–400,
   cada 25, en `baseline_diagnostics_e100-400/` (con su `.log`).
 
-*(se sigue completando: época elegida y por qué)*
+**Épocas 200–400:** sigue la meseta. El FDE baja de 17,31 a 17,11 mm y el F1 del done de 0,743 a 0,716: el recall
+baja de 0,65 a 0,61 y la precisión sube de 0,86 a 0,88, o sea, marca el final cada vez menos. La corrida terminó el
+2026-11-28 a las 11:41 (26 h 17 min), sin errores.
+
+**Diagnóstico de las épocas 100–400** (`tools/diagnose_policy_baselines.py`, carpeta `baseline_diagnostics_e100-400/`;
+23 demos de validación, 10 208 ventanas, 221 de ellas desde el reposo):
+
+| Época | FDE (mm) | FDE con imágenes cruzadas | Dirección desde el reposo (cos > 0,9) | F1 del done |
+|---|---|---|---|---|
+| 100 | 17,57 | 29,3 | 46 % | 0,754 |
+| 125 | 17,47 | 29,1 | 49 % | **0,761** |
+| 150 | 17,45 | 28,9 | 49 % | 0,745 |
+| 175 | 17,37 | 28,7 | **52 %** | 0,754 |
+| 200 | 17,34 | 28,6 | 51 % | 0,743 |
+| 250 | 17,19 | 28,4 | 48 % | 0,737 |
+| 300 | 17,13 | 28,2 | 46 % | 0,725 |
+| 400 | **17,11** | 28,1 | 43 % | 0,716 |
+
+Líneas base: la velocidad constante tiene 13,0 mm de FDE y quedarse quieto 27,2. Desde el reposo, ir siempre en la
+dirección media acierta el 22 %, y la política con imágenes cruzadas el 14–18 %.
+
+- **Usa la imagen en todas las épocas:** con imágenes cruzadas, el FDE sube un 64–67 %.
+- **Contra la velocidad constante:** le gana en FDE en 1 de las 23 demos, en todas las épocas.
+- **Las épocas tardías** ajustan un poco mejor la trayectoria media (−0,4 mm) y deciden peor el arranque y el final.
+- Con 221 ventanas desde el reposo, sacadas de 23 demos, 52 % frente a 43 % es una tendencia, no una cifra precisa.
+
+**Reproducción de la ruta de la Jetson en 5 candidatas** (`tools/xarm5/replay_policy_offline.py`, auto-stop 0,60 × 5,
+carpetas `replay_e<N>/`). Demos de validación dentro del alcance (18):
+
+| Época | Paran | Prematuras (> 1 s) | Parada → meta: mediana / p90 / máx (mm) |
+|---|---|---|---|
+| 125 | 18/18 | 1 | 17,9 / **32,6** / **38,9** |
+| 175 | 17/18: no para `episode_137` (celda 6, 180°) | 1 | 18,1 / 33,9 / 43,4 |
+| 200 | 18/18 | 2 | 17,4 / 33,3 / 45,3 |
+| 275 | 18/18 | 2 | 16,6 / 33,5 / 45,2 |
+| 400 | 18/18 | 2 | **14,4** / 33,0 / 46,8 |
+
+- Error de comando: 10,4 mm de media en todas las épocas (p95 de 20–21 mm) y 1,8° de rotación.
+- Prematuras dentro del alcance: `episode_207` (celda 1, −45°) en todas y `episode_127` (celda 6, −45°) desde la 200.
+  Paran entre 1,1 y 1,4 s antes, a 34–47 mm de la meta.
+- **Las 5 demos fuera del alcance fallan igual en todas las épocas.** No paran `episode_27` (9·180), `episode_47` ni
+  `episode_157` (8·180), y paran antes `episode_107` (6·−90) y `episode_117` (9·180). Es un límite de los datos, no de
+  la época: por eso se separan al comparar.
+
+**Calibración del auto-stop con las 18 demos dentro del alcance** (`replay_reach_e125/` y `replay_reach_e200/`):
+- En 15 de las 16 combinaciones umbral × paciencia, la 125 iguala o mejora a la 200 en tasa de parada o en prematuras.
+- Con la 125:
+  - 0,60 × 5, el valor actual de la Jetson: para 18/18, con 1 prematura, +0,15 s de demora y 17,9 mm;
+  - 0,50 × 10: acerca la parada a 14,4 mm, también con 18/18 y 1 prematura, pero con +0,35 s;
+  - con umbral 0,80, o con paciencia 10 y umbral ≥ 0,60, una demo deja de parar (0,94). Ese es el fallo peligroso.
+- **Se deja 0,60 × 5.**
+
+**Lazo cerrado ROS 2 simulado** (`tools/xarm5/check_policy_closed_loop_sim.py`, `episode_7`, carpeta
+`closed_loop_e125/`): coseno de desplazamiento 0,996, 0 rechazos del puente, auto-stop neuronal activado y 20,0 Hz de
+comandos (intervalo mediano 50 ms, p95 88 ms y máximo 107 ms). Corrió aislado (`ROS_LOCALHOST_ONLY=1`, dominio 77).
+
+## 7. Época elegida: 125
+
+- **Por qué la 125:**
+  - tiene el F1 del done más alto de la corrida (0,761, con recall 0,69). No reconocer el final fue el fallo
+    principal de v7 en el robot;
+  - en la ruta de la Jetson para en las 18 demos alcanzables, con la menor cantidad de prematuras y el menor p90 y
+    máximo entre la parada y la meta;
+  - de las que siempre paran, es la que menos memoriza: pérdida de denoising de validación de 0,0285, frente a
+    0,0435 en la 200;
+  - en FDE pierde solo 0,37 mm (2 %) frente a la mejor, que es la 400.
+- **Cautelas:**
+  - Entre la 125 y la 200 la diferencia es de una demo en 18 y de 0,02 en F1. Es un desempate razonado hacia el fallo
+    conocido y hacia la parada segura (parar antes es seguro; no parar, no), no una certeza.
+  - La reproducción usa teacher forcing: las imágenes no cambian con lo que hace la política. El lazo cerrado de
+    verdad solo se mide en el robot.
+  - La mediana entre la parada y la meta (17,9 mm) es peor que la de v7 (~8 mm), pero v7 se validó con 8 demos y la
+    validación de v8 es más difícil: 9 celdas × 6 orientaciones.
+- **Lección:** con 207 demos, más épocas no sirvieron. La meseta llegó hacia la época 65 y la mejor fue la 125 (~166
+  mil pasos), el 31 % de la corrida. La corrida larga sirvió para medirlo: "más épocas" no es una receta.
+- **Siguiente paso** (con el OK del usuario): copiar `checkpoints/epoch_125` a `deploy/jetson/model/`, sincronizar el
+  puente en la Jetson y reconstruir la imagen. El ensayo en el robot, solo con un pedido explícito para cada acción.

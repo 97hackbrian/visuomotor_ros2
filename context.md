@@ -854,6 +854,20 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       - El entrenamiento corre desacoplado y con la suspensión del equipo bloqueada; el monitor da la hora de fin (`tools/train_with_monitor.sh`, `tools/training_monitor.py`).
       - Detalle en `.agents/knowledge/20_v8_training.md`.
 
+52. **Más épocas no dieron un mejor modelo: v8 se eligió en la época 125 de 400 (2026-11-28):**
+    - *Qué pasó:* la validación se estancó hacia la época 65. Hasta la 400, la trayectoria media mejoró solo 0,4 mm de FDE, mientras empeoraban las decisiones que dependen de la imagen: dirección desde el reposo 52 % → 43 % y F1 del done 0,761 → 0,716. La pérdida de denoising de validación subió sin parar desde la época 10, y en las demos de entrenamiento el FDE llegó a 3 mm: memoriza.
+    - *Cómo se eligió:*
+      - diagnóstico con líneas base e imágenes cruzadas en 13 épocas;
+      - reproducción de la ruta de la Jetson con el auto-stop en 5 candidatas, separando las demos dentro y fuera del alcance;
+      - calibración del auto-stop solo con las alcanzables y lazo cerrado ROS 2 simulado.
+      - Ganó la 125: para en las 18 alcanzables con 1 prematura y tiene el F1 del done más alto.
+    - *Lecciones:*
+      - Con ~200 demos bastan ~166 mil pasos. Se elige por comportamiento, nunca la última época.
+      - Las demos fuera del alcance se separan: fallan igual en todas las épocas y esconden las diferencias entre ellas.
+      - Con trayectorias suaves, la velocidad constante gana en los promedios. Lo que se compara es arrancar y detenerse.
+      - En esperas largas, una espera silenciosa que avise una vez ahorra créditos frente a un monitor que despierta al agente en cada evaluación.
+    - Detalle en `.agents/knowledge/20_v8_training.md` §6–7.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

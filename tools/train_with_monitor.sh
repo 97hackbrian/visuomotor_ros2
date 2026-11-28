@@ -88,7 +88,7 @@ python3 visuomotor_core/train.py $args --out_dir /ros/$OUT_REL > /ros/$STDOUT 2>
 
 - \`losses/training_curves.png\` (pérdida por paso y por época, con doble eje pasos/épocas)
 - \`evaluation/offline_eval_curves.png\` (ADE/FDE/rotación/done F1 de train y validación, con líneas base)
-- Al terminar: \`convergence/\` y \`final_report/\`
+- Al terminar: \`convergence/\` (criterios de parada)
 - Datos: \`training_metrics.csv\` (cada 10 pasos), \`epoch_metrics.csv\`, \`eval_metrics.csv\`
 EOF
   echo "README: $OUT_REL/README.md"

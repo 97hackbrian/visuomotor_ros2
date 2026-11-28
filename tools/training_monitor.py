@@ -283,8 +283,7 @@ def summarize(run_dir: Path, shown_dir: str = "") -> dict:
         "plots": {name: f"{shown}/{rel}" for name, rel in (
             ("curvas de pérdida", "losses/training_curves.png"),
             ("evaluación offline", "evaluation/offline_eval_curves.png"),
-            ("convergencia (al terminar)", "convergence/"),
-            ("informe final (al terminar)", "final_report/"))},
+            ("convergencia (al terminar)", "convergence/"))},
     }
 
 
