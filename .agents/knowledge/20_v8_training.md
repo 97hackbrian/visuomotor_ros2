@@ -314,7 +314,7 @@ comandos (intervalo mediano 50 ms, p95 88 ms y máximo 107 ms). Corrió aislado 
     máximo entre la parada y la meta;
   - de las que siempre paran, es la que menos memoriza: pérdida de denoising de validación de 0,0285, frente a
     0,0435 en la 200;
-  - en FDE pierde solo 0,37 mm (2 %) frente a la mejor, que es la 400.
+  - en FDE pierde solo 0,36 mm (2 %) frente a la mejor, que es la 400.
 - **Cautelas:**
   - Entre la 125 y la 200 la diferencia es de una demo en 18 y de 0,02 en F1. Es un desempate razonado hacia el fallo
     conocido y hacia la parada segura (parar antes es seguro; no parar, no), no una certeza.
