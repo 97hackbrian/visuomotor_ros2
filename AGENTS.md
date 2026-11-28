@@ -525,6 +525,9 @@ tmux attach -t train_v8                                                         
 
 # 50. Estado de un entrenamiento de un vistazo (o --json para agentes)
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/training_monitor.py --run-dir visuomotor_core/outputs/train_real_v8x5_relative_ee_e400 --once --tz-offset "$(date +%z)"
+
+# 51. Informe final del modelo elegido (figura + MODEL_CARD.md; no lo genera train.py). --calibration-replay: barrido del auto-stop solo con las demos alcanzables
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/report_real_model.py --run-dir visuomotor_core/outputs/<run> --epoch <N> --replay <run>/replay_e<N>/replay_report.json --calibration-replay <run>/replay_reach_e<N>/replay_report.json --closed-loop <run>/closed_loop_e<N> --out-dir <run>/final_report --model-card <run>/final_report/MODEL_CARD.md --autostop-threshold 0.6 --autostop-patience 5
 ```
 
 ---

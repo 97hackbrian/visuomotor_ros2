@@ -866,6 +866,8 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       - Las demos fuera del alcance se separan: fallan igual en todas las épocas y esconden las diferencias entre ellas.
       - Con trayectorias suaves, la velocidad constante gana en los promedios. Lo que se compara es arrancar y detenerse.
       - En esperas largas, una espera silenciosa que avise una vez ahorra créditos frente a un monitor que despierta al agente en cada evaluación.
+      - El informe final no lo genera `train.py`: lo genera `tools/xarm5/report_real_model.py` al elegir la época. No estaba documentado, y el monitor lo anunciaba como automático.
+      - El lazo cerrado simulado reproduce el video a la velocidad de la demo: mide la integración y la dirección, no la llegada (el robot recorre el 72–87 % de la demo).
     - Detalle en `.agents/knowledge/20_v8_training.md` §6–7.
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación

@@ -125,6 +125,8 @@ forma continua y la hora estimada de fin visible, y que el resultado sea un mode
 5. **Ensayo en el xArm5:** solo con el pedido explícito del usuario para cada acción, y con él en la parada de
    emergencia.
 
+- **Informe final del modelo elegido** (no lo genera `train.py`): `tools/xarm5/report_real_model.py` escribe `final_report/` con la figura y `MODEL_CARD.md` (AGENTS §7, comando 51). Con `--calibration-replay`, el panel E usa solo las demos alcanzables; el panel D raya las que no paran y marca con † las que quedan fuera de la calibración.
+
 ## 6. Resultados
 
 **Validación, primeras épocas** (`eval_metrics.csv`, split `val`, 23 episodios, todas las ventanas):
@@ -303,7 +305,7 @@ carpetas `replay_e<N>/`). Demos de validación dentro del alcance (18):
 
 **Lazo cerrado ROS 2 simulado** (`tools/xarm5/check_policy_closed_loop_sim.py`, `episode_7`, carpeta
 `closed_loop_e125/`): coseno de desplazamiento 0,996, 0 rechazos del puente, auto-stop neuronal activado y 20,0 Hz de
-comandos (intervalo mediano 50 ms, p95 88 ms y máximo 107 ms). Corrió aislado (`ROS_LOCALHOST_ONLY=1`, dominio 77).
+comandos (intervalo mediano 50 ms, p95 88 ms y máximo 107 ms). Corrió aislado (`ROS_LOCALHOST_ONLY=1`, dominio 77). El robot recorre el 72 % del desplazamiento de la demo: la prueba reproduce el video a la velocidad de la demo y el puente simulado limita a 0,05 m/s. Con v7 daba 76 % y 87 %, y ese modelo sí llegó en el robot: es una prueba de integración y de dirección, no de llegada.
 
 ## 7. Época elegida: 125
 
@@ -324,5 +326,6 @@ comandos (intervalo mediano 50 ms, p95 88 ms y máximo 107 ms). Corrió aislado 
     validación de v8 es más difícil: 9 celdas × 6 orientaciones.
 - **Lección:** con 207 demos, más épocas no sirvieron. La meseta llegó hacia la época 65 y la mejor fue la 125 (~166
   mil pasos), el 31 % de la corrida. La corrida larga sirvió para medirlo: "más épocas" no es una receta.
+- **Informe final:** `final_report/final_model_report.png` (en inglés, para el paper) y `final_report/MODEL_CARD.md`.
 - **Siguiente paso** (con el OK del usuario): copiar `checkpoints/epoch_125` a `deploy/jetson/model/`, sincronizar el
   puente en la Jetson y reconstruir la imagen. El ensayo en el robot, solo con un pedido explícito para cada acción.

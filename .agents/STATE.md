@@ -47,15 +47,18 @@
   - Ruta de la Jetson offline, con el auto-stop de `jetson_policy_params.yaml` (0,60 × 5), en las 18 demos de
     validación dentro del alcance: para 18/18, con 1 prematura. Parada → meta: mediana 17,9 mm, p90 32,6, máx 38,9.
     Las 5 fuera del alcance fallan igual en todas las épocas (3 no paran y 2 paran antes).
-  - Lazo cerrado ROS 2 simulado (`episode_7`): coseno 0,996, 0 rechazos del puente, 20 Hz.
+  - Lazo cerrado ROS 2 simulado (`episode_7`): coseno 0,996, 0 rechazos del puente, 20 Hz. Recorre el 72 % de la
+    demo porque la prueba reproduce el video a su velocidad con el puente a 0,05 m/s (v7: 76–87 %, y llegó en el
+    robot): es una prueba de integración y de dirección, no de llegada.
   - Por qué no la 400: las épocas extra solo bajaron el FDE 0,4 mm y empeoraron las decisiones que dependen de la
     imagen (dirección desde el reposo 52 % → 43 %; F1 del done 0,761 → 0,716). La pérdida de denoising de validación
     sube desde la época 10: memoriza. Entre la 125 y la 200 la diferencia es de una demo en 18: es un desempate
     razonado, no una certeza.
   - Sigue perdiendo con la velocidad constante en los promedios (FDE 13,0 mm). Su valor está en arrancar hacia la
     herramienta y detenerse, y eso solo se comprueba de verdad en el robot.
-  - Gráficas, en la carpeta de la corrida: `losses/`, `evaluation/`, `convergence/`, `baseline_diagnostics_e100-400/`,
-    `replay_e<N>/`, `replay_reach_e125/` y `closed_loop_e125/`.
+  - Informe final: `final_report/` (figura y `MODEL_CARD.md`). Lo genera `tools/xarm5/report_real_model.py` al elegir
+    la época, no `train.py` (AGENTS §7, comando 51). Otras gráficas: `losses/`, `evaluation/`, `convergence/`,
+    `baseline_diagnostics_e100-400/`, `replay_e<N>/`, `replay_reach_e125/` y `closed_loop_e125/`.
 
 ## 4. Pendientes, en orden
 
