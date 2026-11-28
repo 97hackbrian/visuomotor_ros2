@@ -5,8 +5,10 @@
   - 207 demos de entrenamiento y 23 de validación, partidas por episodio.
   - La elección se explica en `.agents/knowledge/20_v8_training.md` §6–8.
 - **Estado:** verificado offline y en simulación ROS 2. **Todavía no se evaluó en el xArm5 físico.**
-- **Figuras:** en inglés, PDF vectorial (versionado) y PNG a 300 DPI (local: el `.gitignore` excluye `*.png`).
-- **Cifras:** todas en `results.json`.
+- **Figuras:** en inglés, en PDF vectorial y en PNG a 300 DPI.
+  - Quedan en local, porque el `.gitignore` excluye `*.pdf` y `*.png`, igual que las demás figuras del repo.
+  - Se rehacen con los comandos de abajo.
+- **Cifras:** todas versionadas en `results.json`.
 
 Regenerar (contenedor; las corridas están en `visuomotor_core/outputs/`, fuera de git):
 
