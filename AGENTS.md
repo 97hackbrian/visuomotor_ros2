@@ -450,7 +450,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/plot_real_trial.
 tools/xarm5/real_trials/run_trial_fast.sh server-start
 tools/xarm5/real_trials/run_trial_fast.sh home           # entre intentos, con el puente desarmado (sirve también para el 25)
 tools/xarm5/real_trials/run_trial_fast.sh --dry-run
-tools/xarm5/real_trials/run_trial_fast.sh 1 "centro"
+tools/xarm5/real_trials/run_trial_fast.sh intento "c5 +90"   # número automático; etiqueta opcional: celda y orientación de las hojas (como las demos v8)
 tools/xarm5/real_trials/run_trial_fast.sh server-stop
 
 # 24. Calibración cámara-brida con el xArm5 y el tablero (capture: ROS 2 con cámara + TF del robot; solve: sin ROS, no edita YAML)

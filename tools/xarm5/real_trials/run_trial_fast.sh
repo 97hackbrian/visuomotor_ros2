@@ -6,7 +6,9 @@
 #   tools/xarm5/real_trials/run_trial_fast.sh server-status | server-stop
 #   tools/xarm5/real_trials/run_trial_fast.sh home   # vuelve a HOME3 con go_home3 (puente desarmado; sirve también para run_trial.sh)
 #   tools/xarm5/real_trials/run_trial_fast.sh --dry-run               # etapa B (puente en dry-run, no mueve)
-#   tools/xarm5/real_trials/run_trial_fast.sh N "posición de las tijeras"   # intento N en modo real
+#   tools/xarm5/real_trials/run_trial_fast.sh intento ["c5 +90"]   # siguiente número automático; etiqueta opcional (recomendado: celda y orientación como en las demos v8)
+#   tools/xarm5/real_trials/run_trial_fast.sh siguiente             # qué número toca (también para run_trial.sh)
+#   tools/xarm5/real_trials/run_trial_fast.sh N ["etiqueta"]        # número explícito (como antes)
 # Requisitos: iguales a run_trial.sh (brazo en HOME3, puente lanzado por el usuario, cámara, parada de emergencia).
 # Variables: JETSON, CONTAINER, SESSION, MAX_S, Z_MIN (como run_trial.sh) y MODEL_DIR (/ros_ws/model), RESET_MAX_S (5.0),
 # SERVER_TIMEOUT (180).
@@ -15,6 +17,29 @@ HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 JETSON=${JETSON:-jetson@172.16.35.107}; CONTAINER=${CONTAINER:-visuomotor_orin_inference}
 SESSION=${SESSION:-$REPO/experiments/xarm5_real_trials/$(date +%F)}
 MODEL_DIR=${MODEL_DIR:-/ros_ws/model}; RESET_MAX_S=${RESET_MAX_S:-5.0}; SERVER_TIMEOUT=${SERVER_TIMEOUT:-180}
+# Siguiente número de intento: 1 + el mayor trial_NNN de la sesión (base 10: trial_008 no es octal), o 1 si no hay
+next_trial() {
+  local m=0 d n
+  for d in "$SESSION"/trial_[0-9]*; do
+    [ -d "$d" ] || continue
+    n=${d##*/trial_}; [[ $n =~ ^[0-9]+$ ]] || continue
+    (( 10#$n > m )) && m=$((10#$n))
+  done
+  echo $((m + 1))
+}
+usage() { sed -n '2,12p' "$0" | grep -E '^#   tools' >&2; }
+# Argumentos: se resuelven antes de tocar la Jetson (la etiqueta va siempre después de 'intento' o de N)
+N=""; LABEL=""
+case "${1:-}" in
+  siguiente) echo "siguiente intento: $(next_trial) (sesión: ${SESSION#$REPO/})"; exit 0 ;;
+  server-start|server-stop|server-status|home|--dry-run) ;;
+  intento) N=$(next_trial); shift; LABEL="$*" ;;
+  ''|*[!0-9]*) usage; exit 2 ;;
+  *) N=$((10#$1)); shift; LABEL="$*"
+     if [ -f "$SESSION/trial_$(printf %03d "$N")/monitor.json" ]; then
+       echo "el intento $N ya existe; usa 'intento' o 'siguiente'"; exit 1; fi ;;
+esac
+LABEL=${LABEL:-sin etiqueta}
 J="ssh -o BatchMode=yes $JETSON"
 BEEP=$HERE/.beeps; [ -f "$BEEP/inicio.wav" ] || python3 "$HERE/make_beeps.py" "$BEEP"
 play() { paplay "$1" 2>/dev/null || aplay -q "$1" 2>/dev/null || printf '\a'; }
@@ -37,12 +62,12 @@ case "${1:-}" in
     play "$BEEP/inicio.wav"; timeout 240 $J "$DX bash /tmp/vtrials/run_dry_run_fast.sh" 2>&1 | grep -vE "UserWarning|warn\(|^$"
     play "$BEEP/fin.wav"; exit 0 ;;
 esac
-N=$1; LABEL=$2; T=$SESSION/trial_$(printf %03d "$N"); mkdir -p "$T"
+T=$SESSION/trial_$(printf %03d "$N"); mkdir -p "$T"
 echo "== intento $N ($LABEL): chequeo previo (flujo rápido)"
 PRE=$(timeout 60 $J "$DX python3 /tmp/vtrials/preflight.py --policy-server" 2>&1); RC=$?
 echo "$PRE" | grep -vE "UserWarning|warn\("
 if [ "$RC" -ne 0 ]; then
-  echo "ABORTO: el chequeo previo falló (código $RC): no se arma nada"; play "$BEEP/fin.wav"; exit 1; fi
+  echo "ABORTO: el chequeo previo falló (código $RC): no se arma nada"; rmdir "$T" 2>/dev/null; play "$BEEP/fin.wav"; exit 1; fi
 timeout 60 $J "$DX python3 /tmp/vtrials/grab_home3.py >/dev/null 2>&1; docker cp $CONTAINER:/tmp/vtrials/pre.png /tmp/vtrials_pre.png" \
   && scp -q -o BatchMode=yes "$JETSON":/tmp/vtrials_pre.png "$T/pre.png"
 play "$BEEP/inicio.wav"; date "+INICIO intento $N %H:%M:%S"
