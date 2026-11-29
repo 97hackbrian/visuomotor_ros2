@@ -102,6 +102,7 @@ Actualizar las habilidades permanentes en `.agents/skills/`:
 * `diffusion-policy-expert/SKILL.md` (v1.1)
 * `scientific-latex-reporting/SKILL.md` (v1.0)
 * `update-knowledge/SKILL.md` (v3.0: paso 0 de estado vivo)
+* `xarm5-real-robot-trials/SKILL.md` (v0.1: ensayos de la política en el xArm5 real con la Jetson; registrada también en `.claude/skills/`)
 * `v8-handheld-demo-collection/SKILL.md` (v1.0: recolección a mano con la D435i que funcionó el 2026-11-25/26)
 * `realsense-vio-data-collection/SKILL.md`, `droid-slam-offline-vio/SKILL.md`
 

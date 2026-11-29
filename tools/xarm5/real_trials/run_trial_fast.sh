@@ -60,6 +60,11 @@ case "${1:-}" in
     RC=${PIPESTATUS[0]}; play "$BEEP/fin.wav"; exit "$RC" ;;
   --dry-run)
     play "$BEEP/inicio.wav"; timeout 240 $J "$DX bash /tmp/vtrials/run_dry_run_fast.sh" 2>&1 | grep -vE "UserWarning|warn\(|^$"
+    # Trae el registro y el log del dry-run al PC (quedaban solo dentro del contenedor)
+    DR=$SESSION/dry_run_$(date +%H%M%S); mkdir -p "$DR"
+    for f in dry_run_record.json policy_dry_run.log; do
+      $J "docker cp $CONTAINER:/tmp/vtrials/$f /tmp/vtrials_$f" && scp -q -o BatchMode=yes "$JETSON:/tmp/vtrials_$f" "$DR/$f"; done
+    echo "dry-run guardado en: $DR"
     play "$BEEP/fin.wav"; exit 0 ;;
 esac
 T=$SESSION/trial_$(printf %03d "$N"); mkdir -p "$T"

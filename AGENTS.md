@@ -272,7 +272,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
      - inferencia con CUDA Graph y 5 pasos DDIM: 69 ms medidos (205 ms con 10 pasos sin grafo) y 20 Hz de comandos;
      - `benchmark_jetson.py` y `check_policy_closed_loop_sim.py` miden lo que hace `policy_node`;
      - detalle en `context.md`, lección 44.
-   - *Ensayos rápidos (2026-11-29, sin probar en la Jetson):* `policy_node` con `episode_mode:=service` carga el modelo y captura el CUDA Graph una vez por sesión. Cada intento usa `~/start_episode` y `~/stop_episode`, el estado sale en `~/episode_state` y el RESET termina al llegar a HOME (`reset_adaptive`). En el PC pasan ~0,6 s del inicio del episodio a la primera acción. Todo lo nuevo está apagado por defecto: el flujo anterior (`run_trial.sh`) es el respaldo. El modelo v8 está en `deploy/jetson/model/` y el v7 en `deploy/jetson/model_v7/` (`MODEL_DIR=/ros_ws/model_v7`). Procedimiento: `deploy/jetson/README.md`, «Modelo v8 (época 125) y ensayos rápidos».
+   - *Ensayos rápidos (2026-11-29, sin probar en la Jetson):* `policy_node` con `episode_mode:=service` carga el modelo y captura el CUDA Graph una vez por sesión. Cada intento usa `~/start_episode` y `~/stop_episode`, el estado sale en `~/episode_state` y el RESET termina al llegar a HOME (`reset_adaptive`). En el PC pasan ~0,6 s del inicio del episodio a la primera acción. Todo lo nuevo está apagado por defecto: el flujo anterior (`run_trial.sh`) es el respaldo. El modelo v8 está en `deploy/jetson/model/` y el v7 en `deploy/jetson/model_v7/` (`MODEL_DIR=/ros_ws/model_v7`). Procedimiento: `deploy/jetson/README.md`, «Modelo v8 (época 125) y ensayos rápidos». Skill para correr los ensayos de punta a punta: `.agents/skills/xarm5-real-robot-trials/SKILL.md`.
    - *Memoria Modular:* `.agents/knowledge/16_xarm5_real_hardware_bringup.md`.
 19. **Unificación de Coordenadas Relativas (Modo SOTA UMI / Delta-Home):**
    - *Invariante Arquitectónica:* Para eliminar la dependencia de marcos globales arbitrarios o de la cota del piso en RTAB-Map (`Odom/AlignWithGround: false`), todo episodio arranca en el origen estricto: $\mathbf{p}_{\text{rel}} = (0.0, 0.0, 0.0)$ en el paso $t=0$.
@@ -452,6 +452,13 @@ tools/xarm5/real_trials/run_trial_fast.sh home           # entre intentos, con e
 tools/xarm5/real_trials/run_trial_fast.sh --dry-run
 tools/xarm5/real_trials/run_trial_fast.sh trial "c5 +90"     # número automático; etiqueta opcional: celda y orientación de las hojas (como las demos v8)
 tools/xarm5/real_trials/run_trial_fast.sh server-stop
+
+# 25c. Laboratorio sin terminales en la Jetson (2026-11-29; SIN PROBAR en la Jetson): chequeo, cámara y puente en segundo plano (el puente siempre desarmado), vista de HOME3 y checkpoints arbitrarios. Skill de punta a punta: /xarm5-real-robot-trials (.agents/skills/xarm5-real-robot-trials/SKILL.md)
+JETSON_REPO=<ruta> tools/xarm5/real_trials/lab.sh check
+tools/xarm5/real_trials/lab.sh stack camera-start
+tools/xarm5/real_trials/lab.sh stack bridge-start real      # o dry; bridge-stop para cambiar de modo
+tools/xarm5/real_trials/lab.sh view
+tools/xarm5/real_trials/lab.sh model-push visuomotor_core/outputs/<run>/checkpoints/epoch_N
 
 # 24. Calibración cámara-brida con el xArm5 y el tablero (capture: ROS 2 con cámara + TF del robot; solve: sin ROS, no edita YAML)
 python3 tools/xarm5/calibrate_hand_eye.py capture --out-dir datasets/hand_eye/<fecha>

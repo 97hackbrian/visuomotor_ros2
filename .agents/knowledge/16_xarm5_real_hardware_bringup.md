@@ -347,4 +347,8 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
     inicio, sin comandos en IDLE;
   - el script del servidor (start, status, stop), probado en un dominio aislado.
 - **`run_trial_fast.sh home` (2026-11-29):** vuelve a HOME3 con `go_home3`. Espera el TCP a ≤ 2 mm, exige el puente desarmado y sin episodio en curso, y no mueve nada en dry-run (sale con 5). Sirve para los dos flujos. El RESET de la política no lo reemplaza, porque el puente rechaza objetivos a más de 25 cm. Los scripts de evaluación en robot real de Diffusion Policy y UMI tampoco llevan el robot a la pose inicial: lo hace el operador.
+- **Laboratorio y skill (2026-11-29, sin probar en la Jetson):**
+  - `tools/xarm5/real_trials/lab.sh` hace el chequeo, lanza la cámara y el puente en segundo plano (`jetson/stack.sh`, que nunca arma), toma la vista y sube checkpoints (`model-push`).
+  - La skill `xarm5-real-robot-trials` corre todo con argumentos (modelo, intentos, flujo, etiquetas) y pide confirmación antes de cada movimiento.
+  - Hallazgo: un proceso lanzado en segundo plano desde un shell no interactivo hereda SIGINT ignorado, así que Ctrl-C no lo detenía. `stack.sh` restaura SIG_DFL antes del `exec`. `policy_server.sh` detiene con TERM y no le afecta.
 - **Pendiente:** probarlo en la Jetson. Respaldo: `run_trial.sh`. Para volver al modelo v7: `MODEL_DIR=/ros_ws/model_v7`.

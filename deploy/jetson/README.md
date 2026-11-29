@@ -455,6 +455,18 @@ docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visu
 docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visuomotor_bringup xarm5_real.launch.py
 ```
 
+**Sin abrir terminales en la Jetson (`tools/xarm5/real_trials/lab.sh`, SIN PROBAR en la Jetson).** La skill
+`xarm5-real-robot-trials` usa estas herramientas.
+
+| Comando | Qué hace |
+|---|---|
+| `lab.sh check` | conexión, imagen con el código nuevo, modelos y estado de la cámara, el puente y el servidor. Con `JETSON_REPO=<ruta>`, también compara el commit y los `SHA256SUMS` |
+| `lab.sh stack camera-start` / `camera-stop` | la cámara, en segundo plano |
+| `lab.sh stack bridge-start real` / `bridge-start dry` / `bridge-stop` | el driver y el puente. Arranca siempre desarmado; para cambiar de modo, primero `bridge-stop` |
+| `lab.sh stack status` | estado de la cámara, el puente y el servidor |
+| `lab.sh view` | foto de la cámara ahora, para compararla con `home3_reference_view.png` |
+| `lab.sh model-push <checkpoint del PC>` | prueba cualquier checkpoint sin tocar `deploy/jetson/model`; imprime el `MODEL_DIR` que hay que usar |
+
 **2. Desde el PC, el comando `home`** (vale para los dos flujos):
 ```bash
 tools/xarm5/real_trials/run_trial_fast.sh home

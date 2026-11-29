@@ -9,6 +9,7 @@ description: Procedimiento que funcionó el 2026-11-25 y el 2026-11-26 (230 demo
 `.agents/knowledge/19_v8_handheld_dataset_pipeline.md`.
 
 **Otras skills:**
+- `xarm5-real-robot-trials`: probar en el robot los modelos entrenados con estas demos. Si los ensayos muestran dónde faltan datos, se vuelve a esta skill.
 - `realsense-vio-data-collection`: fondo general (red local, modos AUTO/AUMENTO, odometría en vivo).
 - `droid-slam-offline-vio`: las poses offline.
 

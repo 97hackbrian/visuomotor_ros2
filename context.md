@@ -889,6 +889,12 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       - Al reutilizar un nodo entre episodios, vaciar el estado del episodio y exigir imagen y TF nuevos, para no actuar con datos del anterior.
     - Pendiente: validarlo en la Jetson.
 
+55. **Skill de ensayos en el robot y herramientas de laboratorio (2026-11-29, sin probar en la Jetson):**
+    - *Qué:* la skill `xarm5-real-robot-trials` corre los ensayos de punta a punta con argumentos (`model`, `trials`, `flow`, `labels`, `dry_run`, `stack`, `deploy`…). Está registrada en `.claude/skills/` con un enlace a `.agents/skills/`. `lab.sh` le da el chequeo, la cámara y el puente en segundo plano, la vista y `model-push`.
+    - *Seguridad:* pide confirmación explícita antes de cada movimiento (`home` y cada intento). El puente siempre se lanza desarmado y nada en `stack.sh` arma.
+    - *Hallazgo:* un proceso lanzado con `setsid nohup … &` desde un script no interactivo hereda SIGINT ignorado, así que Ctrl-C (SIGINT) no detiene un `ros2 launch`. Hay que restaurar SIG_DFL antes del `exec`, o detener con TERM.
+    - *Método:* la skill es v0.1 y tiene una bitácora (§9) para corregirla después de cada sesión con el robot.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

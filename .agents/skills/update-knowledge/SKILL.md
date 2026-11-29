@@ -81,6 +81,7 @@ de ruta, actualizar el hook.
   comandos exactos, la checklist, los errores vistos con su forma de detectarlos, y las cifras de la última vez.
 - **Skills actuales:**
   - `update-knowledge` (esta);
+  - `xarm5-real-robot-trials` (ensayos de la política en el xArm5 real, de punta a punta; v0.1 sin probar, se ajusta tras cada sesión);
   - `v8-handheld-demo-collection` (demos a mano con la D435i, procedimiento de 2026-11-25/26);
   - `realsense-vio-data-collection`;
   - `droid-slam-offline-vio`;
