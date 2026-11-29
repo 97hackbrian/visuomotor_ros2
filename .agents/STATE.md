@@ -77,6 +77,10 @@
      primera acción. Si falla, volver a `run_trial.sh`, el flujo del 2026-11-23;
    - el auto-stop se queda en 0,60 × 5. Probar despacio los bordes nuevos de la caja y no probar las 6 combinaciones
      sin final alcanzable.
+   - **decisión pendiente (tope de J1 de `go_home3`):** rechaza la vuelta si la base debe girar > 0,5 rad, y en las
+     celdas laterales las demos v8 terminan hasta a 0,9 rad. Propuesta: `max_home_joint_delta_rad[0]` a 1,2 rad
+     (sigue frenando los giros de 2π; el YAML se lee del repo de la Jetson, sin reconstruir). Sin el cambio, empezar
+     por las celdas 2, 5 y 8.
 2. **Ensayo en el xArm5:** solo con un pedido explícito del usuario para cada acción y con el usuario en la parada de
    emergencia. Herramienta: `tools/xarm5/real_trials/run_trial.sh`. El piso del vigilante (brida a z ≥ 0,15 m) es
    obligatorio. No probar las 6 combinaciones sin final alcanzable.

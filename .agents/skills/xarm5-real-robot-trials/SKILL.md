@@ -73,6 +73,9 @@ Valores de `model`:
 Variables de entorno de los scripts: `JETSON`, `CONTAINER`, `SESSION`, `MAX_S`, `Z_MIN`, `MODEL_DIR`, `RESET_MAX_S` y
 `JETSON_REPO`.
 
+En el PC tiene que estar corriendo el contenedor `visuomotor_ros2` (`docker start visuomotor_ros2`): calcula las
+métricas y la gráfica de cada intento.
+
 ## 3. Flujo (resumen)
 
 1. Argumentos y plan, y la confirmación del usuario.
@@ -160,6 +163,7 @@ tools/xarm5/real_trials/lab.sh stack bridge-stop && tools/xarm5/real_trials/lab.
   - orientación de las hojas: 0 de frente, +90 derecha, −90 izquierda, 180 hacia la base.
 - Reglas:
   - ninguna de las 6 combinaciones sin final alcanzable;
+  - mientras el tope de J1 de `go_home3` siga en 0,5 rad (§7), empezar por las celdas centrales (2, 5 y 8);
   - repartir las celdas entre cerca, medio y lejos, y entre izquierda, centro y derecha;
   - incluir orientaciones giradas (±90 y 180): ahí falló el v7;
   - no repetir la misma posición dos veces seguidas.
@@ -221,6 +225,7 @@ las demos (encuadre y distancia).
 | `server-start` no queda listo | modelo, CUDA o `install` viejo | leer el final del log que imprime; `flow=normal` |
 | `home` sale con 2 | puente armado, error o episodio en curso | desarmar, `server-stop` o revisar `err` |
 | `home` sale con 5 | puente en dry-run | `bridge-stop` y `bridge-start real` |
+| `home` sale con 3: `J1 would have to move X rad (> … 0.50)` | la base terminó más girada que el tope de `go_home3` (celdas laterales 1, 3, 4, 6, 7 y 9; en las demos v8, hasta 0,9 rad) | el usuario acerca el brazo al centro (marcador de RViz2 o xArm Studio) y se repite `home`; o se sube `max_home_joint_delta_rad[0]` en `xarm5_real_params.yaml` (decisión del usuario; se lee del repo de la Jetson, sin reconstruir) |
 | chequeo previo: falla "servidor en IDLE" | el episodio no se detuvo | `run_trial_fast.sh server-status`; si sigue, `server-stop` y `server-start` |
 | chequeo previo: falla HOME3 | brazo fuera de HOME3 | `home` |
 | chequeo previo: falla la cámara | cámara caída | `lab.sh stack camera-stop` y `camera-start` |
@@ -239,3 +244,9 @@ las demos (encuadre y distancia).
 ## 9. Bitácora (actualizar tras cada sesión)
 - **Datos de la instalación:** `jetson_repo` = _(por anotar)_.
 - **2026-11-29, v0.1:** escrita sin probar. Pendiente de la primera sesión (2026-11-30).
+- **2026-11-29, revisión final (sin robot):**
+  - todo lo que corre en la Jetson compila con Python 3.8.10 real, y en Humble `ros2 topic echo --once` lee el
+    estado del servidor;
+  - `go_home3` rechaza la vuelta si J1 debe girar > 0,5 rad (`max_home_joint_delta_rad[0]`, puesto el 18/11 contra
+    los giros de 2π). En las demos v8, el 41 % termina por encima: celdas laterales, hasta 0,90 rad. Propuesto
+    1,2 rad; pendiente del OK del usuario.

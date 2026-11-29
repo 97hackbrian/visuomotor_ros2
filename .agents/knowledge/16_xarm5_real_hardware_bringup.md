@@ -351,4 +351,16 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
   - `tools/xarm5/real_trials/lab.sh` hace el chequeo, lanza la cámara y el puente en segundo plano (`jetson/stack.sh`, que nunca arma), toma la vista y sube checkpoints (`model-push`).
   - La skill `xarm5-real-robot-trials` corre todo con argumentos (modelo, intentos, flujo, etiquetas) y pide confirmación antes de cada movimiento.
   - Hallazgo: un proceso lanzado en segundo plano desde un shell no interactivo hereda SIGINT ignorado, así que Ctrl-C no lo detenía. `stack.sh` restaura SIG_DFL antes del `exec`. `policy_server.sh` detiene con TERM y no le afecta.
+- **Tope de J1 de `go_home3` (revisión del 2026-11-29):** `max_home_joint_delta_rad[0]` = 0,5 rad se puso contra
+  los giros de 2π. En las demos v8, el 41 % termina con la base más girada que eso: celdas 1, 3, 4, 6, 7 y 9, hasta
+  0,90 rad.
+  - Propuesto 1,2 rad: cubre la caja con x ≥ 0,15 m y sigue frenando los giros de 2π. Pendiente del OK del usuario.
+  - El YAML se monta desde el repo de la Jetson (`--symlink-install`): un cambio entra con `git pull`, sin
+    reconstruir.
+- **Compatibilidad con Humble y Python 3.8 (2026-11-29):**
+  - Compilar con un intérprete 3.8 real: imágenes locales `ros2-galactic:latest` o `x86_64-ros2_humble-image:latest`
+    (esta es Humble sobre 20.04, como la Jetson).
+  - `ast.parse(feature_version=(3, 8))` no detecta las f-strings de 3.12.
+  - En Humble, `ros2 topic echo --once` sin QoS explícita recibe el estado latched; con `--qos-durability` y
+    `--qos-reliability` explícitos no lo recibió.
 - **Pendiente:** probarlo en la Jetson. Respaldo: `run_trial.sh`. Para volver al modelo v7: `MODEL_DIR=/ros_ws/model_v7`.

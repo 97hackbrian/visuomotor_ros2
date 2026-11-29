@@ -895,6 +895,18 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *Hallazgo:* un proceso lanzado con `setsid nohup … &` desde un script no interactivo hereda SIGINT ignorado, así que Ctrl-C (SIGINT) no detiene un `ros2 launch`. Hay que restaurar SIG_DFL antes del `exec`, o detener con TERM.
     - *Método:* la skill es v0.1 y tiene una bitácora (§9) para corregirla después de cada sesión con el robot.
 
+56. **Revisión antes de desplegar en la Jetson (2026-11-29):**
+    - *Python 3.8:* `ast.parse(feature_version=(3, 8))` no basta, porque no detecta las f-strings de 3.12 ni las
+      anotaciones que fallan al ejecutarse.
+      - Se compila con un 3.8 real: `x86_64-ros2_humble-image:latest` es Humble sobre 20.04, como la Jetson.
+      - Resultado: 56 archivos y los fragmentos de los `.sh`, sin problemas.
+    - *Humble:* `ros2 topic echo --once` sin QoS explícita recibe el estado latched del servidor. Con QoS explícita
+      no lo recibió, así que no se toca.
+    - *`go_home3`:* el tope de J1 (0,5 rad, puesto contra los giros de 2π) rechazaría la vuelta en el 41 % de los
+      finales de las demos v8 (celdas laterales, hasta 0,90 rad). Se propuso 1,2 rad.
+    - *Método:* revisar los parámetros de seguridad contra la distribución de los datos que se van a ensayar, no
+      solo contra el caso que motivó el límite.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.
