@@ -1,4 +1,8 @@
 from __future__ import annotations
+# Tiempos de arranque: _T0 se toma antes de importar torch y el resto de dependencias pesadas
+import time
+_T0 = time.monotonic()
+
 import rclpy
 from rclpy.node import Node
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -9,10 +13,12 @@ import torch
 import numpy as np
 import cv_bridge
 from geometry_msgs.msg import Pose, PointStamped
-from std_msgs.msg import Float32
+from std_msgs.msg import Float32, String
+from std_srvs.srv import Trigger
+from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
+from rclpy.executors import SingleThreadedExecutor
 import tf2_ros
 from tf2_ros import TransformException
-import time
 
 # Import real policy
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy
@@ -28,6 +34,9 @@ def euler_to_quat(roll, pitch, yaw):
 class PolicyNode(Node):
     def __init__(self):
         super().__init__('policy_node')
+        t_ctor = time.monotonic()
+        t_imports = t_ctor - _T0          # fin de los imports del módulo (torch incluido) hasta entrar al constructor
+        t_model = t_gpu = t_graph = 0.0
         self.cbg = ReentrantCallbackGroup()
         self.bridge = cv_bridge.CvBridge()
         
@@ -65,7 +74,15 @@ class PolicyNode(Node):
         self.declare_parameter('gripper_joint_name_pattern', 'gripper')
         
         # --- Configuración de Reset ---
+        # Con reset_adaptive=True, reset_duration_s es el máximo y el RESET termina antes si el TCP medido está en HOME.
         self.declare_parameter('reset_duration_s', 5.0)
+        self.declare_parameter('reset_adaptive', False)
+        self.declare_parameter('reset_min_s', 0.5)
+        self.declare_parameter('reset_pos_tol_m', 0.005)
+        self.declare_parameter('reset_rot_tol_deg', 2.0)
+        self.declare_parameter('reset_settle_s', 0.3)
+        # 'auto': el primer episodio empieza solo al terminar el arranque. 'service': queda en IDLE hasta ~/start_episode.
+        self.declare_parameter('episode_mode', 'auto')
         
         # --- Parámetros de Auto-Stop ---
         self.declare_parameter('enable_neural_auto_stop', True)
@@ -98,7 +115,9 @@ class PolicyNode(Node):
 
         ckpt_path = self.get_parameter('checkpoint_path').value
         if ckpt_path:
+            t_a = time.monotonic()
             self.policy = DiffusionPolicy.from_pretrained(Path(ckpt_path))
+            t_model = time.monotonic() - t_a
             self.policy.diffusion.num_inference_steps = self.get_parameter('num_inference_steps').value
             
             # Sobreescribir el n_action_steps para controlar la reactividad (pasos ejecutados antes de replanificar)
@@ -107,12 +126,15 @@ class PolicyNode(Node):
             self.policy.config.temporal_ensemble_k = self.get_parameter('temporal_ensemble_k').value
             self.policy.reset() # Re-inicializar las colas con el nuevo tamaño
             
+            t_a = time.monotonic()
             self.policy.eval()
             self.policy.to(self.device)
+            t_gpu = time.monotonic() - t_a
             self.policy.reset()
             self.get_logger().info(f"Loaded {self.get_parameter('model_type').value} model from {ckpt_path}")
             if self.get_parameter('use_cuda_graph').value:
                 t0 = time.perf_counter()
+                t_a = time.monotonic()
                 try:
                     ok = self.policy.enable_cuda_graph(batch_size=1)
                     self.get_logger().info(
@@ -122,6 +144,7 @@ class PolicyNode(Node):
                 except Exception as e:  # noqa: BLE001 - fail-safe: la política sigue en modo normal
                     self.policy.diffusion.disable_cuda_graph()
                     self.get_logger().warn(f"No se pudo capturar el CUDA Graph ({e}); inferencia normal.")
+                t_graph = time.monotonic() - t_a
         else:
             self.policy = None
             self.get_logger().warn("No checkpoint_path provided. Running in dummy mode.")
@@ -158,9 +181,24 @@ class PolicyNode(Node):
         self.latest_img = None
         self.latest_state = None
         
-        # State machine
-        self.node_start_time = time.time()
-        self.state = 'RESET'
+        # State machine: IDLE (solo modo 'service') -> RESET -> INFERENCE -> DONE
+        self.episode_mode = self.get_parameter('episode_mode').value
+        if self.episode_mode not in ('auto', 'service'):
+            raise ValueError(f"episode_mode inválido: {self.episode_mode!r} (auto|service)")
+        self._tf_ok = False                    # el TF funcionó al menos una vez (antes solo se espera, no es un fallo)
+        self.reset_start = None                # inicio del RESET del episodio (primer tick con imagen y estado)
+        self.reset_in_tol_since = None
+        self.episode_t0 = time.monotonic()     # inicio del episodio (start_episode o fin del arranque)
+        self.first_action_logged = False
+        state_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                               durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.episode_state_pub = self.create_publisher(String, '~/episode_state', state_qos)
+        self.create_service(Trigger, '~/start_episode', self._start_episode_cb, callback_group=self.cbg)
+        self.create_service(Trigger, '~/stop_episode', self._stop_episode_cb, callback_group=self.cbg)
+        if self.episode_mode == 'service':
+            self.state, self.episode_id = 'IDLE', 0
+        else:
+            self.state, self.episode_id = 'RESET', 1
         
         # Historial para detectar inactividad y hacer auto-stop
         self.action_history = []
@@ -172,6 +210,90 @@ class PolicyNode(Node):
         
         rate = self.get_parameter('inference_hz').value
         self.timer = self.create_timer(1.0 / rate, self._inference_step, callback_group=self.cbg)
+
+        t_end = time.monotonic()
+        self.episode_t0 = t_end
+        self._publish_episode_state()
+        self.get_logger().info(f"Arranque: imports {t_imports:.1f} s | modelo {t_model:.1f} s | GPU {t_gpu:.1f} s | "
+                               f"CUDA Graph {t_graph:.1f} s | total {t_end - _T0:.1f} s")
+        if self.episode_mode == 'service':
+            self.get_logger().info("Servidor de política listo (episode_mode=service): esperando ~/start_episode")
+
+    def _publish_episode_state(self):
+        self.episode_state_pub.publish(String(data=f"{self.state} {self.episode_id}"))
+
+    def _set_state(self, state):
+        self.state = state
+        self._publish_episode_state()
+
+    def _start_episode_cb(self, request, response):
+        if self.state not in ('IDLE', 'DONE'):
+            response.success = False
+            response.message = f"episodio {self.episode_id} en curso ({self.state}); usar ~/stop_episode"
+            return response
+        if self.policy is not None:
+            self.policy.reset()          # vacía colas y ensemble; no toca el CUDA Graph
+        self.done_streak = 0
+        self.frozen_pose = None
+        self.frozen_gripper = None
+        self.done_trigger_value = None
+        self.done_trigger_reason = ""
+        self.action_history = []
+        self.last_valid_cmd_quat = None
+        self.last_ee_pos = None
+        self.last_pose_time = time.time()
+        self.latest_img = None           # el episodio espera una imagen y un TF nuevos: nunca usa datos del anterior
+        self.latest_state = None
+        self.episode_id += 1
+        self.reset_start = None
+        self.reset_in_tol_since = None
+        self.first_action_logged = False
+        self.episode_t0 = time.monotonic()
+        self._set_state('RESET')
+        self.get_logger().info(f"Episodio {self.episode_id} iniciado")
+        response.success = True
+        response.message = f"episodio {self.episode_id}: RESET"
+        return response
+
+    def _stop_episode_cb(self, request, response):
+        prev = self.state
+        self._set_state('IDLE')
+        self.get_logger().info(f"Episodio {self.episode_id} detenido")
+        response.success = True
+        response.message = f"episodio {self.episode_id} detenido (estaba en {prev})"
+        return response
+
+    def _home_quat(self):
+        q = np.asarray(euler_to_quat(self.get_parameter('home_roll').value, self.get_parameter('home_pitch').value,
+                                     self.get_parameter('home_yaw').value), dtype=np.float64)
+        return q / np.linalg.norm(q)
+
+    def _home_error(self):
+        """(error de posición en m, error angular geodésico en grados) del TCP medido frente a HOME."""
+        home = np.array([self.get_parameter('home_x').value, self.get_parameter('home_y').value,
+                         self.get_parameter('home_z').value], dtype=np.float64)
+        pos_err = float(np.linalg.norm(np.asarray(self.latest_state[:3], dtype=np.float64) - home))
+        q = np.asarray(self.latest_state[3:7], dtype=np.float64)
+        q = q / max(float(np.linalg.norm(q)), 1e-9)
+        ang = float(np.degrees(2.0 * np.arccos(min(1.0, abs(float(q @ self._home_quat()))))))
+        return pos_err, ang
+
+    def _reset_status(self, elapsed, now):
+        """(terminó, motivo, (err_pos, err_ang) o None) del RESET del episodio."""
+        max_s = self.get_parameter('reset_duration_s').value
+        if not self.get_parameter('reset_adaptive').value:
+            return elapsed >= max_s, 'tiempo fijo', None
+        pos_err, ang_err = self._home_error()
+        if (pos_err <= self.get_parameter('reset_pos_tol_m').value
+                and ang_err <= self.get_parameter('reset_rot_tol_deg').value):
+            if self.reset_in_tol_since is None:
+                self.reset_in_tol_since = now
+        else:
+            self.reset_in_tol_since = None
+        if (elapsed >= self.get_parameter('reset_min_s').value and self.reset_in_tol_since is not None
+                and now - self.reset_in_tol_since >= self.get_parameter('reset_settle_s').value):
+            return True, 'en HOME', (pos_err, ang_err)
+        return elapsed >= max_s, 'tiempo máximo', (pos_err, ang_err)
 
     def _resolve_quaternion_convention(self):
         """Convención de signo del cuaternión: la del checkpoint ('auto') o la forzada por YAML (con aviso)."""
@@ -251,18 +373,29 @@ class PolicyNode(Node):
             self.latest_img = cv_img
             self.latest_state = ee_pose
                 
+            self._tf_ok = True
+
         except TransformException as e:
-            self.get_logger().warn(f"TF Error en la inferencia: {e}", throttle_duration_sec=2.0)
+            if not self._tf_ok:
+                self.get_logger().info("Esperando TF base→ee...", throttle_duration_sec=2.0)
+            else:
+                self.get_logger().warn(f"TF Error en la inferencia: {e}", throttle_duration_sec=2.0)
         
     def _inference_step(self):
+        if self.state == 'IDLE':
+            return                       # sin episodio activo no se publica nada (ni acciones ni telemetría)
         if self.latest_img is None or self.latest_state is None:
             self.get_logger().info("Esperando imagen y tf para inferir...", throttle_duration_sec=2.0)
             return
             
-        now = time.time()
         if self.state == 'RESET':
-            reset_duration = self.get_parameter('reset_duration_s').value
-            if now - self.node_start_time < reset_duration:
+            now = time.monotonic()
+            if self.reset_start is None:     # el reloj del RESET parte con la primera imagen y estado disponibles
+                self.reset_start = now
+                self.reset_in_tol_since = None
+            elapsed = now - self.reset_start
+            reset_done, reset_reason, home_err = self._reset_status(elapsed, now)
+            if not reset_done:
                 hx = self.get_parameter('home_x').value
                 hy = self.get_parameter('home_y').value
                 hz = self.get_parameter('home_z').value
@@ -293,8 +426,14 @@ class PolicyNode(Node):
                 self.action_executor.execute(msg)
                 return
             else:
-                self.get_logger().info("RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)!")
-                self.state = 'INFERENCE'
+                self.get_logger().info(
+                    "RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! "
+                    f"(episodio {self.episode_id}, {elapsed:.2f} s, motivo: {reset_reason})")
+                if reset_reason == 'tiempo máximo' and home_err is not None:
+                    self.get_logger().warn(
+                        f"RESET: no se llegó a HOME en {elapsed:.2f} s (error {home_err[0] * 1000:.1f} mm, "
+                        f"{home_err[1]:.1f}°); se sigue a INFERENCE.")
+                self._set_state('INFERENCE')
                 
         if self.state == 'DONE':
             if self.frozen_pose is not None:
@@ -408,6 +547,10 @@ class PolicyNode(Node):
                 
             self.action_pub.publish(msg)
             self.action_executor.execute(msg)
+            if not self.first_action_logged:
+                self.first_action_logged = True
+                self.get_logger().info(f"Primera acción del episodio {self.episode_id} a "
+                                       f"{time.monotonic() - self.episode_t0:.2f} s de su inicio")
             
             p = msg.poses[0]
             raw_gripper = float(first_act[7]) if len(first_act) >= 8 else gripper_open
@@ -430,9 +573,10 @@ class PolicyNode(Node):
                     self.done_trigger_reason = f"Neuronal: 9na dim = {done_flag:.4f} >= umbral {neural_threshold:.2f}"
                     self.get_logger().info(
                         f"¡Auto-Stop Neuronal Activado! La red predijo FIN DE TAREA "
-                        f"(Valor de 9na dimensión: {done_flag:.4f} >= umbral: {neural_threshold:.2f})."
+                        f"(Valor de 9na dimensión: {done_flag:.4f} >= umbral: {neural_threshold:.2f}) "
+                        f"(episodio {self.episode_id})."
                     )
-                    self.state = 'DONE'
+                    self._set_state('DONE')
                     self.frozen_pose = p
                     self.frozen_gripper = gripper_val
                     return
@@ -457,7 +601,7 @@ class PolicyNode(Node):
                         self.get_logger().info(
                             f"¡Auto-Stop Heurístico Activado! Varianza por debajo del umbral ({variance:.6f}){dim9_text}."
                         )
-                        self.state = 'DONE'
+                        self._set_state('DONE')
                         self.frozen_pose = p
                         self.frozen_gripper = gripper_val
                         return
@@ -532,9 +676,16 @@ class PolicyNode(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = PolicyNode()
-    rclpy.spin(node)
+    # Un solo hilo: los servicios start/stop nunca corren a la vez que el timer de inferencia
+    executor = SingleThreadedExecutor()
+    executor.add_node(node)
+    try:
+        executor.spin()
+    except KeyboardInterrupt:
+        pass
     node.destroy_node()
-    rclpy.shutdown()
+    if rclpy.ok():
+        rclpy.shutdown()
 
 if __name__ == '__main__':
     main()

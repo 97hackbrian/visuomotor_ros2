@@ -321,3 +321,29 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
 `deploy/jetson/Dockerfile.jetson` compila en `/opt/xarm_ws` (underlay) `xarm_ros2@ac736c92` (humble, SDK C++
 `f367943`) y `control_msgs@4418bbf` (4.9.0; ausente en la imagen base), y añade `transforms3d==0.4.2` para
 `pose_smoother`. Procedimiento de puesta en marcha por etapas en `deploy/jetson/README.md` (sección 3b).
+
+## 7. Ensayos en el robot: flujo normal y flujo rápido (2026-11-29)
+
+- **Diagnóstico de la demora al iniciar cada ensayo** (logs del 2026-11-23). No es una compilación del modelo: no hay
+  TensorRT, ONNX ni `torch.compile` en la inferencia, y el `.safetensors` se carga tal cual.
+  - `run_attempt.sh` relanzaba `policy_node` en cada intento.
+  - Cada vez se pagaba el import de torch, la carga y la captura del CUDA Graph: 5,2–6,4 s medidos en la Jetson, con
+    3 pasadas de calentamiento más la captura.
+  - Después venía un RESET fijo de 5 s. En total, 10,5–11,2 s del modelo cargado a la primera acción, más el arranque
+    que no se medía.
+- **Flujo rápido** (`tools/xarm5/real_trials/run_trial_fast.sh` y sus scripts en `jetson/`):
+  - `policy_node` corre como servidor (`episode_mode:=service`). Carga y captura una vez por sesión y en IDLE no
+    publica nada.
+  - Cada intento hace `~/start_episode` y `~/stop_episode`; el estado sale en `~/episode_state`, latched.
+  - El RESET termina al llegar a HOME (5 mm, 2°, 0,3 s quieto, mínimo 0,5 s), con `reset_duration_s` como máximo.
+  - El vigilante inicia el episodio (`--start-episode`) y lee solo el tramo nuevo del log (`--log-offset`).
+  - El chequeo previo (`--policy-server`) exige IDLE y `/target_frame_raw` en silencio.
+- **Corregido también en el flujo normal:**
+  - el reloj del RESET empieza con la primera imagen y el primer TF, ya no al construir el nodo;
+  - el TF que todavía no existe al arrancar se registra como espera (INFO), no como "TF Error".
+- **Verificado en el PC** (lazo cerrado ROS 2 con el puente simulado):
+  - en modo `auto`, igual que antes: 0 rechazos y auto-stop;
+  - en modo `service`, dos episodios con una sola captura, RESET de 0,50–0,55 s y la primera acción a 0,53–0,67 s del
+    inicio, sin comandos en IDLE;
+  - el script del servidor (start, status, stop), probado en un dominio aislado.
+- **Pendiente:** probarlo en la Jetson. Respaldo: `run_trial.sh`. Para volver al modelo v7: `MODEL_DIR=/ros_ws/model_v7`.

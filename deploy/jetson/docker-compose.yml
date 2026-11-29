@@ -35,6 +35,8 @@ services:
       - /dev:/dev
       # Carpeta local con los pesos del modelo (model.safetensors y config.json)
       - ./model:/ros_ws/model:ro
+      # Modelo anterior (v7, época 200), para comparar o volver atrás (MODEL_DIR=/ros_ws/model_v7)
+      - ./model_v7:/ros_ws/model_v7:ro
       # Sobrescritura de parámetros calibrados específicamente para la Jetson
       - ./config/jetson_policy_params.yaml:/ros_ws/install/visuomotor_ros2/share/visuomotor_ros2/config/policy_params.yaml:ro
       # Configuración del xArm5 real (IP, límites, gripper): se edita en el host sin reconstruir la imagen

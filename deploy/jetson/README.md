@@ -263,7 +263,7 @@ reconvertir), y usar el MISMO soporte de cámara en la mano y en la muñeca del 
 
 ### Modelo real v7 (Fase 22): aproximación a las tijeras desde HOME3
 
-Modelo en `deploy/jetson/model/` (checkpoint época 200 de `train_real_v7x5v2_relative_ee_e300`; ficha:
+Modelo en `deploy/jetson/model_v7/` desde el 2026-11-29 (antes en `deploy/jetson/model/`, que ahora tiene el v8: ver «Modelo v8 (época 125) y ensayos rápidos»; checkpoint época 200 de `train_real_v7x5v2_relative_ee_e300`; ficha:
 `MODEL_CARD.md`, figura: `final_model_report.png`). Entrenado con `demonstrations_real_v7_xarm5_v2` (acciones
 `relative_ee`, cuaternión `home`). **Verificado offline y en ROS 2 con el puente simulado; aún no en el brazo físico.**
 
@@ -397,6 +397,78 @@ Parámetros relevantes ya fijados en `config/jetson_policy_params.yaml`: `quater
   - Arranca bien y se desvía: error que se acumula en lazo cerrado; hacen falta más datos o correcciones grabadas
     con la cámara del robot.
   - No se detiene, o se detiene antes: umbral y paciencia del auto-stop.
+
+### Modelo v8 (época 125) y ensayos rápidos (2026-11-29)
+
+**Estado.** El modelo v8 y el flujo rápido están verificados offline y en ROS 2 con el puente simulado.
+- **El flujo rápido todavía NO se probó en la Jetson.**
+- El respaldo es el flujo anterior (`run_trial.sh`), que funcionó el 2026-11-23 y quedó igual.
+
+**Modelos en la Jetson.** Los dos flujos eligen el modelo con `MODEL_DIR` (por defecto `/ros_ws/model`).
+- `deploy/jetson/model/` → `/ros_ws/model`: v8, época 125 de `train_real_v8x5_relative_ee_e400` (ficha `MODEL_CARD.md`).
+- `deploy/jetson/model_v7/` → `/ros_ws/model_v7`: v7, época 200, el del ensayo del 2026-11-23.
+
+**Por qué tardaba cada ensayo.** No es una compilación del `.safetensors`: no hay TensorRT ni ONNX. `run_attempt.sh`
+relanza `policy_node` en cada intento, y cada vez se pagan:
+- el import de torch y la carga del modelo;
+- la captura del CUDA Graph: 5,2–6,4 s medidos;
+- un RESET fijo de 5 s.
+
+Del modelo cargado a la primera acción pasaban 10,5–11,2 s, más el arranque que no se medía.
+
+**Flujo rápido.** `policy_node` corre como servidor (`episode_mode:=service`).
+- Carga y captura una sola vez por sesión, y cada ensayo inicia y detiene su episodio con los servicios
+  `~/start_episode` y `~/stop_episode`. El estado se publica en `~/episode_state`.
+- El RESET termina al llegar a HOME (`reset_adaptive`), con 5 s como máximo.
+- En el PC pasan ~0,6 s del inicio del episodio a la primera acción.
+- El log de arranque ahora mide cada etapa: `Arranque: imports … | modelo … | GPU … | CUDA Graph … | total …`.
+
+#### Puesta en marcha (lunes 2026-11-30)
+En la Jetson, en la raíz del repo:
+```bash
+docker tag visuomotor_jetson:realsense visuomotor_jetson:realsense-2026-11-23     # respaldo de la imagen que funcionó
+git pull
+cp deploy/jetson/model/model.safetensors deploy/jetson/model/home3_reference_view.png deploy/jetson/model_v7/  # aún son los del v7
+(cd deploy/jetson/model_v7 && sha256sum -c SHA256SUMS)
+```
+Desde el PC, los pesos y la vista de HOME3 del v8:
+```bash
+scp deploy/jetson/model/model.safetensors deploy/jetson/model/home3_reference_view.png <usuario>@<ip_jetson>:<repo>/deploy/jetson/model/
+```
+En la Jetson:
+```bash
+(cd deploy/jetson/model && sha256sum -c SHA256SUMS)
+cd deploy/jetson
+docker compose -f docker-compose.yml -f docker-compose.realsense.yml build   # puente (±177°), policy_node y visuomotor_core nuevos
+docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d   # recrea el contenedor con el volumen model_v7
+```
+Después, lo de siempre: cámara, driver y puente, HOME3, y la vista comparada con `home3_reference_view.png` (la del v8).
+La latencia del modelo nuevo se mide con `benchmark_jetson.py --model_path /ros_ws/model --steps 5` (§4).
+
+#### Ensayos con el flujo rápido (desde el PC)
+```bash
+tools/xarm5/real_trials/run_trial_fast.sh server-start      # una vez: carga el modelo y captura el grafo; imprime "Arranque: …"
+tools/xarm5/real_trials/run_trial_fast.sh --dry-run         # etapa B, con el puente en dry-run
+tools/xarm5/real_trials/run_trial_fast.sh 1 "centro"        # cada intento: chequeo previo, episodio, vigilante y métricas
+tools/xarm5/real_trials/run_trial_fast.sh server-status
+tools/xarm5/real_trials/run_trial_fast.sh server-stop
+MODEL_DIR=/ros_ws/model_v7 tools/xarm5/real_trials/run_trial_fast.sh server-start   # el v7 (antes, server-stop)
+```
+- **Entre intentos:** el brazo vuelve a HOME3 como siempre, porque el chequeo previo lo exige. El RESET no trae el brazo
+  desde lejos: el puente rechaza objetivos a más de 25 cm.
+- **Chequeo previo:** en este flujo exige el servidor en IDLE y `/target_frame_raw` en silencio (en el anterior, 0
+  publicadores).
+- **Archivos por intento:** los mismos que antes. `policy.log` ahora es el tramo del log que corresponde al episodio.
+
+#### Si algo falla
+1. **Falla el flujo rápido:** `run_trial_fast.sh server-stop` y volver a `run_trial.sh N "posición"`, el flujo del
+   2026-11-23. También acepta `MODEL_DIR`.
+2. **Falla el modelo v8:** `MODEL_DIR=/ros_ws/model_v7` con cualquiera de los dos flujos.
+3. **Falla la imagen nueva:** vuelve la del 2026-11-23 con
+   `docker tag visuomotor_jetson:realsense-2026-11-23 visuomotor_jetson:realsense` y luego `up -d`.
+   - Esa imagen no tiene `clamp_yaw_near`, así que también hay que volver el YAML del puente a su versión:
+     `git checkout ceba3ce -- visuomotor_bringup/config/xarm5/xarm5_real_params.yaml` (giro ±2,6 rad, caja 0,65 / ±0,30).
+   - En ese caso, no usar la herramienta a 180°.
 
 ## 4. Benchmark de Latencia y VRAM en Borde
 

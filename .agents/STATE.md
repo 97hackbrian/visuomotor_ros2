@@ -34,12 +34,13 @@
 
 ## 3. Modelos
 
-- **Desplegado en la Jetson (todavía):** época 200 de `visuomotor_core/outputs/train_real_v7x5v2_relative_ee_e300`.
+- **En la Jetson, hasta el lunes 2026-11-30:** v7, época 200 de `visuomotor_core/outputs/train_real_v7x5v2_relative_ee_e300`.
   - Ensayo real del 2026-11-23: 9/14 llegaron y se detuvieron solos.
   - Falla con la herramienta girada y junto a la base.
-- **Elegido para reemplazarlo:** época **125** de `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400`
-  (`checkpoints/epoch_125`). Desplegarlo requiere el OK del usuario. Detalle en `.agents/knowledge/20_v8_training.md`
-  §6–7.
+  - En el repo quedó en `deploy/jetson/model_v7/`, montado en `/ros_ws/model_v7`.
+- **Para el ensayo del lunes** (OK del usuario, 2026-11-29): época **125** de
+  `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400`, ya copiada en `deploy/jetson/model/` (sha256 en
+  `SHA256SUMS`). Detalle en `.agents/knowledge/20_v8_training.md` §6–9.
   - Datos: la copia congelada del 2026-11-27, con 207 demos de entrenamiento y 23 de validación (por episodio).
   - Receta: `relative_ee`, EMA y `color_jitter`; 400 épocas, con checkpoint y evaluación cada 5.
   - Validación: ADE 10,0 mm, ADE ejecutado 6,0, FDE 17,4, rotación 1,71° y F1 del done 0,761, el máximo de la
@@ -66,13 +67,15 @@
 
 ## 4. Pendientes, en orden
 
-1. **Desplegar la época 125 en la Jetson** (con el OK del usuario; al 2026-11-28 no tiene la Jetson a mano):
-   - paquete listo y verificado (sha256): `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/deploy_package/`,
-     con los pasos en `DEPLOY_STEPS.md`. `deploy/jetson/model/` sigue con v7;
-   - en la Jetson: `git pull` (la caja 0,70 / ±0,35 / 0,70 y el alcance al 97 % vienen del YAML montado), reconstruir
-     la imagen (código del puente: muñeca ±177° con `clamp_yaw_near`), copiar pesos y vista de HOME3 de v8, comparar
-     la vista antes de armar y medir la latencia (`benchmark_jetson.py --steps 5`);
-   - el auto-stop se queda en 0,60 × 5; probar los bordes nuevos despacio en la celda.
+1. **Lunes 2026-11-30: desplegar el v8 y probar el flujo rápido en la Jetson.** Pasos en `deploy/jetson/README.md`,
+   «Modelo v8 (época 125) y ensayos rápidos»:
+   - antes de reconstruir, `docker tag` de la imagen que funcionó;
+   - después `git pull`, los pesos del v7 a `model_v7/` y `scp` del v8;
+   - reconstruir la imagen, que trae el puente a ±177° con `clamp_yaw_near` y el `policy_node` nuevo;
+   - **flujo rápido** (`run_trial_fast.sh`): SIN PROBAR en la Jetson. Mirar la línea `Arranque:` y el tiempo hasta la
+     primera acción. Si falla, volver a `run_trial.sh`, el flujo del 2026-11-23;
+   - el auto-stop se queda en 0,60 × 5. Probar despacio los bordes nuevos de la caja y no probar las 6 combinaciones
+     sin final alcanzable.
 2. **Ensayo en el xArm5:** solo con un pedido explícito del usuario para cada acción y con el usuario en la parada de
    emergencia. Herramienta: `tools/xarm5/real_trials/run_trial.sh`. El piso del vigilante (brida a z ≥ 0,15 m) es
    obligatorio. No probar las 6 combinaciones sin final alcanzable.

@@ -14,6 +14,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--log", default="/tmp/vtrials/policy.log")
 ap.add_argument("--max-s", type=float, default=45.0)
 ap.add_argument("--z-min", type=float, default=0.15)
+# Flujo rápido (servidor de política ya lanzado): solo cuenta el log después de --log-offset y el episodio lo inicia
+# este vigilante con /policy_node/start_episode. Sin estas opciones el comportamiento es el de siempre.
+ap.add_argument("--log-offset", type=int, default=0)
+ap.add_argument("--start-episode", action="store_true")
 a = ap.parse_args()
 rclpy.init(); n = Node("stageC_monitor")
 buf = tf2_ros.Buffer(); tf2_ros.TransformListener(buf, n)
@@ -32,9 +36,38 @@ n.create_subscription(Image, "/camera/camera/color/image_raw", lambda m: imgs.__
 cli = n.create_client(Trigger, "/xarm5_bridge/disarm")
 def logtxt():
     try:
+        if a.log_offset:
+            with open(a.log, "rb") as fh:
+                fh.seek(a.log_offset)
+                return fh.read().decode(errors="ignore")
         return open(a.log, errors="ignore").read()
     except OSError:
         return ""
+if a.start_episode:
+    def abort_start(msg):
+        """Falla al iniciar el episodio: desarma, deja el error en monitor.json y sale con código 1."""
+        cli.wait_for_service(timeout_sec=3.0)
+        fd = cli.call_async(Trigger.Request()); rclpy.spin_until_future_complete(n, fd, timeout_sec=5.0)
+        dm = fd.result().message if fd.result() else "SIN RESPUESTA"
+        print(f"[vigilante] ERROR: {msg} | disarm: {dm}", flush=True)
+        open("/tmp/vtrials/monitor.json", "w").write(json.dumps({"reason": msg, "disarm": dm, "error": True},
+                                                                ensure_ascii=False))
+        n.destroy_node(); rclpy.shutdown(); raise SystemExit(1)
+    # Suscripciones listas y al menos un TF, para que la grabación del TCP empiece antes del episodio
+    t_tf = time.time()
+    while time.time() - t_tf < 15.0:
+        rclpy.spin_once(n, timeout_sec=0.1)
+        if time.time() - t_tf > 1.0 and buf.can_transform("link_base", "xarm_tcp", rclpy.time.Time()):
+            break
+    else:
+        abort_start("sin TF link_base->xarm_tcp antes de iniciar el episodio")
+    cs = n.create_client(Trigger, "/policy_node/start_episode")
+    if not cs.wait_for_service(timeout_sec=5.0):
+        abort_start("/policy_node/start_episode no disponible")
+    fs = cs.call_async(Trigger.Request()); rclpy.spin_until_future_complete(n, fs, timeout_sec=5.0)
+    if not fs.result() or not fs.result().success:
+        abort_start("start_episode falló: " + (fs.result().message if fs.result() else "SIN RESPUESTA"))
+    print(f"[vigilante] episodio iniciado: {fs.result().message}", flush=True)
 t_wait = time.time()
 while "RESET finalizado" not in logtxt():
     rclpy.spin_once(n, timeout_sec=0.1)

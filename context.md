@@ -876,6 +876,19 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *Figuras:* revisarlas como lector antes de publicarlas. Se encontraron una banda de n = 5 que parecía la incertidumbre de la curva principal, demos sin parada que parecían buenas (su distancia se mide al final de la demo), leyendas que tapaban curvas y una línea base exigente que faltaba.
     - *Divulgación:* los papers de `bio/` muestran los datos y su precisión, la cobertura, la elección del modelo, las líneas base y ablaciones, y la tasa de éxito real por condición. La última falta hasta tener la Jetson. Guía: `experiments/v8_policy_results/README.md`.
 
+54. **La demora al iniciar cada ensayo no era una compilación del modelo (2026-11-29):**
+    - *Diagnóstico:* no hay TensorRT, ONNX ni `torch.compile` en la inferencia. Cada ensayo relanzaba `policy_node` y pagaba de nuevo el import de torch, la carga, la captura del CUDA Graph (5,2–6,4 s en la Jetson) y un RESET fijo de 5 s.
+    - *Arreglo:*
+      - `policy_node` como servidor (`episode_mode:=service`), con servicios para iniciar y detener episodios;
+      - RESET adaptativo al llegar a HOME;
+      - tiempos de arranque en el log.
+      - En el PC, dos episodios seguidos con una sola captura y ~0,6 s del inicio a la primera acción.
+    - *Respaldo:* todo lo nuevo está apagado por defecto y el flujo anterior (`run_trial.sh`) quedó igual. El modelo v7 sigue montado en `/ros_ws/model_v7`.
+    - *Lecciones:*
+      - Medir antes de suponer: los logs ya traían la captura en ms.
+      - Al reutilizar un nodo entre episodios, vaciar el estado del episodio y exigir imagen y TF nuevos, para no actuar con datos del anterior.
+    - Pendiente: validarlo en la Jetson.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

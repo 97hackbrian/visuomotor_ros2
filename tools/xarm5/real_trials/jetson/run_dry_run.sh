@@ -8,7 +8,7 @@ echo "$ST" | grep -q " err=0" || { echo "ABORTO: el controlador reporta error"; 
 timeout 15 ros2 service call /xarm5_bridge/arm std_srvs/srv/Trigger 2>&1 | grep -E "message"
 setsid ros2 run visuomotor_ros2 policy_node --ros-args \
     --params-file /ros_ws/install/visuomotor_ros2/share/visuomotor_ros2/config/policy_params.yaml \
-    -p checkpoint_path:=/ros_ws/model > /tmp/vtrials/policy_dry_run.log 2>&1 &
+    -p checkpoint_path:=${MODEL_DIR:-/ros_ws/model} > /tmp/vtrials/policy_dry_run.log 2>&1 &
 PG=$!
 for i in $(seq 1 90); do grep -q "RESET finalizado" /tmp/vtrials/policy_dry_run.log && break; sleep 1; done
 python3 /tmp/vtrials/record_dry_run.py 25

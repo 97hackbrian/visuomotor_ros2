@@ -55,6 +55,22 @@ class CudaGraphInferenceTest(unittest.TestCase):
         self.assertGreater((other - graph3).abs().max().item(), 1e-4)
         p.diffusion.disable_cuda_graph()
 
+    def test_reset_keeps_graph_valid(self):
+        """policy.reset() (nuevo episodio en la Jetson) no invalida el grafo: mismo objeto y misma salida que eager."""
+        p = self.policy
+        p.diffusion.disable_cuda_graph()
+        eager5 = self._run(5)
+        self.assertTrue(p.enable_cuda_graph(batch_size=1))
+        self._run(5)
+        graph_before = p.diffusion._cuda_graph
+        self.assertIsNotNone(graph_before)
+        p.reset()
+        self.assertIs(p.diffusion._cuda_graph, graph_before)
+        graph5 = self._run(5)
+        self.assertIs(p.diffusion._cuda_graph, graph_before)
+        torch.testing.assert_close(graph5, eager5, rtol=0, atol=1e-5)
+        p.diffusion.disable_cuda_graph()
+
     def test_training_mode_and_deepcopy_unaffected(self):
         p = self.policy
         p.enable_cuda_graph(batch_size=1)

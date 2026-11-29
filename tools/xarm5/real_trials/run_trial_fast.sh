@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Un intento de la política en el xArm5 real, FLUJO RÁPIDO: el servidor de política se lanza una vez por sesión y cada
+# ensayo inicia su episodio con un servicio (sin relanzar policy_node: ahorra ~11 s o más por ensayo).
+# ADVERTENCIA: flujo rápido: SIN PROBAR en la Jetson (2026-11-29); respaldo: run_trial.sh
+#   tools/xarm5/real_trials/run_trial_fast.sh server-start            # una vez por sesión (MODEL_DIR, RESET_MAX_S)
+#   tools/xarm5/real_trials/run_trial_fast.sh server-status | server-stop
+#   tools/xarm5/real_trials/run_trial_fast.sh --dry-run               # etapa B (puente en dry-run, no mueve)
+#   tools/xarm5/real_trials/run_trial_fast.sh N "posición de las tijeras"   # intento N en modo real
+# Requisitos: iguales a run_trial.sh (brazo en HOME3, puente lanzado por el usuario, cámara, parada de emergencia).
+# Variables: JETSON, CONTAINER, SESSION, MAX_S, Z_MIN (como run_trial.sh) y MODEL_DIR (/ros_ws/model), RESET_MAX_S (5.0),
+# SERVER_TIMEOUT (180).
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
+JETSON=${JETSON:-jetson@172.16.35.107}; CONTAINER=${CONTAINER:-visuomotor_orin_inference}
+SESSION=${SESSION:-$REPO/experiments/xarm5_real_trials/$(date +%F)}
+MODEL_DIR=${MODEL_DIR:-/ros_ws/model}; RESET_MAX_S=${RESET_MAX_S:-5.0}; SERVER_TIMEOUT=${SERVER_TIMEOUT:-180}
+J="ssh -o BatchMode=yes $JETSON"
+BEEP=$HERE/.beeps; [ -f "$BEEP/inicio.wav" ] || python3 "$HERE/make_beeps.py" "$BEEP"
+play() { paplay "$1" 2>/dev/null || aplay -q "$1" 2>/dev/null || printf '\a'; }
+# Todos los scripts de jetson/ al contenedor (sin reconstruir la imagen)
+$J "rm -rf /tmp/vtrials_src && mkdir -p /tmp/vtrials_src" || { echo "sin conexión con $JETSON"; exit 1; }
+scp -q -o BatchMode=yes "$HERE"/jetson/* "$JETSON":/tmp/vtrials_src/ || { echo "sin conexión con $JETSON"; exit 1; }
+$J "docker exec $CONTAINER mkdir -p /tmp/vtrials && docker cp /tmp/vtrials_src/. $CONTAINER:/tmp/vtrials/"
+DX="docker exec -e MAX_S=${MAX_S:-45} -e Z_MIN=${Z_MIN:-0.15} -e MODEL_DIR=$MODEL_DIR -e RESET_MAX_S=$RESET_MAX_S -e SERVER_TIMEOUT=$SERVER_TIMEOUT $CONTAINER /ros_ws/entrypoint.sh"
+case "${1:-}" in
+  server-start)
+    timeout $((SERVER_TIMEOUT + 60)) $J "$DX bash /tmp/vtrials/policy_server.sh start" 2>&1 | grep -vE "UserWarning|warn\(|^$"
+    exit "${PIPESTATUS[0]}" ;;
+  server-stop)   timeout 60 $J "$DX bash /tmp/vtrials/policy_server.sh stop" 2>&1 | grep -vE "UserWarning|warn\(|^$"; exit 0 ;;
+  server-status) timeout 60 $J "$DX bash /tmp/vtrials/policy_server.sh status" 2>&1 | grep -vE "UserWarning|warn\(|^$"; exit 0 ;;
+  --dry-run)
+    play "$BEEP/inicio.wav"; timeout 240 $J "$DX bash /tmp/vtrials/run_dry_run_fast.sh" 2>&1 | grep -vE "UserWarning|warn\(|^$"
+    play "$BEEP/fin.wav"; exit 0 ;;
+esac
+N=$1; LABEL=$2; T=$SESSION/trial_$(printf %03d "$N"); mkdir -p "$T"
+echo "== intento $N ($LABEL): chequeo previo (flujo rápido)"
+PRE=$(timeout 60 $J "$DX python3 /tmp/vtrials/preflight.py --policy-server" 2>&1); RC=$?
+echo "$PRE" | grep -vE "UserWarning|warn\("
+if [ "$RC" -ne 0 ]; then
+  echo "ABORTO: el chequeo previo falló (código $RC): no se arma nada"; play "$BEEP/fin.wav"; exit 1; fi
+timeout 60 $J "$DX python3 /tmp/vtrials/grab_home3.py >/dev/null 2>&1; docker cp $CONTAINER:/tmp/vtrials/pre.png /tmp/vtrials_pre.png" \
+  && scp -q -o BatchMode=yes "$JETSON":/tmp/vtrials_pre.png "$T/pre.png"
+play "$BEEP/inicio.wav"; date "+INICIO intento $N %H:%M:%S"
+timeout 240 $J "$DX bash /tmp/vtrials/run_attempt_fast.sh" 2>&1 | grep -E "arm:|vigilante|ABORTO|forzando|episode_state|stop_episode|servidor|armed=|Auto-Stop|ERROR" | cut -c1-180
+date "+FIN intento $N %H:%M:%S"; play "$BEEP/fin.wav"
+for f in final.png tcp.npy policy.log monitor.json timeseries.npz; do
+  $J "docker cp $CONTAINER:/tmp/vtrials/$f /tmp/vtrials_$f" && scp -q -o BatchMode=yes "$JETSON:/tmp/vtrials_$f" "$T/$f"; done
+docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/xarm5/real_trial_metrics.py --session '${SESSION#$REPO/}' --trial $N --label '$LABEL' 2>&1 | tail -2 && python3 tools/xarm5/plot_real_trial.py '${T#$REPO/}'"

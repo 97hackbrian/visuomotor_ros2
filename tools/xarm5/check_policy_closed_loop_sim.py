@@ -13,6 +13,10 @@ movimiento coincide con la demostración, que la orientación es válida y que e
 
 Aislamiento: ROS_DOMAIN_ID propio + ROS_LOCALHOST_ONLY=1 (nunca interfiere con un brazo real en el dominio 42).
 
+Modo servicio (--episode-mode service --episodes K): carga el modelo UNA vez (policy_node con episode_mode:=service y
+RESET adaptativo) y corre K episodios con ~/start_episode y ~/stop_episode, como la sesión de ensayos de la Jetson.
+Mide por episodio el tiempo de start a "RESET finalizado" y su motivo, y en total las capturas del CUDA Graph (debe ser 1).
+
 Uso (contenedor, con install/ compilado y xarm_msgs disponible, p. ej. `source /tmp/xarm_ws/install/setup.bash`):
     python3 tools/xarm5/check_policy_closed_loop_sim.py --checkpoint <dir> \
         --dataset datasets/demonstrations_real_v7_xarm5_v2.zarr --episode episode_7 --out-dir <dir>
@@ -24,6 +28,7 @@ import argparse
 import json
 import math
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -46,6 +51,13 @@ def main(argv=None):
     ap.add_argument("--bridge-params", default=str(REPO / "visuomotor_bringup/config/xarm5/xarm5_real_params.yaml"))
     ap.add_argument("--domain-id", type=int, default=77)
     ap.add_argument("--reset-s", type=float, default=4.0)
+    ap.add_argument("--episode-mode", choices=("auto", "service"), default="auto",
+                    help="auto = un episodio al arrancar (histórico); service = start/stop por servicio, modelo cargado una vez")
+    ap.add_argument("--episodes", type=int, default=1, help="episodios a correr (modo service)")
+    ap.add_argument("--reset-rot-tol-deg", type=float, default=4.0,
+                    help="modo service: tolerancia de orientación del RESET adaptativo. El puente simulado proyecta la "
+                         "orientación de HOME al plano del brazo (~2,6° de diferencia): con la tolerancia por defecto "
+                         "(2°) el RESET nunca vería HOME en simulación")
     ap.add_argument("--extra-s", type=float, default=4.0, help="segundos tras el final del video")
     args = ap.parse_args(argv)
     import zarr
@@ -67,7 +79,9 @@ def main(argv=None):
                ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST", PYTHONUNBUFFERED="1")
     os.environ.update({k: env[k] for k in ("ROS_DOMAIN_ID", "ROS_LOCALHOST_ONLY", "ROS_AUTOMATIC_DISCOVERY_RANGE")})
     procs = []
-    t_video_start = float("inf")
+    service = args.episode_mode == "service"
+    ep_runs = []          # una entrada por episodio: tcp, t_start/t_end del video, offset del log, RESET medido
+    idle_cmds = None      # comandos publicados en IDLE antes del primer start (debe ser 0)
     logs = {n: open(out / f"{n}.log", "w") for n in ("bringup", "policy")}
     procs.append(subprocess.Popen(
         ["ros2", "launch", "visuomotor_bringup", "xarm5_real.launch.py", f"params_file:={bridge_yaml}",
@@ -135,35 +149,89 @@ def main(argv=None):
         print(f"[check] arm: {arm_msg}", flush=True)
 
         # 2) Lanzar la política (RESET corto) mientras la cámara muestra el primer frame
-        procs.append(subprocess.Popen(
-            ["ros2", "run", "visuomotor_ros2", "policy_node", "--ros-args", "--params-file", args.policy_params,
-             "-p", f"checkpoint_path:={args.checkpoint}", "-p", f"reset_duration_s:={args.reset_s}"],
-            env=env, stdout=logs["policy"], stderr=subprocess.STDOUT, start_new_session=True))
-        # la RESET cuenta desde la construcción del nodo (carga del modelo incluida): esperar a que publique
-        t0 = time.time()
-        while not raw_cmds and time.time() - t0 < 120:
-            spin_for(0.2, images[0])
-        spin_for(args.reset_s + 1.0, images[0])
+        policy_cmd = ["ros2", "run", "visuomotor_ros2", "policy_node", "--ros-args", "--params-file", args.policy_params,
+                      "-p", f"checkpoint_path:={args.checkpoint}", "-p", f"reset_duration_s:={args.reset_s}"]
+        if service:
+            policy_cmd += ["-p", "episode_mode:=service", "-p", "reset_adaptive:=true",
+                           "-p", f"reset_rot_tol_deg:={args.reset_rot_tol_deg}"]
+        procs.append(subprocess.Popen(policy_cmd, env=env, stdout=logs["policy"], stderr=subprocess.STDOUT,
+                                      start_new_session=True))
 
-        # 3) Reproducir el video de la demostración a 20 Hz y registrar la TCP del robot simulado
-        tcp = []
-        t_start = time.time()
-        t_video_start = t_start
-        n = len(images)
-        while True:
-            k = int((time.time() - t_start) * 20.0)
-            frame = images[min(k, n - 1)]
-            publish(frame)
-            rclpy.spin_once(node, timeout_sec=0.01)
-            try:
-                tr = tf_buf.lookup_transform("link_base", "xarm_tcp", rclpy.time.Time())
-                p, q = tr.transform.translation, tr.transform.rotation
-                tcp.append((time.time() - t_start, p.x, p.y, p.z, q.x, q.y, q.z, q.w))
-            except Exception:
-                pass
-            time.sleep(0.03)
-            if k >= n + args.extra_s * 20:
-                break
+        def read_log():
+            return (out / "policy.log").read_text(errors="ignore")
+
+        def replay():
+            """Reproduce el video de la demostración a 20 Hz y registra la TCP del robot simulado."""
+            tcp = []
+            t_start = time.time()
+            n = len(images)
+            while True:
+                k = int((time.time() - t_start) * 20.0)
+                frame = images[min(k, n - 1)]
+                publish(frame)
+                rclpy.spin_once(node, timeout_sec=0.01)
+                try:
+                    tr = tf_buf.lookup_transform("link_base", "xarm_tcp", rclpy.time.Time())
+                    p, q = tr.transform.translation, tr.transform.rotation
+                    tcp.append((time.time() - t_start, p.x, p.y, p.z, q.x, q.y, q.z, q.w))
+                except Exception:
+                    pass
+                time.sleep(0.03)
+                if k >= n + args.extra_s * 20:
+                    break
+            return tcp, t_start
+
+        if not service:
+            # la RESET cuenta desde el primer tick con imagen y estado: esperar a que publique
+            t0 = time.time()
+            while not raw_cmds and time.time() - t0 < 120:
+                spin_for(0.2, images[0])
+            spin_for(args.reset_s + 1.0, images[0])
+            tcp, t_vs = replay()
+            ep_runs.append({"tcp": tcp, "t_start": t_vs, "t_end": time.time(), "offset": 0})
+        else:
+            t0 = time.time()
+            while "Servidor de política listo" not in read_log():
+                spin_for(0.2, images[0])
+                if time.time() - t0 > 180:
+                    raise SystemExit("policy_node no quedó listo en 180 s (ver policy.log)")
+            spin_for(1.5, images[0])
+            idle_cmds = len(raw_cmds)          # en IDLE no debe haber publicado nada
+            start_cli = node.create_client(Trigger, "/policy_node/start_episode")
+            stop_cli = node.create_client(Trigger, "/policy_node/stop_episode")
+            for cli_ in (start_cli, stop_cli):
+                while not cli_.wait_for_service(timeout_sec=0.5):
+                    rclpy.spin_once(node, timeout_sec=0.1)
+            for _ in range(args.episodes):
+                spin_for(1.0, images[0])
+                offset = len(read_log())
+                t_call = time.time()
+                fut = start_cli.call_async(Trigger.Request())
+                rclpy.spin_until_future_complete(node, fut, timeout_sec=10)
+                start_msg = fut.result().message if fut.result() else "sin respuesta"
+                print(f"[check] start_episode: {start_msg}", flush=True)
+                while "RESET finalizado" not in read_log()[offset:]:
+                    spin_for(0.05, images[0])
+                    if time.time() - t_call > args.reset_s + 30:
+                        raise SystemExit("El RESET no terminó (ver policy.log)")
+                t_reset = time.time() - t_call
+                tcp, t_vs = replay()
+                t_end = time.time()
+                ep_runs.append({"tcp": tcp, "t_start": t_vs, "t_end": t_end, "offset": offset,
+                                "start_to_reset_end_s": t_reset, "start_msg": start_msg,
+                                "log_tail": read_log()[offset:]})
+                fut = stop_cli.call_async(Trigger.Request())
+                rclpy.spin_until_future_complete(node, fut, timeout_sec=10)
+                print(f"[check] stop_episode: {fut.result().message if fut.result() else 'sin respuesta'}", flush=True)
+                # El puente rechaza objetivos a > 0.25 m del TCP (protección que no se toca): el RESET no puede traer
+                # al robot desde el final de la demo. Como en la Jetson, se vuelve a HOME3 con el servicio del puente
+                # (desarmar, ir a HOME3, armar; en dry-run simulado reposiciona el robot simulado).
+                for name in ("disarm", "go_home3", "arm"):
+                    c_ = node.create_client(Trigger, f"/xarm5_bridge/{name}")
+                    c_.wait_for_service(timeout_sec=5.0)
+                    f_ = c_.call_async(Trigger.Request())
+                    rclpy.spin_until_future_complete(node, f_, timeout_sec=10)
+                    print(f"[check] {name}: {f_.result().message if f_.result() else 'sin respuesta'}", flush=True)
     finally:
         for p in procs:
             try:
@@ -188,9 +256,7 @@ def main(argv=None):
         except Exception:
             pass
 
-    tcp = np.array(tcp)
     policy_log = (out / "policy.log").read_text(errors="ignore")
-    stopped = "Auto-Stop Neuronal Activado" in policy_log
     # Las trazas provocadas por el SIGINT de apagado de esta prueba no son errores de la política
     blocks = policy_log.split("Traceback (most recent call last):")
     errors = [b.strip().splitlines()[-1] for b in blocks[1:]
@@ -198,26 +264,53 @@ def main(argv=None):
     errors += [l for l in blocks[0].splitlines() if "[ERROR]" in l][:10]
     bridge_log = (out / "bringup.log").read_text(errors="ignore")
     rejected = sum(1 for l in bridge_log.splitlines() if "rechaz" in l.lower() or "reject" in l.lower())
-    disp = (tcp[-1, 1:4] - np.array(home_xyz)) if len(tcp) else np.zeros(3)
     demo_disp = demo[-1, :3]
-    cos = float(disp @ demo_disp / max(1e-9, np.linalg.norm(disp) * np.linalg.norm(demo_disp)))
-    qn = np.linalg.norm(tcp[:, 4:8], axis=1) if len(tcp) else np.array([1.0])
-    # Ritmo real del lazo de la política mientras corre el video (hasta su último comando = auto-stop): con
-    # inferencia síncrona cada n_action_steps ticks, una inferencia más lenta que el período salta ticks.
-    cmd_t = np.array([c[0] for c in raw_cmds if c[0] >= t_video_start])
-    gaps = np.diff(cmd_t) * 1000.0 if len(cmd_t) > 2 else np.zeros(0)
-    timing = {"policy_command_rate_hz": float((len(cmd_t) - 1) / (cmd_t[-1] - cmd_t[0])) if len(cmd_t) > 2 else 0.0,
-              "command_gap_ms_median": float(np.median(gaps)) if len(gaps) else None,
-              "command_gap_ms_p95": float(np.percentile(gaps, 95)) if len(gaps) else None,
-              "command_gap_ms_max": float(gaps.max()) if len(gaps) else None}
-    res = {"episode": args.episode, "checkpoint": args.checkpoint, "arm": arm_msg,
-           "tcp_samples": int(len(tcp)), "policy_commands": len(raw_cmds),
-           "robot_displacement_m": disp.tolist(), "demo_displacement_m": demo_disp.tolist(),
-           "displacement_cosine_similarity": cos, "robot_path_m": float(np.linalg.norm(np.diff(tcp[:, 1:4], axis=0), axis=1).sum()) if len(tcp) > 1 else 0.0,
-           "neural_autostop": stopped, "bridge_rejections": rejected, "policy_errors": errors,
-           "tcp_quat_norm_min": float(qn.min()), **timing}
+
+    def analyze(run):
+        tcp = np.array(run["tcp"])
+        tail = policy_log[run["offset"]:]
+        if "log_tail" in run:
+            tail = run["log_tail"]
+        stopped = "Auto-Stop Neuronal Activado" in tail
+        disp = (tcp[-1, 1:4] - np.array(home_xyz)) if len(tcp) else np.zeros(3)
+        cos = float(disp @ demo_disp / max(1e-9, np.linalg.norm(disp) * np.linalg.norm(demo_disp)))
+        qn = np.linalg.norm(tcp[:, 4:8], axis=1) if len(tcp) else np.array([1.0])
+        # Ritmo real del lazo de la política mientras corre el video (hasta su último comando = auto-stop): con
+        # inferencia síncrona cada n_action_steps ticks, una inferencia más lenta que el período salta ticks.
+        cmd_t = np.array([c[0] for c in raw_cmds if run["t_start"] <= c[0] <= run["t_end"]])
+        gaps = np.diff(cmd_t) * 1000.0 if len(cmd_t) > 2 else np.zeros(0)
+        r = {"tcp_samples": int(len(tcp)), "policy_commands": int(len(cmd_t)),
+             "robot_displacement_m": disp.tolist(), "demo_displacement_m": demo_disp.tolist(),
+             "displacement_cosine_similarity": cos,
+             "robot_path_m": float(np.linalg.norm(np.diff(tcp[:, 1:4], axis=0), axis=1).sum()) if len(tcp) > 1 else 0.0,
+             "neural_autostop": stopped, "tcp_quat_norm_min": float(qn.min()),
+             "policy_command_rate_hz": float((len(cmd_t) - 1) / (cmd_t[-1] - cmd_t[0])) if len(cmd_t) > 2 else 0.0,
+             "command_gap_ms_median": float(np.median(gaps)) if len(gaps) else None,
+             "command_gap_ms_p95": float(np.percentile(gaps, 95)) if len(gaps) else None,
+             "command_gap_ms_max": float(gaps.max()) if len(gaps) else None}
+        if "start_to_reset_end_s" in run:
+            m = re.search(r"RESET finalizado.*?\(episodio (\d+), ([\d.]+) s, motivo: ([^)]+)\)", tail)
+            r.update({"episode_id": int(m.group(1)) if m else None, "reset_s_node": float(m.group(2)) if m else None,
+                      "reset_reason": m.group(3) if m else None,
+                      "start_to_reset_end_s": run["start_to_reset_end_s"], "start_msg": run["start_msg"]})
+        return r, tcp
+
+    analyzed = [analyze(r) for r in ep_runs]
+    first, tcp = analyzed[0] if analyzed else ({}, np.zeros((0, 8)))
+    arrank = re.search(r"Arranque: .*", policy_log)
+    res = {"episode": args.episode, "checkpoint": args.checkpoint, "arm": arm_msg, "episode_mode": args.episode_mode,
+           "policy_commands_total": len(raw_cmds), "bridge_rejections": rejected, "policy_errors": errors,
+           "cuda_graph_captures": policy_log.count("CUDA Graph capturado"),
+           "startup_line": arrank.group(0).strip() if arrank else None}
+    res.update(first)                       # las métricas del primer episodio, a nivel superior (igual que en modo auto)
+    res["policy_commands"] = len(raw_cmds) if not service else res.get("policy_commands")
+    if service:
+        res["commands_while_idle"] = idle_cmds
+        res["episodes"] = [a[0] for a in analyzed]
     (out / "closed_loop_check.json").write_text(json.dumps(res, indent=2))
     np.save(out / "tcp_trace.npy", tcp)
+    for k, (_, t_) in enumerate(analyzed[1:], start=2):
+        np.save(out / f"tcp_trace_ep{k}.npy", t_)
     print(json.dumps(res, indent=2))
 
     import matplotlib
@@ -242,7 +335,7 @@ def main(argv=None):
     plt.tight_layout()
     fig.savefig(out / "closed_loop_check.png", dpi=200, bbox_inches="tight")
     fig.savefig(out / "closed_loop_check.pdf", bbox_inches="tight")
-    return 0 if (len(tcp) and not errors) else 1
+    return 0 if (analyzed and all(len(t_) for _, t_ in analyzed) and not errors) else 1
 
 
 if __name__ == "__main__":

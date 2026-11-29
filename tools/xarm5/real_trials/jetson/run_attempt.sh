@@ -8,7 +8,7 @@ echo "$R" | grep -q "servo mode" || { echo "ABORTO: el puente no se armó en mod
 # se detiene con SIGTERM/SIGKILL al grupo y se verifica que no quede ningún publicador)
 setsid ros2 run visuomotor_ros2 policy_node --ros-args \
     --params-file /ros_ws/install/visuomotor_ros2/share/visuomotor_ros2/config/policy_params.yaml \
-    -p checkpoint_path:=/ros_ws/model > /tmp/vtrials/policy.log 2>&1 &
+    -p checkpoint_path:=${MODEL_DIR:-/ros_ws/model} > /tmp/vtrials/policy.log 2>&1 &
 PG=$!
 python3 /tmp/vtrials/monitor.py --max-s "${MAX_S:-45}" --z-min "${Z_MIN:-0.15}"
 # Desarme redundante (el vigilante ya desarma; esto cubre un fallo del vigilante). No pone frenos.
