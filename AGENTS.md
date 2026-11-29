@@ -54,6 +54,11 @@ El repositorio se divide en 5 paquetes desacoplados:
    - Todo debe declararse como parámetro ROS 2 y leerse de `visuomotor_ros2/config/policy_params.yaml` o `visuomotor_data_collection/config/data_collection_params.yaml`.
 5. **Idioma de Comunicación:**
    - La comunicación con el usuario debe ser en **Español**, clara, técnica y concisa.
+6. **Subagentes en Claude Code (2026-11-29, pedido del usuario):**
+   - El agente principal (Opus) planifica, revisa, valida y hace git.
+   - `lector` (Haiku, `.claude/agents/lector.md`): solo lectura y exploración, con evidencia `ruta:línea`.
+   - `programador` (Sonnet, `.claude/agents/programador.md`): implementa lo planificado y lo prueba en el contenedor; no hace git.
+   - En implementaciones y mejoras, la exploración la hace `lector` y la programación `programador`; el principal revisa el diff y las pruebas antes de cada commit.
 
 ---
 
