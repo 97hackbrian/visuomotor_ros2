@@ -55,7 +55,7 @@ El repositorio se divide en 5 paquetes desacoplados:
 5. **Idioma de Comunicación:**
    - La comunicación con el usuario debe ser en **Español**, clara, técnica y concisa.
 6. **Subagentes en Claude Code (2026-11-29, pedido del usuario):**
-   - El agente principal (Opus) planifica, revisa, valida y hace git.
+   - **Todo el razonamiento es del agente principal (Opus, última versión):** entender el pedido, diagnosticar, diseñar, decidir, analizar resultados con espíritu crítico y revisar; además valida y hace git. Los subagentes ejecutan tareas acotadas y no toman decisiones de diseño.
    - `lector` (Haiku, `.claude/agents/lector.md`): solo lectura y exploración, con evidencia `ruta:línea`.
    - `programador` (Sonnet, `.claude/agents/programador.md`): implementa lo planificado y lo prueba en el contenedor; no hace git.
    - En implementaciones y mejoras, la exploración la hace `lector` y la programación `programador`; el principal revisa el diff y las pruebas antes de cada commit.

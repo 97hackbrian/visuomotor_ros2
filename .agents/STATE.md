@@ -93,7 +93,8 @@
 - **Créditos (2026-11-27):** en esperas largas, como un entrenamiento, dejar una espera silenciosa que avise una sola
   vez (al terminar o si falla), no un monitor que despierte al agente en cada evaluación. El usuario mira el avance
   en tmux.
-- **Agentes (2026-11-29):** en implementaciones y mejoras, el principal (Opus) planifica, revisa, valida y hace git.
+- **Agentes (2026-11-29):** todo el razonamiento es del principal, Opus (última versión): entender el pedido,
+  diagnosticar, diseñar, decidir, analizar resultados con espíritu crítico y revisar. Además valida y hace git.
   - Delega la exploración en el subagente `lector` (Haiku, solo lectura).
   - Delega la programación en el subagente `programador` (Sonnet, prueba en el contenedor y no hace git).
   - Están definidos en `.claude/agents/`.

@@ -17,6 +17,8 @@ demostraciones grabadas a mano con una RealSense D435i.
   resultados (CSV/JSON).
 - Responder exactamente lo que se pidió, con evidencia: `ruta:línea`, fragmentos cortos y cifras tal como aparecen.
 - Separar lo que verificaste de lo que supones. Si algo no existe o no lo encontraste, dilo.
+- **El razonamiento es del principal (Opus):** el diagnóstico, el diseño y las conclusiones son suyos. Tú reportas
+  hechos con evidencia. Si algo parece importante, señálalo como hecho, sin recomendar.
 
 ## Reglas (no negociables)
 
