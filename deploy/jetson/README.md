@@ -491,18 +491,18 @@ tools/xarm5/real_trials/run_trial_fast.sh server-start      # una vez por sesió
 tools/xarm5/real_trials/run_trial_fast.sh --dry-run
 # Etapa C: T2 en modo real (dry_run:=false), como en 3a
 tools/xarm5/real_trials/run_trial_fast.sh home
-tools/xarm5/real_trials/run_trial_fast.sh intento "c5 0"       # número automático; etiqueta opcional
+tools/xarm5/real_trials/run_trial_fast.sh trial "c5 0"         # número automático; etiqueta opcional
 tools/xarm5/real_trials/run_trial_fast.sh home
-tools/xarm5/real_trials/run_trial_fast.sh intento "c3 +90"     # y así cada intento: home → intento
+tools/xarm5/real_trials/run_trial_fast.sh trial "c3 +90"       # y así cada intento: home → trial
 tools/xarm5/real_trials/run_trial_fast.sh server-status        # en cualquier momento
 tools/xarm5/real_trials/run_trial_fast.sh server-stop          # al terminar, o antes de usar el flujo normal
 # Cambiar al v7: server-stop y después
 MODEL_DIR=/ros_ws/model_v7 tools/xarm5/real_trials/run_trial_fast.sh server-start
 ```
-- **Número del intento:** `intento` toma solo el siguiente número del día (carpeta `trial_NNN`). Si el chequeo previo
+- **Número del intento:** `trial` toma solo el siguiente número del día (carpeta `trial_NNN`). Si el chequeo previo
   aborta, el número no se gasta.
-  - `run_trial_fast.sh siguiente` dice qué número toca; sirve también para `run_trial.sh`, que lo pide a mano.
-  - `run_trial_fast.sh N "etiqueta"` sigue funcionando y rechaza un número que ya existe.
+  - `run_trial_fast.sh next` dice qué número toca; sirve también para `run_trial.sh`, que lo pide a mano.
+  - `run_trial_fast.sh N "label"` sigue funcionando y rechaza un número que ya existe.
 - **Etiqueta, opcional pero recomendada:** es el único registro de dónde estaba la herramienta y permite calcular
   después el éxito por posición y orientación. Formato `"cC Y"`, con la grilla de las demos v8:
   - celdas como el teclado numérico, vistas desde HOME3: 7 8 9 lejos de la base, 1 2 3 cerca, a la izquierda = +y;

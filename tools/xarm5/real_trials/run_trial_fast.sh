@@ -6,9 +6,9 @@
 #   tools/xarm5/real_trials/run_trial_fast.sh server-status | server-stop
 #   tools/xarm5/real_trials/run_trial_fast.sh home   # vuelve a HOME3 con go_home3 (puente desarmado; sirve también para run_trial.sh)
 #   tools/xarm5/real_trials/run_trial_fast.sh --dry-run               # etapa B (puente en dry-run, no mueve)
-#   tools/xarm5/real_trials/run_trial_fast.sh intento ["c5 +90"]   # siguiente número automático; etiqueta opcional (recomendado: celda y orientación como en las demos v8)
-#   tools/xarm5/real_trials/run_trial_fast.sh siguiente             # qué número toca (también para run_trial.sh)
-#   tools/xarm5/real_trials/run_trial_fast.sh N ["etiqueta"]        # número explícito (como antes)
+#   tools/xarm5/real_trials/run_trial_fast.sh trial ["c5 +90"]     # siguiente número automático; etiqueta opcional (recomendado: celda y orientación como en las demos v8)
+#   tools/xarm5/real_trials/run_trial_fast.sh next                  # qué número toca (también para run_trial.sh)
+#   tools/xarm5/real_trials/run_trial_fast.sh N ["label"]           # número explícito (como antes)
 # Requisitos: iguales a run_trial.sh (brazo en HOME3, puente lanzado por el usuario, cámara, parada de emergencia).
 # Variables: JETSON, CONTAINER, SESSION, MAX_S, Z_MIN (como run_trial.sh) y MODEL_DIR (/ros_ws/model), RESET_MAX_S (5.0),
 # SERVER_TIMEOUT (180).
@@ -28,18 +28,18 @@ next_trial() {
   echo $((m + 1))
 }
 usage() { sed -n '2,12p' "$0" | grep -E '^#   tools' >&2; }
-# Argumentos: se resuelven antes de tocar la Jetson (la etiqueta va siempre después de 'intento' o de N)
+# Argumentos: se resuelven antes de tocar la Jetson (la etiqueta va siempre después de 'trial' o de N)
 N=""; LABEL=""
 case "${1:-}" in
-  siguiente) echo "siguiente intento: $(next_trial) (sesión: ${SESSION#$REPO/})"; exit 0 ;;
+  next) echo "siguiente intento: $(next_trial) (sesión: ${SESSION#$REPO/})"; exit 0 ;;
   server-start|server-stop|server-status|home|--dry-run) ;;
-  intento) N=$(next_trial); shift; LABEL="$*" ;;
+  trial) N=$(next_trial); shift; LABEL="$*" ;;
   ''|*[!0-9]*) usage; exit 2 ;;
   *) N=$((10#$1)); shift; LABEL="$*"
      if [ -f "$SESSION/trial_$(printf %03d "$N")/monitor.json" ]; then
-       echo "el intento $N ya existe; usa 'intento' o 'siguiente'"; exit 1; fi ;;
+       echo "el intento $N ya existe; usa 'trial' o 'next'"; exit 1; fi ;;
 esac
-LABEL=${LABEL:-sin etiqueta}
+LABEL=${LABEL:-unlabeled}
 J="ssh -o BatchMode=yes $JETSON"
 BEEP=$HERE/.beeps; [ -f "$BEEP/inicio.wav" ] || python3 "$HERE/make_beeps.py" "$BEEP"
 play() { paplay "$1" 2>/dev/null || aplay -q "$1" 2>/dev/null || printf '\a'; }
