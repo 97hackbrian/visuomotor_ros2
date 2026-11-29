@@ -51,6 +51,14 @@ Evitar iniciar párrafos consecutivos con muletillas repetitivas:
 - Alternar deliberadamente oraciones breves y contundentes (reporte de métricas clave, tasas de éxito) con oraciones compuestas explicativas (justificaciones de dinámicas físicas o transformaciones de tensores).
 - Mantener un tono impersonal mediante la tercera persona o pasiva refleja (*"se implementó"*, *"los resultados indican"*, *"se observa"*), erradicando expresiones en primera persona informal (*"hicimos"*, *"nos dimos cuenta"*).
 
+### F. Sin atribución a IA (estrictamente prohibido; pedido del usuario, 2026-11-29)
+* No va ni en el `.tex` (texto, comentarios del fuente o metadatos de `hyperref`) ni en el PDF compilado:
+  - nada de `Co-Authored-By`, "Generated with…" ni "Generado con…";
+  - ningún nombre de asistente o modelo (Claude, Opus, Sonnet, GPT, Gemini, Copilot) como autor o colaborador.
+* Comprobarlo antes de compilar o entregar:
+  - en el fuente, `grep -n -i -E "claude|anthropic|opus|sonnet|haiku|gpt|openai|gemini|copilot|co-authored|generated with|generado con" *.tex`;
+  - en el PDF, `pdfinfo` (metadatos) y `pdftotext`.
+
 ---
 
 ## 3. Ingeniería de Diagramas TikZ Nativos de Precisión (Sin Sobrelapamientos ni Defectos)

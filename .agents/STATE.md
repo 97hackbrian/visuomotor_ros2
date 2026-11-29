@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-11-28, Claude Code (Opus 5.5).
+> **Última actualización:** 2026-11-29.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -99,6 +99,10 @@
   - Delega la programación en el subagente `programador` (Sonnet, prueba en el contenedor y no hace git).
   - Están definidos en `.claude/agents/`.
 - **Git:** commit y push directo a `main`; una rama solo para resolver merges. Git solo en el host, nunca en el contenedor.
+- **Sin atribución a IA (2026-11-29):**
+  - Nada de `Co-Authored-By`, "Generated with…" ni nombres de modelos como autor en commits, PRs ni documentación.
+  - En LaTeX (`.tex`) y en sus PDF está **estrictamente prohibido**.
+  - En Claude Code se aplica con `attribution` vacío en `.claude/settings.json`.
 - **Datos:**
   - Lo que no se usa o es de prueba se borra, pero dejando registro (informe, conocimiento y memoria).
   - Antes de borrar una copia congelada, comprobar que ningún `training_meta.json` la nombra.

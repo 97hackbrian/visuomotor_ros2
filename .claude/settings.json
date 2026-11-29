@@ -13,5 +13,10 @@
       }
     ]
   },
-  "model": "opus"
+  "model": "opus",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  }
 }

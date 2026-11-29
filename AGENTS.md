@@ -59,6 +59,10 @@ El repositorio se divide en 5 paquetes desacoplados:
    - `lector` (Haiku, `.claude/agents/lector.md`): solo lectura y exploración, con evidencia `ruta:línea`.
    - `programador` (Sonnet, `.claude/agents/programador.md`): implementa lo planificado y lo prueba en el contenedor; no hace git.
    - En implementaciones y mejoras, la exploración la hace `lector` y la programación `programador`; el principal revisa el diff y las pruebas antes de cada commit.
+7. **Sin atribución a IA (pedido del usuario, 2026-11-29):**
+   - Ni `Co-Authored-By`, ni "Generated with…", ni nombres de modelos o asistentes como autores en commits, PRs, documentación o código.
+   - En LaTeX (`.tex`) y en sus PDF está **estrictamente prohibido** (ver §6.7).
+   - Claude Code lo aplica con `attribution` vacío en `.claude/settings.json`; los demás agentes deben respetarlo igual.
 
 ---
 
@@ -153,6 +157,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
    - Habilidad operativa documentada en `.agents/skills/visuomotor-benchmark-evaluator/SKILL.md`.
 7. **Estándar Editorial Científico, Diagramación TikZ y Estadística No Paramétrica:**
    - Erradicación de sesgos y metalenguaje de IA (*"según la rúbrica"*, *"entrega final"*, hipérboles) en favor de prosa académica humana, sobria y directa en tercera persona o pasiva refleja.
+   - *Sin atribución a IA en LaTeX (estrictamente prohibido):* ni `Co-Authored-By`, ni "Generated with…", ni nombres de asistentes o modelos en el `.tex` (texto, comentarios, metadatos) ni en el PDF compilado. Comprobación en la skill `scientific-latex-reporting` §2.F.
    - Consistencia aritmética y dimensional en esquemas vectoriales de redes neuronales ($2 \times 64\text{D} + 16\text{D} = 144\text{D}$ para $T_{\text{obs}}=2$) y resolución geométrica de colisiones en aristas (`[midway, right=4pt]`).
    - Fundamentación estadística formal del test de rangos con signo de Wilcoxon para distribuciones asimétricas y *outliers* cinemáticos en robótica manipuladora.
    - Reconciliación empírica con telemetría real: justificación de dinámicas de divergencia KL discretas acotadas por recorte PPO ($\epsilon = 0{,}2$) y pérdida de imitación ($\lambda_{\text{BC}}$), diferenciación entre retornos por lote y episodios individuales, y cita de DPPO fundacional (Allen Z. Ren et al., ICLR 2025).
