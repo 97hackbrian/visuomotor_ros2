@@ -346,4 +346,5 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
   - en modo `service`, dos episodios con una sola captura, RESET de 0,50–0,55 s y la primera acción a 0,53–0,67 s del
     inicio, sin comandos en IDLE;
   - el script del servidor (start, status, stop), probado en un dominio aislado.
+- **`run_trial_fast.sh home` (2026-11-29):** vuelve a HOME3 con `go_home3`. Espera el TCP a ≤ 2 mm, exige el puente desarmado y sin episodio en curso, y no mueve nada en dry-run (sale con 5). Sirve para los dos flujos. El RESET de la política no lo reemplaza, porque el puente rechaza objetivos a más de 25 cm. Los scripts de evaluación en robot real de Diffusion Policy y UMI tampoco llevan el robot a la pose inicial: lo hace el operador.
 - **Pendiente:** probarlo en la Jetson. Respaldo: `run_trial.sh`. Para volver al modelo v7: `MODEL_DIR=/ros_ws/model_v7`.

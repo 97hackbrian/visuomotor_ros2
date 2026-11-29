@@ -445,20 +445,67 @@ docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d   # r
 Después, lo de siempre: cámara, driver y puente, HOME3, y la vista comparada con `home3_reference_view.png` (la del v8).
 La latencia del modelo nuevo se mide con `benchmark_jetson.py --model_path /ros_ws/model --steps 5` (§4).
 
-#### Ensayos con el flujo rápido (desde el PC)
+#### Flujo de prueba: los dos modos
+
+**1. Cada sesión, en la Jetson, en dos terminales propias** (el contenedor ya levantado):
 ```bash
-tools/xarm5/real_trials/run_trial_fast.sh server-start      # una vez: carga el modelo y captura el grafo; imprime "Arranque: …"
-tools/xarm5/real_trials/run_trial_fast.sh --dry-run         # etapa B, con el puente en dry-run
-tools/xarm5/real_trials/run_trial_fast.sh 1 "centro"        # cada intento: chequeo previo, episodio, vigilante y métricas
-tools/xarm5/real_trials/run_trial_fast.sh server-status
-tools/xarm5/real_trials/run_trial_fast.sh server-stop
-MODEL_DIR=/ros_ws/model_v7 tools/xarm5/real_trials/run_trial_fast.sh server-start   # el v7 (antes, server-stop)
+# T1: cámara, con los mismos parámetros que la recolección
+docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visuomotor_bringup d435i_camera.launch.py
+# T2: driver y puente. Primero en DRY-RUN (no mueve nada)
+docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visuomotor_bringup xarm5_real.launch.py
 ```
-- **Entre intentos:** el brazo vuelve a HOME3 como siempre, porque el chequeo previo lo exige. El RESET no trae el brazo
-  desde lejos: el puente rechaza objetivos a más de 25 cm.
-- **Chequeo previo:** en este flujo exige el servidor en IDLE y `/target_frame_raw` en silencio (en el anterior, 0
-  publicadores).
-- **Archivos por intento:** los mismos que antes. `policy.log` ahora es el tramo del log que corresponde al episodio.
+
+**2. Desde el PC, el comando `home`** (vale para los dos flujos):
+```bash
+tools/xarm5/real_trials/run_trial_fast.sh home
+```
+- **Qué hace:** llama a `go_home3` y espera hasta que el TCP esté a ≤ 2 mm de HOME3. Suena un pitido al empezar y otro
+  al terminar.
+- **MUEVE EL BRAZO:** se ejecuta a mano cada vez, con el usuario en la parada de emergencia.
+- **Condiciones:** el puente desarmado (el vigilante desarma al final de cada intento) y ningún episodio de la política
+  en curso.
+- **Con el puente en dry-run** no mueve nada:
+  - sale con 0 si el brazo ya está en HOME3;
+  - si no, sale con 5 y pide relanzar el puente con `dry_run:=false`.
+- **Códigos de salida:** 0 = en HOME3; 2 = puente armado, con error o con un episodio en curso; 3 = el puente rechazó;
+  4 = timeout; 5 = dry-run.
+- **El RESET de la política no reemplaza a `home`:** el puente rechaza objetivos a más de 25 cm del TCP.
+
+**3a. Flujo normal (`run_trial.sh`, el del 2026-11-23).** Cada intento relanza la política.
+```bash
+# Etapa B (T2 en dry-run). El brazo tiene que estar ya en HOME3.
+tools/xarm5/real_trials/run_trial.sh --dry-run
+# Etapa C: en T2, Ctrl+C y relanzar en modo real
+docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visuomotor_bringup xarm5_real.launch.py dry_run:=false
+tools/xarm5/real_trials/run_trial_fast.sh home
+tools/xarm5/real_trials/run_trial.sh 1 "centro"
+tools/xarm5/real_trials/run_trial_fast.sh home
+tools/xarm5/real_trials/run_trial.sh 2 "derecha-lejos"          # y así cada intento: home → run_trial.sh N
+MODEL_DIR=/ros_ws/model_v7 tools/xarm5/real_trials/run_trial.sh 3 "centro"   # el mismo flujo con el modelo v7
+```
+
+**3b. Flujo rápido (`run_trial_fast.sh`, SIN PROBAR en la Jetson).** La política se carga una vez.
+```bash
+tools/xarm5/real_trials/run_trial_fast.sh server-start      # una vez por sesión; imprime "Arranque: …" con los tiempos
+# Etapa B (T2 en dry-run). El brazo tiene que estar ya en HOME3.
+tools/xarm5/real_trials/run_trial_fast.sh --dry-run
+# Etapa C: T2 en modo real (dry_run:=false), como en 3a
+tools/xarm5/real_trials/run_trial_fast.sh home
+tools/xarm5/real_trials/run_trial_fast.sh 1 "centro"
+tools/xarm5/real_trials/run_trial_fast.sh home
+tools/xarm5/real_trials/run_trial_fast.sh 2 "derecha-lejos"    # y así cada intento: home → run_trial_fast.sh N
+tools/xarm5/real_trials/run_trial_fast.sh server-status        # en cualquier momento
+tools/xarm5/real_trials/run_trial_fast.sh server-stop          # al terminar, o antes de usar el flujo normal
+# Cambiar al v7: server-stop y después
+MODEL_DIR=/ros_ws/model_v7 tools/xarm5/real_trials/run_trial_fast.sh server-start
+```
+- **No mezclar los dos flujos a la vez.** Con el servidor corriendo, el chequeo previo de `run_trial.sh` falla ("ninguna
+  política corriendo"): primero `server-stop`.
+- **Chequeo previo del flujo rápido:** exige el servidor en IDLE y `/target_frame_raw` en silencio.
+- **Archivos por intento:** los mismos que antes. `policy.log` es el tramo del log que corresponde al episodio.
+- **Para comparar tiempos:**
+  - la línea `Primera acción del episodio N a X s de su inicio` del `policy.log` de cada intento;
+  - en el flujo normal, la diferencia entre `INICIO` y la primera `[IA] Accion`.
 
 #### Si algo falla
 1. **Falla el flujo rápido:** `run_trial_fast.sh server-stop` y volver a `run_trial.sh N "posición"`, el flujo del

@@ -72,6 +72,7 @@
    - antes de reconstruir, `docker tag` de la imagen que funcionó;
    - después `git pull`, los pesos del v7 a `model_v7/` y `scp` del v8;
    - reconstruir la imagen, que trae el puente a ±177° con `clamp_yaw_near` y el `policy_node` nuevo;
+   - entre intentos, `run_trial_fast.sh home` (vale para los dos flujos);
    - **flujo rápido** (`run_trial_fast.sh`): SIN PROBAR en la Jetson. Mirar la línea `Arranque:` y el tiempo hasta la
      primera acción. Si falla, volver a `run_trial.sh`, el flujo del 2026-11-23;
    - el auto-stop se queda en 0,60 × 5. Probar despacio los bordes nuevos de la caja y no probar las 6 combinaciones

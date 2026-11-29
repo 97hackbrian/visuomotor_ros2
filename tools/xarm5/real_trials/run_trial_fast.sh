@@ -4,6 +4,7 @@
 # ADVERTENCIA: flujo rápido: SIN PROBAR en la Jetson (2026-11-29); respaldo: run_trial.sh
 #   tools/xarm5/real_trials/run_trial_fast.sh server-start            # una vez por sesión (MODEL_DIR, RESET_MAX_S)
 #   tools/xarm5/real_trials/run_trial_fast.sh server-status | server-stop
+#   tools/xarm5/real_trials/run_trial_fast.sh home   # vuelve a HOME3 con go_home3 (puente desarmado; sirve también para run_trial.sh)
 #   tools/xarm5/real_trials/run_trial_fast.sh --dry-run               # etapa B (puente en dry-run, no mueve)
 #   tools/xarm5/real_trials/run_trial_fast.sh N "posición de las tijeras"   # intento N en modo real
 # Requisitos: iguales a run_trial.sh (brazo en HOME3, puente lanzado por el usuario, cámara, parada de emergencia).
@@ -28,6 +29,10 @@ case "${1:-}" in
     exit "${PIPESTATUS[0]}" ;;
   server-stop)   timeout 60 $J "$DX bash /tmp/vtrials/policy_server.sh stop" 2>&1 | grep -vE "UserWarning|warn\(|^$"; exit 0 ;;
   server-status) timeout 60 $J "$DX bash /tmp/vtrials/policy_server.sh status" 2>&1 | grep -vE "UserWarning|warn\(|^$"; exit 0 ;;
+  home)
+    # MUEVE EL BRAZO: lo ejecuta el usuario a mano, una vez por vuelta a HOME3 (puente desarmado)
+    play "$BEEP/inicio.wav"; timeout 120 $J "$DX python3 /tmp/vtrials/go_home3.py" 2>&1 | grep -vE "UserWarning|warn\(|^$"
+    RC=${PIPESTATUS[0]}; play "$BEEP/fin.wav"; exit "$RC" ;;
   --dry-run)
     play "$BEEP/inicio.wav"; timeout 240 $J "$DX bash /tmp/vtrials/run_dry_run_fast.sh" 2>&1 | grep -vE "UserWarning|warn\(|^$"
     play "$BEEP/fin.wav"; exit 0 ;;

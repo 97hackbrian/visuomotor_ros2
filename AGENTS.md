@@ -448,6 +448,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/plot_real_trial.
 
 # 25b. Ensayos RÁPIDOS (2026-11-29; SIN PROBAR en la Jetson; respaldo: el 25): policy_node como servidor (carga y captura del CUDA Graph una vez por sesión), un episodio por intento con servicios y RESET al llegar a HOME. MODEL_DIR=/ros_ws/model_v7 usa el v7. Puesta en marcha: deploy/jetson/README.md, «Modelo v8 (época 125) y ensayos rápidos»
 tools/xarm5/real_trials/run_trial_fast.sh server-start
+tools/xarm5/real_trials/run_trial_fast.sh home           # entre intentos, con el puente desarmado (sirve también para el 25)
 tools/xarm5/real_trials/run_trial_fast.sh --dry-run
 tools/xarm5/real_trials/run_trial_fast.sh 1 "centro"
 tools/xarm5/real_trials/run_trial_fast.sh server-stop
