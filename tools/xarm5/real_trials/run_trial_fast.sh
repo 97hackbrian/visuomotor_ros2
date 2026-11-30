@@ -45,7 +45,7 @@ BEEP=$HERE/.beeps; [ -f "$BEEP/inicio.wav" ] || python3 "$HERE/make_beeps.py" "$
 play() { paplay "$1" 2>/dev/null || aplay -q "$1" 2>/dev/null || printf '\a'; }
 # Todos los scripts de jetson/ al contenedor (sin reconstruir la imagen)
 $J "rm -rf /tmp/vtrials_src && mkdir -p /tmp/vtrials_src" || { echo "sin conexión con $JETSON"; exit 1; }
-scp -q -o BatchMode=yes "$HERE"/jetson/* "$JETSON":/tmp/vtrials_src/ || { echo "sin conexión con $JETSON"; exit 1; }
+scp -q -o BatchMode=yes "$HERE"/jetson/*.py "$HERE"/jetson/*.sh "$JETSON":/tmp/vtrials_src/ || { echo "sin conexión con $JETSON"; exit 1; }
 $J "docker exec $CONTAINER mkdir -p /tmp/vtrials && docker cp /tmp/vtrials_src/. $CONTAINER:/tmp/vtrials/"
 DX="docker exec -e MAX_S=${MAX_S:-45} -e Z_MIN=${Z_MIN:-0.15} -e MODEL_DIR=$MODEL_DIR -e RESET_MAX_S=$RESET_MAX_S -e SERVER_TIMEOUT=$SERVER_TIMEOUT $CONTAINER /ros_ws/entrypoint.sh"
 case "${1:-}" in

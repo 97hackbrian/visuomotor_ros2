@@ -20,7 +20,7 @@ usage() { sed -n '2,6p' "$0" | grep -E '^#   tools' >&2; }
 # Copia jetson/* al contenedor (mismo patrón que run_trial_fast.sh)
 push_scripts() {
   $J "rm -rf /tmp/vtrials_src && mkdir -p /tmp/vtrials_src" || { echo "sin conexión con $JETSON"; return 1; }
-  scp -q $SSHO "$HERE"/jetson/* "$JETSON":/tmp/vtrials_src/ || { echo "sin conexión con $JETSON"; return 1; }
+  scp -q $SSHO "$HERE"/jetson/*.py "$HERE"/jetson/*.sh "$JETSON":/tmp/vtrials_src/ || { echo "sin conexión con $JETSON"; return 1; }
   $J "docker exec $CONTAINER mkdir -p /tmp/vtrials && docker cp /tmp/vtrials_src/. $CONTAINER:/tmp/vtrials/"
 }
 filt() { grep -vE "UserWarning|warn\(|^$"; }

@@ -14,7 +14,7 @@ J="ssh -o BatchMode=yes $JETSON"
 BEEP=$HERE/.beeps; [ -f "$BEEP/inicio.wav" ] || python3 "$HERE/make_beeps.py" "$BEEP"
 play() { paplay "$1" 2>/dev/null || aplay -q "$1" 2>/dev/null || printf '\a'; }
 # Scripts del lado de la Jetson al contenedor (sin reconstruir la imagen)
-scp -q -o BatchMode=yes "$HERE"/jetson/* "$JETSON":/tmp/ || { echo "sin conexión con $JETSON"; exit 1; }
+scp -q -o BatchMode=yes "$HERE"/jetson/*.py "$HERE"/jetson/*.sh "$JETSON":/tmp/ || { echo "sin conexión con $JETSON"; exit 1; }
 $J "docker exec $CONTAINER mkdir -p /tmp/vtrials && for f in preflight.py grab_home3.py monitor.py record_dry_run.py run_attempt.sh run_dry_run.sh; do docker cp /tmp/\$f $CONTAINER:/tmp/vtrials/\$f; done"
 # Límites del vigilante (tiempo máximo de inferencia y piso de la brida), configurables al lanzar
 DX="docker exec -e MAX_S=${MAX_S:-45} -e Z_MIN=${Z_MIN:-0.15} -e MODEL_DIR=${MODEL_DIR:-/ros_ws/model} $CONTAINER /ros_ws/entrypoint.sh"

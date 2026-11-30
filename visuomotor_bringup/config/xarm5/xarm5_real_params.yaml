@@ -210,9 +210,11 @@ xarm5_bridge:
     joint_lower_limits_rad: [-6.283185, -2.042035, -3.822271, -1.692969, -6.283185]
     joint_upper_limits_rad: [6.283185, 2.024582, 0.174533, 3.141593, 6.283185]
     joint_limit_margin_rad: 0.10
-    # go_home1 / go_home2 se rechazan si alguna junta debe moverse más que esto (por junta, J1..J5). J1 muy acotado:
-    # evita que un HOME haga girar la base 360 grados (si J1 está desfasada 2*pi, usar ~/unwind_j1 desde la terminal).
-    max_home_joint_delta_rad: [0.5, 3.2, 3.2, 3.2, 3.2]
+    # go_home1 / go_home2 / go_home3 se rechazan si alguna junta debe moverse más que esto (por junta, J1..J5). El tope
+    # de J1 evita que un HOME haga girar la base 360 grados (si J1 está desfasada 2*pi, usar ~/unwind_j1 desde la
+    # terminal). Era 0.5 rad: rechazaba la vuelta desde las celdas laterales de v8 (finales hasta 0.90 rad; en el
+    # ensayo del 2026-11-30, c6 quedó a 0.52). 1.2 rad cubre la caja con x >= 0.15 m y sigue frenando los giros de 2*pi.
+    max_home_joint_delta_rad: [1.2, 3.2, 3.2, 3.2, 3.2]
     # ~/unwind_j1 (solo a mano, desarmado): gira SOLO J1 +/-2*pi para devolverla a [-pi, pi].
     unwind_speed_rad_s: 0.3
     # ~/brakes_on (poner frenos = deshabilitar motores): solo desarmado y con el brazo en reposo al menos este tiempo
