@@ -272,7 +272,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
      - inferencia con CUDA Graph y 5 pasos DDIM: 69 ms medidos (205 ms con 10 pasos sin grafo) y 20 Hz de comandos;
      - `benchmark_jetson.py` y `check_policy_closed_loop_sim.py` miden lo que hace `policy_node`;
      - detalle en `context.md`, lección 44.
-   - *Ensayos rápidos (2026-11-29, sin probar en la Jetson):* `policy_node` con `episode_mode:=service` carga el modelo y captura el CUDA Graph una vez por sesión. Cada intento usa `~/start_episode` y `~/stop_episode`, el estado sale en `~/episode_state` y el RESET termina al llegar a HOME (`reset_adaptive`). En el PC pasan ~0,6 s del inicio del episodio a la primera acción. Todo lo nuevo está apagado por defecto: el flujo anterior (`run_trial.sh`) es el respaldo. El modelo v8 está en `deploy/jetson/model/` y el v7 en `deploy/jetson/model_v7/` (`MODEL_DIR=/ros_ws/model_v7`). Procedimiento: `deploy/jetson/README.md`, «Modelo v8 (época 125) y ensayos rápidos». Skill para correr los ensayos de punta a punta: `.agents/skills/xarm5-real-robot-trials/SKILL.md`.
+   - *Ensayos rápidos (2026-11-29; ensayado en el xArm5 el 2026-11-30: v8 6/6 (IC 61–100 %) y v7 6/7, flujo rápido probado (primera acción a 0,64–0,73 s del inicio del episodio; −31 s por intento); detalle en `experiments/xarm5_real_trials/2026-11-30/NOTES.md`):* `policy_node` con `episode_mode:=service` carga el modelo y captura el CUDA Graph una vez por sesión. Cada intento usa `~/start_episode` y `~/stop_episode`, el estado sale en `~/episode_state` y el RESET termina al llegar a HOME (`reset_adaptive`). En el PC pasan ~0,6 s del inicio del episodio a la primera acción. Todo lo nuevo está apagado por defecto: el flujo anterior (`run_trial.sh`) es el respaldo. El modelo v8 está en `deploy/jetson/model/` y el v7 en `deploy/jetson/model_v7/` (`MODEL_DIR=/ros_ws/model_v7`). Procedimiento: `deploy/jetson/README.md`, «Modelo v8 (época 125) y ensayos rápidos». Skill para correr los ensayos de punta a punta: `.agents/skills/xarm5-real-robot-trials/SKILL.md`.
    - *Memoria Modular:* `.agents/knowledge/16_xarm5_real_hardware_bringup.md`.
 19. **Unificación de Coordenadas Relativas (Modo SOTA UMI / Delta-Home):**
    - *Invariante Arquitectónica:* Para eliminar la dependencia de marcos globales arbitrarios o de la cota del piso en RTAB-Map (`Odom/AlignWithGround: false`), todo episodio arranca en el origen estricto: $\mathbf{p}_{\text{rel}} = (0.0, 0.0, 0.0)$ en el paso $t=0$.
@@ -348,6 +348,9 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Criterio:* la época se elige por comportamiento (validación contra la velocidad constante, F1 del done, ablación de imagen, reproducción offline y auto-stop), no por la última época ni por la pérdida. En v7 las métricas se estancaron hacia la época 230.
     - *Resultado (2026-11-28):* **época 125** (`checkpoints/epoch_125`), elegida para reemplazar al modelo v7 en la Jetson; desplegarla requiere el OK del usuario. F1 del done 0,761, el máximo de la corrida. En la ruta de la Jetson (auto-stop 0,60 × 5) para en las 18 demos de validación alcanzables, con 1 prematura y 17,9 mm de mediana entre la parada y la meta; el lazo cerrado simulado no tuvo rechazos. Las épocas siguientes solo bajaron el FDE 0,4 mm y empeoraron las decisiones que dependen de la imagen (la dirección desde el reposo y el final): memorizan las 207 demos. Sigue perdiendo con la velocidad constante en los promedios.
     - *Análisis y comparación (2026-11-28):* sobre las mismas 18 demos de validación alcanzables, v8 para 18/18 en 3 semillas y el v7 desplegado, 7/18 (0/4 a ±90°); F1 del done por ventana 0,76 frente a 0,26. La política solo le gana a la velocidad constante antes de arrancar (anticipa hacia dónde ir): su valor está en las decisiones (dirección desde el reposo 50 % frente a 22 % de la dirección media; término). Figuras para divulgar y su guía: `experiments/v8_policy_results/`. Paquete de despliegue listo, sin desplegar: `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/deploy_package/`.
+    - *En el robot (2026-11-30):* época 125 desplegada en la Jetson (`/ros_ws/model`; v7 en `/ros_ws/model_v7`). **v8 6/6**
+      (c5 0, c8 +90, c2 ±90, en flujo normal y rápido; IC 61–100 %) y v7 6/7 (falló c7). Sin probar: celdas laterales,
+      180° y c7 con el v8. Detalle: `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
     - *Herramientas:*
       - `tools/train_with_monitor.sh`: entrenamiento desacoplado, sesión tmux con monitor, log y bloqueo de suspensión, `README.md` con el comando, y `--resume`.
       - `tools/training_monitor.py`: progreso, hora de fin, validación con líneas base, GPU y RAM, y rutas de las gráficas. Solo lee.
@@ -446,14 +449,14 @@ tools/xarm5/real_trials/run_trial.sh --dry-run                # etapa B (puente 
 tools/xarm5/real_trials/run_trial.sh 9 "derecha-lejos"        # etapa C, intento 9 (modo real), con métricas y gráfica
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/plot_real_trial.py experiments/xarm5_real_trials/2026-11-23/trial_008   # gráfica de control
 
-# 25b. Ensayos RÁPIDOS (2026-11-29; SIN PROBAR en la Jetson; respaldo: el 25): policy_node como servidor (carga y captura del CUDA Graph una vez por sesión), un episodio por intento con servicios y RESET al llegar a HOME. MODEL_DIR=/ros_ws/model_v7 usa el v7. Puesta en marcha: deploy/jetson/README.md, «Modelo v8 (época 125) y ensayos rápidos»
+# 25b. Ensayos RÁPIDOS (2026-11-29; probados en la Jetson el 2026-11-30; respaldo: el 25): policy_node como servidor (carga y captura del CUDA Graph una vez por sesión), un episodio por intento con servicios y RESET al llegar a HOME. MODEL_DIR=/ros_ws/model_v7 usa el v7. Puesta en marcha: deploy/jetson/README.md, «Modelo v8 (época 125) y ensayos rápidos»
 tools/xarm5/real_trials/run_trial_fast.sh server-start
 tools/xarm5/real_trials/run_trial_fast.sh home           # entre intentos, con el puente desarmado (sirve también para el 25)
 tools/xarm5/real_trials/run_trial_fast.sh --dry-run
 tools/xarm5/real_trials/run_trial_fast.sh trial "c5 +90"     # número automático; etiqueta opcional: celda y orientación de las hojas (como las demos v8)
 tools/xarm5/real_trials/run_trial_fast.sh server-stop
 
-# 25c. Laboratorio sin terminales en la Jetson (2026-11-29; SIN PROBAR en la Jetson): chequeo, cámara y puente en segundo plano (el puente siempre desarmado), vista de HOME3 y checkpoints arbitrarios. Skill de punta a punta: /xarm5-real-robot-trials (.agents/skills/xarm5-real-robot-trials/SKILL.md)
+# 25c. Laboratorio sin terminales en la Jetson (2026-11-29; probado el 2026-11-30; puente sin pinza: BRIDGE_EXTRA_ARGS="gripper_type:=none"): chequeo, cámara y puente en segundo plano (el puente siempre desarmado), vista de HOME3 y checkpoints arbitrarios. Skill de punta a punta: /xarm5-real-robot-trials (.agents/skills/xarm5-real-robot-trials/SKILL.md)
 JETSON_REPO=<ruta> tools/xarm5/real_trials/lab.sh check
 tools/xarm5/real_trials/lab.sh stack camera-start
 tools/xarm5/real_trials/lab.sh stack bridge-start real      # o dry; bridge-stop para cambiar de modo

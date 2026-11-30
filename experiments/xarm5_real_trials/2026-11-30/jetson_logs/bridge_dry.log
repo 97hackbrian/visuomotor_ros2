@@ -1,0 +1,112 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-11-30-15-08-58-093973-ubuntu-507
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [xarm5_real] modo=DRY-RUN | estado=driver -> 192.168.1.228 | gripper=none
+[INFO] [xarm_driver_node-1]: process started with pid [542]
+[INFO] [xarm5_bridge.py-3]: process started with pid [546]
+[INFO] [pose_smoother.py-2]: process started with pid [544]
+[INFO] [robot_state_publisher-4]: process started with pid [548]
+[INFO] [xarm5_teleop_marker.py-5]: process started with pid [550]
+[robot_state_publisher-4] [INFO] [1796051339.025389387] [xarm5_robot_state_publisher]: got segment link1
+[robot_state_publisher-4] [INFO] [1796051339.025635956] [xarm5_robot_state_publisher]: got segment link2
+[robot_state_publisher-4] [INFO] [1796051339.025667254] [xarm5_robot_state_publisher]: got segment link3
+[robot_state_publisher-4] [INFO] [1796051339.025681718] [xarm5_robot_state_publisher]: got segment link4
+[robot_state_publisher-4] [INFO] [1796051339.025693047] [xarm5_robot_state_publisher]: got segment link5
+[robot_state_publisher-4] [INFO] [1796051339.025703703] [xarm5_robot_state_publisher]: got segment link_base
+[robot_state_publisher-4] [INFO] [1796051339.025714680] [xarm5_robot_state_publisher]: got segment link_eef
+[robot_state_publisher-4] [INFO] [1796051339.025725528] [xarm5_robot_state_publisher]: got segment world
+[xarm_driver_node-1] [0m[INFO] [1796051339.029507601] [ufactory_driver]: namespace: /[0m
+[xarm_driver_node-1] [0m[INFO] [1796051339.030906377] [ufactory_driver]: xarm_driver_node start[0m
+[xarm_driver_node-1] [0m[INFO] [1796051339.031908017] [ufactory_driver]: robot_ip=192.168.1.228, report_type=dev, dof=5[0m
+[xarm_driver_node-1] [0m[INFO] [1796051339.032794901] [ufactory_driver]: baud_checkset: 1, default_gripper_baud: 2000000[0m
+[xarm_driver_node-1] [I] SDK_VERSION: 1.18.2
+[xarm_driver_node-1] [I] Tcp Report Rich connection successful
+[xarm_driver_node-1] [I] Tcp Report develop connection successful
+[xarm_driver_node-1] [I] Tcp control connection successful
+[xarm_driver_node-1] [I] report_data_size: 574, size_is_not_confirm: 0
+[xarm_driver_node-1] [I] report_data_size: 135, size_is_not_confirm: 0
+[xarm_driver_node-1] [I] ROBOT_IP: 192.168.1.228, VERSION: v2.5.1, PROTOCOL: V1, DETAIL: 5,5,XF1305,DC1305,v2.5.1, TYPE1300: [1, 1]
+[xarm_driver_node-1] [0m[INFO] [1796051339.355133561] [ufactory_driver]: [TCP STATUS] CONTROL: 1, REPORT: 1[0m
+[xarm_driver_node-1] [I] change protocol identifier to 3
+[xarm_driver_node-1] [0m[INFO] [1796051339.371450443] [ufactory_driver]: gripper_speed: 2000, gripper_max_pos: 850, gripper_frequency : 10, gripper_threshold: 3, gripper_threshold_times: 10[0m
+[xarm_driver_node-1] [0m[INFO] [1796051339.390754837] [ufactory_driver]: bio_gripper_speed: 2000, bio_gripper_max_pos: 150, bio_gripper_min_pos: 71, bio_gripper_frequency : 10, bio_gripper_threshold: 3, bio_gripper_threshold_times: 10[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796051339.586444038] [xarm5_teleop_marker]: RViz2 teleop waiting for TF link_base->xarm_tcp. Marker server: 'xarm5_teleop'. Publishes nothing until 'Follow marker' with the bridge ARMED.
+[xarm5_bridge.py-3] [0m[INFO] [1796051339.706972962] [xarm5_bridge]: xarm5_bridge ready | mode=DRY-RUN (no commands to the robot) | state=robot (/xarm/robot_states) | gripper=none | orientation=arm_plane | DISARMED: call ~/arm to enable motion.[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796051340.548854429] [xarm5_teleop_marker]: Marker created on the TCP (0.150, -0.000, 0.750).
+[xarm5_teleop_marker.py-5] [INFO] [1796051340.664556791] [xarm5_teleop_marker]: Bridge orientation_mode=arm_plane: green ring = tilt in the arm plane, limits [-1.48, 1.48] rad.
+[xarm5_teleop_marker.py-5] [WARN] [1796051340.668393106] [xarm5_teleop_marker]: Bridge in DRY-RUN: commands are computed but NOT sent to the arm.
+[xarm5_bridge.py-3] [33m[WARN] [1796051383.899892700] [xarm5_bridge]: ARMED (dry-run: no commands are sent)[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051383.930333589] [xarm5_bridge]: No recent target: holding position.[0m
+[robot_state_publisher-4] 
+[robot_state_publisher-4] >>> [rcutils|error_handling.c:108] rcutils_set_error_state()
+[robot_state_publisher-4] This error state is being overwritten:
+[robot_state_publisher-4] 
+[robot_state_publisher-4]   'string data is not null-terminated, at /opt/ros/humble/src/rmw_cyclonedds_cpp/src/serdata.cpp:384'
+[robot_state_publisher-4] 
+[robot_state_publisher-4] with this new error message:
+[robot_state_publisher-4] 
+[robot_state_publisher-4]   'invalid data size, at /opt/ros/humble/src/rmw_cyclonedds_cpp/src/serdata.cpp:384'
+[robot_state_publisher-4] 
+[robot_state_publisher-4] rcutils_reset_error() should be called after error handling to avoid this.
+[robot_state_publisher-4] <<<
+[robot_state_publisher-4] 
+[robot_state_publisher-4] >>> [rcutils|error_handling.c:108] rcutils_set_error_state()
+[robot_state_publisher-4] This error state is being overwritten:
+[robot_state_publisher-4] 
+[robot_state_publisher-4]   'invalid data size, at /opt/ros/humble/src/rmw_cyclonedds_cpp/src/serdata.cpp:384'
+[robot_state_publisher-4] 
+[robot_state_publisher-4] with this new error message:
+[robot_state_publisher-4] 
+[robot_state_publisher-4]   'string data is not null-terminated, at /opt/ros/humble/src/rmw_cyclonedds_cpp/src/serdata.cpp:384'
+[robot_state_publisher-4] 
+[robot_state_publisher-4] rcutils_reset_error() should be called after error handling to avoid this.
+[robot_state_publisher-4] <<<
+[xarm5_bridge.py-3] [0m[INFO] [1796051385.960776302] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051387.960864728] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051389.961087088] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051391.995152724] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051394.028493796] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051396.028581355] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051398.068761249] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051400.096248152] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051402.098896764] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [1796051403.402664658] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [1796051408.498439338] [xarm5_bridge]: Target [0.150, -0.000, 0.750] outside the workspace/reach: clamped to [0.150, -0.000, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796051412.732253818] [xarm5_bridge]: Target [0.152, -0.001, 0.750] outside the workspace/reach: clamped to [0.152, -0.001, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796051417.701227795] [xarm5_bridge]: Target [0.152, -0.001, 0.750] outside the workspace/reach: clamped to [0.152, -0.001, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796051421.870184385] [xarm5_bridge]: Target [0.152, -0.000, 0.750] outside the workspace/reach: clamped to [0.152, -0.000, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796051428.071986832] [xarm5_bridge]: Target [0.152, -0.001, 0.750] outside the workspace/reach: clamped to [0.152, -0.001, 0.750].[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051434.900889543] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051436.933175764] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051438.967753413] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051440.999384288] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051443.033210075] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796051445.063004276] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796051445.351130236] [xarm5_bridge]: DISARMED: requested via service[0m
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [xarm5_teleop_marker.py-5]: sending signal 'SIGINT' to process[xarm5_teleop_marker.py-5]
+[INFO] [robot_state_publisher-4]: sending signal 'SIGINT' to process[robot_state_publisher-4]
+[INFO] [xarm5_bridge.py-3]: sending signal 'SIGINT' to process[xarm5_bridge.py-3]
+[INFO] [pose_smoother.py-2]: sending signal 'SIGINT' to process[pose_smoother.py-2]
+[INFO] [xarm_driver_node-1]: sending signal 'SIGINT' to process[xarm_driver_node-1]
+[robot_state_publisher-4] [INFO] [1796051476.690833759] [rclcpp]: signal_handler(signum=2)
+[pose_smoother.py-2] Traceback (most recent call last):
+[pose_smoother.py-2]   File "/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py", line 164, in <module>
+[pose_smoother.py-2]     main()
+[pose_smoother.py-2]   File "/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py", line 160, in main
+[pose_smoother.py-2]     rclpy.spin(node)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/__init__.py", line 222, in spin
+[pose_smoother.py-2]     executor.spin_once()
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 705, in spin_once
+[pose_smoother.py-2]     handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 691, in wait_for_ready_callbacks
+[pose_smoother.py-2]     return next(self._cb_iter)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 588, in _wait_for_ready_callbacks
+[xarm_driver_node-1] [xarm_driver_node] Ctrl-C caught, exit process...
+[pose_smoother.py-2]     wait_set.wait(timeout_nsec)
+[pose_smoother.py-2] KeyboardInterrupt
+[ERROR] [xarm_driver_node-1]: process has died [pid 542, exit code 255, cmd '/opt/xarm_ws/install/xarm_api/lib/xarm_api/xarm_driver_node --ros-args -r __node:=ufactory_driver --params-file /opt/xarm_ws/install/xarm_api/share/xarm_api/config/xarm_params.yaml --params-file /ros_ws/install/visuomotor_bringup/share/visuomotor_bringup/config/xarm5/xarm5_real_params.yaml --params-file /tmp/launch_params_n8hnos08'].
+[xarm5_bridge.py-3] The following exception was never retrieved: Failed to publish: publisher's context is invalid, at /opt/ros/humble/src/rcl/rcl/src/rcl/publisher.c:389
+[ERROR] [pose_smoother.py-2]: process has died [pid 544, exit code -2, cmd '/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py --ros-args -r __node:=pose_smoother --params-file /ros_ws/install/visuomotor_bringup/share/visuomotor_bringup/config/xarm5/xarm5_pose_smoother_params.yaml'].
+[INFO] [xarm5_teleop_marker.py-5]: process has finished cleanly [pid 550]
+[INFO] [robot_state_publisher-4]: process has finished cleanly [pid 548]
+[INFO] [xarm5_bridge.py-3]: process has finished cleanly [pid 546]

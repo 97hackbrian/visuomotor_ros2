@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-11-29.
+> **Última actualización:** 2026-11-30.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,8 +13,8 @@
 
 ## 1. Qué corre ahora
 
-- **Nada.** El entrenamiento de v8 terminó el 2026-11-28 a las 11:41 (−03): 400 épocas en 26 h 17 min, sin errores.
-  La sesión tmux `train_v8` ya no hace falta (`tmux kill-session -t train_v8`).
+- **Nada en el PC.** En la Jetson, quizá siga abierto el puente del usuario en su terminal (desarmado). La cámara y
+  el servidor de política quedaron detenidos el 2026-11-30 a las 13:04.
 - **Cámara y recolector:** cerrados desde el 2026-11-26.
 
 ## 2. Datasets (niveles de AGENTS §2.3)
@@ -34,13 +34,16 @@
 
 ## 3. Modelos
 
-- **En la Jetson, hasta el lunes 2026-11-30:** v7, época 200 de `visuomotor_core/outputs/train_real_v7x5v2_relative_ee_e300`.
-  - Ensayo real del 2026-11-23: 9/14 llegaron y se detuvieron solos.
-  - Falla con la herramienta girada y junto a la base.
-  - En el repo quedó en `deploy/jetson/model_v7/`, montado en `/ros_ws/model_v7`.
-- **Para el ensayo del lunes** (OK del usuario, 2026-11-29): época **125** de
-  `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400`, ya copiada en `deploy/jetson/model/` (sha256 en
-  `SHA256SUMS`). Detalle en `.agents/knowledge/20_v8_training.md` §6–9.
+- **En la Jetson (desde el 2026-11-30):**
+  - **Modelos:** `/ros_ws/model` = v8, época 125 de `train_real_v8x5_relative_ee_e400` (`deploy/jetson/model/`), y
+    `/ros_ws/model_v7` = v7, época 200 (`deploy/jetson/model_v7/`).
+  - **Imagen:** `visuomotor_jetson:realsense`, reconstruida el 2026-11-30. Respaldo: `visuomotor_jetson:realsense-2026-11-23`.
+  - **Repo:** `/home/hackbrian/visuomotor_ros2`, actualizado con `git bundle` porque desde `ssh` no puede leer GitHub.
+  - **Ensayo del 2026-11-30:** v8 **6/6** (IC 61–100 %; c5 0, c8 +90, c2 ±90) y v7 6/7 (falló c7).
+    - El flujo rápido funciona: de la orden a la primera acción, 32–34 s frente a 52–56 s.
+    - Detalle: `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
+  - **Ensayo del v7 del 2026-11-23:** 9/14. Falla con la herramienta girada y junto a la base.
+- **Validación offline del v8** (época 125). Detalle en `.agents/knowledge/20_v8_training.md` §6–10.
   - Datos: la copia congelada del 2026-11-27, con 207 demos de entrenamiento y 23 de validación (por episodio).
   - Receta: `relative_ee`, EMA y `color_jitter`; 400 épocas, con checkpoint y evaluación cada 5.
   - Validación: ADE 10,0 mm, ADE ejecutado 6,0, FDE 17,4, rotación 1,71° y F1 del done 0,761, el máximo de la
@@ -67,22 +70,17 @@
 
 ## 4. Pendientes, en orden
 
-1. **Lunes 2026-11-30: desplegar el v8 y probar el flujo rápido en la Jetson.** Pasos en `deploy/jetson/README.md`,
-   «Modelo v8 (época 125) y ensayos rápidos»:
-   - antes de reconstruir, `docker tag` de la imagen que funcionó;
-   - después `git pull`, los pesos del v7 a `model_v7/` y `scp` del v8;
-   - reconstruir la imagen, que trae el puente a ±177° con `clamp_yaw_near` y el `policy_node` nuevo;
-   - entre intentos, `run_trial_fast.sh home` (vale para los dos flujos);
-   - **flujo rápido** (`run_trial_fast.sh`): SIN PROBAR en la Jetson. Mirar la línea `Arranque:` y el tiempo hasta la
-     primera acción. Si falla, volver a `run_trial.sh`, el flujo del 2026-11-23;
-   - el auto-stop se queda en 0,60 × 5. Probar despacio los bordes nuevos de la caja y no probar las 6 combinaciones
-     sin final alcanzable.
-   - **decisión pendiente (tope de J1 de `go_home3`):** rechaza la vuelta si la base debe girar > 0,5 rad, y en las
-     celdas laterales las demos v8 terminan hasta a 0,9 rad. Propuesta: `max_home_joint_delta_rad[0]` a 1,2 rad
-     (sigue frenando los giros de 2π; el YAML se lee del repo de la Jetson, sin reconstruir). Sin el cambio, empezar
-     por las celdas 2, 5 y 8.
+1. **Más ensayos del v8** con la skill `xarm5-real-robot-trials`, siempre con un pedido explícito por movimiento:
+   - celdas laterales (1, 3, 4, 6, 7, 9), en especial c7, donde falló el v7;
+   - 180°, sin probar las 6 combinaciones sin final alcanzable.
+   - El tope de J1 de `home` ya es 1,2 rad (`388c8d6`).
+   - **Decisión pendiente del usuario:** dejar `gripper_type: "none"` permanente en `xarm5_real_params.yaml` (no hay
+     pinza). Hasta entonces, el puente se lanza con `gripper_type:=none`.
+   - **Mejoras propuestas, sin aprobar:** recortar la sobrecarga que queda en el flujo rápido (~24 s de chequeo y
+     copia, ~7 s para armar); que `bridge-start` o el chequeo previo detecten dos puentes; revisar los falsos
+     negativos de la vista final en `real_trial_metrics.py`.
 2. **Ensayo en el xArm5:** solo con un pedido explícito del usuario para cada acción y con el usuario en la parada de
-   emergencia. Herramienta: `tools/xarm5/real_trials/run_trial.sh`. El piso del vigilante (brida a z ≥ 0,15 m) es
+   emergencia. Herramientas: `run_trial_fast.sh` (flujo rápido) o `run_trial.sh` (normal). El piso del vigilante (brida a z ≥ 0,15 m) es
    obligatorio. No probar las 6 combinaciones sin final alcanzable.
 3. **Regrabación (opcional):**
    - ~25–30 demos con el final en diagonal desde más cerca del robot, para las 6 combinaciones inalcanzables;
@@ -96,6 +94,9 @@
 ## 5. Reglas del usuario vigentes (además de AGENTS.md)
 
 - **Brazo:** nunca mover ni armar el xArm5 sin un pedido explícito para ESA acción. "Continúa" no basta.
+  - Pitido antes de cada movimiento (los scripts lo hacen).
+  - Un solo responsable del puente por sesión.
+  - No hay pinza: `gripper_type:=none`.
 - **Entrenamiento:** uno pesado a la vez. Hay 31 GB de RAM, y tres a la vez cerraron la sesión gráfica.
   - Usar `--num_workers 6 --prefetch_factor 2 --max_rss_gb 12`.
 - **Créditos (2026-11-27):** en esperas largas, como un entrenamiento, dejar una espera silenciosa que avise una sola

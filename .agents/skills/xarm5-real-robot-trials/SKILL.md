@@ -3,10 +3,11 @@ name: xarm5-real-robot-trials
 description: Ensayos de la política de Diffusion Policy en el xArm5 real con la Jetson Orin, de punta a punta. Comprueba y, si hace falta, despliega la Jetson; lanza la cámara y el puente; elige el modelo (por defecto el último desplegado, o uno indicado a mano); hace un ensayo en seco y corre N intentos con run_trial_fast.sh (rápido) o run_trial.sh (normal), con vuelta a HOME3 entre intentos, métricas, gráficas y resumen con intervalos de confianza. Pide confirmación explícita antes de cada movimiento del brazo. Usar cuando el usuario quiera probar un modelo en el robot. Argumentos clave=valor: model, trials, flow, labels, dry_run, stack, deploy, max_s, z_min, reset_max_s, jetson, jetson_repo, session.
 ---
 
-# Skill: ensayos de la política en el xArm5 real (v0.1, 2026-11-29; SIN PROBAR)
+# Skill: ensayos de la política en el xArm5 real (v0.2, 2026-11-30; probada en la Jetson)
 
-> **Estado:** se escribió antes de la primera sesión con estas herramientas, así que lo más probable es que algo falle
-> la primera vez. Tras cada sesión: anotar en §9 lo que falló y cómo se arregló, corregir los pasos y subir la versión.
+> **Estado:** la sesión del 2026-11-30 la recorrió de punta a punta (13 intentos; v8 6/6, v7 6/7). Sus arreglos
+> están en §1, §4 y §7, y el registro en §9. Tras cada sesión: anotar en §9 lo que falló y cómo se arregló, corregir
+> los pasos y subir la versión.
 >
 > **Skill hermana:** `v8-handheld-demo-collection` (tomar demostraciones). Si los ensayos muestran posiciones u
 > orientaciones donde la política falla por falta de datos, las demos nuevas se graban con ella.
@@ -29,7 +30,7 @@ description: Ensayos de la política de Diffusion Policy en el xArm5 real con la
 | `max_s` / `z_min` | `45` / `0.15` | límites del vigilante: segundos de inferencia y piso de la brida (m) |
 | `reset_max_s` | `5.0` | tope del RESET adaptativo (flujo rápido) |
 | `jetson` | `jetson@172.16.35.107` | usuario@host de la Jetson |
-| `jetson_repo` | se pregunta una vez | ruta del repo en la Jetson; anotarla en §9 cuando se sepa |
+| `jetson_repo` | `/home/hackbrian/visuomotor_ros2` | ruta del repo en la Jetson (sus archivos son del usuario `jetson`) |
 | `session` | fecha de hoy | carpeta `experiments/xarm5_real_trials/<session>` |
 
 Valores de `model`:
@@ -52,6 +53,11 @@ Valores de `model`:
 - Probar despacio los bordes nuevos de la caja: |y| hasta 0,35 m y x hasta 0,70 m.
 - El agente no ve el robot. No se declara un éxito sin el dato (`monitor.json`, gráfica, vista final) o la
   confirmación del usuario.
+- **Un solo responsable del puente por sesión.** Si el usuario lo lanza en su terminal, el agente no usa
+  `bridge-start`. Después de cualquier relanzamiento, comprobar que hay un solo proceso con
+  `pgrep -af "xarm5_bridge.py --ros-args"`. El 2026-11-30 quedaron dos puentes y dos drivers a la vez.
+- **Sin pinza instalada:** el puente va con `gripper_type:=none`. Con `stack=auto`, usar
+  `BRIDGE_EXTRA_ARGS="gripper_type:=none"`. Con `xarm_gripper`, el controlador da C19 y el puente no arma.
 
 ## 2. Herramientas (todas desde el PC, en la raíz del repo)
 
@@ -105,6 +111,16 @@ JETSON_REPO=<ruta> tools/xarm5/real_trials/lab.sh check
   - Con `deploy=yes` y el OK del usuario, seguir `deploy/jetson/README.md` «Modelo v8 (época 125) y ensayos rápidos →
     Puesta en marcha».
   - Los comandos de la Jetson se corren con `ssh $JETSON "cd $JETSON_REPO && …"`.
+  - **`git pull` en la Jetson falla por `ssh`**, porque GitHub rechaza la clave en sesiones no interactivas. Hay que
+    llevar el código con un bundle:
+    ```bash
+    git bundle create /tmp/x.bundle $(ssh $JETSON "git -C $JETSON_REPO rev-parse HEAD")..main
+    scp /tmp/x.bundle $JETSON:~/v8_staging/
+    ssh $JETSON "cd $JETSON_REPO && git fetch ~/v8_staging/x.bundle main:refs/remotes/pc/main && git merge --ff-only refs/remotes/pc/main && git update-ref refs/remotes/origin/main HEAD"
+    ```
+  - **Cambiar `/ros_ws/model`** (pesos montados) con el contenedor viejo corriendo cambia el modelo al instante.
+    Copiar los pesos nuevos a una carpeta aparte y moverlos a `model/` solo al cambiar.
+  - **`docker compose up -d` recrea el contenedor:** corta la cámara, el puente y el servidor. Hay que relanzarlos.
   - La reconstrucción de la imagen tarda varios minutos: correrla en segundo plano y esperar el aviso.
 - **Con la imagen vieja** se puede ensayar con `flow=normal`, pero sin la muñeca a ±177°: evitar las orientaciones a
   180°.
@@ -113,7 +129,7 @@ JETSON_REPO=<ruta> tools/xarm5/real_trials/lab.sh check
 - `stack=auto`:
   ```bash
   tools/xarm5/real_trials/lab.sh stack camera-start
-  tools/xarm5/real_trials/lab.sh stack bridge-start real     # arranca desarmado: no mueve
+  BRIDGE_EXTRA_ARGS="gripper_type:=none" tools/xarm5/real_trials/lab.sh stack bridge-start real   # desarmado: no mueve
   tools/xarm5/real_trials/lab.sh stack status
   ```
 - `stack=manual`: pedir al usuario las dos terminales del README («Flujo de prueba: los dos modos», paso 1) y
@@ -163,7 +179,7 @@ tools/xarm5/real_trials/lab.sh stack bridge-stop && tools/xarm5/real_trials/lab.
   - orientación de las hojas: 0 de frente, +90 derecha, −90 izquierda, 180 hacia la base.
 - Reglas:
   - ninguna de las 6 combinaciones sin final alcanzable;
-  - mientras el tope de J1 de `go_home3` siga en 0,5 rad (§7), empezar por las celdas centrales (2, 5 y 8);
+  - el tope de J1 de `go_home3` es 1,2 rad desde el 2026-11-30: la vuelta desde las celdas laterales funciona;
   - repartir las celdas entre cerca, medio y lejos, y entre izquierda, centro y derecha;
   - incluir orientaciones giradas (±90 y 180): ahí falló el v7;
   - no repetir la misma posición dos veces seguidas.
@@ -205,6 +221,9 @@ tools/xarm5/real_trials/lab.sh stack camera-stop
 | `pre.png` / `final.png` | escena al empezar y vista final, para comparar con la vista final de las demos |
 | `trials.csv`, `summary.md` (de la sesión) | tabla acumulada |
 
+**`real_trial_metrics.py` da falsos negativos en la vista final** (intentos 8 y 9 del 2026-11-30: z ≈ 1,9 o escala
+1,2 con la herramienta bien centrada). Antes de contar un fallo, mirar `final.png`.
+
 **Éxito** (protocolo del README, el mismo del 2026-11-23): desde HOME3, el brazo se detiene solo (auto-stop) a ≤ 5 cm
 del punto de aproximación, sin intervención y sin rechazos del puente. Aparte se registra si terminó con la vista de
 las demos (encuadre y distancia).
@@ -225,7 +244,12 @@ las demos (encuadre y distancia).
 | `server-start` no queda listo | modelo, CUDA o `install` viejo | leer el final del log que imprime; `flow=normal` |
 | `home` sale con 2 | puente armado, error o episodio en curso | desarmar, `server-stop` o revisar `err` |
 | `home` sale con 5 | puente en dry-run | `bridge-stop` y `bridge-start real` |
-| `home` sale con 3: `J1 would have to move X rad (> … 0.50)` | la base terminó más girada que el tope de `go_home3` (celdas laterales 1, 3, 4, 6, 7 y 9; en las demos v8, hasta 0,9 rad) | el usuario acerca el brazo al centro (marcador de RViz2 o xArm Studio) y se repite `home`; o se sube `max_home_joint_delta_rad[0]` en `xarm5_real_params.yaml` (decisión del usuario; se lee del repo de la Jetson, sin reconstruir) |
+| `home` sale con 3: `J1 would have to move X rad (> …)` | la base terminó más girada que el tope de `go_home3` (1,2 rad desde el 2026-11-30; era 0,5) | el usuario acerca el brazo al centro (RViz2 o xArm Studio) y se repite `home`. El tope se lee del YAML del repo de la Jetson: un cambio requiere relanzar el puente |
+| armar falla: `C19` / `Could not configure the xArm gripper` | el YAML pide `xarm_gripper` y no hay pinza | relanzar el puente con `gripper_type:=none` |
+| tras la parada de emergencia: `err=2`, `state=4` | C2: paro de emergencia | soltar la parada, borrar el error en xArm Studio (*Clear Error*), llevar a HOME3 (a mano o `home`) y relanzar el puente si hace falta. El servidor de política queda en IDLE y sirve igual |
+| dos procesos `xarm5_bridge.py` | el agente y el usuario lanzaron puentes | detener el del agente por PID (`kill -INT` al `ros2 launch`) antes de mover nada |
+| `ros2 param get` / `node list`: `empty node name returned by the RMW layer` | daemon de la CLI viejo | `ros2 daemon stop` y repetir |
+| `lab.sh` o `run_trial*.sh`: «sin conexión» con la Jetson sí accesible | `scp` de una carpeta (p. ej. `__pycache__`) | arreglado en `388c8d6`: se copian solo `*.py` y `*.sh` |
 | chequeo previo: falla "servidor en IDLE" | el episodio no se detuvo | `run_trial_fast.sh server-status`; si sigue, `server-stop` y `server-start` |
 | chequeo previo: falla HOME3 | brazo fuera de HOME3 | `home` |
 | chequeo previo: falla la cámara | cámara caída | `lab.sh stack camera-stop` y `camera-start` |
@@ -242,7 +266,8 @@ las demos (encuadre y distancia).
 - Skill `v8-handheld-demo-collection`: demos nuevas.
 
 ## 9. Bitácora (actualizar tras cada sesión)
-- **Datos de la instalación:** `jetson_repo` = _(por anotar)_.
+- **Datos de la instalación:** `jetson_repo` = `/home/hackbrian/visuomotor_ros2`. La imagen se reconstruyó el
+  2026-11-30 (colcon 40 s); el respaldo es `visuomotor_jetson:realsense-2026-11-23`. No hay pinza instalada.
 - **2026-11-29, v0.1:** escrita sin probar. Pendiente de la primera sesión (2026-11-30).
 - **2026-11-29, revisión final (sin robot):**
   - todo lo que corre en la Jetson compila con Python 3.8.10 real, y en Humble `ros2 topic echo --once` lee el
@@ -250,3 +275,13 @@ las demos (encuadre y distancia).
   - `go_home3` rechaza la vuelta si J1 debe girar > 0,5 rad (`max_home_joint_delta_rad[0]`, puesto el 18/11 contra
     los giros de 2π). En las demos v8, el 41 % termina por encima: celdas laterales, hasta 0,90 rad. Propuesto
     1,2 rad; pendiente del OK del usuario.
+- **2026-11-30, primera sesión (v0.2):** 13 intentos. v7 en flujo normal con la imagen vieja (2/2). Despliegue del v8
+  con bundle y reconstrucción. v8 en flujo normal (3/3) y rápido (3/3), y v7 en flujo rápido (4/5; falló c7, con
+  parada de emergencia).
+  - Tiempos: de la orden a la primera acción, 32–34 s en el flujo rápido frente a 52–56 s en el normal. Del inicio
+    del episodio a la primera acción, 0,64–0,73 s. El reinicio entre episodios funciona (3 y 5 seguidos).
+  - Arreglos: pinza (`gripper_type:=none`), tope de J1 a 1,2 rad, `scp` solo de `*.py`/`*.sh`, bundle para `git`,
+    un solo puente por sesión y `ros2 daemon stop`.
+  - Por mejorar: ~24 s de chequeo previo y copia de scripts, y ~7 s para armar y arrancar el vigilante. Además,
+    `bridge-start` no detecta un puente que el usuario lanza después, y la vista final da falsos negativos.
+  - Registro: `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.

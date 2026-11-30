@@ -400,9 +400,16 @@ Parámetros relevantes ya fijados en `config/jetson_policy_params.yaml`: `quater
 
 ### Modelo v8 (época 125) y ensayos rápidos (2026-11-29)
 
-**Estado.** El modelo v8 y el flujo rápido están verificados offline y en ROS 2 con el puente simulado.
-- **El flujo rápido todavía NO se probó en la Jetson.**
-- El respaldo es el flujo anterior (`run_trial.sh`), que funcionó el 2026-11-23 y quedó igual.
+**Estado (2026-11-30): desplegado y probado en el robot.**
+- **Resultados:** v8 6/6 y v7 6/7 (falló c7). Detalle en `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
+- **Flujo rápido:** funciona en la Jetson. La primera acción llega a 0,64–0,73 s del inicio del episodio, y cada
+  intento tarda ~31 s menos.
+- **Respaldo:** el flujo normal (`run_trial.sh`) también se probó con la imagen nueva.
+- **Sin pinza:** lanzar el puente con `gripper_type:=none`. Con `xarm_gripper`, el controlador da C19 y el puente
+  no arma.
+- **Si la Jetson no puede hacer `git pull`** (GitHub rechaza la clave por `ssh`), traer el código con un bundle:
+  `git bundle create x.bundle <commit_de_la_jetson>..main`, luego `scp`, y en la Jetson
+  `git fetch x.bundle main:refs/remotes/pc/main && git merge --ff-only refs/remotes/pc/main`.
 
 **Modelos en la Jetson.** Los dos flujos eligen el modelo con `MODEL_DIR` (por defecto `/ros_ws/model`).
 - `deploy/jetson/model/` → `/ros_ws/model`: v8, época 125 de `train_real_v8x5_relative_ee_e400` (ficha `MODEL_CARD.md`).
@@ -455,7 +462,7 @@ docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visu
 docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visuomotor_bringup xarm5_real.launch.py
 ```
 
-**Sin abrir terminales en la Jetson (`tools/xarm5/real_trials/lab.sh`, SIN PROBAR en la Jetson).** La skill
+**Sin abrir terminales en la Jetson (`tools/xarm5/real_trials/lab.sh`, probado el 2026-11-30).** La skill
 `xarm5-real-robot-trials` usa estas herramientas.
 
 | Comando | Qué hace |
@@ -496,7 +503,7 @@ tools/xarm5/real_trials/run_trial.sh 2 "derecha-lejos"          # y así cada in
 MODEL_DIR=/ros_ws/model_v7 tools/xarm5/real_trials/run_trial.sh 3 "centro"   # el mismo flujo con el modelo v7
 ```
 
-**3b. Flujo rápido (`run_trial_fast.sh`, SIN PROBAR en la Jetson).** La política se carga una vez.
+**3b. Flujo rápido (`run_trial_fast.sh`, probado en la Jetson el 2026-11-30).** La política se carga una vez.
 ```bash
 tools/xarm5/real_trials/run_trial_fast.sh server-start      # una vez por sesión; imprime "Arranque: …" con los tiempos
 # Etapa B (T2 en dry-run). El brazo tiene que estar ya en HOME3.

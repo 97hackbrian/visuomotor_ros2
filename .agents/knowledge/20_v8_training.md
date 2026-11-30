@@ -391,3 +391,18 @@ para el artículo están en `experiments/v8_policy_results/`.
   - ensayar primero en dry-run y después a 5 cm/s.
 - **Sin medir hasta tener el robot:** la tasa de éxito real por categoría, que es la cifra central de todos los papers
   de `bio/`, y la latencia del modelo nuevo en la Jetson.
+
+## 10. En el robot (2026-11-30)
+
+- **Despliegue:** época 125 en la Jetson (`/ros_ws/model`, sha256 `a8beb9a…`), con la imagen reconstruida ese día.
+- **Resultado:** **6/6** paradas automáticas sobre la herramienta (IC de Wilson al 95 %: 61–100 %): c5 0, c8 +90 y
+  c2 ±90, en flujo normal y en flujo rápido.
+  - Con la herramienta a ±90° la muñeca giró hacia el lado correcto.
+  - Paradas a 26,6–32,9 s (v7: 21,4–32,0 s). El v8 arranca más despacio (17 mm en los primeros 3 s, frente a
+    61 mm del v7).
+  - Done máximo ~0,80; el auto-stop es 0,60 × 5.
+- **El v7, en la misma sesión:** 6/7. Falló c7 (lejos a la izquierda): fue hacia la derecha con el done en
+  0,003, y el usuario lo paró con la parada de emergencia. Es el mismo patrón del 2026-11-23: falla fuera de las
+  zonas de sus demos.
+- **Sin probar con el v8:** las celdas laterales (1, 3, 4, 6, 7 y 9), 180° y c7.
+- **Detalle:** `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.

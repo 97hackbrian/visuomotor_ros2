@@ -1,0 +1,126 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-11-30-15-46-32-988791-ubuntu-5488
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [xarm5_real] modo=REAL (el brazo SE MOVERÁ tras ~/arm) | estado=driver -> 192.168.1.228 | gripper=none
+[INFO] [xarm_driver_node-1]: process started with pid [5503]
+[INFO] [xarm5_bridge.py-3]: process started with pid [5507]
+[INFO] [pose_smoother.py-2]: process started with pid [5505]
+[INFO] [robot_state_publisher-4]: process started with pid [5509]
+[INFO] [xarm5_teleop_marker.py-5]: process started with pid [5511]
+[xarm_driver_node-1] [0m[INFO] [1796053593.886775931] [ufactory_driver]: namespace: /[0m
+[xarm_driver_node-1] [0m[INFO] [1796053593.888709572] [ufactory_driver]: xarm_driver_node start[0m
+[xarm_driver_node-1] [0m[INFO] [1796053593.889787725] [ufactory_driver]: robot_ip=192.168.1.228, report_type=dev, dof=5[0m
+[xarm_driver_node-1] [0m[INFO] [1796053593.890581163] [ufactory_driver]: baud_checkset: 1, default_gripper_baud: 2000000[0m
+[xarm_driver_node-1] [I] SDK_VERSION: 1.18.2
+[xarm_driver_node-1] [I] Tcp Report Rich connection successful
+[xarm_driver_node-1] [I] Tcp Report develop connection successful
+[xarm_driver_node-1] [I] Tcp control connection successful
+[xarm_driver_node-1] [I] report_data_size: 135, size_is_not_confirm: 0
+[xarm_driver_node-1] [I] report_data_size: 574, size_is_not_confirm: 0
+[robot_state_publisher-4] [INFO] [1796053593.910043373] [xarm5_robot_state_publisher]: got segment link1
+[robot_state_publisher-4] [INFO] [1796053593.910311767] [xarm5_robot_state_publisher]: got segment link2
+[robot_state_publisher-4] [INFO] [1796053593.910340024] [xarm5_robot_state_publisher]: got segment link3
+[robot_state_publisher-4] [INFO] [1796053593.910355257] [xarm5_robot_state_publisher]: got segment link4
+[robot_state_publisher-4] [INFO] [1796053593.910366809] [xarm5_robot_state_publisher]: got segment link5
+[robot_state_publisher-4] [INFO] [1796053593.910377529] [xarm5_robot_state_publisher]: got segment link_base
+[robot_state_publisher-4] [INFO] [1796053593.910389370] [xarm5_robot_state_publisher]: got segment link_eef
+[robot_state_publisher-4] [INFO] [1796053593.910399514] [xarm5_robot_state_publisher]: got segment world
+[xarm_driver_node-1] [I] ROBOT_IP: 192.168.1.228, VERSION: v2.5.1, PROTOCOL: V1, DETAIL: 5,5,XF1305,DC1305,v2.5.1, TYPE1300: [1, 1]
+[xarm_driver_node-1] [0m[INFO] [1796053594.199389312] [ufactory_driver]: [TCP STATUS] CONTROL: 1, REPORT: 1[0m
+[xarm_driver_node-1] [33m[WARN] [1796053594.200413223] [ufactory_driver]: UFACTORY ErrorCode: C2: [ Emergency IO of Control Box is triggered ][0m
+[xarm_driver_node-1] [I] change protocol identifier to 3
+[xarm_driver_node-1] [0m[INFO] [1796053594.221027988] [ufactory_driver]: gripper_speed: 2000, gripper_max_pos: 850, gripper_frequency : 10, gripper_threshold: 3, gripper_threshold_times: 10[0m
+[xarm_driver_node-1] [0m[INFO] [1796053594.227944314] [ufactory_driver]: bio_gripper_speed: 2000, bio_gripper_max_pos: 150, bio_gripper_min_pos: 71, bio_gripper_frequency : 10, bio_gripper_threshold: 3, bio_gripper_threshold_times: 10[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053594.488692306] [xarm5_teleop_marker]: RViz2 teleop waiting for TF link_base->xarm_tcp. Marker server: 'xarm5_teleop'. Publishes nothing until 'Follow marker' with the bridge ARMED.
+[xarm5_bridge.py-3] [0m[INFO] [1796053594.656357603] [xarm5_bridge]: xarm5_bridge ready | mode=REAL | state=robot (/xarm/robot_states) | gripper=none | orientation=arm_plane | DISARMED: call ~/arm to enable motion.[0m
+[xarm5_bridge.py-3] [31m[ERROR] [1796053594.684931102] [xarm5_bridge]: Controller reports error C2 (warn=0).[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053595.446180173] [xarm5_teleop_marker]: Marker created on the TCP (0.656, -0.208, 0.175).
+[xarm5_teleop_marker.py-5] [INFO] [1796053595.609185134] [xarm5_teleop_marker]: Bridge orientation_mode=arm_plane: green ring = tilt in the arm plane, limits [-1.48, 1.48] rad.
+[xarm5_teleop_marker.py-5] [INFO] [1796053670.231258287] [xarm5_teleop_marker]: Marker synced to the TCP.
+[xarm5_teleop_marker.py-5] [INFO] [1796053670.236111176] [xarm5_teleop_marker]: Calling arm...
+[xarm5_bridge.py-3] [33m[WARN] [1796053670.242042091] [xarm5_bridge]: Controller error C2: trying clean_error...[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053671.485955466] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [31m[ERROR] [1796053671.489982052] [xarm5_bridge]: DISARMED by controller error C2. Check it and call ~/arm.[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796053671.491292598] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796053671.499536721] [xarm5_bridge]: Controller error C2: trying clean_error...[0m
+[xarm5_bridge.py-3] [31m[ERROR] [1796053672.533770666] [xarm5_bridge]: Controller reports error C2 (warn=0).[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053672.856380560] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796053672.858328699] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [31m[ERROR] [1796053672.860079262] [xarm5_bridge]: DISARMED by controller error C2. Check it and call ~/arm.[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053672.860572145] [xarm5_teleop_marker]: arm: ARMED (servo mode, sending commands)
+[xarm5_teleop_marker.py-5] [INFO] [1796053676.901012283] [xarm5_teleop_marker]: Calling disarm...
+[xarm5_teleop_marker.py-5] [INFO] [1796053676.908303858] [xarm5_teleop_marker]: disarm: DISARMED
+[xarm5_teleop_marker.py-5] [INFO] [1796053691.491754358] [xarm5_teleop_marker]: Marker synced to the TCP.
+[xarm5_teleop_marker.py-5] [INFO] [1796053691.497507282] [xarm5_teleop_marker]: Calling arm...
+[xarm5_bridge.py-3] [33m[WARN] [1796053691.498876582] [xarm5_bridge]: Controller error C2: trying clean_error...[0m
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [1796053694.229737382] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [1796053694.232312360] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053694.243904004] [xarm5_teleop_marker]: arm: Already armed.
+[xarm5_bridge.py-3] [0m[INFO] [1796053694.248771646] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053696.282363051] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053698.176742353] [xarm5_teleop_marker]: Following ON: the arm follows the marker (bridge limits apply).
+[xarm5_teleop_marker.py-5] [INFO] [1796053723.710844655] [xarm5_teleop_marker]: Calling disarm...
+[xarm5_bridge.py-3] [33m[WARN] [1796053723.717447372] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_teleop_marker.py-5] [INFO] [1796053723.763917604] [xarm5_teleop_marker]: disarm: DISARMED
+[xarm5_teleop_marker.py-5] [ERROR] [1796053723.788063843] [xarm5_teleop_marker]: Bridge DISARMED: following disabled automatically.
+[xarm5_teleop_marker.py-5] [ERROR] [1796053726.672739882] [xarm5_teleop_marker]: WARNING: motors will be DISABLED (brakes engaged); arm must be DISARMED and still. Select the same option again within 15 s to confirm.
+[xarm5_teleop_marker.py-5] [INFO] [1796053729.219696544] [xarm5_teleop_marker]: Calling brakes_on...
+[xarm5_teleop_marker.py-5] [INFO] [1796053732.760843168] [xarm5_teleop_marker]: brakes_on: Brakes ENGAGED: motors disabled on J1..J5. TCP displacement while braking: 0.0 mm.
+[xarm5_bridge.py-3] [0m[INFO] [1796053732.769379688] [xarm5_bridge]: Brakes ENGAGED: motors disabled on J1..J5. TCP displacement while braking: 0.0 mm.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053733.782775937] [xarm5_bridge]: Brakes ENGAGED: motors disabled on J1..J5. TCP displacement while braking: 0.0 mm.[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053752.307500936] [xarm5_teleop_marker]: Marker synced to the TCP.
+[xarm5_teleop_marker.py-5] [INFO] [1796053752.313217156] [xarm5_teleop_marker]: Calling arm...
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [1796053755.036651961] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053755.041916676] [xarm5_teleop_marker]: arm: Already armed.
+[xarm5_bridge.py-3] [33m[WARN] [1796053755.049960218] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053755.055829020] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053757.074278979] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053759.075934801] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053761.110055949] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [1796053763.156235048] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053764.807109938] [xarm5_teleop_marker]: Calling disarm...
+[xarm5_bridge.py-3] [33m[WARN] [1796053764.822534820] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm5_teleop_marker.py-5] [INFO] [1796053764.865151438] [xarm5_teleop_marker]: disarm: DISARMED
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_teleop_marker.py-5] [ERROR] [1796053768.317386052] [xarm5_teleop_marker]: WARNING: the arm will move to HOME3 (work pose high above the base, end effector tilted ~25 deg). Select the same option again within 15 s to confirm.
+[xarm5_teleop_marker.py-5] [INFO] [1796053772.306983368] [xarm5_teleop_marker]: Calling go_home3...
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [1796053772.567524324] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [1796053778.016763612] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_teleop_marker.py-5] [INFO] [1796053778.074035261] [xarm5_teleop_marker]: go_home3: HOME3 reached.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [xarm5_teleop_marker.py-5]: sending signal 'SIGINT' to process[xarm5_teleop_marker.py-5]
+[INFO] [robot_state_publisher-4]: sending signal 'SIGINT' to process[robot_state_publisher-4]
+[INFO] [xarm5_bridge.py-3]: sending signal 'SIGINT' to process[xarm5_bridge.py-3]
+[INFO] [pose_smoother.py-2]: sending signal 'SIGINT' to process[pose_smoother.py-2]
+[INFO] [xarm_driver_node-1]: sending signal 'SIGINT' to process[xarm_driver_node-1]
+[robot_state_publisher-4] [INFO] [1796053852.008123712] [rclcpp]: signal_handler(signum=2)
+[ERROR] [xarm_driver_node-1]: process has died [pid 5503, exit code 255, cmd '/opt/xarm_ws/install/xarm_api/lib/xarm_api/xarm_driver_node --ros-args -r __node:=ufactory_driver --params-file /opt/xarm_ws/install/xarm_api/share/xarm_api/config/xarm_params.yaml --params-file /ros_ws/install/visuomotor_bringup/share/visuomotor_bringup/config/xarm5/xarm5_real_params.yaml --params-file /tmp/launch_params_2usmyuha'].
+[pose_smoother.py-2] Traceback (most recent call last):
+[pose_smoother.py-2]   File "/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py", line 164, in <module>
+[pose_smoother.py-2]     main()
+[pose_smoother.py-2]   File "/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py", line 160, in main
+[pose_smoother.py-2]     rclpy.spin(node)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/__init__.py", line 222, in spin
+[pose_smoother.py-2]     executor.spin_once()
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 705, in spin_once
+[pose_smoother.py-2]     handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 691, in wait_for_ready_callbacks
+[pose_smoother.py-2]     return next(self._cb_iter)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 588, in _wait_for_ready_callbacks
+[pose_smoother.py-2]     wait_set.wait(timeout_nsec)
+[pose_smoother.py-2] KeyboardInterrupt
+[xarm_driver_node-1] [xarm_driver_node] Ctrl-C caught, exit process...
+[ERROR] [pose_smoother.py-2]: process has died [pid 5505, exit code -2, cmd '/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py --ros-args -r __node:=pose_smoother --params-file /ros_ws/install/visuomotor_bringup/share/visuomotor_bringup/config/xarm5/xarm5_pose_smoother_params.yaml'].
+[INFO] [xarm5_teleop_marker.py-5]: process has finished cleanly [pid 5511]
+[INFO] [robot_state_publisher-4]: process has finished cleanly [pid 5509]
+[INFO] [xarm5_bridge.py-3]: process has finished cleanly [pid 5507]

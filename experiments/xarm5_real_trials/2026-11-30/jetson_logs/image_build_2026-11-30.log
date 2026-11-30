@@ -1,0 +1,162 @@
+#0 building with "default" instance using docker driver
+
+#1 [inference internal] load build definition from Dockerfile.jetson
+#1 transferring dockerfile: 5.65kB done
+#1 DONE 0.0s
+
+#2 [inference internal] load metadata for docker.io/library/visuomotor_jetson_base:realsense-2.59.1
+#2 DONE 0.0s
+
+#3 [inference internal] load .dockerignore
+#3 transferring context: 664B done
+#3 DONE 0.0s
+
+#4 [inference  1/14] FROM docker.io/library/visuomotor_jetson_base:realsense-2.59.1
+#4 DONE 0.0s
+
+#5 [inference internal] load build context
+#5 transferring context: 201.69kB 0.0s done
+#5 DONE 0.0s
+
+#6 [inference  2/14] RUN pip3 install --no-cache-dir --no-deps "torchvision==0.15.1" &&     pip3 install --no-cache-dir         "safetensors>=0.4.0"         "huggingface_hub>=0.19.0"         "coloredlogs>=15.0"         "humanize>=4.6.0"         "einops"         "diffusers==0.30.3"         "transforms3d==0.4.2"
+#6 CACHED
+
+#7 [inference  3/14] RUN mkdir -p /opt/xarm_ws/src && cd /opt/xarm_ws/src &&     git init -q xarm_ros2 && cd xarm_ros2 &&     git remote add origin https://github.com/xArm-Developer/xarm_ros2.git &&     git fetch -q --depth 1 origin ac736c92b02de7ca7e0be6f737d77d46707464d8 && git checkout -q FETCH_HEAD &&     git submodule update -q --init --depth 1 xarm_sdk/cxx &&     cd /opt/xarm_ws/src && git init -q control_msgs && cd control_msgs &&     git remote add origin https://github.com/ros-controls/control_msgs.git &&     git fetch -q --depth 1 origin 4418bbf3efda12828795e4bb011742133c67a6e2 && git checkout -q FETCH_HEAD &&     cd /opt/xarm_ws/src && git init -q xacro && cd xacro &&     git remote add origin https://github.com/ros/xacro.git &&     git fetch -q --depth 1 origin 344e25b49f3a01a2389f0f30304ed667d68a82bd && git checkout -q FETCH_HEAD &&     cd /opt/xarm_ws && /bin/bash -c "source /opt/ros/humble/install/setup.bash &&         colcon build --packages-select control_msgs xacro xarm_msgs xarm_sdk xarm_description xarm_api             --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF" &&     rm -rf /opt/xarm_ws/build /opt/xarm_ws/log /opt/xarm_ws/src
+#7 CACHED
+
+#8 [inference  4/14] WORKDIR /ros_ws
+#8 CACHED
+
+#9 [inference  5/14] COPY visuomotor_msgs /ros_ws/src/visuomotor_msgs
+#9 CACHED
+
+#10 [inference  6/14] COPY visuomotor_core /ros_ws/src/visuomotor_core
+#10 DONE 0.1s
+
+#11 [inference  7/14] COPY visuomotor_ros2 /ros_ws/src/visuomotor_ros2
+#11 DONE 0.1s
+
+#12 [inference  8/14] COPY visuomotor_bringup /ros_ws/src/visuomotor_bringup
+#12 DONE 0.1s
+
+#13 [inference  9/14] RUN pip3 install --no-cache-dir --no-deps -e /ros_ws/src/visuomotor_core
+#13 1.445 Obtaining file:///ros_ws/src/visuomotor_core
+#13 1.453   Installing build dependencies: started
+#13 16.11   Installing build dependencies: finished with status 'done'
+#13 16.11   Checking if build backend supports build_editable: started
+#13 16.41   Checking if build backend supports build_editable: finished with status 'done'
+#13 16.42   Getting requirements to build editable: started
+#13 16.90   Getting requirements to build editable: finished with status 'done'
+#13 16.90   Preparing editable metadata (pyproject.toml): started
+#13 17.39   Preparing editable metadata (pyproject.toml): finished with status 'done'
+#13 17.47 Building wheels for collected packages: visuomotor_core
+#13 17.47   Building editable for visuomotor_core (pyproject.toml): started
+#13 18.01   Building editable for visuomotor_core (pyproject.toml): finished with status 'done'
+#13 18.01   Created wheel for visuomotor_core: filename=visuomotor_core-0.1.0-0.editable-py3-none-any.whl size=2896 sha256=9133c015f7655838dd34c2cf5212005990ed7b47afe871756c37e980b4f2f7fc
+#13 18.01   Stored in directory: /tmp/pip-ephem-wheel-cache-mdh82her/wheels/38/21/e2/f5e44abd235216a81486d41fb9f7f611c8bfc49081805e8e26
+#13 18.02 Successfully built visuomotor_core
+#13 18.02 Installing collected packages: visuomotor_core
+#13 18.07 Successfully installed visuomotor_core-0.1.0
+#13 18.07 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#13 21.37 
+#13 21.37 [notice] A new release of pip is available: 23.3.1 -> 25.0.1
+#13 21.37 [notice] To update, run: python3 -m pip install --upgrade pip
+#13 DONE 21.7s
+
+#14 [inference 10/14] RUN /bin/bash -c "source /opt/ros/humble/install/setup.bash && source /opt/xarm_ws/install/setup.bash &&     colcon build --symlink-install --packages-select visuomotor_msgs visuomotor_ros2 visuomotor_bringup"
+#14 8.154 /usr/local/lib/python3.8/dist-packages/setuptools/config/_apply_pyprojecttoml.py:69: SetuptoolsWarning: `install_requires` overwritten in `pyproject.toml` (dependencies)
+#14 8.154   corresp(dist, value, root_dir)
+#14 9.207 Starting >>> visuomotor_msgs
+#14 31.98 --- stderr: visuomotor_msgs
+#14 31.98 CMake Warning (dev) at /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:20 (find_package):
+#14 31.98   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 31.98   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 31.98   the cmake_policy command to set the policy and suppress this warning.
+#14 31.98 
+#14 31.98 Call Stack (most recent call first):
+#14 31.98   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 31.98   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 31.98   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 31.98 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 31.98 
+#14 31.98 CMake Warning (dev) at /opt/ros/humble/install/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:52 (find_package):
+#14 31.98   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 31.98   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 31.98   the cmake_policy command to set the policy and suppress this warning.
+#14 31.98 
+#14 31.98 Call Stack (most recent call first):
+#14 31.98   /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+#14 31.98   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 31.98   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 31.98   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 31.98 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 31.98 
+#14 31.98 CMake Warning (dev) at /opt/ros/humble/install/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:140 (find_package):
+#14 31.98   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 31.98   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 31.98   the cmake_policy command to set the policy and suppress this warning.
+#14 31.98 
+#14 31.98 Call Stack (most recent call first):
+#14 31.98   /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+#14 31.98   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 31.98   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 31.98   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 31.98 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 31.98 
+#14 31.98 ---
+#14 31.98 Finished <<< visuomotor_msgs [22.8s]
+#14 31.98 Starting >>> visuomotor_ros2
+#14 36.21 --- stderr: visuomotor_ros2
+#14 36.21 /usr/local/lib/python3.8/dist-packages/setuptools/command/develop.py:40: EasyInstallDeprecationWarning: easy_install command is deprecated.
+#14 36.21 !!
+#14 36.21 
+#14 36.21         ********************************************************************************
+#14 36.21         Please avoid running ``setup.py`` and ``easy_install``.
+#14 36.21         Instead, use pypa/build, pypa/installer or other
+#14 36.21         standards-based tools.
+#14 36.21 
+#14 36.21         See https://github.com/pypa/setuptools/issues/917 for details.
+#14 36.21         ********************************************************************************
+#14 36.21 
+#14 36.21 !!
+#14 36.21   easy_install.initialize_options(self)
+#14 36.21 /usr/local/lib/python3.8/dist-packages/setuptools/_distutils/cmd.py:66: SetuptoolsDeprecationWarning: setup.py install is deprecated.
+#14 36.21 !!
+#14 36.21 
+#14 36.21         ********************************************************************************
+#14 36.21         Please avoid running ``setup.py`` directly.
+#14 36.21         Instead, use pypa/build, pypa/installer or other
+#14 36.21         standards-based tools.
+#14 36.21 
+#14 36.21         See https://blog.ganssle.io/articles/2021/10/setup-py-deprecated.html for details.
+#14 36.21         ********************************************************************************
+#14 36.21 
+#14 36.21 !!
+#14 36.21   self.initialize_options()
+#14 36.21 ---
+#14 36.21 Finished <<< visuomotor_ros2 [4.23s]
+#14 36.21 Starting >>> visuomotor_bringup
+#14 43.76 Finished <<< visuomotor_bringup [7.55s]
+#14 43.77 
+#14 43.77 Summary: 3 packages finished [39.9s]
+#14 43.77   2 packages had stderr output: visuomotor_msgs visuomotor_ros2
+#14 DONE 44.3s
+
+#15 [inference 11/14] COPY deploy/jetson/entrypoint.sh /ros_ws/entrypoint.sh
+#15 DONE 0.1s
+
+#16 [inference 12/14] RUN chmod +x /ros_ws/entrypoint.sh
+#16 DONE 0.3s
+
+#17 [inference 13/14] RUN mkdir -p /ros_ws/model
+#17 DONE 0.3s
+
+#18 [inference 14/14] WORKDIR /ros_ws
+#18 DONE 0.1s
+
+#19 [inference] exporting to image
+#19 exporting layers
+#19 exporting layers 0.3s done
+#19 writing image sha256:7494fe36d307a3bcf8f4f98d144bf6d335d4b01fbff6f8afae61b7ada0eca3af done
+#19 naming to docker.io/library/visuomotor_jetson:realsense 0.0s done
+#19 DONE 0.4s

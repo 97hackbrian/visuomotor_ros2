@@ -1,0 +1,40 @@
+/usr/local/lib/python3.8/dist-packages/torchvision/io/image.py:13: UserWarning: Failed to load image Python extension: '/usr/local/lib/python3.8/dist-packages/torchvision/image.so: undefined symbol: _ZN5torch3jit17parseSchemaOrNameERKSs'If you don't plan on using image functionality from `torchvision.io`, you can ignore this warning. Otherwise, there might be something wrong with your environment. Did you have `libjpeg` or `libpng` installed before building `torchvision` from source?
+  warn(
+Loading weights from local directory
+[INFO] [1796051397.799749732] [policy_node]: Loaded diffusion model from /ros_ws/model
+[INFO] [1796051403.292044287] [policy_node]: CUDA Graph capturado (5 pasos DDIM, 5491 ms)
+[INFO] [1796051403.293433079] [policy_node]: Acción del checkpoint: relative_ee | cuaternión: home ref=[0.9768, -0.0098, 0.213, 0.0207]
+[INFO] [1796051403.316727698] [policy_node]: Arranque: imports 7.3 s | modelo 2.2 s | GPU 3.2 s | CUDA Graph 5.5 s | total 18.7 s
+[INFO] [1796051403.322648452] [policy_node]: Esperando TF base→ee...
+[INFO] [1796051403.366905465] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051404.367104552] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051405.416961395] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051406.417548004] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051407.417801010] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051408.367360842] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 1, 5.00 s, motivo: tiempo fijo)
+[INFO] [1796051408.480830071] [policy_node]: Primera acción del episodio 1 a 5.16 s de su inicio
+[INFO] [1796051408.482425977] [policy_node]: [IA] Accion: X=0.150 Y=-0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0000 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051409.548288093] [policy_node]: [IA] Accion: X=0.151 Y=-0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051410.597033422] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051411.648199532] [policy_node]: [IA] Accion: X=0.153 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051412.697598764] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051413.747460361] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051414.798856751] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0002 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051415.848724545] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051416.900860474] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0007 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051417.949480877] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0009 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051418.999425280] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051420.046253598] [policy_node]: [IA] Accion: X=0.153 Y=-0.003 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0002 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051421.097968847] [policy_node]: [IA] Accion: X=0.151 Y=-0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051422.199818905] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051423.248540419] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0062 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051424.296916233] [policy_node]: [IA] Accion: X=0.151 Y=-0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051425.348910990] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0000 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051426.398576382] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0002 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051427.448056783] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051428.498362957] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0002 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051429.548241602] [policy_node]: [IA] Accion: X=0.153 Y=-0.002 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051430.601057403] [policy_node]: [IA] Accion: X=0.154 Y=-0.003 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051431.647360434] [policy_node]: [IA] Accion: X=0.154 Y=-0.002 Z=0.749 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051432.699447456] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051433.746147130] [policy_node]: [IA] Accion: X=0.153 Y=-0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0002 [Umbral: 0.60 -> No alcanzado]

@@ -363,4 +363,18 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
   - `ast.parse(feature_version=(3, 8))` no detecta las f-strings de 3.12.
   - En Humble, `ros2 topic echo --once` sin QoS explícita recibe el estado latched; con `--qos-durability` y
     `--qos-reliability` explícitos no lo recibió.
-- **Pendiente:** probarlo en la Jetson. Respaldo: `run_trial.sh`. Para volver al modelo v7: `MODEL_DIR=/ros_ws/model_v7`.
+- **Probado en la Jetson (2026-11-30, `experiments/xarm5_real_trials/2026-11-30/NOTES.md`):**
+  - Flujo rápido: primera acción a 0,64–0,73 s del inicio del episodio (RESET adaptativo 0,55–0,62 s). De la orden
+    en el PC a la primera acción: 32–34 s, frente a 52–56 s del flujo normal. Unos −31 s por intento.
+  - Arranque de `policy_node` con la imagen nueva: 17,3–19,7 s (imports 6–7,6; modelo ~2; GPU ~3; CUDA Graph
+    5,4–5,9). En el flujo rápido se paga una vez por sesión.
+  - Reinicio entre episodios: 3 episodios seguidos (v8) y 5 (v7) sin recargar el modelo, sin arrastre.
+  - Resultados: v8 6/6 y v7 6/7 (falló c7). `go_home3`: 13–23 s por vuelta.
+  - Sobrecarga que queda: ~24 s de chequeo previo y copia de scripts, ~7 s para armar y arrancar el vigilante, y
+    ~17 s tras la parada. Se puede recortar.
+- **Lecciones de la sesión:**
+  - Sin pinza instalada: `gripper_type:=none`, porque con `xarm_gripper` sale C19 y el puente no arma.
+  - El tope de J1 de `go_home3` subió a 1,2 rad (`388c8d6`, aprobado), porque tras c6 la base quedó a 0,52.
+  - Un solo responsable del puente por sesión: hubo dos puentes a la vez, uno del agente y otro del usuario.
+  - `ros2 daemon stop` cuando la CLI dice «empty node name returned by the RMW layer».
+  - `real_trial_metrics.py` da falsos negativos en la vista final: revisar `final.png`.

@@ -1,0 +1,64 @@
+/usr/local/lib/python3.8/dist-packages/torchvision/io/image.py:13: UserWarning: Failed to load image Python extension: '/usr/local/lib/python3.8/dist-packages/torchvision/image.so: undefined symbol: _ZN5torch3jit17parseSchemaOrNameERKSs'If you don't plan on using image functionality from `torchvision.io`, you can ignore this warning. Otherwise, there might be something wrong with your environment. Did you have `libjpeg` or `libpng` installed before building `torchvision` from source?
+  warn(
+Loading weights from local directory
+[INFO] [1796051935.210955285] [policy_node]: Loaded diffusion model from /ros_ws/model
+[INFO] [1796051941.104639846] [policy_node]: CUDA Graph capturado (5 pasos DDIM, 5892 ms)
+[INFO] [1796051941.106194538] [policy_node]: Acción del checkpoint: relative_ee | cuaternión: home ref=[0.9768, -0.0098, 0.213, 0.0207]
+[INFO] [1796051941.132849986] [policy_node]: Arranque: imports 7.6 s | modelo 2.4 s | GPU 3.4 s | CUDA Graph 5.9 s | total 19.7 s
+[INFO] [1796051941.139556042] [policy_node]: Esperando TF base→ee...
+[INFO] [1796051941.183075146] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051942.183191462] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051943.183570897] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051944.233701971] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051945.234726657] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796051946.183144320] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 1, 5.00 s, motivo: tiempo fijo)
+[INFO] [1796051946.293975484] [policy_node]: Primera acción del episodio 1 a 5.16 s de su inicio
+[INFO] [1796051946.295823661] [policy_node]: [IA] Accion: X=0.150 Y=-0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0000 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051947.362412144] [policy_node]: [IA] Accion: X=0.155 Y=0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051948.423999322] [policy_node]: [IA] Accion: X=0.164 Y=0.001 Z=0.749 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051949.465389388] [policy_node]: [IA] Accion: X=0.171 Y=0.001 Z=0.748 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051950.514975595] [policy_node]: [IA] Accion: X=0.187 Y=0.000 Z=0.746 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0004 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051951.562545876] [policy_node]: [IA] Accion: X=0.204 Y=-0.000 Z=0.743 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051952.615466158] [policy_node]: [IA] Accion: X=0.230 Y=-0.001 Z=0.738 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051953.662344000] [policy_node]: [IA] Accion: X=0.257 Y=-0.002 Z=0.732 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0005 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051954.713032062] [policy_node]: [IA] Accion: X=0.284 Y=-0.004 Z=0.724 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051955.761493021] [policy_node]: [IA] Accion: X=0.305 Y=-0.003 Z=0.717 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0002 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051956.816155314] [policy_node]: [IA] Accion: X=0.324 Y=-0.002 Z=0.709 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051957.864853091] [policy_node]: [IA] Accion: X=0.344 Y=-0.001 Z=0.701 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0004 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051958.913667580] [policy_node]: [IA] Accion: X=0.360 Y=-0.002 Z=0.689 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051959.964363660] [policy_node]: [IA] Accion: X=0.374 Y=0.000 Z=0.673 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0006 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051961.015565750] [policy_node]: [IA] Accion: X=0.386 Y=0.001 Z=0.654 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0004 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051962.068879521] [policy_node]: [IA] Accion: X=0.396 Y=0.002 Z=0.635 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051963.111213067] [policy_node]: [IA] Accion: X=0.403 Y=0.006 Z=0.615 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0006 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051964.168608209] [policy_node]: [IA] Accion: X=0.412 Y=0.008 Z=0.592 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051965.212304669] [policy_node]: [IA] Accion: X=0.423 Y=0.006 Z=0.570 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0006 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051966.261752523] [policy_node]: [IA] Accion: X=0.437 Y=0.007 Z=0.546 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051967.318648582] [policy_node]: [IA] Accion: X=0.451 Y=0.010 Z=0.523 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0005 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051968.364031688] [policy_node]: [IA] Accion: X=0.464 Y=0.009 Z=0.504 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051969.412297868] [policy_node]: [IA] Accion: X=0.477 Y=0.011 Z=0.484 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051970.466409622] [policy_node]: [IA] Accion: X=0.489 Y=0.009 Z=0.463 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0007 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051971.512203316] [policy_node]: [IA] Accion: X=0.501 Y=0.007 Z=0.442 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0001 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051972.564770336] [policy_node]: [IA] Accion: X=0.510 Y=0.007 Z=0.416 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051973.611462765] [policy_node]: [IA] Accion: X=0.517 Y=0.004 Z=0.391 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0004 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051974.664629819] [policy_node]: [IA] Accion: X=0.523 Y=0.003 Z=0.371 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0005 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051975.714311218] [policy_node]: [IA] Accion: X=0.527 Y=0.002 Z=0.352 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051976.766876429] [policy_node]: [IA] Accion: X=0.532 Y=-0.000 Z=0.336 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0034 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051977.811348196] [policy_node]: [IA] Accion: X=0.534 Y=-0.001 Z=0.324 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.4010 [Umbral: 0.60 -> No alcanzado]
+[INFO] [1796051978.262342226] [policy_node]: ¡Auto-Stop Neuronal Activado! La red predijo FIN DE TAREA (Valor de 9na dimensión: 0.7986 >= umbral: 0.60) (episodio 1).
+[INFO] [1796051978.265306997] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.7986 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [1796051980.290805051] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.7986 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [1796051982.333817108] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.7986 >= umbral 0.60). Manteniendo posición fija.
+Traceback (most recent call last):
+  File "/ros_ws/install/visuomotor_ros2/lib/visuomotor_ros2/policy_node", line 33, in <module>
+    sys.exit(load_entry_point('visuomotor-ros2', 'console_scripts', 'policy_node')())
+  File "/ros_ws/build/visuomotor_ros2/visuomotor_ros2/policy_node.py", line 683, in main
+    executor.spin()
+  File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 279, in spin
+    self.spin_once()
+  File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 705, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 691, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 592, in _wait_for_ready_callbacks
+    raise ExternalShutdownException()
+rclpy.executors.ExternalShutdownException

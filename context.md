@@ -907,6 +907,20 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *Método:* revisar los parámetros de seguridad contra la distribución de los datos que se van a ensayar, no
       solo contra el caso que motivó el límite.
 
+57. **Primera sesión con el v8 y el flujo rápido en el robot (2026-11-30):**
+    - *Resultado:* v8 6/6 y v7 6/7. El flujo rápido funciona: primera acción a 0,64–0,73 s del inicio del episodio
+      y −31 s por intento. Detalle en `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
+    - *Pinza:* el YAML decía `xarm_gripper` y no hay pinza. El controlador dio C19 y el puente no armó. Se lanza con
+      `gripper_type:=none`.
+    - *Copia de scripts:* `scp jetson/*` fallaba por una carpeta `__pycache__` creada por las pruebas, y se informaba
+      como «sin conexión». Copiar solo los tipos que hacen falta.
+    - *git en la Jetson:* GitHub rechaza la clave en sesiones `ssh` no interactivas. Se actualiza con `git bundle`.
+    - *Tope de J1:* el de `go_home3` (0,5 rad) rechazó la vuelta desde c6 (0,52 rad), como había previsto la
+      revisión de la lección 56. Con el OK del usuario se subió a 1,2.
+    - *Dos puentes:* el agente relanzó el puente mientras el usuario lanzaba el suyo, y quedaron dos drivers. Un solo
+      responsable por sesión, y comprobar con `pgrep` tras cada relanzamiento.
+    - *Métrica:* `real_trial_metrics.py` dio dos falsos negativos en la vista final. Revisar siempre `final.png`.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.
