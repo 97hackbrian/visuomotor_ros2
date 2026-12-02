@@ -12,3 +12,7 @@ trial_010,v7 fast c7 0,False,False,,False,,True,"[0.198, 0.321]",0.235,ERROR del
 trial_011,v7 fast c4 0,True,False,,True,31.998839378356934,True,"[0.24, 0.345]",0.286,parada automática de la política,False,"[-3.5, 0.95]",1.19,"[0.4784, 0.2056, 0.3143]",647.1,0.3143,53.4,0.612
 trial_012,v7 fast c6 0,True,True,,True,25.047561168670654,True,"[0.171, 0.321]",0.255,parada automática de la política,True,"[-1.18, 2.23]",1.05,"[0.5178, -0.3203, 0.3259]",760.7,0.3259,54.5,0.992
 trial_013,v7 fast c8 0,True,True,,True,23.546462297439575,True,"[0.16, 0.335]",0.272,parada automática de la política,True,"[-1.46, 0.15]",0.77,"[0.6222, -0.0422, 0.3482]",696.7,0.3482,53.1,0.796
+trial_015,v8 fast c8 0,True,True,,True,28.326870679855347,True,"[0.188, 0.29]",0.242,parada automática de la política,True,"[-0.46, 1.65]",0.9,"[0.5191, -0.0457, 0.3358]",649.3,0.3358,52.3,0.991
+trial_016,v8 fast c8 0 (repetición),True,True,,True,27.91402006149292,True,"[0.188, 0.335]",0.228,parada automática de la política,True,"[-0.38, 2.2]",0.91,"[0.528, -0.0455, 0.3346]",642.1,0.3346,52.6,0.996
+trial_017,"v8 fast derecha, herramienta en la mano",False,False,,False,,True,"[0.16, 0.301]",0.219,tiempo máximo (45 s),False,"[5.11, -3.95]",1.57,"[0.6168, -0.1516, 0.3499]",796.0,0.3499,49.7,0.399
+trial_018,"v8 fast centro, herramienta en la mano",False,False,,False,,,"[0.228, 0.335]",0.297,ERROR del puente o del driver: set_servo_cartesian ret=1 (),False,,,"[0.6731, 0.1159, 0.284]",906.8,0.284,52.8,0.023

@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-11-30.
+> **Última actualización:** 2026-12-02.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,6 +13,8 @@
 
 ## 1. Qué corre ahora
 
+- **CBM (codebase-memory-mcp 0.12.1, 2026-12-02):** instalado solo como MCP local de este repo; **nada indexado todavía**.
+  Cargarlo en una sesión nueva (plan en §4).
 - **Nada en el PC.** En la Jetson, quizá siga abierto el puente del usuario en su terminal (desarmado). La cámara y
   el servidor de política quedaron detenidos el 2026-11-30 a las 13:04.
 - **Cámara y recolector:** cerrados desde el 2026-11-26.
@@ -39,36 +41,30 @@
     `/ros_ws/model_v7` = v7, época 200 (`deploy/jetson/model_v7/`).
   - **Imagen:** `visuomotor_jetson:realsense`, reconstruida el 2026-11-30. Respaldo: `visuomotor_jetson:realsense-2026-11-23`.
   - **Repo:** `/home/hackbrian/visuomotor_ros2`, actualizado con `git bundle` porque desde `ssh` no puede leer GitHub.
-  - **Ensayo del 2026-11-30:** v8 **6/6** (IC 61–100 %; c5 0, c8 +90, c2 ±90) y v7 6/7 (falló c7).
+  - **Ensayo del 2026-11-30:** v8 **8/8** en condición estándar (IC 68–100 %; c5 0, c8 +90, c2 ±90, c8 0) y 8/10 con todos
+    (17 y 18: herramienta sostenida a mano, no terminaron); v7 6/7 (falló c7).
     - El flujo rápido funciona: de la orden a la primera acción, 32–34 s frente a 52–56 s.
     - Detalle: `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
   - **Ensayo del v7 del 2026-11-23:** 9/14. Falla con la herramienta girada y junto a la base.
-- **Validación offline del v8** (época 125). Detalle en `.agents/knowledge/20_v8_training.md` §6–10.
-  - Datos: la copia congelada del 2026-11-27, con 207 demos de entrenamiento y 23 de validación (por episodio).
-  - Receta: `relative_ee`, EMA y `color_jitter`; 400 épocas, con checkpoint y evaluación cada 5.
-  - Validación: ADE 10,0 mm, ADE ejecutado 6,0, FDE 17,4, rotación 1,71° y F1 del done 0,761, el máximo de la
-    corrida. Con imágenes cruzadas el FDE sube un 67 %: usa la imagen.
-  - Ruta de la Jetson offline, con el auto-stop de `jetson_policy_params.yaml` (0,60 × 5), en las 18 demos de
-    validación dentro del alcance: para 18/18, con 1 prematura. Parada → meta: mediana 17,9 mm, p90 32,6, máx 38,9.
-    Las 5 fuera del alcance fallan igual en todas las épocas (3 no paran y 2 paran antes).
-  - Lazo cerrado ROS 2 simulado (`episode_7`; también `episode_87`, celda 9, y `episode_137`, herramienta a 180°):
-    0 rechazos del puente, auto-stop, 20 Hz. Recorre el 67–83 % de la demo porque la prueba reproduce el video a su
-    velocidad con el puente a 0,05 m/s (v7: 76–87 %, y llegó en el robot): es una prueba de integración y de
-    dirección, no de llegada.
-  - Contra el v7 desplegado, sobre las mismas 18 demos alcanzables: v8 para 18/18 en 3 semillas; v7, 7/18 (0/4 a
-    ±90°), con F1 del done por ventana 0,26 frente a 0,76. La política solo le gana a la velocidad constante antes de
-    arrancar: su valor está en las decisiones. Análisis y figuras para divulgar: `experiments/v8_policy_results/`.
-  - Por qué no la 400: las épocas extra solo bajaron el FDE 0,4 mm y empeoraron las decisiones que dependen de la
-    imagen (dirección desde el reposo 52 % → 43 %; F1 del done 0,761 → 0,716). La pérdida de denoising de validación
-    sube desde la época 10: memoriza. Entre la 125 y la 200 la diferencia es de una demo en 18: es un desempate
-    razonado, no una certeza.
-  - Sigue perdiendo con la velocidad constante en los promedios (FDE 13,0 mm). Su valor está en arrancar hacia la
-    herramienta y detenerse, y eso solo se comprueba de verdad en el robot.
-  - Informe final: `final_report/` (figura y `MODEL_CARD.md`). Lo genera `tools/xarm5/report_real_model.py` al elegir
-    la época, no `train.py` (AGENTS §7, comando 51). Otras gráficas: `losses/`, `evaluation/`, `convergence/`,
-    `baseline_diagnostics_e100-400/`, `replay_e<N>/`, `replay_reach_e125/` y `closed_loop_e125/`.
+- **Validación offline del v8** (época 125; detalle en `.agents/knowledge/20_v8_training.md` §6–10 y `final_report/`):
+  - elegida por comportamiento (F1 del done 0,761, el máximo de la corrida), no por la pérdida, que sube desde la época 10;
+  - ruta de la Jetson offline: para en 18/18 demos alcanzables (1 prematura; parada → meta, mediana 17,9 mm); el v7, 7/18;
+  - pierde con la velocidad constante en el promedio (FDE 13,0 mm): su valor está en decidir hacia dónde arrancar y cuándo parar.
 
 ## 4. Pendientes, en orden
+
+- **Sin commitear, a la espera del OK del usuario:**
+  - la presentación `presentacion_avance_2026-11-30/` (`main.tex`; el PDF del diagrama `assets/pipeline_completo.pdf` lo ignora `*.pdf`);
+  - los intentos 15–18 con sus etiquetas, `NOTES.md` y las gráficas de control regeneradas (8 y 15–18);
+  - la línea de `COMANDOS_INFERENCIA_FAST.txt` en `.gitignore`.
+- **Cargar el repo en CBM, en una sesión nueva:**
+  1. `.cbmignore` para los binarios de `experiments/`, y decidir si indexar los PDF de `bio/` (los ignora `.gitignore`);
+  2. `index_repository` en modo `full` (~1.440 archivos indexables);
+  3. `index_status` y `check_index_coverage`;
+  4. ADR con `manage_adr` para las decisiones de §3, §5 y AGENTS;
+  5. comprobar con `get_architecture` y búsquedas.
+- **Idea RGB-D (2026-12-01, sin empezar):** la profundidad alineada existe para todas las demos v8 (bags y caché de DROID).
+  La evidencia de DP3 favorece la nube de puntos frente a RGB-D como 4.º canal. Detalle en el conocimiento 08, §7.
 
 1. **Más ensayos del v8** con la skill `xarm5-real-robot-trials`, siempre con un pedido explícito por movimiento:
    - celdas laterales (1, 3, 4, 6, 7, 9), en especial c7, donde falló el v7;

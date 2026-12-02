@@ -2,11 +2,11 @@
 
 Modelo: época 200 de `train_real_v7x5v2_relative_ee_e300` (`deploy/jetson/model`), 5 pasos DDIM + CUDA Graph, puente a 5 cm/s. Referencia: últimos frames de 76 demos.
 
-* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras): 10/13 = 77 %** (IC Wilson 95 %: 50–92 %).
-* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia): 11/13 = 85 %** (IC 95 %: 58–96 %).
+* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras): 12/17 = 71 %** (IC Wilson 95 %: 47–87 %).
+* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia): 13/17 = 76 %** (IC 95 %: 53–90 %).
 * La altura frente a las demos del mismo lugar es solo informativa: en las demos la altura de parada sobre un mismo lugar varía ±7 cm.
 * Sin confirmación del usuario todavía.
-* Parada automática: 12/13; tiempo hasta la parada: mediana 28.2 s (demos: 15.3 s de grabación).
+* Parada automática: 14/17; tiempo hasta la parada: mediana 28.1 s (demos: 15.3 s de grabación).
 
 | Intento | Posición | Sobre la herramienta | Como en las demos | Usuario | Parada (s) | Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) |
 |---|---|---|---|---|---|---|---|---|
@@ -23,3 +23,7 @@ Modelo: época 200 de `train_real_v7x5v2_relative_ee_e300` (`deploy/jetson/model
 | trial_011 | v7 fast c4 0 | sí | no | — | 32.0 | 0.3143 / [0.24, 0.345] | [-3.5, 0.95]; 1.19 | [0.4784, 0.2056, 0.3143] |
 | trial_012 | v7 fast c6 0 | sí | sí | — | 25.0 | 0.3259 / [0.171, 0.321] | [-1.18, 2.23]; 1.05 | [0.5178, -0.3203, 0.3259] |
 | trial_013 | v7 fast c8 0 | sí | sí | — | 23.5 | 0.3482 / [0.16, 0.335] | [-1.46, 0.15]; 0.77 | [0.6222, -0.0422, 0.3482] |
+| trial_015 | v8 fast c8 0 | sí | sí | — | 28.3 | 0.3358 / [0.188, 0.29] | [-0.46, 1.65]; 0.9 | [0.5191, -0.0457, 0.3358] |
+| trial_016 | v8 fast c8 0 (repetición) | sí | sí | — | 27.9 | 0.3346 / [0.188, 0.335] | [-0.38, 2.2]; 0.91 | [0.528, -0.0455, 0.3346] |
+| trial_017 | v8 fast derecha, herramienta en la mano | no | no | — | None | 0.3499 / [0.16, 0.301] | [5.11, -3.95]; 1.57 | [0.6168, -0.1516, 0.3499] |
+| trial_018 | v8 fast centro, herramienta en la mano | no | no | — | None | 0.284 / [0.228, 0.335] | None; None | [0.6731, 0.1159, 0.284] |

@@ -51,6 +51,26 @@ los juicios manuales, los tiempos y los incidentes.
 2. **Etiqueta del intento 8:** decía «c2 −90», pero `pre.png` muestra las hojas a la derecha (+90). Se corrigió en
    `trials.csv`, `trials.jsonl` y `summary.md`.
 
+## Intentos 14–18 (corridos por el usuario, 14:52–15:35)
+
+- **Modelo:** v8 época 125 (confirmado por el usuario), flujo rápido. Fueron los episodios 2 a 5 de una nueva sesión
+  del servidor.
+- **Etiquetas:** las puso el agente después, a partir de `pre.png`, porque los intentos se corrieron sin etiqueta. En
+  el 17 y el 18 una mano sostiene las tijeras al empezar. El usuario no detalló qué se probó en esos dos intentos.
+
+| Intento | Posición (según `pre.png`) | Parada (s) | Resultado |
+|---|---|---|---|
+| 14 | — | — | solo quedó `pre.png`, sin registro del episodio |
+| 15 | c8 0 | 28,3 | éxito (done máx. 0,99) |
+| 16 | c8 0 (repetición) | 27,9 | éxito (done máx. 1,00) |
+| 17 | derecha, herramienta en la mano | — | no paró: fue a la derecha (y ≈ −0,20 m) y siguió avanzando con correcciones laterales; el done tuvo un pico único de 0,40 y el vigilante cortó a los 45 s |
+| 18 | centro, herramienta en la mano | — | avanzó en zigzag lateral sin que el done subiera (máx. 0,02); terminó con un error del driver (`set_servo_cartesian ret=1`) a los 41,9 s, a z = 0,284 m |
+
+- **v8 en condición estándar (intentos 3–8, 15 y 16):** 8/8 (IC de Wilson al 95 %: 68–100 %).
+- **v8 con todos los intentos registrados:** 8/10 (49–94 %).
+- **Del inicio del episodio a la primera acción:** 0,65–0,71 s, igual que en los intentos anteriores.
+- **Gráficas de control:** las de los intentos 8 y 15–18 se regeneraron con las etiquetas corregidas.
+
 ## Tiempos (relojes del PC y de la Jetson a 8 ms)
 
 | | Flujo normal, imagen vieja (1–2) | Flujo normal, imagen nueva (3–5) | Flujo rápido (6–13) |

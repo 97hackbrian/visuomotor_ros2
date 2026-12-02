@@ -134,3 +134,31 @@ Al depurar fallas en modelos de aprendizaje robótico:
 
 ### D. Regularización por Restricción y Mínimos Planos (*Flat Minima*)
 * **Exponential Moving Average (EMA):** El mantenimiento de una copia paralela de pesos promediada temporalmente ($\theta_{\text{EMA}} \leftarrow \beta \theta_{\text{EMA}} + (1-\beta)\theta$) actúa como un suavizador geométrico que ubica a la política en mínimos planos (*flat minima*), protegiendo la inferencia contra ruidos sensoriales de alta frecuencia.
+
+## 7. Profundidad disponible en v8 y viabilidad de DP3 en el xArm5 (2026-12-01)
+
+- **Dónde está la profundidad:**
+  - el Zarr de entrenamiento solo guarda RGB 256×256, más `image_stamp` por frame;
+  - los 252 bags crudos de v8 (`datasets/raw_bags/demonstrations_real_v8/`, 33 GB) traen
+    `/camera/camera/aligned_depth_to_color/image_raw/compressedDepth` a 640×480, un cuadro por cada cuadro de color;
+  - la caché de DROID (`datasets/vio_frames/demonstrations_real_v8/*/depth/`, 241 demos) la guarda en PNG uint16, en mm.
+- **Calidad medida (41 demos):**
+  - al final, en el centro de la imagen: mediana 264 mm (p10 243, p90 280), por encima del alcance mínimo de la D435i a
+    640×480;
+  - 8 % de píxeles sin dato en el centro, probablemente por las hojas metálicas;
+  - en HOME3, ~875 mm.
+- **En el robot:** `d435i_camera.launch.py` publica la profundidad alineada por defecto (`align_depth`).
+- **Evidencia (DP3, Ze et al., RSS 2024, `bio/dp3d.pdf`; cifras verificadas en la presentación INFONOR):**
+  - Tab. IV: point cloud 78,3 %, frente a RGB 40,7 %, RGB-D 34,7 % y depth 32,0 %.
+  - Robot real: DP3 85 %, frente a DP 35 % y DP con profundidad 20 %.
+  - Usar la profundidad como 4.º canal empeoró. Lo que mejora es llevarla a una nube de puntos (xyz; con color, DP3 cae a
+    0/6 con colores nuevos).
+- **Matiz:** el estado ya incluye la altura del TCP. Con la mesa fija, la profundidad aportaría robustez (mesas u objetos a
+  otra altura, cambios de apariencia, herramienta fuera de lugar), no la altura en sí.
+- **Plan propuesto (sin aprobar):**
+  1. un derivado nuevo con la nube por frame: emparejada por `image_stamp`, en el marco de la cámara, con recorte y FPS a
+     512–1024 puntos;
+  2. el encoder de DP3;
+  3. una ablación RGB / nube / RGB + nube, con el mismo split 207/23 y las mismas métricas de comportamiento, antes de ir al
+     robot.
+

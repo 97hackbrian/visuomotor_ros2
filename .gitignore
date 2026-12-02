@@ -130,3 +130,6 @@ experiments/vio_gt/*/frameworks/*/traj_work/
 # Figuras de los experimentos de odometría con el robot (evidencia para el paper): sí van a git
 !experiments/vio_gt/**/*.png
 !experiments/collection_schedules/*.png
+
+# Guía personal del usuario (no se versiona)
+COMANDOS_INFERENCIA_FAST.txt

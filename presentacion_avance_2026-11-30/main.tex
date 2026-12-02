@@ -1,0 +1,1320 @@
+% =============================================================================
+% INFORME DE AVANCE (30 DE NOVIEMBRE DE 2026)
+% Diffusion Policy en el manipulador xArm5 real: de las demostraciones expertas al robot
+% Formato: Beamer 16:9, paleta y componentes de la presentación INFONOR 2026
+% Autor: Brayan Gerson Duran Toconas | Profesor guía: Dr. Álvaro Prado Romo
+%
+% Fuentes de las cifras (todas en el repositorio):
+%   datasets/evaluations_real_v8_xarm5/README.md y figuras fig1-fig7
+%   .agents/knowledge/18_vio_estimator_selection_droid_slam.md (tabla contra el robot, 8 corridas)
+%   .agents/knowledge/19_v8_handheld_dataset_pipeline.md, .agents/knowledge/20_v8_training.md
+%   visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/ (MODEL_CARD, curvas, replay)
+%   experiments/v8_policy_results/ (figuras 1-4 y results.json)
+%   experiments/xarm5_real_trials/2026-11-23/summary.md y 2026-11-30/{trials.csv,NOTES.md}
+% Compilar dos veces (pdflatex): las imágenes ancladas a la página usan "remember picture".
+% =============================================================================
+\RequirePackage{fix-cm}
+\documentclass[aspectratio=169,10pt,xcolor={dvipsnames,table}]{beamer}
+
+% --- Escala tipográfica (igual a INFONOR 2026) ---
+\newcommand{\SlideTitleFont}{\fontsize{11}{12}\selectfont\bfseries}
+\newcommand{\BannerFont}{\fontsize{7.5}{9.2}\selectfont\bfseries}
+\newcommand{\CardTitleFont}{\fontsize{7.5}{9}\selectfont\bfseries}
+\newcommand{\BodyFont}{\fontsize{6.2}{7.8}\selectfont}
+\newcommand{\DiagramFont}{\fontsize{5.5}{6.8}\selectfont}
+\newcommand{\FootnoteFont}{\fontsize{5}{6.2}\selectfont}
+\newcommand{\KpiNumberFont}{\fontsize{11}{12.5}\selectfont\bfseries}
+\newcommand{\KpiLabelFont}{\fontsize{5.2}{6.5}\selectfont\bfseries}
+\newcommand{\NoteFont}{\fontsize{5.6}{6.9}\selectfont}
+\newcommand{\TabFont}{\fontsize{5.3}{6.4}\selectfont}
+\newcommand{\CaptionFont}{\fontsize{4.8}{5.8}\selectfont}
+\newcommand{\RefsFont}{\fontsize{5}{6.2}\selectfont}
+
+% --- Geometría ---
+\newcommand{\MarginSide}{3.5mm}
+\newcommand{\FooterHeight}{4.5mm}
+\newcommand{\CardArc}{2pt}
+\newcommand{\CardRule}{0.6pt}
+\newcommand{\CardHeightTall}{47mm}
+
+% --- Paleta (INFONOR 2026 y acentos apagados) ---
+\definecolor{InfonorBlue}{HTML}{0E2849}
+\definecolor{InfonorOrange}{HTML}{F57F19}
+\definecolor{UCNBlue}{HTML}{0E2849}
+\definecolor{UCNTerracotta}{HTML}{A06A48}
+\definecolor{UCNCyan}{HTML}{3E6E96}
+\definecolor{AgriGreen}{HTML}{4F8A82}
+\definecolor{AlertRed}{HTML}{A35C5C}
+\definecolor{GoldGORE}{HTML}{9A7B45}
+\definecolor{BgLight}{HTML}{F8FAFC}
+\definecolor{TextDark}{HTML}{1B263B}
+\definecolor{WhiteBg}{HTML}{FFFFFF}
+\definecolor{PurpleAction}{HTML}{6E5A80}
+\definecolor{UCNBlueLight}{HTML}{EAEFF5}
+\definecolor{UCNBlueDark}{HTML}{001A30}
+\definecolor{AgriGreenLight}{HTML}{EEF4F2}
+\definecolor{AgriGreenDark}{HTML}{2F5D57}
+\definecolor{AlertRedLight}{HTML}{F6EDED}
+\definecolor{GoldGORELight}{HTML}{F7F2EA}
+\definecolor{PurpleActionLight}{HTML}{F2EFF5}
+
+% --- Paquetes ---
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{helvet}
+  \renewcommand{\familydefault}{\sfdefault}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[spanish,es-nodecimaldot,es-noquoting]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{textcomp}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds, babel}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+\usepackage{array}
+\usepackage{booktabs}
+
+% Logos de la presentación INFONOR (solo lectura) y figuras del repositorio (rutas relativas a la raíz)
+\graphicspath{{assets/}{../presentacion_infonor2026/assets/}{../}}
+
+% --- Plantilla ---
+\setbeamersize{text margin left=\MarginSide, text margin right=\MarginSide}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=TextDark, bg=BgLight}
+\setbeamercolor{frametitle}{fg=InfonorBlue, bg=BgLight}
+
+% Encabezado: franja azul con filo naranja y número de diapositiva
+\setbeamertemplate{headline}{%
+  \leavevmode
+  \begin{tikzpicture}
+    \useasboundingbox (0,0) rectangle (\paperwidth,5.2mm);
+    \fill[InfonorBlue] (0,1.2mm) rectangle (\paperwidth,5.2mm);
+    \fill[InfonorOrange] (0,0.7mm) rectangle (\paperwidth,1.2mm);
+    \node[anchor=west, font=\fontsize{5.2}{6}\selectfont\bfseries, text=white] at (\MarginSide,3.2mm)
+      {Informe de avance $\cdot$ Diffusion Policy en el xArm5 real};
+    \node[anchor=east, font=\fontsize{7}{8}\selectfont\bfseries, text=white] at ([xshift=-4mm]\paperwidth,3.2mm)
+      {\insertframenumber};
+  \end{tikzpicture}%
+}
+
+% Título de diapositiva (pestaña naranja + título azul, como INFONOR)
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \vspace{1.6mm}%
+  \noindent
+  \begin{tikzpicture}[baseline=-0.5ex]
+    \fill[InfonorOrange, rounded corners=1pt] (0,0) rectangle (9mm, 1.4mm);
+  \end{tikzpicture}\hspace{2mm}%
+  {\SlideTitleFont\textcolor{InfonorBlue}{\insertframetitle}}\par
+  \vspace{0.8mm}%
+}
+
+% Pie de página
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth, ht=\FooterHeight, dp=1.1mm, leftskip=\MarginSide, rightskip=\MarginSide]{normal text}
+    \textcolor{InfonorBlue!80}{\FootnoteFont Doctorado en Inteligencia Artificial (PDIA) $\cdot$ Universidad Católica del Norte $\cdot$ Informe de avance}
+    \hfill
+    \textcolor{InfonorOrange}{\FootnoteFont\textbf{Noviembre 2026}}
+  \end{beamercolorbox}
+}
+
+% Banner de mensaje central
+\newcommand{\BannerCentral}[2][UCNCyan]{%
+  \begin{tcolorbox}[enhanced, colback=#1!10, colframe=#1, boxrule=0.5pt, leftrule=2.5pt, arc=1.5pt,
+                    top=0.35mm, bottom=0.35mm, left=2mm, right=2mm]
+    {\BannerFont\raggedright\textcolor{UCNBlue}{#2}\par}
+  \end{tcolorbox}%
+  \vspace{-2.5mm}%
+}
+
+% Tarjeta: \begin{Card}[opciones]{color}{título}
+\newtcolorbox{Card}[3][]{enhanced, colback=WhiteBg, colframe=#2, arc=\CardArc, boxrule=\CardRule,
+  title={\CardTitleFont #3}, colbacktitle=#2, coltitle=WhiteBg,
+  top=1.0mm, bottom=1.0mm, left=1.5mm, right=1.5mm, before upper={\raggedright}, #1}
+
+% Cifra destacada: \Kpi{color}{cifra}{rótulo}
+\newcommand{\Kpi}[3]{%
+  \begin{minipage}[t]{\linewidth}\centering
+    {\KpiNumberFont\textcolor{#1}{#2}}\par\vspace{0.3mm}
+    {\KpiLabelFont\textcolor{TextDark!80}{#3}\par}
+  \end{minipage}}
+
+% Ítem de agenda
+\newcommand{\AgendaItem}[2]{%
+  \noindent\textcolor{InfonorOrange}{\bfseries #1}\hspace{3mm}\textbf{#2}\par\vspace{1.2mm}\hrule height 0.4pt\vspace{2.5mm}}
+
+% Fotografía con rótulo superpuesto
+\newcommand{\PhotoLabelFont}{\fontsize{4.6}{5.2}\selectfont\bfseries}
+\newcommand{\Foto}[3]{%
+  \begin{tikzpicture}[baseline=(foto.south)]
+    \node[inner sep=0pt] (foto) {\includegraphics[#1]{#2}};
+    \if\relax\detokenize{#3}\relax\else
+      \node[anchor=north west, inner sep=0.5pt, fill=WhiteBg, fill opacity=0.85, text opacity=1,
+            text=TextDark, font=\PhotoLabelFont] at (foto.north west) {#3};
+    \fi
+  \end{tikzpicture}}
+
+% Nota de fuente al pie de una tarjeta
+\newcommand{\Fuente}[1]{{\CaptionFont\textcolor{TextDark!60}{Fuente: #1}\par}}
+\newcommand{\RefNote}[1]{{\FootnoteFont\textcolor{TextDark!65}{\cite{#1}}}}
+\newcommand{\CheckMarkTab}{\textcolor{AgriGreen}{$\checkmark$}}
+\newcommand{\CrossMarkTab}{\textcolor{AlertRed}{$\times$}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Par de gráficas de control de ensayos reales: \ControlPar{NNN}{leyenda}{NNN}{leyenda}
+\newcommand{\ControlPar}[4]{%
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.495\textwidth}\centering
+      \includegraphics[width=\linewidth, height=41mm, keepaspectratio]{experiments/xarm5_real_trials/2026-11-30/trial_#1/control.png}\par\vspace{0.6mm}
+      {\NoteFont\raggedright #2\par}
+    \end{column}
+    \begin{column}{0.495\textwidth}\centering
+      \includegraphics[width=\linewidth, height=41mm, keepaspectratio]{experiments/xarm5_real_trials/2026-11-30/trial_#3/control.png}\par\vspace{0.6mm}
+      {\NoteFont\raggedright #4\par}
+    \end{column}
+  \end{columns}}
+
+% Diapositiva de sección
+\newcommand{\SeccionSlide}[3]{%
+  {\setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+      \fill[InfonorBlue] (current page.north west) rectangle (current page.south east);
+      \fill[InfonorOrange] ([yshift=-1mm]current page.west) rectangle ([xshift=0.42\paperwidth, yshift=1mm]current page.west);
+      \node[anchor=south west, font=\fontsize{30}{32}\selectfont\bfseries, text=InfonorOrange]
+        at ([xshift=12mm, yshift=4mm]current page.west) {#1};
+      \node[anchor=north west, text width=0.78\paperwidth, align=left, font=\fontsize{15}{18}\selectfont\bfseries, text=white]
+        at ([xshift=12mm, yshift=-5mm]current page.west) {#2};
+      \node[anchor=north west, text width=0.78\paperwidth, align=left, font=\fontsize{7.5}{9.5}\selectfont, text=white!85]
+        at ([xshift=12mm, yshift=-16mm]current page.west) {#3};
+    \end{tikzpicture}
+  \end{frame}}}
+
+% Estilos TikZ
+\tikzset{
+  box/.style   ={draw=#1, fill=#1!8, rounded corners=2pt, line width=0.6pt, align=center,
+                 font=\DiagramFont, inner sep=1.6pt, minimum height=7mm},
+  arrow/.style ={draw=UCNBlue!80, -{Stealth[length=1.8mm, width=1.2mm]}, line width=0.7pt},
+  tag/.style   ={font=\fontsize{4.6}{5.4}\selectfont, text=TextDark!75, inner sep=0.6pt, fill=WhiteBg},
+}
+
+% Bibliografía compacta
+\setbeamertemplate{bibliography item}{}
+\setbeamercolor{bibliography entry author}{fg=InfonorBlue}
+\setbeamercolor{bibliography entry title}{fg=TextDark}
+\setbeamercolor{bibliography entry location}{fg=TextDark!75}
+\setbeamertemplate{bibliography entry title}{\ }
+\setbeamertemplate{bibliography entry location}{\ }
+\setbeamertemplate{bibliography entry note}{\ }
+
+\begin{document}
+
+% =============================================================================
+% 1. PORTADA
+% =============================================================================
+{
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[InfonorBlue] (current page.north west) rectangle (current page.south east);
+    \fill[InfonorOrange] (current page.south west) rectangle ([yshift=1.6mm]current page.south east);
+    \node[anchor=north west] at ([xshift=4mm, yshift=-3.5mm]current page.north west) {%
+      \IfFileExists{../presentacion_infonor2026/assets/logo_ucn_invert.png}{\includegraphics[height=6.5mm]{logo_ucn_invert.png}\hspace{2mm}}{}%
+      \IfFileExists{../presentacion_infonor2026/assets/logo_pdia.png}{\includegraphics[height=6.5mm]{logo_pdia.png}\hspace{2mm}}{}%
+      \IfFileExists{../presentacion_infonor2026/assets/logo_gore.png}{\includegraphics[height=6.5mm]{logo_gore.png}}{}};
+  \end{tikzpicture}
+
+  \vspace{9mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      {\fontsize{13.5}{16}\selectfont\bfseries\textcolor{white}{Diffusion Policy en un manipulador real: de las demostraciones expertas a la ejecución en el xArm5}}\\[2.5mm]
+      {\color{InfonorOrange}\rule{0.88\linewidth}{1.2mm}}\\[3mm]
+      {\fontsize{7.8}{9.8}\selectfont\bfseries\textcolor{white}{Informe de avance $\cdot$ 30 de noviembre de 2026}}\\[2.5mm]
+      {\fontsize{7.2}{9}\selectfont\bfseries\textcolor{white}{Brayan Gerson Duran Toconas}}\\[0.8mm]
+      {\fontsize{6.2}{8}\selectfont\textcolor{white!90}{Investigador Doctoral $\cdot$ Doctorado en Inteligencia Artificial (PDIA-UCN)}}\\[0.6mm]
+      {\fontsize{6.2}{8}\selectfont\textcolor{white!90}{Profesor Guía: Dr. Álvaro Prado Romo $\cdot$ DISC UCN}}\\[0.6mm]
+      {\fontsize{6.2}{8}\selectfont\textcolor{white!90}{Financiamiento: Gobierno Regional de Antofagasta (FRPD, BIP 40074839-0)}}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{tcolorbox}[enhanced, colback=WhiteBg, colframe=InfonorOrange, arc=2pt, boxrule=0.7pt,
+          title={\fontsize{7}{8.5}\selectfont\bfseries\color{WhiteBg} Vista final de un intento real (v8)},
+          colbacktitle=InfonorBlue, top=1mm, bottom=1mm, left=1mm, right=1mm]
+        \centering
+        \includegraphics[width=\linewidth, height=30mm, keepaspectratio]{experiments/xarm5_real_trials/2026-11-30/trial_007/final.png}\\[0.6mm]
+        {\FootnoteFont\textcolor{TextDark!80}{Cámara en la brida del xArm5 al detenerse sola sobre las tijeras de podar (intento 7, celda c8, hojas a +90\textdegree).}\par}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+}
+
+% =============================================================================
+% 2. AGENDA
+% =============================================================================
+{
+\setbeamertemplate{headline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[InfonorBlue] (current page.north west) rectangle ([xshift=0.32\paperwidth]current page.south west);
+    \draw[InfonorOrange, line width=2.5pt] ([xshift=0.32\paperwidth]current page.north west) -- ([xshift=0.32\paperwidth]current page.south west);
+    \node[anchor=west, text width=42mm, font=\fontsize{17}{21}\selectfont\bfseries, align=left] at ([xshift=6mm, yshift=6mm]current page.west)
+      {\textcolor{white}{Tabla de}\\[2.5mm]\textcolor{InfonorOrange}{contenidos}};
+  \end{tikzpicture}
+  \vspace{-1mm}
+  \hspace*{0.33\paperwidth}
+  \begin{minipage}{0.62\paperwidth}
+    \fontsize{7.2}{11}\selectfont
+    \AgendaItem{00}{Punto de partida: pipeline completo y paso al robot real}
+    \AgendaItem{01}{Demostraciones expertas a mano con la cámara de la brida}
+    \AgendaItem{02}{Definición del estimador de pose (VIO): medición contra el robot}
+    \AgendaItem{03}{Ajuste del dataset para entrenar en el xArm5}
+    \AgendaItem{04}{Entrenamiento y selección del checkpoint por comportamiento}
+    \AgendaItem{05}{Despliegue en la Jetson y resultados en el robot real}
+    \AgendaItem{06}{Limitaciones y próximos pasos}
+  \end{minipage}
+\end{frame}
+}
+
+% =============================================================================
+% 3. RESUMEN DEL AVANCE
+% =============================================================================
+\begin{frame}{Resumen del Avance}
+  \BannerCentral[AgriGreen]{``La política entrenada con 230 demostraciones a mano llegó y se detuvo sola sobre la herramienta en 8 de 8 intentos estándar en el xArm5 real.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.19\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNCyan}{Demostraciones}
+        \Kpi{UCNCyan}{230}{demos válidas\\(252 grabadas, 2 sesiones)}\par\vspace{2mm}
+        \Kpi{UCNCyan}{95\,429}{frames a 20 Hz\\(imagen 256$\times$256)}\par\vspace{2mm}
+        {\NoteFont 9 celdas $\times$ 6 orientaciones de la herramienta, en rondas balanceadas.\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \begin{Card}[height=\CardHeightTall]{PurpleAction}{Pose de la cámara}
+        \Kpi{PurpleAction}{10,9 mm}{mediana de error\\DROID-SLAM vs. robot}\par\vspace{2mm}
+        \Kpi{PurpleAction}{0\,\%}{frames perdidos\\(RTAB-Map en vivo: 4,6\,\%)}\par\vspace{2mm}
+        {\NoteFont Elegido entre 13 configuraciones medidas contra el xArm5.\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNTerracotta}{Entrenamiento}
+        \Kpi{UCNTerracotta}{400}{épocas (530\,800 pasos)\\26 h 17 min}\par\vspace{2mm}
+        \Kpi{UCNTerracotta}{e125}{checkpoint elegido por\\comportamiento, no por loss}\par\vspace{2mm}
+        {\NoteFont F1 del done 0,761, el máximo de la corrida.\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AgriGreen}{Robot real}
+        \Kpi{AgriGreenDark}{8/8}{v8: parada automática\\(condición estándar)}\par\vspace{2mm}
+        \Kpi{AgriGreenDark}{15/21}{v7 acumulado\\(23 y 30 de noviembre)}\par\vspace{2mm}
+        {\NoteFont IC 95\,\% de Wilson: v8 68--100\,\%; v7 50--86\,\% \RefNote{wilson1927probable}.\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Experimentación}
+        \Kpi{UCNBlue}{0,7 s}{del inicio del episodio\\a la primera acción}\par\vspace{2mm}
+        \Kpi{UCNBlue}{$-$31 s}{por intento con el\\servidor de política}\par\vspace{2mm}
+        {\NoteFont El modelo se carga una vez por sesión en la Jetson Orin Nano.\par}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 4. PIPELINE COMPLETO (DIAGRAMA DE assets/)
+% =============================================================================
+\begin{frame}{Punto de Partida: Pipeline Completo de Diffusion Policy}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[height=66mm, keepaspectratio]{pipeline_completo.pdf}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{Card}[height=64mm]{UCNBlue}{Cuatro fases, validadas primero en simulación}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Fase 1, datos:} un experto (FSM + PID cartesiano) en Isaac Sim con condiciones iniciales Halton genera el dataset Zarr: imagen, estado y acción con señal de término.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Fase 2, arquitectura:} ResNet-18 con GroupNorm y Spatial Softmax para la imagen, MLP para el estado y FiLM sobre una 1D U-Net \RefNote{chi2025diffusion}.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Fase 3, entrenamiento:} forward diffusion sobre trayectorias de 16 pasos, predicción del ruido, MSE y AdamW.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Fase 4, inferencia:} DDIM \RefNote{song2021ddim}, receding horizon, temporal ensemble y filtro One Euro, en lazo cerrado a 20 Hz.
+        \end{itemize}
+        \vspace{1mm}
+        \begin{tcolorbox}[enhanced, colback=InfonorOrange!8, colframe=InfonorOrange, boxrule=0.5pt, arc=1.5pt, top=0.6mm, bottom=0.6mm, left=1.2mm, right=1.2mm]
+          \textbf{Qué cambia en este avance:} la Fase 1 deja el simulador (demostraciones a mano con la cámara real) y la Fase 4 corre en el xArm5 real con una Jetson Orin Nano. Las Fases 2 y 3 se mantienen.
+        \end{tcolorbox}}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 5. PLATAFORMA REAL
+% =============================================================================
+\begin{frame}{Del Simulador al Robot Real: Plataforma y Cadena de Control}
+  \BannerCentral[UCNCyan]{``La política produce poses del TCP; un puente con protecciones las convierte en comandos servo del xArm5.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNCyan}{Plataforma}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Brazo:} UFACTORY xArm5 (5 GDL) sobre una base móvil tipo Husky.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Cámara:} Intel RealSense D435i en la brida; la cámara-brida se calibró con el robot (13 paradas, residuo 3,1 mm / 0,27\textdegree) \RefNote{park1994robot}.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Cómputo:} Jetson Orin Nano (ROS 2 Humble, Docker); inferencia con CUDA Graph y 5 pasos DDIM: 69 ms.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Tarea:} aproximación a unas tijeras de podar sobre la mesa, desde la pose de trabajo HOME3, y parada automática sobre ellas.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{5 GDL:} la orientación se restringe al plano del brazo más el giro de la muñeca (J5, $\pm$177\textdegree).
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Cadena de control en la Jetson (20 Hz)}
+        \centering
+        \begin{tikzpicture}[node distance=3mm and 3.2mm]
+          \node[box=AgriGreen, text width=16mm] (cam) {Cámara D435i\\RGB 640$\times$480};
+          \node[box=UCNBlue, text width=21mm, right=of cam] (pol) {\textbf{policy\_node}\\DP, CUDA Graph\\estado 8D $\to$ acción 16$\times$9};
+          \node[box=UCNCyan, text width=16mm, right=of pol] (smo) {pose\_smoother\\(filtro 1,5 Hz)};
+          \node[box=UCNTerracotta, text width=18mm, right=of smo] (br) {xarm5\_bridge\\caja, alcance,\\5 cm/s, watchdog};
+          \node[box=PurpleAction, text width=16mm, below=4mm of br] (arm) {xArm5\\servo cartesiano};
+          \node[box=GoldGORE, text width=19mm, below=4mm of cam] (mon) {Vigilante del ensayo\\auto-stop, piso z $\geq$ 0,15 m,\\45 s, desarme};
+          \draw[arrow] (cam) -- (pol);
+          \draw[arrow] (pol) -- (smo);
+          \draw[arrow] (smo) -- (br);
+          \draw[arrow] (br) -- (arm);
+          \draw[arrow] (arm.west) -- node[tag, above, pos=0.35]{TF del TCP (estado)} (arm.west -| pol.south) -- (pol.south);
+          \draw[arrow, dashed] (mon.south) -- ++(0,-2.5mm) -| node[tag, below, pos=0.25]{desarma al terminar} (arm.south);
+        \end{tikzpicture}\par
+        \vspace{1.5mm}
+        {\NoteFont\raggedright
+        \textbf{Acción relativa (relative\_ee):} la red predice la trayectoria respecto del efector actual, al estilo UMI \RefNote{chi2024umi}; el nodo la recompone a poses absolutas.
+        \textbf{Auto-stop neuronal:} la 9.ª dimensión de la acción (done) $\geq$ 0,60 durante 5 pasos congela el brazo. El puente arranca desarmado y solo arma dentro de un ensayo.\par}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% SECCIÓN 01: DEMOSTRACIONES
+% =============================================================================
+\SeccionSlide{01}{Demostraciones expertas a mano}{Cámara D435i sostenida a mano con la misma vista que la cámara de la brida, recolector FSM a 20 Hz y protocolo de celdas $\times$ orientaciones.}
+
+% =============================================================================
+% 7. TÉCNICA DE DEMOSTRACIÓN
+% =============================================================================
+\begin{frame}{Técnica: Demostraciones a Mano con la Cámara de la Brida}
+  \BannerCentral[UCNCyan]{``El experto mueve la misma cámara que verá el robot: la observación de la demo coincide con la de la inferencia.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNCyan}{Principio (in-the-wild, tipo UMI)}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] La demostración no necesita el robot: la mano recorre la aproximación con la D435i y la odometría visual estima su trayectoria \RefNote{chi2024umi}.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Inicio:} la vista de HOME3. Una guía compara los ArUco de la mesa con una referencia y no deja empezar fuera de tolerancia.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Fin:} la cámara queda quieta sobre la herramienta (25--30 cm), con las hojas arriba en la imagen. Esos frames llevan done = 1.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Cobertura:} 9 celdas de la mesa $\times$ 6 orientaciones de las hojas ($-$90, $-$45, 0, 45, 90 y 180\textdegree), en rondas balanceadas para que un corte no deje celdas sin datos.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] \textbf{Escena fija:} mantel, ArUco y base del robot en el mismo lugar en las demos y en los ensayos.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Grilla de celdas en la vista de HOME3 y vista de referencia}
+        \centering
+        \Foto{height=27mm}{experiments/collection_schedules/v8_cells_home3.png}{Celdas v8 (verde = alcanzable)}\hspace{1mm}%
+        \Foto{height=27mm}{experiments/xarm5_real_trials/2026-11-30/views/home3_115439.png}{HOME3 en el ensayo del 30/11}\par
+        \vspace{1mm}
+        {\CaptionFont\raggedright Celdas 7--9 junto a los ArUco (lejos de la base), 1--3 junto a la base amarilla. El tablero ChArUco de la izquierda solo se usó en las corridas de medición, no en las demos.\par}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 8. RECOLECTOR
+% =============================================================================
+\begin{frame}{Recolector FSM a 20 Hz: Control de Calidad Durante la Toma}
+  \BannerCentral[UCNCyan]{``Cada demo se guarda con sellos de tiempo, su bag crudo y un control de calidad que bloquea las defectuosas.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNCyan}{Qué hace el recolector (vo\_collector\_node v3)}
+        \centering
+        \begin{tikzpicture}[node distance=1.6mm and 2.2mm]
+          \node[box=UCNCyan, text width=8mm] (idle) {IDLE};
+          \node[box=UCNCyan, text width=12mm, right=of idle] (arm) {ARMING\\reset odom};
+          \node[box=UCNCyan, text width=12mm, right=of arm] (rec) {RECORDING\\20 Hz};
+          \node[box=UCNCyan, text width=9mm, right=of rec] (hold) {HOLD\\done};
+          \node[box=AlertRed, text width=10mm, right=of hold] (qc) {QC\\{}[S]/[D]/[F]};
+          \foreach \a/\b in {idle/arm, arm/rec, rec/hold, hold/qc} \draw[arrow] (\a) -- (\b);
+        \end{tikzpicture}\par\vspace{1mm}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] Rejilla regular de 20 Hz: pose interpolada e imagen con el sello más cercano; la odometría nula se marca como perdida.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] Done solo en frames quietos ($\geq$ la duración mínima); nunca se fuerza en movimiento.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] Inicio y guardado automáticos (vista alineada y quieta; traslación y giro quietos al final); avisos de velocidad y alcance; voz con la meta de la sesión.
+          \item[\textcolor{UCNCyan}{$\blacksquare$}] Bag MCAP crudo (color, profundidad, IMU) desde ARMING: permite recalcular las poses offline.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Programa de toma y sesiones}
+        {\TabFont
+        \setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.2}
+        \begin{tabular}{@{}L{22mm} L{48mm}@{}}
+          \toprule
+          Programa v2 & 9 celdas $\times$ 6 orientaciones $\times$ 2 rondas = 108 demos (104 hechas) \\
+          Programa v3 & las 4 pendientes de v2 + 9 $\times$ 6 $\times$ 4 rondas: 220 en total \\
+          Orientaciones & $-$90, $-$45, 0, 45, 90 y 180\textdegree\ (+90 = derecha) \\
+          Sesión 25/11 & 114 demos válidas \\
+          Sesión 26/11 & 116 demos válidas \\
+          Total & 252 grabadas, \textbf{230 válidas} \\
+          Control de calidad & rechazos de 4/46 a 0/82 tras esperar también el giro quieto al guardar \\
+          \bottomrule
+        \end{tabular}\par}
+        \vspace{1mm}
+        {\NoteFont Las rondas balanceadas dejan las celdas parejas aunque la sesión se corte.\par}
+        \Fuente{.agents/knowledge/19 (programa de toma); AGENTS §17 y §23.}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 9. LECCIONES DE v7
+% =============================================================================
+\begin{frame}{Por Qué se Rehízo el Dataset: Lecciones del Dataset v7}
+  \BannerCentral[AlertRed]{``Una certificación de integridad no basta: el dataset v7 tenía defectos físicos que solo aparecieron al auditar la trayectoria.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AlertRed}{Defectos encontrados en v7 (83 grabadas, 76 útiles)}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{AlertRed}{$\times$}] Extrínseca cámara-TCP invertida 180\textdegree\ y traslación sin medir.
+          \item[\textcolor{AlertRed}{$\times$}] Saltos de signo del cuaternión y poses nulas guardadas como poses.
+          \item[\textcolor{AlertRed}{$\times$}] Ruido de la odometría en movimiento de $\sim$8,8 mm RMS; 784 discontinuidades $>$ 2 cm en 71/83 demos.
+          \item[\textcolor{AlertRed}{$\times$}] Sin sellos de tiempo; done forzado en frames en movimiento.
+          \item[\textcolor{AlertRed}{$\times$}] Se suponía que cada demo empezaba en HOME3: la inclinación inicial real fue 32 $\pm$ 6\textdegree\ frente a 24,6\textdegree.
+        \end{itemize}
+        \vspace{0.5mm}
+        Aun así, el v7 llegó a la herramienta en 9/14 intentos reales el 23 de noviembre: la dirección general era correcta, pero fallaba con la herramienta girada y cerca de la base.\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AgriGreen}{v7 frente a v8, mismas métricas}
+        {\TabFont
+        \setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}p{30mm} C{18mm} C{20mm}@{}}
+          \toprule
+          \textbf{Métrica} & \textbf{v7} & \textbf{v8 (DROID)} \\
+          \midrule
+          Demos útiles & 76 & \textbf{230} \\
+          Saltos de pose $>$ 30 mm & 926 & \textbf{0} \\
+          Discontinuidades $>$ 2 cm & 784 & \textbf{0} \\
+          IQR de la altura final del TCP & 9,7 cm & \textbf{2,2 cm} \\
+          Sellos de tiempo por frame & no & \textbf{sí} \\
+          Bag crudo para reprocesar & no & \textbf{sí} \\
+          Pose real de inicio & supuesta & \textbf{medida} \\
+          Extrínseca cámara-brida & inferida & \textbf{medida} \\
+          \bottomrule
+        \end{tabular}\par}
+        \vspace{1mm}
+        {\NoteFont\raggedright En vivo (RTAB-Map), v8 tenía 709 saltos y 652 discontinuidades: los elimina la reconstrucción offline con DROID-SLAM.\par}
+        \Fuente{datasets/evaluations\_real\_v8\_xarm5/README.md; AGENTS §20--23.}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% SECCIÓN 02: ESTIMADOR DE POSE
+% =============================================================================
+\SeccionSlide{02}{Definición del estimador de pose (VIO)}{Las poses del dataset salen de la odometría: se midieron 13 configuraciones de 5 frameworks contra el xArm5 como referencia.}
+
+% =============================================================================
+% 11. MÉTODO DE MEDICIÓN
+% =============================================================================
+\begin{frame}{Cómo se Midió la Odometría: el Robot como Referencia}
+  \BannerCentral[PurpleAction]{``Las cifras de jitter en reposo y de retorno a la marca no miden la trayectoria: se reemplazaron por una medición contra el robot.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{Card}[height=\CardHeightTall]{PurpleAction}{Montaje de medición}
+        \centering
+        \begin{tikzpicture}[node distance=3mm and 3.5mm]
+          \node[box=UCNTerracotta, text width=19mm] (demo) {Demos v7 convertidas\\(8 aproximaciones)};
+          \node[box=UCNBlue, text width=17mm, right=of demo] (robot) {xArm5 reproduce\\la trayectoria};
+          \node[box=AgriGreen, text width=17mm, right=of robot] (cam) {D435i en la brida\\bag MCAP};
+          \node[box=PurpleAction, text width=19mm, below=5mm of cam] (est) {Estimadores\\(en vivo y offline)};
+          \node[box=GoldGORE, text width=19mm, below=5mm of robot] (gt) {Verdad: TF del robot\\+ calibración\\cámara-brida};
+          \node[box=AlertRed, text width=20mm, below=5mm of demo] (met) {ATE anclada, escala,\\RPE 0,5 s, pérdidas};
+          \draw[arrow] (demo) -- (robot); \draw[arrow] (robot) -- (cam); \draw[arrow] (cam) -- (est);
+          \draw[arrow] (robot) -- (gt); \draw[arrow] (est) -- (gt); \draw[arrow] (gt) -- (met);
+        \end{tikzpicture}\par\vspace{1.5mm}
+        {\NoteFont\raggedright
+        \textbf{Calibración cámara-brida:} 13 paradas frente a un tablero ChArUco A3, solución AX = XB \RefNote{park1994robot}: residuo 3,1 mm / 0,27\textdegree; la cámara está a (62,9; $-$16,3; 18,5) mm del TCP.\par
+        \textbf{ATE anclada:} error de posición con la trayectoria alineada solo en el primer frame, como la usa el dataset. Se reporta mediana, p90 y máximo, nunca el mejor caso.\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Candidatos evaluados sobre los mismos bags}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{RTAB-Map} \RefNote{labbe2019rtabmap}: la configuración en vivo de v7 y 6 variantes reprocesadas (bundle adjustment, GuessMotion, optical flow, frame-to-frame y sin Kalman).
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{ORB-SLAM3} \RefNote{campos2021orbslam3}: RGB-D, RGB-D-inercial y monocular-inercial.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Open3D} RGB-D denso.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{DROID-SLAM} RGB-D \RefNote{teed2021droid} con dos umbrales de filtrado.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] DPVO quedó fuera: no cabe en 8 GB de GPU.
+        \end{itemize}
+        \vspace{1mm}
+        Cada framework corre en su propia imagen Docker y todos se evalúan con el mismo código.\par}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 12. COMPARACIÓN DE ESTIMADORES
+% =============================================================================
+\begin{frame}{Resultados: Error de Trayectoria Contra el Robot (8 Corridas)}
+  \BannerCentral[PurpleAction]{``DROID-SLAM RGB-D fue el único con 0\,\% de pérdidas y todos los frames a $\leq$ 20 mm del robot.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{Card}[height=\CardHeightTall]{PurpleAction}{ATE anclada (mm) y pérdidas}
+        {\TabFont
+        \setlength{\tabcolsep}{1.6pt}\renewcommand{\arraystretch}{1.12}
+        \begin{tabular}{@{}L{25mm} C{7mm} C{7mm} C{7mm} C{9mm} C{10mm}@{}}
+          \toprule
+          \textbf{Método} & \textbf{med.} & \textbf{p90} & \textbf{máx.} & \textbf{pérd.} & \textbf{$\leq$ 20 mm} \\
+          \midrule
+          RTAB-Map en vivo (v7) & 21,7 & 58,9 & 95,4 & 4,6\,\% & 35\,\% \\
+          RTAB-Map + bundle adj. & 13,0 & 20,9 & 49,6 & 1,5\,\% & 82\,\% \\
+          ORB-SLAM3 RGB-D & 10,8 & 233 & 235 & 35\,\% & 42\,\% \\
+          ORB-SLAM3 RGB-D-inercial & \multicolumn{3}{c}{no inicializa (8/8)} & 97\,\% & 3\,\% \\
+          Open3D RGB-D & 12,8 & 33,2 & 39,5 & 0\,\% & 71\,\% \\
+          DROID-SLAM (umbral 2,4) & 11,8 & 16,0 & 17,6 & 0\,\% & 100\,\% \\
+          \rowcolor{UCNBlueLight} \textbf{DROID-SLAM (umbral 1,0)} & \textbf{10,9} & \textbf{14,7} & \textbf{17,0} & \textbf{0\,\%} & \textbf{100\,\%} \\
+          \rowcolor{UCNBlueLight} \quad + profundidad $\times$0,986 & 7,9 & 11,5 & 15,0 & 0\,\% & 100\,\% \\
+          \bottomrule
+        \end{tabular}\par}
+        \vspace{1mm}
+        {\NoteFont\raggedright El factor de profundidad 0,986 se validó dejando una corrida fuera. ORB-SLAM3 se pierde cerca del mantel blanco; Open3D deriva.\par}
+        \Fuente{.agents/knowledge/18 (tabla contra el robot, 2026-11-24/25).}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Distribución del error por método (escala log)}
+        \centering
+        \begin{tikzpicture}
+          \begin{axis}[
+            width=74mm, height=34mm,
+            ybar, bar width=2.2mm, ymode=log, log origin=infty,
+            ymin=5, ymax=400,
+            symbolic x coords={RTAB,RTABBA,ORB,O3D,DROID,DROIDs},
+            xtick=data,
+            xticklabels={{RTAB-Map\\en vivo}, {RTAB-Map\\+ BA}, {ORB-SLAM3\\RGB-D}, {Open3D\\RGB-D}, {DROID\\umbral 1}, {DROID\\$\times$0,986}},
+            xticklabel style={align=center, font=\fontsize{4.4}{5}\selectfont},
+            yticklabel style={font=\fontsize{4.6}{5.2}\selectfont},
+            ylabel={ATE anclada (mm)}, ylabel style={font=\fontsize{5}{6}\selectfont},
+            legend style={font=\fontsize{4.6}{5.4}\selectfont, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none, fill=none},
+            ymajorgrids, grid style={gray!25},
+            enlarge x limits=0.1,
+            axis line style={gray!60}, tick style={gray!60},
+          ]
+            \addplot[fill=UCNCyan, draw=UCNCyan] coordinates {(RTAB,21.7) (RTABBA,13.0) (ORB,10.8) (O3D,12.8) (DROID,10.9) (DROIDs,7.9)};
+            \addplot[fill=UCNTerracotta, draw=UCNTerracotta] coordinates {(RTAB,58.9) (RTABBA,20.9) (ORB,233) (O3D,33.2) (DROID,14.7) (DROIDs,11.5)};
+            \addplot[fill=AlertRed!70, draw=AlertRed] coordinates {(RTAB,95.4) (RTABBA,49.6) (ORB,235) (O3D,39.5) (DROID,17.0) (DROIDs,15.0)};
+            \legend{mediana, p90, máximo}
+          \end{axis}
+        \end{tikzpicture}\par
+        {\NoteFont\raggedright \textbf{Decisión:} poses del dataset con DROID-SLAM offline ($\sim$2 min por demo, 3,9 GB de GPU); RTAB-Map con bundle adjustment queda solo como guía y control de calidad en vivo.\par}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 13. DIAGNÓSTICO DE CALIDAD DE LAS POSES
+% =============================================================================
+\begin{frame}{Calidad de las Poses v8: Odometría en Vivo, DROID-SLAM y Pose de Inicio}
+  \BannerCentral[PurpleAction]{``La pose real de inicio se mide con los ArUco y el acelerómetro: 11 mm / 0,6\textdegree\ contra el robot.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.71\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=57mm, keepaspectratio]{datasets/evaluations_real_v8_xarm5/fig1_data_quality_diagnosis.pdf}
+    \end{column}
+    \begin{column}{0.28\textwidth}
+      \begin{Card}[height=56mm]{PurpleAction}{Cómo leer la figura}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item[\textbf{A}] Espectro de la posición: el filtro deja pasar el movimiento de la mano y quita el ruido.
+          \item[\textbf{B, C}] Velocidad de la cámara frente al límite del puente (5 cm/s): mediana 0,034 m/s.
+          \item[\textbf{D}] Desacuerdo en vivo vs. DROID: p90 mediano 11,0 mm.
+          \item[\textbf{E}] La pose real de inicio queda a 44--57 mm de HOME3 (mediana por sesión): las demos no empezaban exactamente en HOME3.
+          \item[\textbf{F}] Inclinación inicial por demo, sin deriva entre demos.
+        \end{itemize}}
+        \Fuente{datasets/evaluations\_real\_v8\_xarm5 (figura 1).}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% SECCIÓN 03: DATASET
+% =============================================================================
+\SeccionSlide{03}{Ajuste del dataset para entrenar}{De la trayectoria de la cámara en la mano a la trayectoria del TCP que el xArm5 puede ejecutar, con auditoría física y verificación contra un dataset que ya funcionó.}
+
+% =============================================================================
+% 15. CADENA DE CONVERSIÓN
+% =============================================================================
+\begin{frame}{Cadena de Armado: de la Cámara en la Mano al TCP del xArm5}
+  \BannerCentral[UCNTerracotta]{``Un solo script rehace el dataset desde los datos crudos y lo reemplaza solo si pasa la verificación.''}
+  \vspace{1.2mm}
+  \begin{Card}[height=53mm]{UCNTerracotta}{make\_v8\_training\_set.sh: pasos y decisiones}
+    \centering
+    \begin{tikzpicture}[node distance=2.2mm and 2.4mm]
+      \node[box=AgriGreen, text width=18mm] (raw) {Crudo v8\\252 demos + bags};
+      \node[box=PurpleAction, text width=18mm, right=of raw] (droid) {DROID-SLAM\\poses offline\\(obligatorias)};
+      \node[box=PurpleAction, text width=18mm, right=of droid] (start) {Pose real de inicio\\ArUco PnP + IMU};
+      \node[box=UCNTerracotta, text width=19mm, right=of start] (tcp) {Cámara $\to$ TCP\\en link\_base\\(extrínseca medida)};
+      \node[box=UCNTerracotta, text width=18mm, right=of tcp] (filt) {Filtro Hampel +\\Butterworth 1,5 Hz\\(fase cero)};
+      \node[box=UCNTerracotta, text width=18mm, below=6mm of filt] (proj) {Proyección 5 GDL\\plano del brazo +\\muñeca $\pm$177\textdegree};
+      \node[box=UCNTerracotta, text width=18mm, left=of proj] (quat) {Cuaternión con\\hemisferio de HOME3\\(sin saltos de signo)};
+      \node[box=UCNTerracotta, text width=19mm, left=of quat] (done) {Done recortado:\\solo frames a\\$\leq$ 3 cm del final};
+      \node[box=AlertRed, text width=18mm, left=of done] (audit) {Auditoría física:\\alcance, caja,\\velocidad, giro};
+      \node[box=UCNBlue, text width=18mm, left=of audit] (verif) {Verificación vs. v7\\y copia congelada\\(solo lectura)};
+      \draw[arrow] (raw) -- (droid); \draw[arrow] (droid) -- (start); \draw[arrow] (start) -- (tcp); \draw[arrow] (tcp) -- (filt);
+      \draw[arrow] (filt) -- (proj); \draw[arrow] (proj) -- (quat); \draw[arrow] (quat) -- (done); \draw[arrow] (done) -- (audit); \draw[arrow] (audit) -- (verif);
+    \end{tikzpicture}\par\vspace{1mm}
+    {\NoteFont
+    \begin{columns}[T, onlytextwidth]
+      \begin{column}{0.49\linewidth}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item[\textcolor{UCNTerracotta}{$\blacksquare$}] \textbf{Extrínseca medida:} con traslación 0 (supuesta), el final de las demos quedaba $\sim$44 mm más bajo.
+          \item[\textcolor{UCNTerracotta}{$\blacksquare$}] \textbf{Muñeca a $\pm$177\textdegree:} las hojas a 180\textdegree\ piden J5 cerca de $\pm\pi$; el puente acota el giro al límite más cercano al giro actual.
+        \end{itemize}
+      \end{column}
+      \begin{column}{0.49\linewidth}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item[\textcolor{UCNTerracotta}{$\blacksquare$}] \textbf{Done corregido:} antes, 44 demos se movían hasta 30 cm dentro de la etiqueta de término.
+          \item[\textcolor{UCNTerracotta}{$\blacksquare$}] \textbf{Verificación:} mismos arreglos, convenciones y lote que el dataset del modelo v7, y un paso de entrenamiento finito en la GPU.
+        \end{itemize}
+      \end{column}
+    \end{columns}}
+  \end{Card}
+\end{frame}
+
+% =============================================================================
+% 16. AUDITORÍA Y ALCANCE
+% =============================================================================
+\begin{frame}{Auditoría Física: Alcance del Robot y Geometría de las Demos}
+  \BannerCentral[UCNTerracotta]{``El 21\,\% de los frames de las demos queda fuera del alcance del puente del robot.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{Card}[height=54mm]{UCNTerracotta}{Trayectorias del TCP en el marco de la base}
+        \centering
+        \includegraphics[width=\linewidth, height=45mm, keepaspectratio]{datasets/evaluations_real_v8_xarm5/fig2_trajectories_base_frame.pdf}\par
+        \Fuente{datasets/evaluations\_real\_v8\_xarm5 (figura 2).}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{Card}[height=54mm]{AlertRed}{Qué dice la auditoría}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{AlertRed}{$\blacktriangleright$}] \textbf{Por qué:} la mano avanza alta antes de bajar, y la cámara va $\sim$6 cm por delante del TCP; en celdas lejanas o laterales el final mismo puede quedar fuera.
+          \item[\textcolor{AlertRed}{$\blacktriangleright$}] Fuera del alcance del puente: 21\,\% de los frames (15\,\% más allá del codo recto); por tercios de la demo, 10, 26 y 21\,\%.
+          \item[\textcolor{AlertRed}{$\blacktriangleright$}] Demos enteras dentro del alcance: 129; con $\leq$ 5\,\% fuera: 137.
+          \item[\textcolor{AlertRed}{$\blacktriangleright$}] 6 combinaciones celda $\times$ orientación no tienen un final alcanzable (4$\cdot$180, 7$\cdot$+90, 7$\cdot$180, 8$\cdot$180, 9$\cdot$$-$90, 9$\cdot$180).
+          \item[\textcolor{AlertRed}{$\blacktriangleright$}] En 215/220 demos el eje óptico final cae en su celda; la altura final queda en 26--32 cm.
+          \item[\textcolor{AlertRed}{$\blacktriangleright$}] Las demos marcadas se conservan; nunca se relajan umbrales para que un dataset ``pase''.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 17. DATASET FINAL
+% =============================================================================
+\begin{frame}{Dataset de Entrenamiento: 230 Demos con la Herramienta al Centro}
+  \BannerCentral[AgriGreen]{``En las 230 vistas finales la herramienta aparece entera, centrada y con las hojas arriba: la condición de término es consistente.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.3\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AgriGreen}{Copia congelada del 27/11}
+        \Kpi{AgriGreenDark}{230}{demostraciones}\par\vspace{1.6mm}
+        \Kpi{AgriGreenDark}{95\,429}{frames a 20 Hz}\par\vspace{1.6mm}
+        \Kpi{AgriGreenDark}{207 / 23}{entrenamiento / validación\\(partición por episodio)}\par\vspace{1.6mm}
+        {\NoteFont\raggedright Estado 8D (posición, cuaternión y apertura); acción 9D con done; imagen 256$\times$256. Sin fuga causal: el done nunca entra en la observación.\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Vistas finales de las demostraciones (hoja de contactos)}
+        \centering
+        \includegraphics[width=\linewidth, height=34mm, keepaspectratio]{datasets/evaluations_real_v8_xarm5/fig6_final_views_contact_sheet.png}\par
+        \Fuente{datasets/evaluations\_real\_v8\_xarm5 (figura 6).}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% SECCIÓN 04: ENTRENAMIENTO
+% =============================================================================
+\SeccionSlide{04}{Entrenamiento y selección del checkpoint}{400 épocas con la receta del modelo que ya funcionó en el robot; la época se elige por comportamiento frente a líneas base exigentes.}
+
+% =============================================================================
+% 19. RECETA
+% =============================================================================
+\begin{frame}{Receta de Entrenamiento}
+  \BannerCentral[UCNTerracotta]{``Se cambian los datos y se mantiene la receta del modelo v7, para que la comparación refleje el dataset.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNTerracotta}{Modelo y optimización}
+        {\TabFont
+        \setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}L{22mm} L{45mm}@{}}
+          \toprule
+          Observación & 2 frames: imagen 256$\times$256 + estado 8D \\
+          Encoder visual & ResNet-18, GroupNorm, Spatial Softmax \\
+          Generador & 1D U-Net con FiLM, horizonte de 16 acciones \\
+          Representación & relative\_ee (relativa al efector) \\
+          Optimización & AdamW, LR 1e-4 con coseno hasta 1e-6, warmup de 500 pasos, batch 64 \\
+          Regularización & EMA de pesos y color jitter en GPU \\
+          Duración & 400 épocas = 530\,800 pasos (1327 por época), 26 h 17 min en una RTX 4060 Laptop \\
+          Evaluación & checkpoint y evaluación offline cada 5 épocas \\
+          \bottomrule
+        \end{tabular}\par}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Cómo se evalúa cada checkpoint}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Muestreo completo} en las 23 demos de validación: ADE, FDE, error de rotación y F1 del done.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Líneas base exigentes:} quedarse quieto y velocidad constante; ganarle a ``quedarse quieto'' es una vara baja.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Ablación visual:} imágenes de otra demo; si el error no sube, la política no usa la visión.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Decisiones:} dirección correcta desde el reposo y F1 del done por ventana.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Ruta de despliegue offline:} los parámetros de la Jetson (5 pasos DDIM, auto-stop 0,60 $\times$ 5) sobre las demos de validación, y lazo cerrado ROS 2 con el puente simulado.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 20. SELECCIÓN DEL CHECKPOINT
+% =============================================================================
+\begin{frame}{Selección del Checkpoint: la Loss de Validación no Sirve como Criterio}
+  \BannerCentral[UCNTerracotta]{``La loss de validación sube desde la época 10, pero las decisiones mejoran hasta $\sim$125: se elige la época 125 por comportamiento.''}
+  \vspace{1mm}
+  \centering
+  \includegraphics[width=\linewidth, height=43mm, keepaspectratio]{experiments/v8_policy_results/fig1_checkpoint_selection.pdf}\par
+  \vspace{0.6mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      {\NoteFont\raggedright\textbf{(a)} La denoising loss de validación crece mientras la de entrenamiento baja: memoriza las 207 demos, pero eso no predice el comportamiento.\par}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      {\NoteFont\raggedright\textbf{(b)} El error final a 0,75 s se estanca; con imágenes de otra demo sube un 67\,\%: la política usa la imagen.\par}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      {\NoteFont\raggedright\textbf{(c)} F1 del done máximo en la época 125 (0,761); después empeoran las decisiones que dependen de la imagen.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 21. RESULTADOS OFFLINE
+% =============================================================================
+\begin{frame}{Resultados Offline de la Época 125 frente a Líneas Base}
+  \BannerCentral[UCNTerracotta]{``La política no le gana a la velocidad constante en el promedio: su valor está en decidir hacia dónde ir desde el reposo y cuándo detenerse.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNTerracotta}{Validación (23 demos no vistas)}
+        {\TabFont
+        \setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}L{28mm} C{12mm} C{16mm}@{}}
+          \toprule
+          \textbf{Métrica} & \textbf{Política} & \textbf{Referencia} \\
+          \midrule
+          ADE / ADE ejecutado (mm) & 10,0 / 6,0 & --- \\
+          FDE (mm) & 17,4 & 13,0 (vel. const.) \\
+          Error de rotación & 1,71\textdegree & --- \\
+          FDE con imágenes de otra demo & +67\,\% & --- \\
+          Dirección correcta desde el reposo & \textbf{50\,\%} & 22\,\% (dir. media) \\
+          F1 del done & \textbf{0,761} & 0,26 (v7) \\
+          \bottomrule
+        \end{tabular}\par}
+        \vspace{1mm}
+        \Fuente{MODEL\_CARD.md; experiments/v8\_policy\_results/results.json.}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Cómo leer estas cifras}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.4pt}
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{ADE ejecutado:} error en los 3 pasos que el robot ejecuta de cada predicción (receding horizon); es el que importa en el lazo cerrado.
+          \item[\textbf{\textcolor{UCNBlue}{$\blacktriangleright$}}] \textbf{Velocidad constante:} extrapola el último movimiento observado. En el promedio gana, porque a mitad del recorrido la dirección ya es evidente.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Desde el reposo} no hay movimiento que extrapolar: ahí la política acierta la dirección en el 50\,\% de los casos, frente al 22\,\% de ir siempre hacia la dirección media.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Imagen:} con imágenes de otra demo el FDE sube un 67\,\%; la decisión depende de lo que ve la cámara.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Término:} F1 del done 0,761 frente a 0,26 del v7 desplegado, evaluado por ventana.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 21B. VISIÓN Y TÉRMINO (FIGURA A TODO EL ANCHO)
+% =============================================================================
+\begin{frame}{Uso de la Imagen y Decisión de Parar}
+  \BannerCentral[UCNTerracotta]{``La dirección de arranque y la señal de término dependen de la imagen: con imágenes de otra demo, ambas se degradan.''}
+  \vspace{1.5mm}
+  \centering
+  \includegraphics[width=\linewidth, height=46mm, keepaspectratio]{experiments/v8_policy_results/fig3_vision_and_termination.pdf}\par
+  \vspace{1mm}
+  {\NoteFont\raggedright Validación sobre las 23 demos no vistas, con los pasos DDIM de la Jetson. Intervalos por bootstrap sobre demos. Fuente: experiments/v8\_policy\_results (figura 3).\par}
+\end{frame}
+
+% =============================================================================
+% 22. RUTA DE DESPLIEGUE OFFLINE
+% =============================================================================
+\begin{frame}{Ruta de Despliegue Reproducida Offline: v8 frente a v7}
+  \BannerCentral[UCNTerracotta]{``Con los parámetros de la Jetson, el v8 se detiene en 18/18 demos alcanzables; el v7 desplegado, en 7/18 (0/4 a $\pm$90\textdegree).''}
+  \vspace{1mm}
+  \centering
+  \includegraphics[width=\linewidth, height=43mm, keepaspectratio]{experiments/v8_policy_results/fig4_deployed_path_outcomes.pdf}\par
+  \vspace{0.6mm}
+  {\NoteFont\raggedright Distancia de la parada a la meta en las 18 alcanzables: mediana 17,9 mm, p90 32,6 mm, máximo 38,9 mm, con 1 parada anticipada. Las 5 demos fuera del alcance fallan igual en todas las épocas (3 no paran y 2 paran antes). Lazo cerrado ROS 2 simulado: 0 rechazos del puente y 20 Hz. Fuente: experiments/v8\_policy\_results (figura 4).\par}
+\end{frame}
+
+% =============================================================================
+% 23B. INFORME FINAL DEL MODELO v8 (final_model_report del checkpoint elegido)
+% =============================================================================
+\begin{frame}{Informe Final del Modelo v8 (Época 125)}
+  \BannerCentral[UCNTerracotta]{``Auto-stop 0,60 $\times$ 5: 100\,\% de paradas y 18 mm de mediana a la meta en las 18 demos alcanzables.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.71\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=58mm, keepaspectratio]{visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/final_report/final_model_report.png}
+    \end{column}
+    \begin{column}{0.28\textwidth}
+      \begin{Card}[height=55mm, top=0.6mm, bottom=0.6mm]{UCNTerracotta}{Cómo leer la figura}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{0.8pt}
+          \item[\textbf{A}] Loss de entrenamiento (lote y EMA); línea: época 125.
+          \item[\textbf{B}] Validación: ADE ejecutado $\sim$6 mm y FDE $\sim$17 mm frente a las líneas base.
+          \item[\textbf{C}] F1 del done, máximo en la época 125.
+          \item[\textbf{D}] Ruta de la Jetson en las 23 de validación; las 3 sin parada están fuera del alcance (\textdagger).
+          \item[\textbf{E}] Umbral $\times$ paciencia; recuadro: lo desplegado.
+          \item[\textbf{F}] Lazo cerrado ROS 2 con el puente simulado: 0 rechazos.
+        \end{itemize}}
+        \Fuente{train\_real\_v8x5\_relative\_ee\_e400/final\_report.}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% SECCIÓN 05: ROBOT REAL
+% =============================================================================
+\SeccionSlide{05}{Despliegue y resultados en el robot real}{Ensayo del 30 de noviembre: 17 intentos registrados, modelo v7 de referencia y modelo v8, flujo normal y flujo rápido con el modelo cargado una sola vez.}
+
+% =============================================================================
+% 24. DESPLIEGUE Y FLUJO RÁPIDO
+% =============================================================================
+\begin{frame}{Despliegue: Servidor de Política para Ensayos Rápidos}
+  \BannerCentral[UCNBlue]{``La demora entre ensayos no era una compilación del modelo: era relanzar policy\_node (imports, carga, CUDA Graph y RESET fijo) en cada intento.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Flujo normal frente a flujo rápido}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Normal:} cada intento lanza policy\_node; arranque medido en 17,5--19,7 s (imports 6--7,6; modelo $\sim$2; GPU $\sim$3; CUDA Graph 5,4--5,9 s) más un RESET fijo de 5 s.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Rápido:} policy\_node queda como servidor; cada intento usa los servicios start\_episode y stop\_episode, reinicia el estado de la política y termina el RESET al llegar a HOME.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] Patrón de los scripts de evaluación de Diffusion Policy y UMI: \texttt{policy.reset()} entre episodios, sin recargar el modelo \RefNote{chi2025diffusion,chi2024umi}.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] \textbf{Reinicio verificado en el robot:} 3 episodios seguidos con v8 y 5 con v7, sin arrastre entre episodios.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AgriGreen}{Tiempos medidos en la Jetson (mediana)}
+        {\TabFont
+        \setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.25}
+        \begin{tabular}{@{}L{25mm} C{15mm} C{15mm} C{15mm}@{}}
+          \toprule
+          \textbf{Flujo} & \textbf{Orden $\to$ 1.ª acción} & \textbf{Episodio $\to$ 1.ª acción} & \textbf{Sobrecarga por intento} \\
+          \midrule
+          Normal, imagen vieja (v7, n = 2) & 55,1--56,0 s & --- & $\sim$85 s \\
+          Normal, imagen nueva (v8, n = 3) & 52,2--55,3 s & 5,16--5,21 s & $\sim$85 s \\
+          \rowcolor{UCNBlueLight} \textbf{Rápido (v7 y v8, n = 8)} & \textbf{32,3--34,1 s} & \textbf{0,64--0,73 s} & \textbf{$\sim$54 s} \\
+          \bottomrule
+        \end{tabular}\par}
+        \vspace{1.5mm}
+        {\NoteFont\raggedright \textbf{Sobrecarga:} tiempo total del intento menos la inferencia. \textbf{Carga del servidor}, una vez por sesión: 18,2 s (v8) y 17,3 s (v7). \textbf{Lo que queda:} $\sim$24 s de chequeo previo y copia de scripts y $\sim$7 s para armar y arrancar el vigilante.\par}
+        \Fuente{experiments/xarm5\_real\_trials/2026-11-30/NOTES.md.}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 25. PROTOCOLO DE ENSAYO
+% =============================================================================
+\begin{frame}{Protocolo de Ensayo en el Robot Real}
+  \BannerCentral[UCNBlue]{``Éxito: desde HOME3, el brazo se detiene solo a $\leq$ 5 cm sobre la herramienta, sin intervención y sin rechazos del puente.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Cada intento}
+        {\NoteFont
+        \begin{enumerate}\setlength{\itemsep}{1.2pt}
+          \item Se coloca la herramienta en una celda y orientación (etiqueta, p. ej. ``c8 +90'').
+          \item Vuelta a HOME3 con un movimiento articular (go\_home3), con aviso sonoro.
+          \item Chequeo previo: puente en modo real y desarmado, sin error, frenos liberados, TCP a $\leq$ 2 mm de HOME3, cámara publicando y política en IDLE.
+          \item Se arma, empieza el episodio y un vigilante registra el TCP a frecuencia completa.
+          \item Fin por auto-stop neuronal, por el piso (brida a z $\geq$ 0,15 m) o a los 45 s; el vigilante desarma.
+          \item Se guardan las imágenes inicial y final, la serie temporal y la gráfica de control.
+        \end{enumerate}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{Card}[height=\CardHeightTall]{GoldGORE}{Condiciones del 30 de noviembre}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{GoldGORE}{$\blacksquare$}] Puente a 5 cm/s; auto-stop 0,60 $\times$ 5 pasos.
+          \item[\textcolor{GoldGORE}{$\blacksquare$}] Cada movimiento con autorización explícita del operador, que permanece en la parada de emergencia.
+          \item[\textcolor{GoldGORE}{$\blacksquare$}] \textbf{Orden:} primero el v7 (modelo de referencia, para comprobar que el sistema sigue funcionando), después el v8 en flujo normal y rápido, y por último el v7 en flujo rápido.
+          \item[\textcolor{GoldGORE}{$\blacksquare$}] Imagen de la Jetson reconstruida ese día (puente con muñeca a $\pm$177\textdegree\ y caja $|y| \leq$ 0,35 m); los intentos 1--2 usan la imagen anterior.
+          \item[\textcolor{GoldGORE}{$\blacksquare$}] La métrica automática de vista final se revisa a mano en \texttt{final.png}: dio dos falsos negativos.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 26. RESULTADOS EN EL ROBOT: TABLA
+% =============================================================================
+\begin{frame}{Resultados en el Robot Real: Intentos del 30 de Noviembre}
+  \BannerCentral[AgriGreen]{``v8: 8/8 paradas automáticas sobre la herramienta en condición estándar; con la herramienta en la mano del operador, 0/2.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AgriGreen}{Intentos}
+        {\fontsize{4.7}{5.5}\selectfont
+        \setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.98}
+        \begin{tabular}{@{}C{4mm} C{6mm} L{19mm} L{13mm} C{9mm} L{28mm}@{}}
+          \toprule
+          \textbf{\#} & \textbf{Mod.} & \textbf{Flujo} & \textbf{Posición} & \textbf{Parada} & \textbf{Resultado} \\
+          \midrule
+          1 & v7 & normal (img. vieja) & centro & 21,4 s & \CheckMarkTab\ sobre la herramienta \\
+          2 & v7 & normal (img. vieja) & derecha & 21,4 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 3 & v8 & normal & c5 0 & 32,3 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 4 & v8 & normal & c8 +90 & 32,9 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 5 & v8 & normal & c2 $-$90 & 32,2 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 6 & v8 & rápido (ep. 1) & c5 0 & 32,3 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 7 & v8 & rápido (ep. 2) & c8 +90 & 29,8 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 8 & v8 & rápido (ep. 3) & c2 +90 & 26,6 s & \CheckMarkTab\ (revisado en final.png) \\
+          9 & v7 & rápido (ep. 1) & c9 0 & 23,7 s & \CheckMarkTab\ (revisado en final.png) \\
+          10 & v7 & rápido (ep. 2) & c7 0 & --- & \CrossMarkTab\ fue al lado contrario \\
+          11 & v7 & rápido (ep. 3) & c4 0 & 32,0 s & \CheckMarkTab\ vista final corrida \\
+          12 & v7 & rápido (ep. 4) & c6 0 & 25,0 s & \CheckMarkTab\ sobre la herramienta \\
+          13 & v7 & rápido (ep. 5) & c8 0 & 23,5 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 15 & v8 & rápido (ep. 2) & c8 0 & 28,3 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 16 & v8 & rápido (ep. 3) & c8 0 & 27,9 s & \CheckMarkTab\ sobre la herramienta \\
+          \rowcolor{UCNBlueLight} 17 & v8 & rápido (ep. 4) & der. (mano) & --- & \CrossMarkTab\ no paró (45 s) \\
+          \rowcolor{UCNBlueLight} 18 & v8 & rápido (ep. 5) & centro (mano) & --- & \CrossMarkTab\ error del driver \\
+          \bottomrule
+        \end{tabular}\par}
+        \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (trials.csv y NOTES.md).}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Tasa de éxito con IC 95\,\% de Wilson}
+        \centering
+        \begin{tikzpicture}
+          \begin{axis}[
+            width=58mm, height=34mm,
+            ybar, bar width=3.4mm, bar shift=0pt, ymin=0, ymax=105,
+            symbolic x coords={a,b,c,d,e},
+            xtick={a,b,c,d,e},
+            xticklabels={{v7\\23/11\\9/14}, {v7\\30/11\\6/7}, {v7\\total\\15/21}, {v8\\estándar\\8/8}, {v8\\todos\\8/10}},
+            xticklabel style={align=center, font=\fontsize{4.4}{5}\selectfont},
+            yticklabel style={font=\fontsize{4.6}{5.2}\selectfont},
+            ylabel={éxito (\%)}, ylabel style={font=\fontsize{5}{6}\selectfont},
+            ymajorgrids, grid style={gray!25}, enlarge x limits=0.2,
+            axis line style={gray!60}, tick style={gray!60},
+            error bars/y dir=both, error bars/y explicit,
+            error bars/error bar style={line width=0.6pt, InfonorBlue},
+          ]
+            \addplot[fill=UCNCyan, draw=UCNCyan] coordinates {
+              (a,64) -= (0,25) += (0,20)
+              (b,86) -= (0,37) += (0,11)
+              (c,71) -= (0,21) += (0,15)};
+            \addplot[fill=AgriGreen, draw=AgriGreen] coordinates {
+              (d,100) -= (0,32) += (0,0)
+              (e,80) -= (0,31) += (0,14)};
+          \end{axis}
+        \end{tikzpicture}\par
+        {\NoteFont\raggedright Con 8 intentos estándar, el límite inferior del v8 (68\,\%) todavía queda bajo el 71\,\% del v7: hacen falta más intentos para afirmar que es mejor \RefNote{wilson1927probable}.\par}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 27. UN INTENTO EN DETALLE
+% =============================================================================
+\begin{frame}{Un Intento en Detalle: v8, Flujo Rápido, Celda c8 con las Hojas a +90\textdegree}
+  \BannerCentral[AgriGreen]{``El TCP sigue al comando de la política; la señal de término sube de 0 a 0,8 en menos de 1 s al llegar, y el brazo se detiene a los 29,8 s.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.7\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=55mm, keepaspectratio]{experiments/xarm5_real_trials/2026-11-30/trial_007/control.png}
+    \end{column}
+    \begin{column}{0.28\textwidth}
+      \centering
+      \Foto{height=23mm}{experiments/xarm5_real_trials/2026-11-30/trial_007/pre.png}{Inicio (HOME3)}\par\vspace{1mm}
+      \Foto{height=23mm}{experiments/xarm5_real_trials/2026-11-30/trial_007/final.png}{Final (auto-stop)}\par\vspace{0.8mm}
+      {\CaptionFont\raggedright Recorrido de 722 mm. En (F), los puntos grises y la caja de $\pm$0,30 m son las referencias de v7 de la herramienta de gráficas.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 28A-F. GRÁFICAS DE CONTROL DE LOS ENSAYOS (control.png de cada intento)
+% =============================================================================
+\begin{frame}{Gráficas de Control (1/8): v8, Flujo Normal}
+  \BannerCentral[AgriGreen]{``El TCP medido sigue al comando suavizado; el done permanece cerca de 0 durante el recorrido y sube solo al llegar.''}
+  \vspace{1.5mm}
+  \ControlPar{003}{\textbf{Intento 3} $\cdot$ v8 $\cdot$ normal $\cdot$ c5 0: auto-stop a 32,3 s; recorrido de 639 mm; done máximo 0,80.}
+             {004}{\textbf{Intento 4} $\cdot$ v8 $\cdot$ normal $\cdot$ c8 +90: auto-stop a 32,9 s; recorrido de 718 mm; la muñeca gira hacia las hojas.}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento).}
+\end{frame}
+
+\begin{frame}{Gráficas de Control (2/8): v8, Flujo Normal y Flujo Rápido}
+  \BannerCentral[AgriGreen]{``En c5 0, el flujo rápido (intento 6) reproduce el recorrido y la parada del flujo normal (intento 3): 32,3 s en ambos.''}
+  \vspace{1.5mm}
+  \ControlPar{005}{\textbf{Intento 5} $\cdot$ v8 $\cdot$ normal $\cdot$ c2 $-$90: auto-stop a 32,2 s (done justo sobre el umbral); recorrido de 603 mm.}
+             {006}{\textbf{Intento 6} $\cdot$ v8 $\cdot$ rápido (ep. 1) $\cdot$ c5 0: auto-stop a 32,3 s; recorrido de 627 mm; comparar con el intento 3.}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento).}
+\end{frame}
+
+\begin{frame}{Gráficas de Control (3/8): Éxito del v8 frente al Fallo del v7}
+  \BannerCentral[AlertRed]{``Cuando la política no reconoce la herramienta, el done no sube y el brazo sigue bajando: en el intento 10 nunca pasó de 0,003.''}
+  \vspace{1.5mm}
+  \ControlPar{008}{\textbf{Intento 8} $\cdot$ v8 $\cdot$ rápido (ep. 3) $\cdot$ c2 +90: auto-stop a 26,6 s. El veredicto del título es un falso negativo de la métrica automática: la vista final está sobre la herramienta.}
+             {010}{\textbf{Intento 10} $\cdot$ v7 $\cdot$ rápido $\cdot$ c7 0: fue hacia la derecha con la herramienta a la izquierda; el operador lo detuvo con la parada de emergencia a z = 0,175 m.}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento).}
+\end{frame}
+
+\begin{frame}{Gráficas de Control (4/8): v7 con la Imagen Anterior de la Jetson}
+  \BannerCentral[UCNCyan]{``El v7 repite lo del 23 de noviembre en las posiciones de sus demos: recorrido más rápido y parada a los 21 s.''}
+  \vspace{1.5mm}
+  \ControlPar{001}{\textbf{Intento 1} $\cdot$ v7 $\cdot$ normal $\cdot$ centro: auto-stop a 21,4 s; recorrido de 614 mm; done máximo 0,997.}
+             {002}{\textbf{Intento 2} $\cdot$ v7 $\cdot$ normal $\cdot$ derecha: auto-stop a 21,4 s; y recortada en $-$0,30 m por la caja anterior del puente.}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento).}
+\end{frame}
+
+\begin{frame}{Gráficas de Control (5/8): v7, Flujo Rápido}
+  \BannerCentral[UCNCyan]{``Con el modelo cargado una sola vez, los episodios siguientes empiezan a 0,7 s y el comportamiento no cambia entre episodios.''}
+  \vspace{1.5mm}
+  \ControlPar{009}{\textbf{Intento 9} $\cdot$ v7 $\cdot$ rápido (ep. 1) $\cdot$ c9 0: auto-stop a 23,7 s; recorrido de 739 mm. Falso negativo de la métrica: la cámara quedó más cerca que en las demos.}
+             {011}{\textbf{Intento 11} $\cdot$ v7 $\cdot$ rápido (ep. 3) $\cdot$ c4 0: auto-stop a 32,0 s con el done en 0,61; sobre la herramienta, con la vista final corrida.}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento).}
+\end{frame}
+
+\begin{frame}{Gráficas de Control (6/8): v7, Flujo Rápido}
+  \BannerCentral[UCNCyan]{``En la celda c6 la base termina girada 0,52 rad: con el tope anterior de 0,5 rad, la vuelta automática a HOME3 se habría rechazado.''}
+  \vspace{1.5mm}
+  \ControlPar{012}{\textbf{Intento 12} $\cdot$ v7 $\cdot$ rápido (ep. 4) $\cdot$ c6 0: auto-stop a 25,0 s; recorrido de 761 mm.}
+             {013}{\textbf{Intento 13} $\cdot$ v7 $\cdot$ rápido (ep. 5) $\cdot$ c8 0: auto-stop a 23,5 s; recorrido de 697 mm.}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento).}
+\end{frame}
+
+\begin{frame}{Gráficas de Control (7/8): v8, Intentos 15 y 16 en c8 0}
+  \BannerCentral[AgriGreen]{``Dos repeticiones en la misma posición terminan casi en el mismo punto: 8,9 mm de diferencia en x y 0,2 mm en y.''}
+  \vspace{1.5mm}
+  \ControlPar{015}{\textbf{Intento 15} $\cdot$ v8 $\cdot$ rápido (ep. 2) $\cdot$ c8 0: auto-stop a 28,3 s; done máximo 0,99; TCP final (0,519; $-$0,046; 0,336) m.}
+             {016}{\textbf{Intento 16} $\cdot$ v8 $\cdot$ rápido (ep. 3) $\cdot$ c8 0, repetición: auto-stop a 27,9 s; done máximo 1,00; TCP final (0,528; $-$0,046; 0,335) m.}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento; etiquetas según pre.png).}
+\end{frame}
+
+\begin{frame}{Gráficas de Control (8/8): v8 con la Herramienta en la Mano del Operador}
+  \BannerCentral[AlertRed]{``Con la herramienta sostenida a mano, la política corrige el rumbo pero no reconoce el final: el done no supera 0,40.''}
+  \vspace{1.5mm}
+  \ControlPar{017}{\textbf{Intento 17} $\cdot$ v8 $\cdot$ rápido (ep. 4) $\cdot$ derecha, en la mano: va a la derecha (y $\approx$ $-$0,20 m) y sigue avanzando con correcciones laterales; done con un pico de 0,40; el vigilante corta a los 45 s.}
+             {018}{\textbf{Intento 18} $\cdot$ v8 $\cdot$ rápido (ep. 5) $\cdot$ centro, en la mano: avanza en zigzag lateral sin que el done suba (máx. 0,02); termina con un error del driver a los 41,9 s (z = 0,284 m).}
+  \Fuente{experiments/xarm5\_real\_trials/2026-11-30 (control.png de cada intento; etiquetas según pre.png).}
+\end{frame}
+
+% =============================================================================
+% 28. VISTAS FINALES
+% =============================================================================
+\begin{frame}{Vistas Finales de la Cámara al Detenerse}
+  \BannerCentral[AgriGreen]{``Las seis vistas finales del v8 reproducen la condición de término de las demos; el fallo del v7 en c7 termina mirando un ArUco.''}
+  \vspace{1.2mm}
+  \centering
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_003/final.png}{3 $\cdot$ v8 c5 0}\hspace{0.8mm}%
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_004/final.png}{4 $\cdot$ v8 c8 +90}\hspace{0.8mm}%
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_005/final.png}{5 $\cdot$ v8 c2 $-$90}\hspace{0.8mm}%
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_006/final.png}{6 $\cdot$ v8 c5 0 (rápido)}\par\vspace{1mm}
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_007/final.png}{7 $\cdot$ v8 c8 +90 (rápido)}\hspace{0.8mm}%
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_008/final.png}{8 $\cdot$ v8 c2 +90 (rápido)}\hspace{0.8mm}%
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_012/final.png}{12 $\cdot$ v7 c6 0}\hspace{0.8mm}%
+  \Foto{height=21mm}{experiments/xarm5_real_trials/2026-11-30/trial_010/final.png}{10 $\cdot$ v7 c7 0: fallo}\par
+  \vspace{0.8mm}
+  {\CaptionFont Imágenes de la cámara de la brida (640$\times$480) al terminar cada intento. En el intento 10 el operador detuvo el brazo con la parada de emergencia a z = 0,175 m.\par}
+\end{frame}
+
+% =============================================================================
+% 29. DISCUSIÓN
+% =============================================================================
+\begin{frame}{Análisis Crítico de los Resultados}
+  \BannerCentral[AlertRed]{``Los resultados son positivos pero preliminares: pocos intentos, casi solo celdas centrales para el v8 y una métrica automática que todavía requiere revisión manual.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AgriGreen}{Lo que muestran los datos}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{AgriGreen}{\CheckMarkTab}] La cadena completa funciona en el robot: demos a mano $\to$ poses DROID $\to$ dataset auditado $\to$ DP $\to$ Jetson.
+          \item[\textcolor{AgriGreen}{\CheckMarkTab}] El v8 resolvió las orientaciones a $\pm$90\textdegree, donde el v7 fallaba offline (0/4).
+          \item[\textcolor{AgriGreen}{\CheckMarkTab}] Lo predicho offline (18/18 paradas en la ruta de despliegue) se sostuvo en las posiciones ensayadas.
+          \item[\textcolor{AgriGreen}{\CheckMarkTab}] El reinicio entre episodios no arrastra errores: el flujo rápido ahorra $\sim$31 s por intento.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{Card}[height=\CardHeightTall]{AlertRed}{Limitaciones}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{AlertRed}{$\times$}] $n$ = 8 intentos estándar para el v8: IC 95\,\% de 68--100\,\%.
+          \item[\textcolor{AlertRed}{$\times$}] Con la herramienta sostenida a mano (17 y 18) no terminó: el done no superó 0,40.
+          \item[\textcolor{AlertRed}{$\times$}] Sin probar con el v8: celdas laterales (1, 3, 4, 6, 7 y 9), 180\textdegree\ y c7, donde falló el v7.
+          \item[\textcolor{AlertRed}{$\times$}] El v8 es más lento: paradas a 26,6--32,9 s frente a 21,4--32,0 s del v7 (17 mm en los primeros 3 s frente a 61 mm).
+          \item[\textcolor{AlertRed}{$\times$}] Offline pierde con la velocidad constante en el promedio; su valor está en las decisiones.
+          \item[\textcolor{AlertRed}{$\times$}] 21\,\% de los frames de las demos están fuera del alcance del robot.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 30. PRÓXIMOS PASOS
+% =============================================================================
+\begin{frame}{Próximos Pasos}
+  \BannerCentral[UCNBlue]{``Ampliar la evaluación en el robot antes de cambiar el modelo, con al menos 20 intentos por condición.''}
+  \vspace{1mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNBlue}{Evaluación}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] v8 en celdas laterales, 180\textdegree\ y c7, con el tope de giro de la base ya ampliado (1,2 rad).
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] $\geq$ 20 intentos por condición y comparación pareada v7/v8 en las mismas posiciones.
+          \item[\textcolor{UCNBlue}{$\blacktriangleright$}] Mejorar la métrica automática de vista final.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{Card}[height=\CardHeightTall]{UCNTerracotta}{Datos y entrenamiento}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{UCNTerracotta}{$\blacktriangleright$}] Ablación: 230 demos frente a las 137 factibles.
+          \item[\textcolor{UCNTerracotta}{$\blacktriangleright$}] Regrabar las 6 combinaciones sin final alcanzable con un final en diagonal más cerca del robot.
+          \item[\textcolor{UCNTerracotta}{$\blacktriangleright$}] Grabar también las cámaras IR estéreo para probar VIO estéreo-inercial.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{Card}[height=\CardHeightTall]{PurpleAction}{Sistema}
+        {\NoteFont
+        \begin{itemize}\setlength{\itemsep}{1.2pt}
+          \item[\textcolor{PurpleAction}{$\blacktriangleright$}] Reducir la sobrecarga restante del ensayo ($\sim$24 s de chequeo y copia, $\sim$7 s al armar).
+          \item[\textcolor{PurpleAction}{$\blacktriangleright$}] Detectar en el chequeo previo si hay dos puentes del robot activos.
+          \item[\textcolor{PurpleAction}{$\blacktriangleright$}] Retomar el RL fine-tuning (DPPO) sobre la política real.
+        \end{itemize}}
+      \end{Card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 31. REFERENCIAS
+% =============================================================================
+\begin{frame}[t]{Referencias}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \RefsFont
+      \begin{thebibliography}{x}\setlength{\itemsep}{1.2pt}
+        \bibitem[Campos et al. 2021]{campos2021orbslam3} C. Campos, R. Elvira, J. J. Gómez Rodríguez, J. M. M. Montiel, J. D. Tardós. \newblock ORB-SLAM3: An accurate open-source library for visual, visual-inertial, and multimap SLAM. \newblock \emph{IEEE Trans. Robotics}, 37(6):1874--1890, 2021.
+        \bibitem[Chi et al. 2024]{chi2024umi} C. Chi, Z. Xu, C. Pan, E. Cousineau, B. Burchfiel, S. Feng, R. Tedrake, S. Song. \newblock Universal Manipulation Interface: In-the-wild robot teaching without in-the-wild robots. \newblock \emph{Robotics: Science and Systems (RSS)}, 2024.
+        \bibitem[Chi et al. 2025]{chi2025diffusion} C. Chi, Z. Xu, S. Feng, E. Cousineau, Y. Du, B. Burchfiel, R. Tedrake, S. Song. \newblock Diffusion Policy: Visuomotor policy learning via action diffusion. \newblock \emph{Int. J. Robotics Research}, 44(10--11):1684--1704, 2025.
+        \bibitem[Labbé \& Michaud 2019]{labbe2019rtabmap} M. Labbé, F. Michaud. \newblock RTAB-Map as an open-source lidar and visual simultaneous localization and mapping library for large-scale and long-term online operation. \newblock \emph{Journal of Field Robotics}, 36(2):416--446, 2019.
+      \end{thebibliography}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \RefsFont
+      \begin{thebibliography}{x}\setlength{\itemsep}{1.2pt}
+        \bibitem[Park \& Martin 1994]{park1994robot} F. C. Park, B. J. Martin. \newblock Robot sensor calibration: Solving AX = XB on the Euclidean group. \newblock \emph{IEEE Trans. Robotics and Automation}, 10(5):717--721, 1994.
+        \bibitem[Song et al. 2021]{song2021ddim} J. Song, C. Meng, S. Ermon. \newblock Denoising diffusion implicit models. \newblock \emph{International Conference on Learning Representations (ICLR)}, 2021.
+        \bibitem[Teed \& Deng 2021]{teed2021droid} Z. Teed, J. Deng. \newblock DROID-SLAM: Deep visual SLAM for monocular, stereo, and RGB-D cameras. \newblock \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 34, 2021.
+        \bibitem[Wilson 1927]{wilson1927probable} E. B. Wilson. \newblock Probable inference, the law of succession, and statistical inference. \newblock \emph{Journal of the American Statistical Association}, 22(158):209--212, 1927.
+      \end{thebibliography}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 32. CIERRE
+% =============================================================================
+{
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain,t]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[InfonorBlue] (current page.north west) rectangle (current page.south east);
+    \fill[InfonorOrange] (current page.south west) rectangle ([yshift=1.6mm]current page.south east);
+    \node[anchor=north west] at ([xshift=4mm, yshift=-3.5mm]current page.north west) {%
+      \IfFileExists{../presentacion_infonor2026/assets/logo_ucn_invert.png}{\includegraphics[height=6.5mm]{logo_ucn_invert.png}\hspace{2mm}}{}%
+      \IfFileExists{../presentacion_infonor2026/assets/logo_pdia.png}{\includegraphics[height=6.5mm]{logo_pdia.png}\hspace{2mm}}{}%
+      \IfFileExists{../presentacion_infonor2026/assets/logo_gore.png}{\includegraphics[height=6.5mm]{logo_gore.png}}{}};
+  \end{tikzpicture}\par
+  \vspace*{12mm}
+  {\fontsize{20}{24}\selectfont\bfseries\textcolor{white}{Preguntas}}\\[2.5mm]
+  {\color{InfonorOrange}\rule{0.5\linewidth}{1.2mm}}\\[2.5mm]
+  {\fontsize{9}{11.5}\selectfont\textcolor{white}{\textbf{Muchas gracias por su atención}}}\\[2.5mm]
+  {\fontsize{6.5}{8.5}\selectfont\textcolor{white!90}{%
+    Brayan Gerson Duran Toconas (\texttt{brayan.duran@alumnos.ucn.cl}) $\cdot$ Dr. Álvaro Prado Romo (\texttt{alvaro.prado@ucn.cl})}}\\[4mm]
+  \begin{tcolorbox}[enhanced, colback=GoldGORELight, colframe=GoldGORE, boxrule=0.6pt, arc=\CardArc,
+                    top=0.8mm, bottom=0.8mm, left=2mm, right=2mm]
+    {\fontsize{5.2}{6.4}\selectfont\textcolor{TextDark}{%
+    \textbf{Agradecimiento Institucional y Financiamiento:}\\
+    ``Esta investigación fue realizada en cumplimiento de los aportes asociados al proyecto `Formación de Capital Humano Avanzado en Inteligencia Artificial para la Revolución Digital de la Región de Antofagasta', financiado a través del Fondo Regional para la Productividad y el Desarrollo, BIP 40074839-0.''}\\[0.4mm]
+    {\fontsize{4.8}{5.8}\selectfont\textcolor{TextDark!80}{Doctorado en Inteligencia Artificial (PDIA-UCN) $\cdot$ Universidad Católica del Norte}}\par}
+  \end{tcolorbox}
+\end{frame}
+}
+
+\end{document}
