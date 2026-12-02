@@ -1,18 +1,18 @@
 trial,label,success_over_tool,success_auto,success_user,autostop,autostop_s,camera_over_tool,demo_height_range_m,approach_height_ref_m,reason,final_view_ok,final_view_z,final_scale_vs_demo_median,tcp_end,path_mm,z_min,speed_p95_mm_s,done_max
-trial_001,v7 centro (como el intento 1 del 23),True,True,,True,21.37910509109497,True,"[0.188, 0.31]",0.238,parada automática de la política,True,"[-1.63, 0.23]",0.79,"[0.5225, -0.0278, 0.355]",613.7,0.355,53.2,0.997
-trial_002,v7 derecha rectas (como los intentos 5-6 del 23),True,True,,True,21.44880199432373,True,"[0.171, 0.303]",0.231,parada automática de la política,True,"[0.43, 0.03]",0.87,"[0.4831, -0.3, 0.3493]",697.1,0.3493,54.2,0.997
-trial_003,v8 normal c5 0,True,True,,True,32.31675934791565,True,"[0.188, 0.31]",0.268,parada automática de la política,True,"[0.89, 1.02]",0.99,"[0.5345, -0.0006, 0.3196]",639.4,0.3196,51.5,0.799
-trial_004,v8 normal c8 +90,True,True,,True,32.89640998840332,True,"[0.228, 0.335]",0.284,parada automática de la política,True,"[0.8, 1.58]",0.86,"[0.654, 0.077, 0.3399]",717.6,0.3399,53.2,0.801
-trial_005,v8 normal c2 -90,True,True,,True,32.17587900161743,True,"[0.188, 0.442]",0.243,parada automática de la política,True,"[-0.67, 1.07]",1.02,"[0.4952, -0.0386, 0.3239]",602.7,0.3239,50.5,0.797
-trial_006,v8 fast c5 0,True,True,,True,32.29813528060913,True,"[0.188, 0.335]",0.268,parada automática de la política,True,"[-0.28, 0.97]",0.91,"[0.5442, -0.0325, 0.3296]",626.5,0.3296,50.0,0.799
-trial_007,v8 fast c8 +90,True,True,,True,29.848838806152344,True,"[0.228, 0.335]",0.284,parada automática de la política,True,"[0.96, 1.5]",0.81,"[0.6598, 0.0799, 0.3482]",721.8,0.3482,54.7,0.807
-trial_008,v8 fast c2 +90,False,True,,True,26.597737550735474,False,"[0.24, 0.474]",0.298,parada automática de la política,True,"[1.92, 1.55]",0.83,"[0.4674, 0.0768, 0.3555]",562.7,0.3555,51.9,0.99
-trial_009,v7 fast c9 0,False,True,,True,23.74816393852234,False,"[0.171, 0.321]",0.23,parada automática de la política,True,"[0.94, -0.49]",1.23,"[0.5935, -0.327, 0.3338]",738.5,0.3338,55.0,0.793
-trial_010,v7 fast c7 0,False,False,,False,,True,"[0.198, 0.321]",0.235,ERROR del puente o del driver: set_servo_cartesian ret=1 (),False,,,"[0.656, -0.2078, 0.1747]",834.4,0.1747,53.2,0.003
-trial_011,v7 fast c4 0,True,False,,True,31.998839378356934,True,"[0.24, 0.345]",0.286,parada automática de la política,False,"[-3.5, 0.95]",1.19,"[0.4784, 0.2056, 0.3143]",647.1,0.3143,53.4,0.612
-trial_012,v7 fast c6 0,True,True,,True,25.047561168670654,True,"[0.171, 0.321]",0.255,parada automática de la política,True,"[-1.18, 2.23]",1.05,"[0.5178, -0.3203, 0.3259]",760.7,0.3259,54.5,0.992
-trial_013,v7 fast c8 0,True,True,,True,23.546462297439575,True,"[0.16, 0.335]",0.272,parada automática de la política,True,"[-1.46, 0.15]",0.77,"[0.6222, -0.0422, 0.3482]",696.7,0.3482,53.1,0.796
-trial_015,v8 fast c8 0,True,True,,True,28.326870679855347,True,"[0.188, 0.29]",0.242,parada automática de la política,True,"[-0.46, 1.65]",0.9,"[0.5191, -0.0457, 0.3358]",649.3,0.3358,52.3,0.991
-trial_016,v8 fast c8 0 (repetición),True,True,,True,27.91402006149292,True,"[0.188, 0.335]",0.228,parada automática de la política,True,"[-0.38, 2.2]",0.91,"[0.528, -0.0455, 0.3346]",642.1,0.3346,52.6,0.996
-trial_017,"v8 fast derecha, herramienta en la mano",False,False,,False,,True,"[0.16, 0.301]",0.219,tiempo máximo (45 s),False,"[5.11, -3.95]",1.57,"[0.6168, -0.1516, 0.3499]",796.0,0.3499,49.7,0.399
-trial_018,"v8 fast centro, herramienta en la mano",False,False,,False,,,"[0.228, 0.335]",0.297,ERROR del puente o del driver: set_servo_cartesian ret=1 (),False,,,"[0.6731, 0.1159, 0.284]",906.8,0.284,52.8,0.023
+trial_001,v7 centro (como el intento 1 del 23),True,True,True,True,21.37910509109497,True,"[0.188, 0.31]",0.238,parada automática de la política,True,"[-1.63, 0.23]",0.79,"[0.5225, -0.0278, 0.355]",613.7,0.355,53.2,0.997
+trial_002,v7 derecha rectas (como los intentos 5-6 del 23),True,True,True,True,21.44880199432373,True,"[0.171, 0.303]",0.231,parada automática de la política,True,"[0.43, 0.03]",0.87,"[0.4831, -0.3, 0.3493]",697.1,0.3493,54.2,0.997
+trial_003,v8 normal c5 0,True,True,True,True,32.31675934791565,True,"[0.188, 0.31]",0.268,parada automática de la política,True,"[0.89, 1.02]",0.99,"[0.5345, -0.0006, 0.3196]",639.4,0.3196,51.5,0.799
+trial_004,v8 normal c8 +90,True,True,True,True,32.89640998840332,True,"[0.228, 0.335]",0.284,parada automática de la política,True,"[0.8, 1.58]",0.86,"[0.654, 0.077, 0.3399]",717.6,0.3399,53.2,0.801
+trial_005,v8 normal c2 -90,True,True,True,True,32.17587900161743,True,"[0.188, 0.442]",0.243,parada automática de la política,True,"[-0.67, 1.07]",1.02,"[0.4952, -0.0386, 0.3239]",602.7,0.3239,50.5,0.797
+trial_006,v8 fast c5 0,True,True,True,True,32.29813528060913,True,"[0.188, 0.335]",0.268,parada automática de la política,True,"[-0.28, 0.97]",0.91,"[0.5442, -0.0325, 0.3296]",626.5,0.3296,50.0,0.799
+trial_007,v8 fast c8 +90,True,True,True,True,29.848838806152344,True,"[0.228, 0.335]",0.284,parada automática de la política,True,"[0.96, 1.5]",0.81,"[0.6598, 0.0799, 0.3482]",721.8,0.3482,54.7,0.807
+trial_008,v8 fast c2 +90,False,True,True,True,26.597737550735474,False,"[0.24, 0.474]",0.298,parada automática de la política,True,"[1.92, 1.55]",0.83,"[0.4674, 0.0768, 0.3555]",562.7,0.3555,51.9,0.99
+trial_009,v7 fast c9 0,False,True,True,True,23.74816393852234,False,"[0.171, 0.321]",0.23,parada automática de la política,True,"[0.94, -0.49]",1.23,"[0.5935, -0.327, 0.3338]",738.5,0.3338,55.0,0.793
+trial_010,v7 fast c7 0,False,False,False,False,,True,"[0.198, 0.321]",0.235,ERROR del puente o del driver: set_servo_cartesian ret=1 (),False,,,"[0.656, -0.2078, 0.1747]",834.4,0.1747,53.2,0.003
+trial_011,v7 fast c4 0,True,False,True,True,31.998839378356934,True,"[0.24, 0.345]",0.286,parada automática de la política,False,"[-3.5, 0.95]",1.19,"[0.4784, 0.2056, 0.3143]",647.1,0.3143,53.4,0.612
+trial_012,v7 fast c6 0,True,True,True,True,25.047561168670654,True,"[0.171, 0.321]",0.255,parada automática de la política,True,"[-1.18, 2.23]",1.05,"[0.5178, -0.3203, 0.3259]",760.7,0.3259,54.5,0.992
+trial_013,v7 fast c8 0,True,True,True,True,23.546462297439575,True,"[0.16, 0.335]",0.272,parada automática de la política,True,"[-1.46, 0.15]",0.77,"[0.6222, -0.0422, 0.3482]",696.7,0.3482,53.1,0.796
+trial_015,v8 fast c8 0,True,True,True,True,28.326870679855347,True,"[0.188, 0.29]",0.242,parada automática de la política,True,"[-0.46, 1.65]",0.9,"[0.5191, -0.0457, 0.3358]",649.3,0.3358,52.3,0.991
+trial_016,v8 fast c8 0 (repetición),True,True,True,True,27.91402006149292,True,"[0.188, 0.335]",0.228,parada automática de la política,True,"[-0.38, 2.2]",0.91,"[0.528, -0.0455, 0.3346]",642.1,0.3346,52.6,0.996
+trial_017,"v8 fast derecha, herramienta en la mano",False,False,False,False,,True,"[0.16, 0.301]",0.219,tiempo máximo (45 s),False,"[5.11, -3.95]",1.57,"[0.6168, -0.1516, 0.3499]",796.0,0.3499,49.7,0.399
+trial_018,"v8 fast centro, herramienta en la mano",False,False,False,False,,,"[0.228, 0.335]",0.297,ERROR del puente o del driver: set_servo_cartesian ret=1 (),False,,,"[0.6731, 0.1159, 0.284]",906.8,0.284,52.8,0.023

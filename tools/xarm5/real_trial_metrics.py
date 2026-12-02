@@ -30,6 +30,14 @@ entre 0,188 y 0,340 m), así que la mediana de las vecinas no define un "punto d
 3. El tamaño aparente de las tijeras (que equivale a la distancia) queda entre los percentiles 5 y 95 de esas demos.
 El juicio del usuario (``success_user``) se puede añadir con ``--set-user TRIAL true|false``.
 
+Modelo de cada intento: la versión con que empieza la etiqueta (``v8 c5 +90`` -> ``v8``) o, si no la tiene, el campo
+``model`` que guarda ``--model TEXT`` (opcional). Sin ninguno de los dos queda "sin indicar". El resumen separa las
+tasas por modelo y, si hay juicio manual (``--set-user``), lo da como resultado de referencia.
+
+AVISO: la referencia de la vista final (centroide y escala de las tijeras) sale SIEMPRE de los últimos frames de las
+demos de ``DATASET`` (v7, ``demonstrations_real_v7_xarm5_v2.zarr``). Eso no sirve como criterio estricto
+(``success_auto``) para los ensayos de otros modelos; ``success_over_tool`` no depende de esa referencia.
+
 Las tijeras se segmentan por color (naranja: H < 20 y S > 110 en HSV de OpenCV), en la imagen que ve la política
 (640x480 a 256x256 con INTER_AREA).
 
@@ -43,6 +51,7 @@ import argparse
 import csv
 import json
 import math
+import re
 from pathlib import Path
 
 import cv2
@@ -132,11 +141,24 @@ def wilson(k: int, n: int, z: float = 1.96):
     return (max(0.0, c - h), min(1.0, c + h))
 
 
-def evaluate(trial_dir: Path, ref: dict, max_z: float, label: str) -> dict:
+def trial_model(row: dict) -> str:
+    """Modelo de un intento: el primer token de la etiqueta si es ``v<N>...`` (lo escribe el usuario: ``v8 fast c5 0``);
+    si no, el campo ``model`` (``--model``, p. ej. la carpeta ``model`` o ``model_v7``); si no, ``?``."""
+    parts = str(row.get("label") or "").split()
+    if parts and re.match(r"^v\d+", parts[0]):
+        return parts[0]
+    if row.get("model"):
+        return str(row["model"])
+    return "?"
+
+
+def evaluate(trial_dir: Path, ref: dict, max_z: float, label: str, model: str = "") -> dict:
     mon = json.loads((trial_dir / "monitor.json").read_text())
     out = {"trial": trial_dir.name, "label": label, **{k: mon.get(k) for k in (
         "reason", "inference_s", "autostop_s", "tcp_start", "tcp_end", "displacement_mm", "path_mm", "z_min",
         "speed_p95_mm_s", "done_max", "warnings")}}
+    if model:
+        out["model"] = model
     out["autostop"] = mon.get("autostop_s") is not None and "parada automática" in str(mon.get("reason"))
     pre = cv2.imread(str(trial_dir / "pre.png")) if (trial_dir / "pre.png").exists() else None
     fin = cv2.imread(str(trial_dir / "final.png")) if (trial_dir / "final.png").exists() else None
@@ -184,34 +206,62 @@ def write_summary(session: Path, rows: list, ref: dict):
         for r in rows:
             w.writerow([json.dumps(r.get(k)) if isinstance(r.get(k), (list, dict)) else r.get(k) for k in flat_keys])
     n = len(rows)
-    k_proto = sum(bool(r.get("success_over_tool")) for r in rows)
-    lo_p, hi_p = wilson(k_proto, n)
     k_auto = sum(bool(r["success_auto"]) for r in rows)
     judged = [r for r in rows if r.get("success_user") is not None]
-    k_user = sum(bool(r["success_user"]) for r in judged)
     lo, hi = wilson(k_auto, n)
     times = [r["autostop_s"] for r in rows if r.get("autostop_s") is not None]
+    models = sorted({trial_model(r) for r in rows})
+
+    def rates(rs: list, who: str) -> list:
+        m = len(rs)
+        kp = sum(bool(r.get("success_over_tool")) for r in rs)
+        ka = sum(bool(r["success_auto"]) for r in rs)
+        lp, hp = wilson(kp, m)
+        la, ha = wilson(ka, m)
+        return [f"* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras), {who}: "
+                f"{kp}/{m} = {100 * kp / max(m, 1):.0f} %** (IC Wilson 95 %: {100 * lp:.0f}–{100 * hp:.0f} %).",
+                f"* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia), {who}: "
+                f"{ka}/{m} = {100 * ka / max(m, 1):.0f} %** (IC 95 %: {100 * la:.0f}–{100 * ha:.0f} %)."
+                ] + user_rate(rs, who)
+
+    def user_rate(rs: list, who: str) -> list:
+        jd = [r for r in rs if r.get("success_user") is not None]
+        if not jd:
+            return []
+        ku = sum(bool(r["success_user"]) for r in jd)
+        lu, hu = wilson(ku, len(jd))
+        return [f"* **Juicio manual (criterio de referencia; revisa `final.png`), {who}: {ku}/{len(jd)} = "
+                f"{100 * ku / len(jd):.0f} %** (IC 95 %: {100 * lu:.0f}–{100 * hu:.0f} %)."]
+
     md = ["# Ensayos de la política en el xArm5 real", "",
-          f"Modelo: época 200 de `train_real_v7x5v2_relative_ee_e300` (`deploy/jetson/model`), 5 pasos DDIM + CUDA "
-          f"Graph, puente a 5 cm/s. Referencia: últimos frames de {ref['n_episodes']} demos.", "",
-          f"* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras): "
-          f"{k_proto}/{n} = {100 * k_proto / max(n, 1):.0f} %** (IC Wilson 95 %: {100 * lo_p:.0f}–{100 * hi_p:.0f} %).",
-          f"* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia): {k_auto}/{n} = "
-          f"{100 * k_auto / max(n, 1):.0f} %** (IC 95 %: {100 * lo:.0f}–{100 * hi:.0f} %).",
-          "* La altura frente a las demos del mismo lugar es solo informativa: en las demos la altura de parada sobre un "
-          "mismo lugar varía ±7 cm.",
-          f"* Confirmada por el usuario: {k_user}/{len(judged)}." if judged else "* Sin confirmación del usuario todavía.",
-          f"* Parada automática: {sum(bool(r['autostop']) for r in rows)}/{n}; tiempo hasta la parada: mediana "
-          f"{np.median(times):.1f} s (demos: {ref['duration_s_median']:.1f} s de grabación)." if times else
-          "* Sin paradas automáticas.", "",
-          "| Intento | Posición | Sobre la herramienta | Como en las demos | Usuario | Parada (s) | "
-          "Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) |",
-          "|---|---|---|---|---|---|---|---|---|"]
+          "Modelos en la sesión: " + ", ".join("sin indicar" if m == "?" else f"`{m}`" for m in models)
+          + ". 5 pasos DDIM + CUDA Graph, puente a 5 cm/s.",
+          f"Referencia de la vista final: últimos frames de {ref['n_episodes']} demos de `{DATASET.name}`.", ""]
+    if len(models) > 1:
+        md += ["**Aviso:** la referencia de la vista final sale de ese mismo dataset para todos los modelos; no es un "
+               "criterio estricto para los modelos entrenados con otros datos.", ""]
+    md += rates(rows, "todos los modelos")
+    if len(models) > 1:
+        for m in models:
+            md += rates([r for r in rows if trial_model(r) == m], f"modelo {m}")
+    md += ["* La altura frente a las demos del mismo lugar es solo informativa: en las demos la altura de parada "
+           "sobre un mismo lugar varía ±7 cm.",
+           "* «Sobre la herramienta» puede dar falsos negativos (si una franja oscura del borde de la vista final "
+           "es la mayor componente oscura) y «como en las demos» es más estricta que el criterio de éxito; cuando "
+           "hay juicio manual, ese es el resultado." if judged else
+           "* Sin juicio manual todavía (`--set-user TRIAL true|false`).",
+           f"* Parada automática: {sum(bool(r['autostop']) for r in rows)}/{n}; tiempo hasta la parada: mediana "
+           f"{np.median(times):.1f} s (demos: {ref['duration_s_median']:.1f} s de grabación)." if times else
+           "* Sin paradas automáticas.", "",
+           "| Intento | Modelo | Posición | Sobre la herramienta | Como en las demos | Usuario | Parada (s) | "
+           "Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         user = {True: "sí", False: "no"}.get(r.get("success_user"), "—")
         rng = r.get("demo_height_range_m")
         zf = (r.get("tcp_end") or [None, None, None])[2]
-        md.append(f"| {r['trial']} | {r['label']} | {'sí' if r.get('success_over_tool') else 'no'} | "
+        md.append(f"| {r['trial']} | {trial_model(r)} | {r['label']} | "
+                  f"{'sí' if r.get('success_over_tool') else 'no'} | "
                   f"{'sí' if r['success_auto'] else 'no'} | {user} | "
                   f"{r['autostop_s'] if r['autostop_s'] is None else round(r['autostop_s'], 1)} | "
                   f"{zf} / {rng} | {r.get('final_view_z')}; {r.get('final_scale_vs_demo_median')} | {r.get('tcp_end')} |")
@@ -224,6 +274,7 @@ def main(argv=None) -> int:
     ap.add_argument("--session", required=True)
     ap.add_argument("--trial", type=int, help="número del intento a evaluar (carpeta trial_NNN)")
     ap.add_argument("--label", default="", help="posición de las tijeras (p. ej. centro, izquierda-lejos)")
+    ap.add_argument("--model", default="", help="modelo del intento (p. ej. v8 o su ruta); se guarda en la fila")
     ap.add_argument("--max-z", type=float, default=2.5)
     ap.add_argument("--set-user", nargs=2, metavar=("TRIAL", "OK"), help="juicio del usuario: 3 true")
     ap.add_argument("--reevaluate", action="store_true", help="recalcular todos los intentos (conserva etiquetas y juicio)")
@@ -240,7 +291,7 @@ def main(argv=None) -> int:
         name = f"trial_{num:03d}"
         prev = next((r for r in rows if r["trial"] == name), None)
         label = args.label or (prev or {}).get("label", "")
-        row = evaluate(session / name, ref, args.max_z, label)
+        row = evaluate(session / name, ref, args.max_z, label, args.model or (prev or {}).get("model", ""))
         if prev is not None:
             row["success_user"] = prev.get("success_user")          # se conserva el juicio del usuario
         rows = [r for r in rows if r["trial"] != name] + [row]
