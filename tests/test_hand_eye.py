@@ -44,6 +44,13 @@ def _samples(n=20, noise_mm=0.3, noise_deg=0.05, seed=0):
     return base_tcp, cam_board
 
 
+def _board_yaml(measured: bool) -> str:
+    """Tablero propio de la prueba (medidas del A3 9x7 de 36 mm), para no depender de si el charuco_board.yaml real
+    está medido (lo está desde el 2026-11-24)."""
+    return ("charuco_board:\n  dictionary: DICT_5X5_100\n  squares_x: 9\n  squares_y: 7\n"
+            f"  square_length_m: 0.036\n  marker_length_m: 0.027\n  measured: {'true' if measured else 'false'}\n")
+
+
 class HandEyeTest(unittest.TestCase):
     def test_recovers_extrinsic_and_board(self):
         base_tcp, cam_board = _samples()
@@ -67,14 +74,19 @@ class HandEyeTest(unittest.TestCase):
                        for b, c in zip(base_tcp, cam_board)]
             Path(d, "samples.json").write_text(json.dumps({"samples": samples,
                                                            "T_cameralink_optical": link_opt.tolist()}))
-            self.assertEqual(main(["solve", "--samples", d]), 2)               # tablero sin medir: se niega
-            self.assertEqual(main(["solve", "--samples", d, "--allow-nominal"]), 0)
+            nominal, measured = Path(d, "board_nominal.yaml"), Path(d, "board_measured.yaml")
+            nominal.write_text(_board_yaml(False))
+            measured.write_text(_board_yaml(True))
+            self.assertEqual(main(["solve", "--samples", d, "--board-config", str(nominal)]), 2)  # sin medir: se niega
+            self.assertEqual(main(["solve", "--samples", d, "--board-config", str(nominal), "--allow-nominal"]), 0)
             out = json.loads(Path(d, "hand_eye_result.json").read_text())
             self.assertTrue(out["acceptance"]["pass"])
             x_link = np.asarray(out["tcp_to_camera_link"]["xyz_m"])
             expected = (X_TRUE @ inv_t(link_opt))[:3, 3]
             self.assertLess(np.linalg.norm(x_link - expected) * 1000, 2.0)
             np.testing.assert_allclose(out["base_to_board"]["xyz_m"], BOARD_TRUE[:3, 3], atol=0.002)
+            # Tablero medido: no hace falta --allow-nominal
+            self.assertEqual(main(["solve", "--samples", d, "--board-config", str(measured)]), 0)
 
 
 if __name__ == "__main__":

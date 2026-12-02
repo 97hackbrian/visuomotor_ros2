@@ -4,7 +4,8 @@ con RTAB-Map (tools/hardware/make_synthetic_vio_bag.py, evaluate_pose_estimates.
 El bag sintético tiene verdad conocida y una odometría "en vivo" con +3 % de escala y un tramo perdido. Se comprueba:
 * la referencia del tablero coincide con la verdad (mm);
 * el evaluador recupera la escala y las pérdidas inyectadas;
-* el reprocesado con RTAB-Map produce una odometría completa y razonable (prueba lenta, ~30 s).
+* el reprocesado con RTAB-Map produce una odometría completa y razonable (prueba lenta, ~1 min: reproduce a 0,2x
+  para no perder cuadros con la máquina cargada).
 Requiere ROS 2 (``source /opt/ros/jazzy/setup.bash``); el reprocesado requiere además ``rtabmap_odom``.
 """
 
@@ -62,10 +63,20 @@ class VioMeasurementPipelineTest(unittest.TestCase):
 
     @unittest.skipUnless(_have_rtabmap(), "rtabmap_odom no disponible")
     def test_replay_baseline_with_rtabmap(self):
+        import yaml
         import replay_odometry_candidates
+        # Configuración propia de la prueba (copia de vio_measurement.yaml): reproducción a 0,2x en vez de 0,5x, más
+        # espera inicial y un dominio DDS propio. Con la máquina cargada, a 0,5x RTAB-Map no alcanza a procesar todos
+        # los cuadros (2026-12-02, núcleo compartido con 1 y 3 procesos ocupados: 141 y 99 de 255) y la prueba fallaba
+        # sin que el reprocesado tuviera nada malo. El dominio 89 evita cruzarse con un reprocesado real (dominio 88).
+        cfg = yaml.safe_load(replay_odometry_candidates.DEFAULT_CONFIG.read_text())
+        cfg["vio_measurement"]["replay"].update(rate=0.2, warmup_s=6.0, domain_id=89)
+        cfg_path = self.tmp / "vio_measurement_test.yaml"
+        cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
         out = self.tmp / "replay"
-        rc = replay_odometry_candidates.main(["--run", str(self.bag), "--candidates", "baseline", "--out-dir", str(out),
-                                              "--allow-nominal", "--ground-truth-topic", "/ground_truth/optical_pose"])
+        rc = replay_odometry_candidates.main(["--run", str(self.bag), "--candidates", "baseline",
+                                              "--config", str(cfg_path), "--out-dir", str(out), "--allow-nominal",
+                                              "--ground-truth-topic", "/ground_truth/optical_pose"])
         self.assertEqual(rc, 0)
         d = json.loads((out / "evaluation" / "pose_evaluation.json").read_text())
         base = d["runs"]["synthetic_run"]["baseline_vs_truth"]

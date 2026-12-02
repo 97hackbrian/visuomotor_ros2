@@ -33,7 +33,21 @@ from sim.sim_client import send_command
 import sim.isaac_sim_daemon as daemon_mod
 
 
+# Escenas de Isaac Sim: están en robo_imitate, en el host o en el contenedor de Isaac (los mismos lugares que revisa
+# resolve_stage_path). El contenedor visuomotor_ros2 no monta robo_imitate: ahí las pruebas resolve_* se saltan.
+ISAAC_STAGE_DIR_HOST = "/home/hackbrian/Documents/gits/robo_imitate/xarm_bringup/isaac"
+ISAAC_STAGE_DIR_CONTAINER = "/workspace/robo_imitate/xarm_bringup/isaac"
+
+
+def _stage_visible(name):
+    return any(os.path.isfile(os.path.join(d, name)) for d in (ISAAC_STAGE_DIR_HOST, ISAAC_STAGE_DIR_CONTAINER))
+
+
+NO_STAGE = "robo_imitate no está a la vista (p. ej., en el contenedor visuomotor_ros2, que no lo monta)"
+
+
 class TestHeadlessStageRunner(unittest.TestCase):
+    @unittest.skipUnless(_stage_visible("new_world_3.usda"), NO_STAGE)
     def test_resolve_existing_stage(self):
         # new_world_3.usda existe en robo_imitate
         stage = "new_world_3.usda"
@@ -42,6 +56,7 @@ class TestHeadlessStageRunner(unittest.TestCase):
         self.assertTrue(os.path.isfile(resolved))
         self.assertTrue(resolved.endswith("new_world_3.usda"))
 
+    @unittest.skipUnless(_stage_visible("object_picking.usda"), NO_STAGE)
     def test_resolve_object_picking_stage(self):
         stage = "object_picking.usda"
         resolved = resolve_stage_path(stage)
@@ -54,14 +69,15 @@ class TestHeadlessStageRunner(unittest.TestCase):
         resolved = resolve_stage_path(stage)
         self.assertEqual(resolved, stage)
 
+    @unittest.skipUnless(_stage_visible("new_world_3.usda"), NO_STAGE)
     def test_resolve_cross_container_paths(self):
         # 1. Ruta absoluta de Host
-        host_path = "/home/hackbrian/Documents/gits/robo_imitate/xarm_bringup/isaac/new_world_3.usda"
+        host_path = os.path.join(ISAAC_STAGE_DIR_HOST, "new_world_3.usda")
         resolved_host = resolve_stage_path(host_path)
         self.assertTrue(os.path.isfile(resolved_host))
 
         # 2. Ruta simulada de contenedor (debe mapear al archivo físico en Host)
-        cont_path = "/workspace/robo_imitate/xarm_bringup/isaac/new_world_3.usda"
+        cont_path = os.path.join(ISAAC_STAGE_DIR_CONTAINER, "new_world_3.usda")
         resolved_cont = resolve_stage_path(cont_path)
         self.assertTrue(os.path.isfile(resolved_cont))
 

@@ -58,13 +58,20 @@ class GridToolTest(unittest.TestCase):
         args = (d["bridge"], d["alignment"], d["calib"], cfg["table_z_m"], cfg["check_heights_m"], [0.0])
         above, diag = ReachModel(*args, max_tilt_deg=0.0), ReachModel(*args, max_tilt_deg=45.0)
         self.assertEqual(above.cell(0.42, 0.49, -0.07, 0.07)[0], 1.0)      # cerca, al centro: llega encima
-        # 2026-11-25: esquina del borde izquierdo de la mesa. Justo encima, el TCP sale de la caja (|y| <= 0,30);
-        # en diagonal desde más cerca de la base, el robot llega (el usuario lo comprobó)
-        self.assertLess(above.point((0.501, 0.344))[0], 1.0)
-        frac, _clamp, tilt = diag.point_detail((0.501, 0.344))
+        # Esquina del borde izquierdo de la mesa: el robot llega (el usuario lo comprobó el 2026-11-25, en diagonal).
+        # Desde que la caja pasó a |y| <= 0,35 (2026-11-26) también llega justo encima; eso depende de la caja y no
+        # se comprueba aquí.
+        self.assertEqual(diag.point_detail((0.501, 0.344))[0], 1.0)
+        # 7 cm más allá del borde de la caja del puente (se lee de xarm5_real_params.yaml, así que la prueba sigue
+        # valiendo si la caja cambia): justo encima, el TCP sale de la caja; en diagonal desde más cerca de la base,
+        # llega. Comprobado el 2026-12-02 con cajas de ±0,30 a ±0,45 m (inclinación de 15°).
+        p_out = (0.501, above.box.y_max + 0.07)
+        self.assertLess(above.point(p_out)[0], 1.0, f"justo encima de {p_out} no debería llegar")
+        frac, _clamp, tilt = diag.point_detail(p_out)
         self.assertEqual(frac, 1.0)
         self.assertGreater(tilt, 0.0)
-        far = diag.cell_detail(0.75, 0.85, -0.45, -0.35)                    # fuera del todo: ni en diagonal
+        # A más de 1 m de la base: fuera del alcance del brazo (700 mm) aun en diagonal, sea cual sea la caja
+        far = diag.cell_detail(0.95, 1.05, -0.55, -0.45)
         self.assertLess(far["center"], 1.0)
         self.assertEqual(cell_status(far), "no")
         mk = yaml.safe_load((ROOT / "visuomotor_bringup/config/realsense/table_markers.yaml").read_text())

@@ -23,7 +23,6 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-os.environ.setdefault("ROS_DOMAIN_ID", "87")
 os.environ["ROS_LOCALHOST_ONLY"] = "1"
 # Igual que los scripts de recolección (run_vo_container.sh). Con FastDDS, el suscriptor de imágenes en Python
 # perdió ráfagas de ~300 ms en esta simulación (el QA las marca, pero la prueba no sería determinista).
@@ -41,6 +40,26 @@ try:
     HAVE_ROS = True
 except Exception:  # noqa: BLE001
     HAVE_ROS = False
+
+# Dominio DDS propio de estas pruebas. Se fija al empezar el módulo y no al importarlo: pytest importa todos los
+# módulos al recolectar, y tools/sim/run_headless_stage.py (lo importa test_sim_headless.py, que se recolecta antes)
+# fija ROS_DOMAIN_ID=42 al importarse. Con setdefault, en la suite completa estas pruebas corrían en el dominio 42, el
+# del robot y la simulación (comprobado el 2026-12-02).
+TEST_ROS_DOMAIN_ID = "87"
+_PREV_ROS_DOMAIN_ID = None
+
+
+def setUpModule():
+    global _PREV_ROS_DOMAIN_ID
+    _PREV_ROS_DOMAIN_ID = os.environ.get("ROS_DOMAIN_ID")
+    os.environ["ROS_DOMAIN_ID"] = TEST_ROS_DOMAIN_ID
+
+
+def tearDownModule():
+    if _PREV_ROS_DOMAIN_ID is None:
+        os.environ.pop("ROS_DOMAIN_ID", None)
+    else:
+        os.environ["ROS_DOMAIN_ID"] = _PREV_ROS_DOMAIN_ID
 
 
 if HAVE_ROS:
@@ -434,18 +453,23 @@ class CollectorV3GuideTest(unittest.TestCase):
             ex = MultiThreadedExecutor(num_threads=4)
             ex.add_node(col)
             threading.Thread(target=ex.spin, daemon=True).start()
-            self.assertTrue(_wait(lambda: col.guide_res is not None and col.poses.latest() is not None, 8.0))
+            self.assertTrue(_wait(lambda: col.guide_res is not None and col.poses.latest() is not None, 8.0),
+                            "el recolector no recibió la guía ni la pose de la cámara simulada")
             flags["img_mode"].value = 1
-            self.assertTrue(_wait(lambda: col.state == RECORDING, 10.0))
+            self.assertTrue(_wait(lambda: col.state == RECORDING, 10.0),
+                            "no empezó a grabar solo con la vista alineada y quieta")
             flags["img_mode"].value = 2
             flags["moving"].value = 1
-            time.sleep(1.4)                                          # ~7 cm con pose válida
+            # 7 cm con pose válida (más que auto_save_min_travel_m = 0,05). Se espera el avance y no un tiempo fijo: si
+            # la cámara simulada se atrasa, 1,4 s podían quedar por debajo de 5 cm y la demo nunca se guardaba.
+            self.assertTrue(_wait(lambda: flags["x"].value >= 0.07, 10.0), "la cámara simulada no avanzó 7 cm")
             flags["null"].value = 1                                  # se pierde la odometría... y la mano sigue
             time.sleep(1.6)
             self.assertEqual(col.storage.get_num_episodes(), 0, "guardó con la pose congelada mientras se movía")
             t_stop = time.time()
             flags["moving"].value = 0                                # quieta, todavía perdida
-            self.assertTrue(_wait(lambda: col.storage.get_num_episodes() == 1 and col.state == "IDLE", 6.0))
+            self.assertTrue(_wait(lambda: col.storage.get_num_episodes() == 1 and col.state == "IDLE", 15.0),
+                            "no guardó la demo con el giróscopo quieto")
             ex.shutdown()
             ep = zarr.open_group(str(Path(tmp) / "sim_demos.zarr"), mode="r")["episode_0"]
             a = dict(ep.attrs)
