@@ -956,6 +956,7 @@ El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
   - Inclinación alcanzable en el plano del brazo en el puente (interpolación en pitch/yaw) y anillo verde en RViz2.
   - `convert_vio_dataset_to_xarm5.py`: cámara en odom → TCP en link_base, proyección y auditoría.
   - Home de la política = HOME3, redefinido el 2026-11-20 como pose alta e inclinada: TCP (0.150, 0.005, 0.750), pitch −0.43.
+    Ese mismo día se centró en y = 0 (J1 y J5 −0,035 rad): TCP (0.150, 0.000, 0.750), medido tras `go_home3` el 2026-11-24.
   - Skill `realsense-vio-data-collection` v1.1 aplicada.
   - Volumen = caja (z_max 0.75) ∩ alcance hombro–muñeca (95% del codo recto, mínimo de 0.12 m), validado por FK.
 - **Fase 21 (Calibración, Conversión SOTA y Certificación del Dataset Real v7 para xArm5):**

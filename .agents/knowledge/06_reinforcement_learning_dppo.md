@@ -1,6 +1,6 @@
 # Módulo 06: Reinforcement Learning (DPPO), Calibración de Pseudo-Fuerza y Dinámica de Contacto
 
-Este documento compila el conocimiento técnico, matemático y empírico extraído de la implementación y calibración del stack de aprendizaje por refuerzo sobre políticas de difusión (**Diffusion Policy Policy Optimization - DPPO**), auditado en `visuomotor_ros2` (`rl_train_node.py`, `dppo_trainer.py`, `gym_ros2_env.py`, `calibrate_gripper.py`, `config/rl_training_params.yaml`).
+Este documento compila el conocimiento técnico, matemático y empírico extraído de la implementación y calibración del stack de aprendizaje por refuerzo sobre políticas de difusión (**Diffusion Policy Policy Optimization - DPPO**), auditado en `visuomotor_ros2` (`rl_train_node.py`, `gym_ros2_env.py`, `calibrate_gripper.py`, `config/rl_training_params.yaml`) y en `visuomotor_core` (`models/dppo_adapter.py`, `models/dppo_buffer.py`).
 
 ---
 

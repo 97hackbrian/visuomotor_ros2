@@ -1,6 +1,6 @@
 # Model card — `train_real_v8x5_relative_ee_e400` (epoch 125)
 
-**Status: trained and verified offline / in ROS 2 simulation only. NOT yet evaluated on the physical xArm5.**
+**Status: evaluated on the physical xArm5 on 2026-11-30: 8/8 successes in the standard condition, 8/10 counting every recorded attempt (see "Physical xArm5 trials"). Lateral cells and 180 deg untested.**
 
 | Item | Value |
 |---|---|
@@ -35,6 +35,15 @@ Files: `model.safetensors`, `config.json` (carries action representation and qua
   and the direction, not arrival.
 * Provenance: `visuomotor_core/outputs/train_real_v8x5_relative_ee_e400/checkpoints/epoch_125`, frozen dataset
   `demonstrations_real_v8_xarm5_2026-11-27`. SHA-256 of `model.safetensors`: `a8beb9af30561c055e599b2547a639510da231b9924e0a7a619647f303d501b9`.
+
+## Physical xArm5 trials (2026-11-30)
+* Success: automatic stop within 5 cm over the tool, with no intervention.
+* Standard condition (attempts 3-8, 15 and 16; cells c5 0, c8 0, c8 +90, c2 -90 and c2 +90; normal and fast flows):
+  8/8 (Wilson 95% CI 68-100%).
+* Every recorded attempt: 8/10 (49-94%). The two failures (17 and 18) started with the shears held by hand: done
+  peaked at 0.40 and 0.02, and the watchdog (45 s) or a driver error (41.9 s) ended them.
+* Untested: the lateral cells (1, 3, 4, 6, 7, 9; the v7 model failed at c7) and the tool at 180 deg.
+* Details: `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
 
 ## Deployment requirements (see deploy/jetson/README.md)
 * Same D435i on the flange, image upright at HOME3; camera parameters from `d435i_camera_params.yaml`, the same file

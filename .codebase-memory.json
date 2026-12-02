@@ -1,0 +1,10 @@
+{
+  "extra_extensions": {
+    ".xacro": "xml",
+    ".rviz": "yaml",
+    ".msg": "markdown",
+    ".srv": "markdown",
+    ".txt": "markdown",
+    ".tex": "markdown"
+  }
+}

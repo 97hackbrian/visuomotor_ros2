@@ -170,8 +170,8 @@ En políticas visuomotoras continuas basadas en difusión:
 
 ### D. Doble Capa de Auto-Stop Desacoplado en Inferencia
 1. **Auto-Stop Neuronal (Primario):**
-   - Parámetros: `enable_neural_auto_stop: true`, `neural_auto_stop_threshold: 0.50` (nominal calibrado para datasets con copy-padding y 40 frames floor; 0.05 reservado para modelos truncados legacy).
-   - En inferencia pareada y benchmarking, se complementa con puerta de proximidad a Home (`dist_home < 0.10 m`).
+   - Parámetros: `enable_neural_auto_stop: true` y `neural_auto_stop_threshold` según el YAML: `0.05` en simulación (`visuomotor_ros2/config/policy_params.yaml`) y `0.60` durante `neural_auto_stop_patience_steps: 5` en el xArm5 real (`deploy/jetson/config/jetson_policy_params.yaml`). El `0.5` de `policy_node.py` solo rige si ningún YAML lo fija.
+   - En inferencia pareada y benchmarking en simulación, el umbral es `0.50` fijo en el código y se complementa con puerta de proximidad a Home (`dist_home < 0.10 m` en `tools/compare_models.py`; `arrival_thresh` en `tools/evaluate_convergence_checkpoints.py`).
    - Se activa cuando $\text{action}[0, 8] \ge \text{umbral}$.
    - Pasa inmediatamente a `State.DONE`, congela el brazo y retiene el gripper.
 2. **Auto-Stop Heurístico (Respaldo):**

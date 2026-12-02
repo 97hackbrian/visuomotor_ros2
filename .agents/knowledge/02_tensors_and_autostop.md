@@ -116,6 +116,8 @@ flowchart TD
 * **Parámetros en `policy_params.yaml`:**
   - `enable_neural_auto_stop: true`
   - `neural_auto_stop_threshold: 0.05` (o `0.50` según el nivel de señal del checkpoint)
+  - En el xArm5 real (`deploy/jetson/config/jetson_policy_params.yaml`, desde la Fase 22): `0.60` durante
+    `neural_auto_stop_patience_steps: 5`. El `0.5` de `policy_node.py` solo rige si ningún YAML fija el umbral.
 * **Condición de Disparo:**
   $$\text{done\_pred} = \text{action}[0, 8] \ge \text{neural\_auto\_stop\_threshold}$$
 * **Efecto Inmediato:**

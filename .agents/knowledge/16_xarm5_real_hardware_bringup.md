@@ -170,12 +170,14 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
   software. Nuevo límite: `workspace_x_max: 0.65`, `workspace_max_radius_xy: 0.65` (margen ~6.6 cm a la singularidad).
 * Con 5 GDL, la orientación alcanzable es yaw libre y una inclinación solo dentro del plano vertical que contiene al
   brazo (acimut = atan2(y, x)); roll fuera del plano es inalcanzable.
-* Propuesta (no implementada, espera la decisión del usuario según la tarea):
+* Propuesta (no implementada, espera la decisión del usuario según la tarea) — **superada el mismo 2026-11-20
+  (`ebf5077`): se implementó, ver §5m**:
   - `orientation_mode: arm_plane` en el puente: proyectar el cuaternión de la política a (pitch en el plano del brazo,
     yaw) y saturar el pitch con un parámetro.
   - Anillo verde con eje variable = perpendicular al plano del brazo según el acimut del TCP.
-  - `tools/project_dataset_to_xarm5.py`: proyectar las acciones de un dataset (copia nueva, nunca in situ) a la
-    orientación alcanzable, para que entrenamiento y ejecución coincidan.
+  - `tools/project_dataset_to_xarm5.py` (nombre propuesto, nunca creado; se implementó como
+    `tools/xarm5/convert_vio_dataset_to_xarm5.py`): proyectar las acciones de un dataset (copia nueva, nunca in situ)
+    a la orientación alcanzable, para que entrenamiento y ejecución coincidan.
 * Restricciones para las demostraciones reales (desde cero):
   - Garra vertical; o inclinada solo en el plano del brazo.
   - Inicio equivalente a HOME3, con la misma disposición de los objetos.
@@ -264,6 +266,11 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
 * Ajuste posterior (a pedido del usuario): centrar el controlador en y = 0. J1 y J5 giran -0.03503 rad. El brazo rota
   rígido sobre la base y J5 compensa (yaw ≈ J1 − J5 + c) para conservar el giro de la garra. `home3_joints_rad` = [-0.03414, -0.73289, -1.61376, 1.91852, -0.00825].
   TCP previsto (0.1501, 0.0000, 0.7500): valor previsto, a re-medir tras el primer go_home3.
+  **Medido el 2026-11-24** tras go_home3 (`experiments/vio_gt/2026-11-24/home3_tcp.json`): (0.15005, −0.00004,
+  0.75001) m, a < 0,1 mm del previsto. La orientación medida, rpy (3.0858, −0.4280, −0.0079), queda a 0,85° de la del
+  YAML (3.1018, −0.4296, −0.0114), que es la lectura previa al centrado. No se cambia: la fase RESET lleva el brazo a
+  la pose del YAML (los 30 ensayos registrados del 2026-11-23 y del 2026-11-30 empiezan en (0.15009, 0.00000,
+  0.75000)), y los datasets y los modelos se hicieron con ella (revisión del 2026-12-02).
 
 ## 5r. Calibración, Conversión Cinemática y Certificación del Dataset Real v7 (`demonstrations_real_v7_xarm5.zarr`, 2026-11-21)
 * **Recolección en Hardware Real:** 83 demostraciones expertas a mano alzada capturadas con Intel RealSense D435i + RTAB-Map VIO en `datasets/demonstrations_real_v7.zarr`.

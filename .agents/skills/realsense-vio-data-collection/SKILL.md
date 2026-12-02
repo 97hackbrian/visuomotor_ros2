@@ -100,9 +100,10 @@ La política se ejecuta en un UFACTORY xArm5: lo demostrado debe ser ejecutable 
 
 1. **Inicio = HOME3 (pose de trabajo, redefinida el 2026-11-20).** Cada episodio empieza con la cámara en la pose que
    tendría montada en la muñeca del brazo en HOME3, con la misma disposición de la escena.
-   - TCP (brida) en `link_base`, según el controlador: (0.150, 0.005, 0.750) m, rpy (3.102, −0.430, −0.011). Es decir,
+   - TCP (brida) en `link_base`, según el controlador: (0.150, 0.000, 0.750) m, rpy (3.102, −0.430, −0.011). Es decir,
      muy alto sobre la base (75 cm) y con la garra inclinada ~−24.6° en el plano del brazo (punta hacia fuera).
-   - Juntas: [0.05, −41.99, −92.46, 109.92, 1.53]°; menú RViz2 *Go to HOME3*.
+   - Juntas: [−1.96, −41.99, −92.46, 109.92, −0.47]°; menú RViz2 *Go to HOME3*. Centrada en y = 0 el 2026-11-20 (J1 y J5
+     −2,01°; antes y = 0,005 m, con J1 0,05° y J5 1,53°) y medida tras `go_home3` el 2026-11-24.
    - El primer frame se mapea a `home_x/y/z/roll/pitch/yaw` de `deploy/jetson/config/jetson_policy_params.yaml`. Si se
      redefine HOME3, actualizar allí y reconvertir.
 2. **Orientación:** la garra debe estar vertical o inclinada solo en el plano vertical que contiene a la base del brazo

@@ -40,4 +40,5 @@ Responder **Proceed** (o indicar cambios). Sin aprobación la skill no se modifi
 
 ---
 **Estado (2026-11-20): APROBADA por el usuario y APLICADA** en `.agents/skills/realsense-vio-data-collection/SKILL.md`
-(v1.1), con el HOME3 redefinido (TCP (0.150, 0.005, 0.750) m, garra inclinada ~−24.6°).
+(v1.1), con el HOME3 redefinido (TCP (0.150, 0.005, 0.750) m, garra inclinada ~−24.6°; centrado ese mismo día en
+y = 0: TCP (0.150, 0.000, 0.750) m).

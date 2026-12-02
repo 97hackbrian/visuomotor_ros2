@@ -18,7 +18,7 @@ graph TD
     end
 
     subgraph Dominio_OffROS [Dominio Off-ROS / Python Puro: visuomotor_core]
-        O1["Scripts de Entrenamiento (train.py, dppo_trainer.py)"]
+        O1["Scripts de Entrenamiento (train.py)"]
         O2["Dataloaders Zarr y Procesamiento (zarr_dataset.py, normalize.py)"]
         O3["visuomotor_core.utils.logger (configure_logging & benchmark)"]
         O4["coloredlogs en Consola + Archivo run.log + humanize"]

@@ -1,0 +1,40 @@
+# .cbmignore: qué descubre codebase-memory-mcp (CBM) en este repo. Sintaxis de .gitignore.
+# No afecta a git. CBM ya respeta .gitignore y las exclusiones globales de Git, y .gitignore siempre
+# gana: un "!" aquí no re-incluye nada que git ignore (comprobado con CBM 0.12.1).
+# Decisiones y su porqué: ADR del proyecto (.codebase-memory/adr.md, sección "Índice CBM").
+
+# 1. experiments/: binarios (figuras, arreglos NumPy, PDF y la base SQLite). Son evidencia del paper y van
+#    a git, pero no son texto indexable. PNG y PDF ya los descarta CBM; se listan para que la regla no
+#    dependa de su lista interna ni de las negaciones de .gitignore.
+experiments/**/*.png
+experiments/**/*.pdf
+experiments/**/*.npz
+experiments/**/*.npy
+experiments/**/*.db
+
+# 2. experiments/: datos y registros en texto (trayectorias TUM, muestras de reloj, salidas de ORB-SLAM3,
+#    CSV, JSONL, logs y marcas .done) y métricas JSON por corrida (~2.300 claves que serían nodos sueltos).
+#    Las conclusiones están en los .md de cada experimento (NOTES, summary_*, README, LEEME) y en
+#    .agents/knowledge/, que sí se indexan.
+experiments/**/*.tum
+experiments/**/*.txt
+experiments/**/*.csv
+experiments/**/*.jsonl
+experiments/**/*.log
+experiments/**/*.done
+experiments/**/*.json
+
+# 3. Mallas binarias del URDF.
+*.stl
+
+# 4. deploy/: CBM lo excluye por defecto (lo trata como salida de build), pero aquí es código y configuración
+#    versionados de la Jetson (Dockerfiles, compose, jetson_policy_params.yaml, scripts, model cards).
+#    Los pesos (*.safetensors) siguen fuera por .gitignore.
+!deploy/
+
+# 5. .claude/: CBM lo excluye por defecto; se incluyen los subagentes (agents/*.md), que son parte del
+#    contrato de operación (AGENTS.md §2.6). settings.json no lo indexa CBM aunque se incluya. Fuera: la
+#    configuración personal y skills/, que solo enlaza a .agents/skills/ (ya indexado).
+!.claude/
+.claude/settings.local.json
+.claude/skills/

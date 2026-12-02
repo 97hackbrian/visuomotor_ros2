@@ -13,8 +13,11 @@
 
 ## 1. Qué corre ahora
 
-- **CBM (codebase-memory-mcp 0.12.1, 2026-12-02):** instalado solo como MCP local de este repo; **nada indexado todavía**.
-  Cargarlo en una sesión nueva (plan en §4).
+- **CBM (codebase-memory-mcp 0.12.1, MCP local de este repo):** indexado el 2026-12-02 en modo `full` (440 de los
+  1.467 archivos de git; 7.277 nodos y 18.960 aristas); el vigilante lo refresca solo. Qué entra y por qué:
+  `.cbmignore` y `.codebase-memory.json`. Decisiones de AGENTS, §3, §5 y los conocimientos 16–20 en el ADR
+  (`manage_adr`; copia versionada en `.codebase-memory/adr.md`), con el mapa de programas por etapa en su §12. Segundo
+  proyecto: `robo_imitate_isaac` (scripts de Isaac Sim en robo_imitate). Los PDF de `bio/` quedan fuera.
 - **Nada en el PC.** En la Jetson, quizá siga abierto el puente del usuario en su terminal (desarmado). La cámara y
   el servidor de política quedaron detenidos el 2026-11-30 a las 13:04.
 - **Cámara y recolector:** cerrados desde el 2026-11-26.
@@ -53,16 +56,13 @@
 
 ## 4. Pendientes, en orden
 
-- **Sin commitear, a la espera del OK del usuario:**
-  - la presentación `presentacion_avance_2026-11-30/` (`main.tex`; el PDF del diagrama `assets/pipeline_completo.pdf` lo ignora `*.pdf`);
-  - los intentos 15–18 con sus etiquetas, `NOTES.md` y las gráficas de control regeneradas (8 y 15–18);
-  - la línea de `COMANDOS_INFERENCIA_FAST.txt` en `.gitignore`.
-- **Cargar el repo en CBM, en una sesión nueva:**
-  1. `.cbmignore` para los binarios de `experiments/`, y decidir si indexar los PDF de `bio/` (los ignora `.gitignore`);
-  2. `index_repository` en modo `full` (~1.440 archivos indexables);
-  3. `index_status` y `check_index_coverage`;
-  4. ADR con `manage_adr` para las decisiones de §3, §5 y AGENTS;
-  5. comprobar con `get_architecture` y búsquedas.
+- **Pendientes hallados al cargar CBM (decide el usuario):**
+  - las evaluaciones en simulación (`tools/compare_models.py`, `tools/evaluate_convergence_checkpoints.py`) y la
+    recompensa de `gym_ros2_env.py` usan un umbral de done de 0,50 fijo en el código (con puerta de distancia a
+    Home), no el 0,05 de `policy_params.yaml`; cambiarlo rompe la comparación con los resultados previos;
+  - los scripts que corre Isaac Sim (`robo_imitate/xarm_bringup/isaac/headless_autorun.py`, `run_headless_stage.py`,
+    `tools/`) no están versionados, y el daemon prefiere esa copia, distinta de `tools/sim/run_headless_stage.py`;
+  - git ignora `docker_ros2.sh` (crea el contenedor `visuomotor_ros2`) y `patch_dataset_done_flag.py`.
 - **Idea RGB-D (2026-12-01, sin empezar):** la profundidad alineada existe para todas las demos v8 (bags y caché de DROID).
   La evidencia de DP3 favorece la nube de puntos frente a RGB-D como 4.º canal. Detalle en el conocimiento 08, §7.
 
@@ -136,6 +136,7 @@
 - **Curación de v7 y acciones relativas:** `.agents/knowledge/17_real_vio_dataset_curation_and_relative_actions.md`.
 - **DROID-SLAM:** `.agents/knowledge/18_vio_estimator_selection_droid_slam.md` y la skill `droid-slam-offline-vio`.
 - **Lecciones y errores:** `context.md`.
+- **Decisiones resumidas (ADR de CBM):** `.codebase-memory/adr.md`; si discrepa con las fuentes, mandan las fuentes.
 
 ## 7. Retomar en 2 minutos
 

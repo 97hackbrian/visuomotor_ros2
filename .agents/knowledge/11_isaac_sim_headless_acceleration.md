@@ -60,7 +60,8 @@ Esto permite que la GPU procese física y sensores tan rápido como el hardware 
 ### A. Bypass de Diálogos Modales de Seguridad (OmniGraph Opt-In)
 En ejecuciones con interfaz gráfica, Omniverse Kit presenta una ventana modal solicitando confirmación del usuario para ejecutar scripts de Python embebidos en el stage. En modo headless (sin display Wayland/X11), esta ventana queda inaccesible y el motor deshabilita en silencio todos los ActionGraphs (`graph.set_disabled(True)`), impidiendo la publicación de tópicos ROS 2.
 
-**Solución definitiva en `headless_autorun.py` y `run_headless_system.sh`:**
+**Solución definitiva en `headless_autorun.py` (repo robo_imitate, `xarm_bringup/isaac/`, montado en el contenedor de
+Isaac como `/workspace/robo_imitate`; sin versionar al 2026-12-02) y `tools/sim/run_headless_system.sh`:**
 1. Flags de CLI y ajustes en Carb Settings antes de abrir el stage:
    ```bash
    --/app/omni.graph.scriptnode/enable_opt_in=false --/app/omni.graph.scriptnode/opt_in=true

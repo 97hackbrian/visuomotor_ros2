@@ -25,10 +25,10 @@ Para solucionar esto de manera desacoplada:
 | Tópico | Tipo de Mensaje | Frecuencia | Descripción |
 | :--- | :--- | :--- | :--- |
 | `/policy/metrics/done_flag` | `std_msgs/Float32` | 20 Hz | Valor predicho de la 9ª dimensión (`action[8]`). |
-| `/policy/metrics/done_threshold` | `std_msgs/Float32` | 20 Hz | Umbral configurado para auto-stop neuronal (default `0.50`). |
+| `/policy/metrics/done_threshold` | `std_msgs/Float32` | 20 Hz | Umbral configurado para auto-stop neuronal: `0.05` en simulación (`policy_params.yaml`), `0.60` en el xArm5 real (`jetson_policy_params.yaml`); `0.5` solo si ningún YAML lo fija. |
 | `/policy/metrics/gripper_cmd` | `std_msgs/Float32` | 20 Hz | Comando continuo predicho para el gripper (`action[7]`). |
 | `/policy/metrics/gripper_state` | `std_msgs/Float32` | 20 Hz | Posición articular real del gripper leída de `/joint_states`. |
-| `/policy/metrics/tracking_error_xyz` | `std_msgs/Float32` | 20 Hz | Error euclidiano $||P_{\text{cmd}} - P_{\text{actual}}||_2$ en metros. |
+| `/policy/metrics/tracking_error_xyz` | `std_msgs/Float32` | 20 Hz | Error euclidiano $\lVert P_{\text{cmd}} - P_{\text{actual}} \rVert_2$ en metros. |
 | `/policy/metrics/tcp_speed_m_s` | `std_msgs/Float32` | 20 Hz | Velocidad tangencial instantánea estimada del efector final. |
 | `/policy/metrics/action_variance` | `std_msgs/Float32` | 20 Hz | Varianza temporal del chunk de acciones predicho (estabilidad). |
 | `/policy/metrics/dist_to_home` | `std_msgs/Float32` | 20 Hz | Distancia euclidiana respecto a la pose de reposo (`home_x, home_y, home_z`). |

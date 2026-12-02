@@ -58,7 +58,10 @@ policy_node:
     # Medido en el brazo real en HOME3 (2026-11-20, pose reportada por el controlador; TCP = brida):
     # garra inclinada ~-24.6° en el plano del brazo. Si se redefine HOME3, actualizar aquí y reconvertir el dataset.
     # La fase RESET envía esta pose y el puente rechaza objetivos a más de max_target_distance_m del TCP.
-    # Centrado en y = 0 (J1/J5 -0.03503 rad): valor PREVISTO hasta re-medir tras go_home3.
+    # Centrado en y = 0 (J1/J5 -0.03503 rad). Medido tras go_home3 el 2026-11-24 (experiments/vio_gt/2026-11-24/
+    # home3_tcp.json): TCP (0.15005, -0.00004, 0.75001) m, a < 0.1 mm de estos valores. La orientación medida,
+    # rpy (3.0858, -0.4280, -0.0079), queda a 0.85° de la de abajo (lectura previa al centrado). No se cambia: RESET
+    # lleva el brazo a esta pose, y los datasets y los modelos desplegados se hicieron con ella.
     home_x: 0.15009
     home_y: 0.00000
     home_z: 0.75000
