@@ -35,10 +35,11 @@ El repositorio se divide en 5 paquetes desacoplados:
 1. **Entorno Docker Obligatorio (Usuario `hackbrian` y Consentimiento Expreso):**
    - Todo lo relacionado con Python, ROS 2, scripts, entrenamiento, datasets y compilación opera dentro del contenedor Docker `visuomotor_ros2` (montado en `/ros`).
    - NUNCA ejecutes comandos de instalación o compilación de ROS directamente en el host Linux del usuario si alteran el entorno.
-   - **Permisos de Usuario Obligatorios (`hackbrian@robot_dev`):** Los comandos dentro del contenedor DEBEN ejecutarse siempre bajo el usuario `hackbrian` (`-u hackbrian`) para preservar los permisos y evitar que los archivos generados queden como propiedad de `root`:
+   - **Permisos de Usuario Obligatorios (`hackbrian@robot_dev`):** Los comandos dentro del contenedor DEBEN ejecutarse siempre bajo el usuario `hackbrian` (UID y GID 1000), indicado con su ID numérico (`-u 1000`), para preservar los permisos y evitar que los archivos generados queden como propiedad de `root`:
      ```bash
-     docker exec -u hackbrian -w /ros visuomotor_ros2 bash -c "<comando>"
+     docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "<comando>"
      ```
+     Con el nombre (`-u hackbrian`) Docker responde `unable to find user hackbrian`: busca el nombre en el `/etc/passwd` de la imagen `osrf/ros:jazzy-desktop-full`, donde el 1000 se llama `ubuntu`. Dentro del contenedor, que monta el `/etc/passwd` y el `/etc/group` del host (`ros2-init` de `~/ros/ros2-cont`), el 1000 sí es `hackbrian`, y los archivos quedan como `hackbrian:hackbrian`. `./docker_ros2.sh exec` también entra con el ID numérico (`-u $(id -u):$(id -g)`); `-u 1000` suma además los grupos secundarios del 1000 en la imagen (video, dialout, plugdev, …).
    - **Condición de Consentimiento:** La IA ÚNICAMENTE ejecutará comandos en la terminal cuando el usuario lo exprese directamente en su instrucción. NUNCA ejecutes comandos proactivamente sin orden previa.
 2. **Gestión de Git Exclusiva en el Host Local:**
    - **NUNCA ejecutes comandos de Git (`git status`, `git add`, `git commit`, `git config`, etc.) dentro del contenedor Docker.**
@@ -97,7 +98,7 @@ Modela la trayectoria futura predicha por la U-Net ($16 \times 9$):
 El nodo de inferencia implementa dos capas independientes de detención:
 1. **Auto-Stop Neuronal (Primario):**
    - Parámetros: `enable_neural_auto_stop: true` y `neural_auto_stop_threshold`, que fija cada YAML: `0.05` en simulación (`visuomotor_ros2/config/policy_params.yaml`, desde el 2026-10-12) y `0.60` durante 5 pasos (`neural_auto_stop_patience_steps`) en el xArm5 real (`deploy/jetson/config/jetson_policy_params.yaml`, que la Jetson monta como `policy_params.yaml`). El `0.5` de `policy_node.py` solo rige si ningún YAML lo fija.
-   - Las evaluaciones en simulación (`tools/compare_models.py`, `tools/evaluate_convergence_checkpoints.py`) y la recompensa de `gym_ros2_env.py` no leen ese YAML: usan `0.50` fijo en el código, con una puerta de distancia a Home.
+   - Las evaluaciones en simulación (`tools/compare_models.py`, `tools/evaluate_convergence_checkpoints.py`) y la recompensa de `gym_ros2_env.py` no leen ese YAML: usan su propio `neural_auto_stop_threshold`, `0.50` por defecto (el valor de los resultados previos), con una puerta de distancia a Home. El RL y `evaluate_convergence_checkpoints.py` lo leen de `visuomotor_ros2/config/rl_training_params.yaml`, y las dos herramientas aceptan `--neural_auto_stop_threshold` (p. ej. `0.05`, para medir lo que haría `policy_node`).
    - Se activa cuando la red predice `action[8] >= neural_auto_stop_threshold`.
    - Congela el brazo en su posición final y retiene el gripper en su estado.
 2. **Auto-Stop Heurístico (Respaldo):**
@@ -364,19 +365,19 @@ El nodo de inferencia implementa dos capas independientes de detención:
 
 ```bash
 # 1. Compilación del workspace dentro del contenedor
-docker exec -u hackbrian -w /ros visuomotor_ros2 bash -c "colcon build --symlink-install"
+docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "colcon build --symlink-install"
 
 # 2. Lanzar recolección autónoma de datos (genera automáticamente demonstrations_vX.zarr)
-docker exec -it -u hackbrian visuomotor_ros2 bash -c "ros2 launch visuomotor_data_collection pickup_approximate.launch.py"
+docker exec -it -u 1000 visuomotor_ros2 bash -c "ros2 launch visuomotor_data_collection pickup_approximate.launch.py"
 
 # 3. Entrenar Diffusion Policy con el dataset parchado o nuevo
-docker exec -it -u hackbrian visuomotor_ros2 bash -c "python3 /ros/visuomotor_core/train.py --root /ros/visuomotor_core/datasets/demonstrations_v7_done_fixed.zarr --epoch 100 --batch_size 64 --out_dir /ros/visuomotor_core/outputs/train_500_dataV7_fixed"
+docker exec -it -u 1000 visuomotor_ros2 bash -c "python3 /ros/visuomotor_core/train.py --root /ros/visuomotor_core/datasets/demonstrations_v7_done_fixed.zarr --epoch 100 --batch_size 64 --out_dir /ros/visuomotor_core/outputs/train_500_dataV7_fixed"
 
 # 4. Lanzar inferencia en vivo con el nodo de política
-docker exec -it -u hackbrian visuomotor_ros2 bash -c "ros2 launch visuomotor_ros2 inference.launch.py"
+docker exec -it -u 1000 visuomotor_ros2 bash -c "ros2 launch visuomotor_ros2 inference.launch.py"
 
 # 5. Lanzar fine-tuning por refuerzo (DPPO RL)
-docker exec -it -u hackbrian visuomotor_ros2 bash -c "ros2 launch visuomotor_ros2 rl_training.launch.py"
+docker exec -it -u 1000 visuomotor_ros2 bash -c "ros2 launch visuomotor_ros2 rl_training.launch.py"
 
 # 6. Monitoreo en tiempo real con rqt_plot en el Host o contenedor
 ros2 run rqt_plot rqt_plot /policy/metrics/done_flag/data /policy/metrics/done_threshold/data /policy/metrics/gripper_cmd/data /policy/metrics/gripper_state/data

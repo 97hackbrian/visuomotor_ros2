@@ -42,6 +42,10 @@ $$R_{\text{total}} = R_{\text{approach}} + R_{\text{orient}} + R_{\text{grasp}} 
    Solo premia el desplazamiento hacia Home si el agarre se mantiene activo.
 5. **Término Exitoso ($R_{\text{terminal}}$):**
    Bono discreto masivo ($+100.0$) cuando el objeto reposa en destino y la política activa el auto-stop.
+   *(2026-12-02)* Valores vigentes en `rl_training_params.yaml`: `reward_done_success_bonus: 15.0` más
+   `reward_early_stop_bonus` (0.05) por cada paso restante. La política «activa el auto-stop» cuando
+   `action[8] ≥ neural_auto_stop_threshold` (0.50 por defecto); si lo hace sin la tarea completa, se aplica
+   `reward_false_done_penalty` (−5.0).
 
 ---
 

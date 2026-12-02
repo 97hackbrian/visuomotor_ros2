@@ -105,6 +105,7 @@ class RLTrainNode(Node):
         self.declare_parameter("reward_done_success_bonus", 15.0)
         self.declare_parameter("reward_early_stop_bonus", 0.05)
         self.declare_parameter("reward_false_done_penalty", -5.0)
+        self.declare_parameter("neural_auto_stop_threshold", 0.50)
         self.declare_parameter("reward_accel_penalty", 0.005)
 
         # Topics y Hardware
@@ -156,7 +157,8 @@ class RLTrainNode(Node):
                 "reward_grasp_clamped_bonus", "reward_grasp_lifted_bonus",
                 "reward_empty_grasp_penalty", "reward_transport_weight", "reward_transport_sigma",
                 "reward_done_success_bonus", "reward_early_stop_bonus",
-                "reward_false_done_penalty", "reward_accel_penalty"
+                "reward_false_done_penalty", "reward_accel_penalty",
+                "neural_auto_stop_threshold"
             ]
             if self.has_parameter(param_name)
         }

@@ -42,6 +42,8 @@ Sin embargo, el evaluador reportaba:
        break
    ```
    Garantiza que el manipulador haya entrado holgadamente a la zona de éxito ($\le 5\text{ cm}$) antes de congelar las acciones.
+   *(2026-12-02)* El `0.50` es ahora el parámetro `neural_auto_stop_threshold` (0.50 por defecto), que se lee de
+   `visuomotor_ros2/config/rl_training_params.yaml` o de `--neural_auto_stop_threshold`.
 
 2. **Compensación Vectorial de la Posición Objetivo del Objeto:**
    ```python

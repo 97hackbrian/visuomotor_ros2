@@ -71,7 +71,7 @@ La carpeta `.agents/knowledge/` es la **memoria a largo plazo persistente**. El 
   * `02_tensors_and_autostop.md`: Formato 8D estado vs 9D acción, prevención de fuga causal, auto-stop desacoplado.
   * `03_data_collection_and_fsm.md`: Secuencias FSM, freno Z dinámico, Halton QMC respawn, tiempos de hold y calibración Pareto 0.20 m/s.
   * `04_dataloaders_and_datasets.md`: Copy-padding terminal, protección contra truncamiento del horizonte, copias seguras de datasets.
-  * `05_troubleshooting_and_environment.md`: Contrato Docker (`-u hackbrian`), reglas de consentimiento, CycloneDDS, dependencias.
+  * `05_troubleshooting_and_environment.md`: Contrato Docker (`-u 1000`, usuario hackbrian), reglas de consentimiento, CycloneDDS, dependencias.
   * `06_reinforcement_learning_dppo.md`: DPPO actor-crítico, recorte PPO $\epsilon=0.2$, pérdida de imitación $\lambda_{\text{BC}}$.
   * `06_scientific_latex_reporting_and_tikz.md`: Estándar anti-AI, ingeniería TikZ nativa con aristas `[midway, right=4pt]`, tensores 144D.
   * `06_telemetry_metrics_and_rl_evaluation.md`: Telemetría en tiempo real (`/policy/metrics/`, `/rl/metrics/`).
@@ -92,7 +92,7 @@ La carpeta `.agents/knowledge/` es la **memoria a largo plazo persistente**. El 
 
 ### Paso 4: Sincronización de `context.md` y `AGENTS.md`
 * **`context.md`:** Actualizar la sección de **Lecciones Aprendidas y Troubleshooting** con los nuevos casos resueltos, y actualizar el **Roadmap y Estado Actual**.
-* **`AGENTS.md`:** Garantizar que el contrato maestro refleje las reglas operativas vigentes (ejecución Docker bajo `-u hackbrian`, Git en host local, dimensiones de tensores, directivas headless y comandos de referencia rápida).
+* **`AGENTS.md`:** Garantizar que el contrato maestro refleje las reglas operativas vigentes (ejecución Docker como hackbrian con `-u 1000`, Git en host local, dimensiones de tensores, directivas headless y comandos de referencia rápida).
 
 ### Paso 5: Actualización de Skills de IA (`.agents/skills/`)
 Actualizar las habilidades permanentes en `.agents/skills/`:

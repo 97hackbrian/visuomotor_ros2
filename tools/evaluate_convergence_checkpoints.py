@@ -86,6 +86,7 @@ class CheckpointEvaluationRunner(Node):
         max_steps_per_episode: int = 2400,
         cfg_override: Optional[Dict] = None,
         save_video: bool = True,
+        neural_auto_stop_threshold: float = 0.50,
     ):
         super().__init__("checkpoint_evaluation_runner")
         self.out_dir = out_dir
@@ -130,10 +131,15 @@ class CheckpointEvaluationRunner(Node):
                 "spawn_safe_margin_x", "spawn_safe_margin_y",
                 "pseudo_force_clamped_threshold", "gripper_binary_closed_threshold",
                 "target_x", "target_y", "target_z", "lift_required_z",
-                "tcp_offset_z", "hover_z_offset", "camera_topic"
+                "tcp_offset_z", "hover_z_offset", "camera_topic",
+                "neural_auto_stop_threshold"
             ]:
                 if k in cfg_override:
                     env_config[k] = cfg_override[k]
+
+        # Un solo umbral efectivo (argumento > YAML > 0.50) compartido por el entorno y esta herramienta
+        self.done_threshold = float(neural_auto_stop_threshold)
+        env_config["neural_auto_stop_threshold"] = self.done_threshold
 
         self.env = GymROS2Env(node=self, config=env_config)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -283,7 +289,7 @@ class CheckpointEvaluationRunner(Node):
             dist_home = float(info.get("dist_ee_home", 1.0))
             is_clamped_now = bool(info.get("is_clamped", False))
             arrival_thresh = 0.05 if is_clamped_now else 0.08
-            if (term and not info.get("timeout", False)) or (done_flag >= 0.50 and dist_home <= arrival_thresh):
+            if (term and not info.get("timeout", False)) or (done_flag >= self.done_threshold and dist_home <= arrival_thresh):
                 auto_stop_triggered = True
                 self.get_logger().info(
                     f"     [Paso {step_i}] ¡Auto-Stop Neuronal en Destino! "
@@ -629,6 +635,13 @@ def main():
         action="store_false",
         help="Desactiva la grabación de videos para máxima velocidad",
     )
+    parser.add_argument(
+        "--neural_auto_stop_threshold",
+        type=float,
+        default=None,
+        help="Umbral de la 9.ª dimensión (done, action[8]) para la parada y la recompensa del entorno "
+             "(defecto: valor de rl_training_params.yaml, o 0.50 si no está)",
+    )
     args = parser.parse_args()
 
     run_dir = Path(args.run_dir)
@@ -637,6 +650,12 @@ def main():
 
     # Cargar parámetros de configuración de RL (incluyendo límites de spawn)
     rl_params = load_rl_params(Path(args.params_file) if args.params_file else None)
+    if args.neural_auto_stop_threshold is not None:
+        done_threshold, done_threshold_src = float(args.neural_auto_stop_threshold), "argumento"
+    elif "neural_auto_stop_threshold" in rl_params:
+        done_threshold, done_threshold_src = float(rl_params["neural_auto_stop_threshold"]), "YAML"
+    else:
+        done_threshold, done_threshold_src = 0.50, "defecto"
     x_bounds = (float(rl_params.get("spawn_x_min", -0.38)), float(rl_params.get("spawn_x_max", -0.42)))
     y_bounds = (float(rl_params.get("spawn_y_min", -0.56)), float(rl_params.get("spawn_y_max", -1.08)))
     yaw_bounds = (float(rl_params.get("spawn_yaw_min", -3.1415)), float(rl_params.get("spawn_yaw_max", 3.1415)))
@@ -689,6 +708,7 @@ def main():
     print(f"  • Límites de Spawn X: [{min(x_bounds):.3f}, {max(x_bounds):.3f}] m (Profundidad)")
     print(f"  • Límites de Spawn Y: [{min(y_bounds):.3f}, {max(y_bounds):.3f}] m (Lateral Mesa)")
     print(f"  • Altura Spawn Z:     {spawn_z:.3f} m | Margen de Seguridad: {safe_margins} m")
+    print(f"  • Umbral done (neural_auto_stop_threshold): {done_threshold:.3f} (fuente: {done_threshold_src})")
     print(f"  • Grabación de Video: {'ACTIVADA (H.264 + GIF + HUD)' if args.save_video else 'DESACTIVADA'}")
     print("-"*85)
     for name, ep, path in available_ckpts:
@@ -701,6 +721,7 @@ def main():
         max_steps_per_episode=args.max_steps,
         cfg_override=rl_params,
         save_video=args.save_video,
+        neural_auto_stop_threshold=done_threshold,
     )
 
     executor = SingleThreadedExecutor()
@@ -821,6 +842,8 @@ def main():
     calibration_report = {
         "dataset": "demonstrations_v8.zarr",
         "eval_episodes_per_checkpoint": args.episodes,
+        "neural_auto_stop_threshold": done_threshold,
+        "neural_auto_stop_threshold_source": done_threshold_src,
         "checkpoints_evaluated": [c[0] for c in available_ckpts],
         "effective_epoch_recommended": effective_epoch,
         "max_success_rate_pct": max_sr,

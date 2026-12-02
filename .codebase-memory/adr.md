@@ -44,8 +44,10 @@ Las fuentes mandan: si este ADR y una fuente discrepan, vale la fuente y se corr
   registros de los ensayos reales dicen «Umbral: 0.60»). Simulación (`visuomotor_ros2/config/policy_params.yaml`):
   0,05 desde el 2026-10-12 (`733fe55`). El 0,5 de `policy_node.py` solo rige si ningún YAML lo fija (todos los
   lanzadores pasan uno). Las evaluaciones en simulación (`compare_models.py`, `evaluate_convergence_checkpoints.py`)
-  y la recompensa de `gym_ros2_env.py` usan 0,50 fijo en el código, con puerta de distancia a Home (si se
-  parametriza, lo decide el usuario).
+  y la recompensa de `gym_ros2_env.py` usan su propio `neural_auto_stop_threshold`, 0,50 por defecto (el de los
+  resultados previos; parámetro desde el 2026-12-02), con puerta de distancia a Home: lo leen de
+  `rl_training_params.yaml` el RL y `evaluate_convergence_checkpoints.py`, y las dos herramientas aceptan
+  `--neural_auto_stop_threshold`.
 - Cómo aplicar: recalibrar umbral × paciencia por checkpoint con `tools/xarm5/replay_policy_offline.py`. El fallo
   peligroso es no parar, no parar antes. Fuente: AGENTS §4; conocimiento 17 §8, 20 §6.
 
@@ -60,7 +62,8 @@ borraría todas las muestras con `done = 1`. Fuente: AGENTS §5.
 ## 2. Entorno, operación y estándares
 
 **ADR-010 · Todo corre en el contenedor `visuomotor_ros2` como `hackbrian`; git solo en el host.**
-`docker exec -u hackbrian -w /ros visuomotor_ros2 bash -c "<cmd>"`; comandos solo con orden expresa del usuario;
+`docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "<cmd>"` (ID numérico: Docker no encuentra el nombre en la
+imagen); comandos solo con orden expresa del usuario;
 nunca git dentro del contenedor; tras cambiar código o YAML, recompilar con `--symlink-install` (`install/` es una
 copia). Fuente: AGENTS §2.1–2.2.
 

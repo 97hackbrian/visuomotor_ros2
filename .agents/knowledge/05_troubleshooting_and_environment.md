@@ -9,10 +9,16 @@ Este documento compila el protocolo operacional del entorno de desarrollo, la ar
 ### A. Ejecución Obligatoria bajo el Usuario `hackbrian`
 * **Directorio de Trabajo:** El repositorio en el host Linux está montado dentro del contenedor Docker `visuomotor_ros2` en la ruta `/ros`.
 * **Riesgo de Hijacking de Permisos:** Si se ejecutan comandos como `root` (el usuario por defecto de `docker exec`), cualquier archivo o carpeta generada (`build/`, `install/`, `log/`, `.zarr`, `.pt`) queda con permisos exclusivos de `root:root`, bloqueando la edición, guardado y commit por parte del usuario en el host local.
-* **Comando Obligatorio:** Todo comando dentro del contenedor debe invocar explícitamente `-u hackbrian`:
+* **Comando Obligatorio:** Todo comando dentro del contenedor debe correr como `hackbrian`, indicado con su ID numérico
+  (`-u 1000`):
   ```bash
-  docker exec -u hackbrian -w /ros visuomotor_ros2 bash -c "<comando>"
+  docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "<comando>"
   ```
+* **Por qué `-u 1000` y no `-u hackbrian` (2026-12-02; antes este módulo pedía `-u hackbrian`):** Docker busca el nombre
+  en el `/etc/passwd` de la imagen, donde el 1000 se llama `ubuntu`, y responde `unable to find user hackbrian`. Dentro
+  del contenedor, que monta el `/etc/passwd` y el `/etc/group` del host, el 1000 es `hackbrian`, así que los archivos
+  quedan como `hackbrian:hackbrian`. `./docker_ros2.sh exec` (`ros2-exec` de `~/ros/ros2-cont`) entra con
+  `-u $(id -u):$(id -g)`; `-u 1000` suma además los grupos secundarios del 1000 en la imagen (video, dialout, plugdev, …).
 
 ### B. Principio de Consentimiento Expreso para Terminal
 * Los agentes de IA tienen **estrictamente prohibido ejecutar comandos proactivamente** en la terminal.
@@ -116,3 +122,21 @@ Para eliminar el temblor o micro-vibración (*jitter*) inherente a los modelos d
   gripper_msg.data = [float(gripper_val)]
   self.gripper_pub.publish(gripper_msg)
   ```
+
+### 5. Pruebas que fallan en la suite completa y pasan solas (2026-12-02)
+* **Síntoma:** `test_vio_measurement_pipeline::test_replay_baseline_with_rtabmap` y
+  `test_vo_collector_node_sim::…without_blocking` fallaban de vez en cuando con `pytest tests` y pasaban solas.
+* **Entorno filtrado entre módulos:** pytest importa todos los módulos al recolectar. `tools/sim/run_headless_stage.py`
+  (lo importa `test_sim_headless.py`) fija `ROS_DOMAIN_ID=42` al importarse, así que el `setdefault("ROS_DOMAIN_ID",
+  "87")` del recolector no hacía nada: en la suite completa corría en el dominio 42, el del robot. **Regla:** una
+  prueba que necesita un dominio DDS lo fija en `setUpModule` y lo restaura en `tearDownModule`, nunca con
+  `setdefault` al importarse. Dominios de las pruebas: 87 (recolector) y 89 (reprocesado); 88 es el reprocesado real
+  y 42, el robot y la simulación.
+* **RTAB-Map con la CPU cargada:** a 0,5x procesó 141 y 99 de 255 cuadros (umbral 230) con su núcleo compartido con 1
+  y 3 procesos ocupados. La prueba reproduce ahora a 0,2x con 6 s de espera inicial (254 y 247). Los reprocesados
+  reales siguen a 0,5x (`vio_measurement.yaml`): con la PC cargada también pierden cuadros, así que hay que revisar
+  `pairs` antes de usar un resultado.
+* **Recolector:** con carga pasó siempre y su falla no se reprodujo. Además del dominio, tenía un tiempo fijo: movía la
+  cámara simulada 1,4 s, y el guardado con la odometría perdida exige ≥ 5 cm con pose válida. Ahora espera el avance
+  real (7 cm), y cada espera dice qué paso falló.
+* **Cómo se midió sin cargar la PC:** la prueba con `taskset -c 0` y procesos `while 1: pass` fijados al mismo núcleo.

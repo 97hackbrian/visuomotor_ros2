@@ -8,7 +8,7 @@ Características Principales:
    para evitar falsos positivos durante el recorrido en el aire.
 3. Validación de Agarre en Dos Capas: F_pseudo >= umbral (presión mecánica) + Delta z_obj >= 8cm (TF).
 4. Recompensa FSM-Aligned: Reproduce exactamente los hitos, tolerancias y parámetros de pickup_approximate.py.
-5. Auto-Stop Neuronal con Crédito Temporal: Premia la predicción action[8] >= 0.50 en la meta y castiga paradas en falso.
+5. Auto-Stop Neuronal con Crédito Temporal: Premia la predicción action[8] >= neural_auto_stop_threshold (0.50 por defecto) en la meta y castiga paradas en falso.
 6. Canonicidad de Cuaterniones: Fuerza q_w >= 0 en todas las observaciones y comandos.
 """
 
@@ -83,6 +83,7 @@ class GymROS2Env(ENV_BASE):
         self.tcp_offset_z = self.cfg.get("tcp_offset_z", 0.079)
         self.hover_z_offset = self.cfg.get("hover_z_offset", 0.15)
         self.lift_required_z = self.cfg.get("lift_required_z", 0.08)
+        self.done_threshold = float(self.cfg.get("neural_auto_stop_threshold", 0.50))
 
         # Destino oficial
         self.target_pos = np.array([
@@ -632,7 +633,7 @@ class GymROS2Env(ENV_BASE):
         if is_clamped and at_home and (delta_z_obj >= self.lift_required_z):
             task_success = True
 
-        if done_flag >= 0.50 or task_success:
+        if done_flag >= self.done_threshold or task_success:
             if task_success:
                 # ¡Éxito Total de la Tarea!
                 time_bonus = self.cfg.get("reward_early_stop_bonus", 0.05) * max(0, self.max_episode_steps - self.current_step)

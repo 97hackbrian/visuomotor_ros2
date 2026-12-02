@@ -50,16 +50,16 @@ Todo el desarrollo de Python, compilación ROS 2, recolección y entrenamiento s
 
 ```bash
 # 1. Compilación del workspace
-docker exec -u hackbrian -w /ros visuomotor_ros2 bash -c "colcon build --symlink-install"
+docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "colcon build --symlink-install"
 
 # 2. Recolección autónoma de demostraciones (Genera automáticamente demonstrations_vX.zarr)
-docker exec -it -u hackbrian visuomotor_ros2 bash -c "ros2 launch visuomotor_data_collection pickup_approximate.launch.py"
+docker exec -it -u 1000 visuomotor_ros2 bash -c "ros2 launch visuomotor_data_collection pickup_approximate.launch.py"
 
 # 3. Entrenamiento de Diffusion Policy
-docker exec -it -u hackbrian visuomotor_ros2 bash -c "python3 /ros/visuomotor_core/train.py --root /ros/visuomotor_core/datasets/demonstrations_v7_done_fixed.zarr --epoch 100 --batch_size 64 --out_dir /ros/visuomotor_core/outputs/train_500_dataV7_fixed"
+docker exec -it -u 1000 visuomotor_ros2 bash -c "python3 /ros/visuomotor_core/train.py --root /ros/visuomotor_core/datasets/demonstrations_v7_done_fixed.zarr --epoch 100 --batch_size 64 --out_dir /ros/visuomotor_core/outputs/train_500_dataV7_fixed"
 
 # 4. Inferencia en vivo con Auto-Stop Neuronal
-docker exec -it -u hackbrian visuomotor_ros2 bash -c "ros2 launch visuomotor_ros2 inference.launch.py"
+docker exec -it -u 1000 visuomotor_ros2 bash -c "ros2 launch visuomotor_ros2 inference.launch.py"
 ```
 
 > [!NOTE]

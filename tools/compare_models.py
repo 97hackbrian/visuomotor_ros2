@@ -44,11 +44,12 @@ COLORS = {
 
 
 class PolicyBenchmarkRunner(Node):
-    def __init__(self, out_dir: Path, max_steps_per_episode: int = 2400):
+    def __init__(self, out_dir: Path, max_steps_per_episode: int = 2400, neural_auto_stop_threshold: float = 0.50):
         super().__init__("policy_benchmark_runner")
         self.out_dir = out_dir
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.max_steps = max_steps_per_episode
+        self.done_threshold = float(neural_auto_stop_threshold)
 
         env_config = {
             "obs_dim": 8,
@@ -77,11 +78,15 @@ class PolicyBenchmarkRunner(Node):
             "respawn_topic": "/respawn",
             "random_spawn": True,
             "respawn_mode": "manual",
+            "neural_auto_stop_threshold": self.done_threshold,
         }
 
         self.env = GymROS2Env(node=self, config=env_config)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.get_logger().info(f"Runner de Benchmark inicializado en {self.device}")
+        self.get_logger().info(
+            f"Runner de Benchmark inicializado en {self.device} "
+            f"(neural_auto_stop_threshold={self.done_threshold:.3f})"
+        )
 
     def run_single_episode(
         self,
@@ -148,14 +153,14 @@ class PolicyBenchmarkRunner(Node):
             if cur_dist_tcp < min_dist_tcp_obj:
                 min_dist_tcp_obj = cur_dist_tcp
 
-            # Auto-Stop Neuronal legítimo: se activa si done_flag >= 0.50 y el robot está en la zona destino
+            # Auto-Stop Neuronal legítimo: se activa si done_flag >= neural_auto_stop_threshold y el robot está en la zona destino
             # o si el entorno certifica task_success / term (ignorando timeouts transitorios de frame)
             if info.get("timeout", False):
                 self.get_logger().warn(f"     [Paso {step_i}] Retardo momentáneo en cámara/TF de Isaac Sim, reintentando frame...")
                 continue
 
             dist_home = float(info.get("dist_ee_home", 1.0))
-            if (done_flag >= 0.50 and dist_home < 0.10) or (term and not info.get("timeout", False)):
+            if (done_flag >= self.done_threshold and dist_home < 0.10) or (term and not info.get("timeout", False)):
                 auto_stop_triggered = True
                 self.get_logger().info(
                     f"     [Paso {step_i}] ¡Tarea Completada / Auto-Stop en Destino! "
@@ -392,11 +397,16 @@ def main():
     parser.add_argument("--out_dir", type=str, default="/ros/visuomotor_core/outputs/benchmark_comparison")
     parser.add_argument("--dp_ckpt", type=str, default="/ros/visuomotor_core/outputs/train_500_dataV7_fixed/", help="Ruta al checkpoint base de Solo DP")
     parser.add_argument("--rl_ckpt", type=str, default="/ros/visuomotor_core/outputs/dppo_v7_rl_finetuned/checkpoints/iter_100/", help="Ruta al checkpoint de DP + RL")
+    parser.add_argument("--neural_auto_stop_threshold", type=float, default=0.50, help="Umbral de la 9.ª dimensión (done, action[8]) para el auto-stop y la recompensa del entorno (default: 0.50)")
     args = parser.parse_args()
 
     rclpy.init()
     out_dir = Path(args.out_dir)
-    runner = PolicyBenchmarkRunner(out_dir=out_dir, max_steps_per_episode=args.max_steps)
+    runner = PolicyBenchmarkRunner(
+        out_dir=out_dir,
+        max_steps_per_episode=args.max_steps,
+        neural_auto_stop_threshold=args.neural_auto_stop_threshold,
+    )
 
     executor = SingleThreadedExecutor()
     executor.add_node(runner)

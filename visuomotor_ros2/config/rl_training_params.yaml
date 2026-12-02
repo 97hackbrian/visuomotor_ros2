@@ -87,6 +87,11 @@ rl_train_node:
     reward_done_success_bonus: 15.0
     reward_early_stop_bonus: 0.05
     reward_false_done_penalty: -5.0
+    # Umbral de done (action[8]) del RL y de las evaluaciones en simulación: en gym_ros2_env.py,
+    # done >= umbral da la bonificación si la tarea está completa y la penalización por parada en falso
+    # si no; tools/evaluate_convergence_checkpoints.py lo usa para la parada. 0.50 es el valor con que
+    # se obtuvieron los resultados previos. No es el umbral de policy_node (ver policy_params.yaml, 0.05 en simulación).
+    neural_auto_stop_threshold: 0.50
     reward_accel_penalty: 0.005
 
     # ── Configuración de Tópicos y Preprocesamiento ──

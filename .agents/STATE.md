@@ -18,7 +18,8 @@
   `.cbmignore` y `.codebase-memory.json`. Decisiones de AGENTS, §3, §5 y los conocimientos 16–20 en el ADR
   (`manage_adr`; copia versionada en `.codebase-memory/adr.md`), con el mapa de programas por etapa en su §12. Segundo
   proyecto: `robo_imitate_isaac` (scripts de Isaac Sim en robo_imitate). Los PDF de `bio/` quedan fuera.
-- **Nada en el PC.** En la Jetson, quizá siga abierto el puente del usuario en su terminal (desarmado). La cámara y
+- **En el PC, solo el contenedor `visuomotor_ros2`, encendido y sin procesos** (se arrancó el 2026-12-02 para las
+  pruebas). En la Jetson, quizá siga abierto el puente del usuario en su terminal (desarmado). La cámara y
   el servidor de política quedaron detenidos el 2026-11-30 a las 13:04.
 - **Cámara y recolector:** cerrados desde el 2026-11-26.
 
@@ -56,13 +57,13 @@
 
 ## 4. Pendientes, en orden
 
-- **Pendientes hallados al cargar CBM (decide el usuario):**
-  - las evaluaciones en simulación (`tools/compare_models.py`, `tools/evaluate_convergence_checkpoints.py`) y la
-    recompensa de `gym_ros2_env.py` usan un umbral de done de 0,50 fijo en el código (con puerta de distancia a
-    Home), no el 0,05 de `policy_params.yaml`; cambiarlo rompe la comparación con los resultados previos;
+- **Pendientes hallados en la revisión del 2026-12-02 (decide el usuario):**
   - los scripts que corre Isaac Sim (`robo_imitate/xarm_bringup/isaac/headless_autorun.py`, `run_headless_stage.py`,
     `tools/`) no están versionados, y el daemon prefiere esa copia, distinta de `tools/sim/run_headless_stage.py`;
-  - git ignora `docker_ros2.sh` (crea el contenedor `visuomotor_ros2`) y `patch_dataset_done_flag.py`.
+  - git ignora `docker_ros2.sh` (crea el contenedor `visuomotor_ros2`) y `patch_dataset_done_flag.py`;
+  - Pruebas corregidas el 2026-12-02: la suite pasa entera (242 + 3 saltadas sin robo_imitate, ~2 min; K05 §4.5).
+    El reprocesado real de RTAB-Map va a 0,5x (`vio_measurement.yaml`): con la PC cargada pierde cuadros (141/255
+    medidos); revisar `pairs` antes de usar un resultado.
 - **Idea RGB-D (2026-12-01, sin empezar):** la profundidad alineada existe para todas las demos v8 (bags y caché de DROID).
   La evidencia de DP3 favorece la nube de puntos frente a RGB-D como 4.º canal. Detalle en el conocimiento 08, §7.
 
