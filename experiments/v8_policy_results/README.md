@@ -4,7 +4,7 @@
   `demonstrations_real_v8_xarm5_2026-11-27`.
   - 207 demos de entrenamiento y 23 de validación, partidas por episodio.
   - La elección se explica en `.agents/knowledge/20_v8_training.md` §6–8.
-- **Estado:** verificado offline y en simulación ROS 2. **Todavía no se evaluó en el xArm5 físico.**
+- **Estado:** verificado offline y en simulación ROS 2, y evaluado en el xArm5 físico el 2026-11-30 (v8: 8/8 en la condición estándar, 8/10 contando todos los intentos; detalle en `experiments/xarm5_real_trials/2026-11-30/NOTES.md`).
 - **Figuras:** en inglés, en PDF vectorial y en PNG a 300 DPI.
   - Quedan en local, porque el `.gitignore` excluye `*.pdf` y `*.png`, igual que las demás figuras del repo.
   - Se rehacen con los comandos de abajo.
@@ -17,12 +17,12 @@ R=visuomotor_core/outputs/train_real_v8x5_relative_ee_e400; DS=datasets/demonstr
 # 1. Ruta de la Jetson offline con trayectorias (y otras semillas), y el modelo de referencia sobre las mismas demos
 python3 tools/xarm5/replay_policy_offline.py --checkpoint $R/checkpoints/epoch_125 --dataset $DS --episodes val --out-dir $R/replay_e125 --save-traces
 python3 tools/xarm5/replay_policy_offline.py --checkpoint $R/checkpoints/epoch_125 --dataset $DS --episodes val --out-dir $R/replay_e125_s1 --seed 1 --save-traces
-python3 tools/xarm5/replay_policy_offline.py --checkpoint deploy/jetson/model --dataset $DS --episodes <lista de val> --out-dir $R/replay_v7_on_v8val --save-traces
+python3 tools/xarm5/replay_policy_offline.py --checkpoint deploy/jetson/model_v7 --dataset $DS --episodes <lista de val> --out-dir $R/replay_v7_on_v8val --save-traces
 # 2. Análisis y figuras (~1 min en GPU; --replot rehace solo las figuras desde la caché)
 python3 tools/xarm5/analyze_policy_results.py --run-dir $R --epoch 125 \
     --diagnostics $R/baseline_diagnostics_e50 $R/baseline_diagnostics_e100-400 \
     --replay $R/replay_e125 --replay-seeds $R/replay_e125_s1 $R/replay_e125_s2 \
-    --reference-checkpoint deploy/jetson/model --reference-replay $R/replay_v7_on_v8val \
+    --reference-checkpoint deploy/jetson/model_v7 --reference-replay $R/replay_v7_on_v8val \
     --reference-label "Deployed v7 model" --out-dir experiments/v8_policy_results
 ```
 

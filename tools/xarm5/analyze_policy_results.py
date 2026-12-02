@@ -24,7 +24,7 @@ Uso (contenedor, GPU; ~3 min con dos modelos):
     python3 tools/xarm5/analyze_policy_results.py --run-dir visuomotor_core/outputs/<run> --epoch 125 \\
         --diagnostics <run>/baseline_diagnostics_e50 <run>/baseline_diagnostics_e100-400 \\
         --replay <run>/replay_e125 --replay-seeds <run>/replay_e125_s1 <run>/replay_e125_s2 \\
-        --reference-checkpoint deploy/jetson/model --reference-replay <run>/replay_v7_on_v8val \\
+        --reference-checkpoint deploy/jetson/model_v7 --reference-replay <run>/replay_v7_on_v8val \\
         --reference-label "Deployed v7 model" --out-dir experiments/v8_policy_results
 Las carpetas de reproducción salen de ``replay_policy_offline.py --save-traces``.
 """
@@ -612,7 +612,7 @@ def main(argv=None):
     ap.add_argument("--diagnostics", nargs="*", default=[], help="carpetas de diagnose_policy_baselines.py")
     ap.add_argument("--replay", required=True, help="replay_policy_offline.py --save-traces del modelo elegido")
     ap.add_argument("--replay-seeds", nargs="*", default=[], help="el mismo modelo con otras semillas")
-    ap.add_argument("--reference-checkpoint", default=None, help="p. ej. deploy/jetson/model")
+    ap.add_argument("--reference-checkpoint", default=None, help="p. ej. deploy/jetson/model_v7 (modelo v7)")
     ap.add_argument("--reference-replay", default=None)
     ap.add_argument("--reference-label", default="Reference model")
     ap.add_argument("--params", default=str(REPO / "deploy/jetson/config/jetson_policy_params.yaml"))
