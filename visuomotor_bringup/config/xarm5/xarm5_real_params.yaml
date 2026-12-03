@@ -36,6 +36,10 @@ ufactory_driver:
       set_gripper_speed: true
       set_gripper_position: true
       set_vacuum_gripper: true
+      # Los usa SOLO ~/free_drive_on del puente (carga del TCP y sensibilidad del modo manual); vienen
+      # deshabilitados en xarm_api/config/xarm_params.yaml.
+      set_tcp_load: true
+      set_teach_sensitivity: true
 
 xarm5_bridge:
   ros__parameters:
@@ -180,6 +184,26 @@ xarm5_bridge:
     home_speed_rad_s: 0.35
     home_acc_rad_s2: 10.0
     home_timeout_s: 30.0
+
+    # --- Free-Drive (modo 2 del controlador, "Manual Mode"): mover el brazo a mano con compensación de gravedad ----
+    # Apagado por defecto: free_drive_enabled queda en false en este YAML y se habilita por sesión con el argumento de
+    # launch free_drive_enabled:=true (sobrescribe el YAML).
+    # El resto se ajusta solo para grabar demostraciones a mano. ~/free_drive_on exige puente DESARMADO, dry_run: false y free_drive_payload_measured: true. La masa y el centro de masa son los de la
+    # cámara D435i + soporte + tramo de cable que cuelgan de la brida, respecto del centro de la brida (Developer
+    # Manual v2.0.1, set_tcp_load). Con una carga errónea el brazo deriva solo en modo manual: no se entra hasta medirla.
+    free_drive_enabled: false
+    # 2026-12-03: ESTIMACIÓN para el piloto, aceptada por el usuario (sin balanza): D435i ~72 g + soporte + cable
+    # ~0,15 kg, centro de masa hacia la cámara (camera_link medido a [62,9, -16,3, 18,5] mm del TCP). La valida la
+    # prueba de deriva P3 (< 5 mm y < 1° en 10 s sin tocar); si deriva, medir con balanza y corregir.
+    free_drive_payload_measured: true
+    free_drive_set_tcp_load: true
+    free_drive_tcp_load_kg: 0.15                      # 0 .. 3.0 kg
+    free_drive_tcp_load_cog_mm: [40.0, -10.0, 20.0]   # |v| <= 300 mm
+    free_drive_teach_sensitivity: 0                   # 0 = no cambiar, 1..5 = fijar
+    free_drive_heartbeat_topic: "/xarm5_freedrive/heartbeat"
+    free_drive_heartbeat_timeout_s: 1.0               # 0 = sin latido (no recomendado)
+    free_drive_max_duration_s: 180.0                  # 0 = sin límite
+    free_drive_confirm_timeout_s: 3.0
 
     # --- Estado inicial cuando simulate_robot_state: true -------------------------
     sim_initial_xyz: [0.2516, 0.0035, 0.2370]     # pose de trabajo medida el 2026-11-18 (TCP = brida)
