@@ -84,7 +84,8 @@ COPY visuomotor_ros2 /ros_ws/src/visuomotor_ros2
 COPY visuomotor_bringup /ros_ws/src/visuomotor_bringup
 
 # visuomotor_core es Python puro (sin package.xml): se instala con pip, sin tocar torch.
-RUN pip3 install --no-cache-dir --no-deps -e /ros_ws/src/visuomotor_core
+# --no-build-isolation: la red del laboratorio no tiene internet y la imagen ya trae setuptools 68 (pide >= 61).
+RUN pip3 install --no-cache-dir --no-deps --no-build-isolation -e /ros_ws/src/visuomotor_core
 
 # 4. Compilación del workspace con colcon sobre el driver xArm (visuomotor_core no es paquete ROS)
 RUN /bin/bash -c "source ${ROS_SETUP} && source ${XARM_WS}/install/setup.bash && \
