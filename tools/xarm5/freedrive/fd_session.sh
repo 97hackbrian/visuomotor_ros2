@@ -225,7 +225,7 @@ cmd_collect() {
   [ -n "$JETSON_REPO" ] || echo "AVISO: JETSON_REPO sin definir: el episodio guardará git_commit vacío"
   local logdir=$REPO/experiments/freedrive_sessions/$(date +%F)
   local log=$logdir/recorder_$(date +%H%M%S).log
-  local rec="ssh -t $SSHO $JETSON \"docker exec -it -e VISUOMOTOR_GIT_COMMIT=$commit $CONTAINER /ros_ws/entrypoint.sh ros2 run visuomotor_bringup xarm5_freedrive_recorder.py --ros-args --params-file $REC_PARAMS -p dataset_name:=$ds -p schedule_file:=$sched_remote${FD_RECORDER_ARGS:+ $FD_RECORDER_ARGS}\""
+  local rec="command ssh -t $SSHO $JETSON \"docker exec -it -e VISUOMOTOR_GIT_COMMIT=$commit $CONTAINER /ros_ws/entrypoint.sh ros2 run visuomotor_bringup xarm5_freedrive_recorder.py --ros-args --params-file $REC_PARAMS -p dataset_name:=$ds -p schedule_file:=$sched_remote${FD_RECORDER_ARGS:+ $FD_RECORDER_ARGS}\""
   if [ "$DRY" = 1 ]; then
     note_dry "mkdir -p $logdir"
     note_dry "tmux new-session -d -s $S -n recolector -c $REPO"
@@ -243,7 +243,7 @@ cmd_collect() {
   tmux select-window -t "=$S:recolector"
   echo "registro: $log"
   echo "Recolector en tmux (sesión $S): tmux attach -t =$S   (Ctrl-b d lo deja corriendo; Ctrl-b n cambia de ventana)"
-  echo "Teclas del recolector: [Espacio] empezar/parar  [I] empezar sin HOME3  [S] guardar  [F] forzar  [D] descartar  [H][H] HOME3  [N] saltar  [Q] salir"
+  echo "Teclas del recolector: [B] confirmar frenos  [Espacio] empezar/parar  [I] empezar sin HOME3  [S] guardar  [F] forzar  [D] descartar  [H][H] HOME3  [N] saltar  [Q] salir"
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
