@@ -120,6 +120,47 @@ piloto (P4: matar el recolector; añadir cortar el Wi-Fi).
 6. todas las juntas a más de `joint_limit_margin_rad` (0,10) de su límite;
 7. carga medida: `free_drive_payload_measured: true` (masa, centro de masa; sin esto el brazo deriva solo en modo 2).
 
+**Manos fuera al entrar (C37, observado el 2026-12-03).** Si el operador tiene agarrado el brazo en el instante en que
+entra al modo 2, el controlador marca el error C37 («Abnormal Motion in Manual Mode») unos 80 ms después y vuelve a
+modo 0. Antes `~/free_drive_on` podía responder éxito porque alcanzaba a ver el modo 2. Ahora:
+
+- El puente, tras confirmar el modo 2, espera `free_drive_settle_s` (0,5 s; 0 = sin espera) comprobando que el modo
+  sigue en 2 y `err == 0`. Si se cae, responde fallo («Free-drive dropped right after entry ... Keep your hands OFF the
+  arm ...») y no marca el modo como activo.
+- El recolector avisa «Suelta el brazo. Entro al modo libre.», espera `hands_off_delay_s` (2,0 s) y recién entonces pide
+  el modo libre. Tras entrar, vuelve a comprobar `entry_settle_s` (1,0 s) que el modo 2 se sostiene sin error. Solo
+  entonces dice «Libre. Ahora puedes tomar el brazo.» y empieza a grabar. Regla: entrar con las manos fuera y tomar el
+  brazo solo cuando la voz lo indique.
+- Si se cae: voz con el error, pitido de error, vuelta a IDLE y la confirmación de frenos queda invalidada.
+  Release brakes en RViz limpia el error; luego se confirma de nuevo con `[B]`.
+
+**Confirmación de frenos a mano.** Al liberar los frenos a veces no se sueltan las cinco juntas. El operador debe
+comprobarlo de oído antes de empezar:
+
+1. En RViz, menú «Release brakes (motors hold the arm)» (servicio del puente `~/brakes_off`). Escuchar que se liberen
+   las cinco juntas.
+2. Si alguna no se liberó: «Engage brakes» (`~/brakes_on`) y «Release brakes» otra vez hasta que se liberen todas
+   («Check brakes» solo lee el estado).
+3. Pulsar `[B]` en el recolector (o llamar al servicio `~/confirm_brakes`). Solo se acepta en IDLE o REVIEW y si
+   `robot_states` lo respalda: sin error y los cinco bits de `mt_brake` y de `mt_able` en 1. Si no, la voz dice qué
+   juntas tienen el freno puesto o el motor deshabilitado, o el error del controlador.
+4. Sin confirmación, `[Espacio]` y `~/start` se rechazan («falta confirmar los frenos...»). `[I]` no salta esta
+   confirmación.
+
+La confirmación se invalida sola, con aviso de voz, si aparece un error del controlador, algún bit de `mt_brake` o
+`mt_able` pasa a 0, o `robot_states` deja de llegar más de `stream_timeout_s` en IDLE o REVIEW. Durante la grabación
+solo se marca como no confirmada (no aborta; la parada la manejan el vigilante y la lógica de siempre) y la voz avisa
+al volver a IDLE. Al arrancar el recolector también hay que confirmar. Si el episodio se detiene por error del
+controlador, la voz pide soltar el brazo, Release brakes en RViz y luego `[B]`. Cada episodio guarda en su JSON
+`brakes` (`brakes_confirmed_t`, `mt_brake` y `mt_able` al empezar), y `~/state` publica `brakes_confirmed=<True|False>`.
+
+| Parámetro | Dónde | Valor | Qué hace |
+|---|---|---|---|
+| `free_drive_settle_s` | `xarm5_real_params.yaml` | 0,5 | espera del puente tras confirmar el modo 2 (0 = sin espera) |
+| `require_brake_confirmation` | `xarm5_freedrive_recorder_params.yaml` | true | exige `[B]` antes de empezar |
+| `hands_off_delay_s` | ídem | 2,0 | pausa entre «Suelta el brazo» y el pedido del modo libre |
+| `entry_settle_s` | ídem | 1,0 | tiempo que el modo 2 debe sostenerse antes de dejar tomar el brazo |
+
 **Vigilante** (el puente sale del modo manual y vuelve a modo posición, que bloquea el brazo):
 
 | Causa | Valor | Texto en `free_drive_exit_reason` |
@@ -273,8 +314,11 @@ tmux attach -t =freedrive                            # Ctrl-b d se desengancha s
 
 Cada demo (la voz dice la entrada del programa: celda y orientación de las hojas):
 
-1. El brazo en HOME3 (el recolector pide las juntas en HOME3 salvo `[I]`). **Espacio**: pitido de inicio y «Libre. Mueve
-   el brazo».
+0. Al abrir el recolector (y cada vez que se invalida): en RViz, Release brakes, escuchar las cinco juntas (si falta
+   alguna, Engage brakes y Release brakes de nuevo) y pulsar **`[B]`**. La voz dice «Frenos confirmados».
+1. El brazo en HOME3 (el recolector pide las juntas en HOME3 salvo `[I]`). **Manos fuera del brazo.** **Espacio**: la voz
+   dice «Suelta el brazo. Entro al modo libre.»; tras la pausa y el asentamiento, pitido de inicio y «Libre. Ahora puedes
+   tomar el brazo». Tomarlo solo entonces.
 2. Llevar el brazo con la mano hacia la herramienta; la cámara (en la brida) debe ver la herramienta. Sin manos en la
    vista: sujetar el antebrazo detrás de la cámara.
 3. **Quedarse quieto ~3 s** sobre la herramienta: pitido de parada (el brazo queda **bloqueado**) y guardado automático
@@ -283,7 +327,7 @@ Cada demo (la voz dice la entrada del programa: celda y orientación de las hoja
    de pausa: **apartarse del brazo**. Es lo único que mueve el brazo por sí solo y requiere el puente desarmado.
 5. Siguiente entrada del programa.
 
-Teclas: `[Espacio]/[Enter]` empezar o parar, `[I]` empezar ignorando la comprobación de HOME3 (queda registrado),
+Teclas: `[B]` confirmar frenos, `[Espacio]/[Enter]` empezar o parar, `[I]` empezar ignorando la comprobación de HOME3 (queda registrado),
 `[S]` guardar, `[F]` forzar el guardado (episodio con problemas de calidad; queda como `forced`), `[D]` descartar el episodio en revisión (no se guarda),
 `[H][H]` volver a HOME3, `[N]` saltar la entrada del programa, `[Q]` salir, `[?]` ayuda.
 

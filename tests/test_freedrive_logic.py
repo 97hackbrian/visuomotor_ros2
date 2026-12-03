@@ -306,3 +306,40 @@ def test_qc_huecos_por_sellos_y_atraso_solo_advertencia(limits):
     rec["depth_stamp"] = np.array([rec["depth_stamp"][0], rec["depth_stamp"][-1]])
     qc = fl.episode_qc(rec, PARAMS, limits)
     assert qc["ok"] and any("profundidad" in w for w in qc["warnings"])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Frenos y entrada al modo libre
+# ---------------------------------------------------------------------------------------------------------------------
+def test_brakes_ok_y_texto():
+    assert fl.brakes_ok(0b11111, 0b11111, 5)
+    assert fl.brakes_ok(0b111111, 0b11111, 5)          # bits de más (gripper) no cuentan
+    assert not fl.brakes_ok(0b11011, 0b11111, 5)       # freno puesto en J3
+    assert not fl.brakes_ok(0b11111, 0b11110, 5)       # motor deshabilitado en J1
+    assert not fl.brakes_ok(0, 0, 5)
+    assert fl.brakes_problem_text(0b11111, 0b11111, 5, 0) is None
+    txt = fl.brakes_problem_text(0b11011, 0b11111, 5, 0)
+    assert "freno puesto en la junta 3" in txt and "Engage brakes" in txt and "pulsa B" in txt
+    txt = fl.brakes_problem_text(0b11111, 0b11101, 5, 0)
+    assert "motor deshabilitado en la junta 2" in txt
+    txt = fl.brakes_problem_text(0b11111, 0b11111, 5, 37)      # el error manda sobre los bits
+    assert txt.startswith("Error C37") and "Release brakes" in txt
+
+
+def test_brakes_should_invalidate():
+    ok = {"err": 0, "mt_brake": 0b11111, "mt_able": 0b11111}
+    assert not fl.brakes_should_invalidate(ok, 0.1, 0.5, 5)
+    assert fl.brakes_should_invalidate(None, 0.0, 0.5, 5)
+    assert fl.brakes_should_invalidate(ok, 0.6, 0.5, 5)                       # sin datos recientes
+    assert fl.brakes_should_invalidate(dict(ok, err=37), 0.1, 0.5, 5)
+    assert fl.brakes_should_invalidate(dict(ok, mt_brake=0b10111), 0.1, 0.5, 5)
+    assert fl.brakes_should_invalidate(dict(ok, mt_able=0b01111), 0.1, 0.5, 5)
+
+
+def test_entry_settle_problem():
+    ok = {"mode": 2, "err": 0}
+    assert fl.entry_settle_problem(ok, 0.01, 0.5) is None
+    assert "sin robot_states" in fl.entry_settle_problem(None, 0.0, 0.5)
+    assert "sin robot_states" in fl.entry_settle_problem(ok, 0.9, 0.5)
+    assert "C37" in fl.entry_settle_problem({"mode": 0, "err": 37}, 0.01, 0.5)
+    assert "C12" in fl.entry_settle_problem({"mode": 2, "err": 12}, 0.01, 0.5)

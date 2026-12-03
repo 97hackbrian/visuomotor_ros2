@@ -55,6 +55,11 @@ xarm5_freedrive_recorder:
     executor_threads: 1                              # 1 = SingleThreadedExecutor; >1 = MultiThreadedExecutor (medido: con 8 hilos
                                                      # hubo paradas de 0.3-0.8 s del proceso y huecos de robot/cámara)
 
+    # --- Frenos y entrada al modo libre ---
+    require_brake_confirmation: true                 # exigir [B] (o ~/confirm_brakes) tras liberar los frenos en RViz antes de empezar
+    hands_off_delay_s: 2.0                           # pausa tras el aviso "Suelta el brazo" antes de pedir el modo libre (C37 si se entra agarrado)
+    entry_settle_s: 1.0                              # tras entrar, tiempo que el modo 2 debe sostenerse sin error antes de "ya puedes tomar el brazo"
+
     # --- Archivos ---
     file_uid: 1000                                   # el contenedor corre como root: los archivos quedan de este usuario
     file_gid: 1000

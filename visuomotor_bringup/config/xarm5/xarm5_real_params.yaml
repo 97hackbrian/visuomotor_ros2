@@ -204,6 +204,10 @@ xarm5_bridge:
     free_drive_heartbeat_timeout_s: 1.0               # 0 = sin latido (no recomendado)
     free_drive_max_duration_s: 180.0                  # 0 = sin límite
     free_drive_confirm_timeout_s: 3.0
+    # Tras confirmar el modo 2, ~/free_drive_on espera este tiempo comprobando que el modo sigue en 2 y sin error.
+    # Con el brazo agarrado al entrar, el controlador marca C37 (Abnormal Motion in Manual Mode) ~80 ms después
+    # y vuelve a modo 0 (observado el 2026-12-03). 0 = sin espera.
+    free_drive_settle_s: 0.5
 
     # --- Estado inicial cuando simulate_robot_state: true -------------------------
     sim_initial_xyz: [0.2516, 0.0035, 0.2370]     # pose de trabajo medida el 2026-11-18 (TCP = brida)

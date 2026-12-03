@@ -5,7 +5,8 @@ Arma en un dominio propio (``--domain``, defecto 76; ``ROS_LOCALHOST_ONLY=1``) e
 puente REAL desarmado (YAML temporal con Free-Drive habilitado y carga medida), la cámara falsa y el recolector, todo
 desde el árbol FUENTE, y comprueba:
 
-  A  arranque de la cadena.
+  A  arranque de la cadena y confirmación de frenos (el driver falso arranca con los frenos puestos: ``~/start`` y
+     ``~/confirm_brakes`` se rechazan hasta liberarlos con ``brakes_off`` del puente).
   B  N episodios seguidos (start -> auto_hold -> guardado automático -> ``go_home3`` del puente, lo que hace [H][H]):
      stop_reason, save_trigger, qc_ok, etiquetas e índices del programa en orden, sha256 y permisos.
   C  latido: kill -9 del recolector en RECORDING -> el puente sale del Free-Drive solo (tiempos medidos); el bloqueo
@@ -15,6 +16,8 @@ desde el árbol FUENTE, y comprueba:
   E  armado del dataset de entrenamiento, desfase cámara-robot estimado (esperado +pose_delay_s), rearmado con él y
      veredicto de ``verify_training_dataset.py``.
   F  código de tiempo: cada frame armado coincide con el frame crudo de su ``image_stamp``.
+  G  (antes de parar la cadena) freno atascado (stuck_brake): la confirmación se invalida y se rechaza; el modo libre
+     que se cae al entrar (drop_manual_mode, C37): ``~/start`` falla, vuelve a IDLE sin episodio y exige confirmar.
 
 La cámara falsa publica 320x240 (a 640x480 el DDS local pierde frames con QoS de sensores best-effort: se midieron
 huecos de 0,3-0,5 s). Todo se escribe en /tmp/fd_pipeline_<pid>/ y nunca en datasets/. Sale con código != 0 si algo falla.
@@ -123,7 +126,7 @@ def run(args, tmp, raw_root, dataset_dir, procs):
     from rclpy.node import Node
     from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
     from std_msgs.msg import Bool, String
-    from std_srvs.srv import Trigger
+    from std_srvs.srv import SetBool, Trigger
     from xarm_msgs.msg import RobotMsg
 
     # ---------------- configuración temporal
@@ -159,7 +162,8 @@ def run(args, tmp, raw_root, dataset_dir, procs):
              "--params-file", str(REPO / "visuomotor_bringup/config/xarm5/xarm5_freedrive_recorder_params.yaml"),
              "-p", "keyboard:=false", "-p", "auto_save:=true", "-p", "require_home3_start:=true",
              "-p", "dataset_name:=%s" % DATASET, "-p", "output_root:=%s" % raw_root,
-             "-p", "bridge_params_file:=%s" % bridge_yaml, "-p", "schedule_file:=%s" % schedule_file],
+             "-p", "bridge_params_file:=%s" % bridge_yaml, "-p", "schedule_file:=%s" % schedule_file,
+             "-p", "hands_off_delay_s:=0.5", "-p", "entry_settle_s:=0.5"],
             str(tmp / ("recorder_%s.log" % tag)))
 
     rclpy.init()
@@ -213,6 +217,25 @@ def run(args, tmp, raw_root, dataset_dir, procs):
         r = fut.result()
         return bool(r.success), r.message
 
+    def fault(name, value):
+        cli = node.create_client(SetBool, "/fake_xarm/%s" % name)
+        cli.wait_for_service(timeout_sec=10.0)
+        req = SetBool.Request()
+        req.data = value
+        fut = cli.call_async(req)
+        t0 = time.time()
+        while not fut.done() and time.time() - t0 < 10.0:
+            spin(0.05)
+
+    def confirmed():
+        return st["rec"].get("brakes_confirmed", "")
+
+    def release_and_confirm(tag):
+        okb, msgb = call("/xarm5_bridge/brakes_off", 60.0)
+        okc2, msgc2 = call("/xarm5_freedrive_recorder/confirm_brakes", 10.0)
+        return check("%s. brakes_off del puente y confirm_brakes aceptado" % tag, okb and okc2 and
+                     wait_for(lambda: confirmed() == "True", 5.0) >= 0, "%s | %s" % (msgb, msgc2))
+
     def rec_state():
         return st["rec"].get("state", "")
 
@@ -241,6 +264,12 @@ def run(args, tmp, raw_root, dataset_dir, procs):
         return False
     check("A. bloqueo del dataset creado", (dataset_dir / ".recorder.lock").exists())
     spin(3.0)                                  # descubrimiento DDS del ~/status del puente por el recolector
+    check("A. brakes_confirmed=False al arrancar", confirmed() == "False", confirmed())
+    okc, msg = call("/xarm5_freedrive_recorder/start", 15.0)
+    check("A. ~/start RECHAZADO sin confirmar los frenos", not okc and "frenos" in msg, msg)
+    okc, msg = call("/xarm5_freedrive_recorder/confirm_brakes", 10.0)
+    check("A. ~/confirm_brakes RECHAZADO con los frenos puestos", not okc and "frenos" in msg, msg)
+    release_and_confirm("A")
 
     # ---------------- B: episodios
     print("\nB. %d episodios seguidos" % args.episodes, flush=True)
@@ -306,6 +335,9 @@ def run(args, tmp, raw_root, dataset_dir, procs):
     st["rec_t"] = 0.0
     ok = wait_for(lambda: fresh_rec() and rec_state() == "IDLE", 30.0) >= 0
     check("C. recolector relanzado sobre el mismo dataset (bloqueo libre)", ok and rec.poll() is None)
+    check("C. el recolector relanzado pide confirmar los frenos de nuevo", confirmed() == "False", confirmed())
+    okc, _ = call("/xarm5_freedrive_recorder/confirm_brakes", 10.0)
+    check("C. confirm_brakes aceptado (los frenos siguen liberados)", okc)
     check("C. episodios sin cambio tras el kill (%d)" % n_before, rec_episodes() == n_before, "hay %d" % rec_episodes())
     okh, msg = call("/xarm5_bridge/go_home3", 90.0)
     check("C. go_home3", okh, msg)
@@ -345,6 +377,31 @@ def run(args, tmp, raw_root, dataset_dir, procs):
     okd, msg = call("/xarm5_freedrive_recorder/discard", 10.0)
     check("D. ~/discard y vuelta a IDLE", okd and wait_for(lambda: rec_state() == "IDLE", 10.0) >= 0, msg)
     check("D. episodios sin cambio (%d)" % n_before, rec_episodes() == n_before)
+
+    # ---------------- G: freno atascado y modo libre caído al entrar
+    print("\nG. Freno atascado y modo libre caído al entrar (C37)", flush=True)
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)       # tras D el brazo quedó lejos de HOME3
+    check("G. go_home3 (el inicio exige HOME3)", okh, msg)
+    spin(1.0)
+    check("G. confirmación vigente antes del fallo", confirmed() == "True", confirmed())
+    fault("stuck_brake", True)
+    check("G. freno atascado -> la confirmación se invalida sola", wait_for(lambda: confirmed() == "False", 5.0) >= 0,
+          confirmed())
+    okc, msg = call("/xarm5_freedrive_recorder/confirm_brakes", 10.0)
+    check("G. confirm_brakes RECHAZADO con el freno de J3 puesto", not okc and "junta 3" in msg, msg)
+    okc, msg = call("/xarm5_freedrive_recorder/start", 15.0)
+    check("G. ~/start RECHAZADO con la confirmación invalidada", not okc and "frenos" in msg, msg)
+    fault("stuck_brake", False)
+    release_and_confirm("G")
+    fault("drop_manual_mode", True)
+    okc, msg = call("/xarm5_freedrive_recorder/start", 15.0)
+    check("G. ~/start aceptado (el fallo aparece después)", okc, msg)
+    w = wait_for(lambda: rec_state() == "IDLE" and confirmed() == "False", 20.0)
+    check("G. el modo libre cae al entrar -> IDLE sin episodio y confirmación invalidada", w >= 0 and
+          rec_episodes() == n_before, "estado=%s confirmada=%s episodios=%d" % (rec_state(), confirmed(), rec_episodes()))
+    check("G. robot en mode 0 tras la caída", wait_for(lambda: st["mode"] == 0, 10.0) >= 0, "mode=%s" % st["mode"])
+    fault("drop_manual_mode", False)
+    release_and_confirm("G2")
 
     # ---------------- parar la cadena ROS antes de procesar
     rclpy.shutdown()

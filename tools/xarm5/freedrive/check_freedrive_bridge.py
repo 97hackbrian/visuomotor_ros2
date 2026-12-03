@@ -384,6 +384,18 @@ def main():
               not r.success and st["active"] is False and stats()["mode"] == before, r.message)
         fault("refuse_set_mode", False)
 
+        # el controlador saca del modo 2 justo después de entrar (brazo agarrado: C37): no se da por activo
+        reset_fake()
+        fault("drop_manual_mode", True)
+        r = fd("free_drive_on")
+        s4 = stats()
+        check("C: mode dropped right after entry -> free_drive_on fails (hands-off message), flag False",
+              not r.success and "dropped right after entry" in r.message and "C37" in r.message
+              and "hands OFF" in r.message and st["active"] is not True, r.message)
+        check("C: after the drop the driver is back in mode 0", s4["mode"] == 0 and s4["set_mode"][-1] == 0,
+              f"mode={s4['mode']} set_mode={s4['set_mode'][-3:]}")
+        fault("drop_manual_mode", False)
+
         # armado: free_drive_on rechazado
         reset_fake()
         spin(1.0)

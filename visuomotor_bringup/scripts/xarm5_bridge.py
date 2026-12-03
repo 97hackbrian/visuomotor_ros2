@@ -311,6 +311,7 @@ class XArm5Bridge(Node):
         d("free_drive_heartbeat_timeout_s", 1.0)
         d("free_drive_max_duration_s", 180.0)
         d("free_drive_confirm_timeout_s", 3.0)
+        d("free_drive_settle_s", 0.5)
 
     def _read_parameters(self):
         g = lambda name: self.get_parameter(name).value
@@ -402,6 +403,7 @@ class XArm5Bridge(Node):
         self.free_drive_heartbeat_timeout_s = float(g("free_drive_heartbeat_timeout_s"))
         self.free_drive_max_duration_s = float(g("free_drive_max_duration_s"))
         self.free_drive_confirm_timeout_s = float(g("free_drive_confirm_timeout_s"))
+        self.free_drive_settle_s = float(g("free_drive_settle_s"))
         if not 0.0 <= self.free_drive_tcp_load_kg <= 3.0:
             raise ValueError(f"free_drive_tcp_load_kg must be in [0, 3] kg (got {self.free_drive_tcp_load_kg})")
         if (len(self.free_drive_tcp_load_cog_mm) != 3
@@ -415,6 +417,8 @@ class XArm5Bridge(Node):
             raise ValueError("free_drive_heartbeat_timeout_s must be >= 0 (0 = no heartbeat)")
         if self.free_drive_max_duration_s < 0.0:
             raise ValueError("free_drive_max_duration_s must be >= 0 (0 = no limit)")
+        if self.free_drive_settle_s < 0.0:
+            raise ValueError(f"free_drive_settle_s must be >= 0 (0 = no wait; got {self.free_drive_settle_s})")
         if self.free_drive_confirm_timeout_s <= 0.0:
             raise ValueError(f"free_drive_confirm_timeout_s must be > 0 (got {self.free_drive_confirm_timeout_s})")
 
@@ -876,6 +880,16 @@ class XArm5Bridge(Node):
         if not self._wait_robot_mode(XARM_MODE_TEACH_JOINT, self.free_drive_confirm_timeout_s, need_no_error=True):
             return fail(f"Free-drive NOT confirmed within {self.free_drive_confirm_timeout_s:.1f} s "
                         f"(mode={self._robot_mode}, err={self._robot_err}). ")
+        # Espera de asentamiento: si el operador tenía agarrado el brazo al entrar, el controlador marca C37 y sale
+        # del modo 2 pocos ms después de confirmarlo. No se da por activo hasta que el modo se sostenga.
+        settle_end = time.time() + self.free_drive_settle_s
+        while time.time() < settle_end:
+            if (not self._robot_state_fresh() or self._robot_mode != XARM_MODE_TEACH_JOINT
+                    or self._robot_err != 0):
+                return fail(f"Free-drive dropped right after entry (mode={self._robot_mode}, "
+                            f"err=C{self._robot_err}). Keep your hands OFF the arm while entering free-drive; "
+                            "clear the error with ~/brakes_off (RViz: Release brakes) and retry.")
+            time.sleep(0.02)
         now = time.time()
         with self._lock:
             self._free_drive = True

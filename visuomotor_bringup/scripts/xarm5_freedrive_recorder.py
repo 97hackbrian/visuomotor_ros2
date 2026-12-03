@@ -8,9 +8,16 @@ bloqueado en su posición) y guarda un episodio crudo versión 1 (``episode_NNNN
 NUNCA mueve el brazo por su cuenta: solo ``go_home3`` tras una doble pulsación de [H].
 
 FSM: IDLE -> STARTING -> RECORDING -> STOPPING -> REVIEW -> SAVING -> IDLE.
-Teclas: [Espacio]/[Enter] empezar o parar, [I] empezar ignorando HOME3, [S] guardar, [F] forzar, [D] descartar,
-[H][H] volver a HOME3, [N] saltar la entrada del programa, [Q] salir, [?] ayuda. Servicios ``~/start``, ``~/stop``,
-``~/save``, ``~/discard``, ``~/force_save``; estado en ``~/state``.
+Teclas: [B] confirmar frenos, [Espacio]/[Enter] empezar o parar, [I] empezar ignorando HOME3, [S] guardar, [F] forzar,
+[D] descartar, [H][H] volver a HOME3, [N] saltar la entrada del programa, [Q] salir, [?] ayuda. Servicios
+``~/confirm_brakes``, ``~/start``, ``~/stop``, ``~/save``, ``~/discard``, ``~/force_save``; estado en ``~/state``.
+
+Frenos: antes de empezar, el operador debe liberar los frenos en RViz (Release brakes), comprobar de oído que se
+sueltan las cinco juntas y pulsar [B] (``require_brake_confirmation``). La confirmación se invalida sola si aparece un
+error del controlador, un freno o motor en 0 o se pierde robot_states. Manos fuera: al empezar, el recolector avisa
+por voz, espera ``hands_off_delay_s`` y recién entonces pide el modo libre (con el brazo agarrado al entrar, el
+controlador marca C37); luego comprueba ``entry_settle_s`` que el modo 2 se sostiene y solo entonces dice que se
+puede tomar el brazo.
 
 Seguridad: publica el latido (``heartbeat_topic``) SOLO en STARTING/RECORDING/STOPPING; si el recolector muere, el
 puente sale solo del Free-Drive al cortarse el latido. El puente debe estar DESARMADO.
@@ -90,6 +97,7 @@ PARAMS = [
     ("home_confirm_window_s", 3.0), ("home_beep_delay_s", 1.0), ("service_timeout_s", 10.0),
     ("go_home_timeout_s", 60.0), ("executor_threads", 1), ("bridge_status_timeout_s", 3.0),
     ("file_uid", 1000), ("file_gid", 1000), ("warn_repeat_s", 3.0),
+    ("require_brake_confirmation", True), ("hands_off_delay_s", 2.0), ("entry_settle_s", 1.0),
 ]
 
 ARRAY_KEYS = ("image", "image_stamp", "image_recv", "depth", "depth_stamp", "depth_recv", "robot_stamp",
@@ -160,6 +168,10 @@ class FreeDriveRecorder(Node):
         self._home_pending_t = 0.0
         self._warn_last = {}
         self._start_override = False
+        self._brakes_confirmed = False    # el operador confirmó con [B] que los frenos se liberaron
+        self._brakes_confirmed_t = 0.0
+        self._brakes_notice = False       # falta avisar por voz que la confirmación se invalidó
+        self._brakes_at_start = {}
         self._stop_reason = ""
         self._t_start = self._t_confirmed = self._t_stop = 0.0
         self._status_at_start = ""
@@ -203,7 +215,7 @@ class FreeDriveRecorder(Node):
         self._cli_home = self.create_client(Trigger, ns + "/go_home3", callback_group=g_clients)
         self._pub_hb = self.create_publisher(Empty, p["heartbeat_topic"], 10)
         self._pub_state = self.create_publisher(String, "~/state", 10)
-        for name, fn in (("start", self._srv_start), ("stop", self._srv_stop), ("save", self._srv_save),
+        for name, fn in (("confirm_brakes", self._srv_confirm_brakes), ("start", self._srv_start), ("stop", self._srv_stop), ("save", self._srv_save),
                          ("discard", self._srv_discard), ("force_save", self._srv_force)):
             self.create_service(Trigger, "~/" + name, fn, callback_group=g_srv)
         self.create_timer(1.0 / max(1.0, float(p["heartbeat_rate_hz"])), self._heartbeat_tick, callback_group=g_hb)
@@ -223,10 +235,11 @@ class FreeDriveRecorder(Node):
         self.get_logger().info("=" * 72)
         self.get_logger().info(" Free-Drive Recorder v%d | %s | %d episodios existentes" % (
             RECORDER_VERSION, self.dataset_dir, n_eps))
-        self.get_logger().info(" [Espacio] empezar/parar  [I] empezar sin HOME3  [S] guardar  [F] forzar  "
+        self.get_logger().info(" [B] confirmar frenos  [Espacio] empezar/parar  [I] empezar sin HOME3  [S] guardar  [F] forzar  "
                                "[D] descartar  [H][H] volver a HOME3  [N] saltar  [Q] salir  [?] ayuda")
         self.get_logger().info("=" * 72)
         self._announce_next()
+        self._say_brake_instructions()
 
     # ------------------------------------------------------------------ utilidades
     def _now(self):
@@ -372,8 +385,9 @@ class FreeDriveRecorder(Node):
             stamp = recv
         with self._lock:
             self._last_robot = recv
-            self._robot = {"mode": int(msg.mode), "err": int(msg.err), "joints": joints, "pose": pose,
-                           "xyz": xyz, "quat": quat}
+            self._robot = {"mode": int(msg.mode), "err": int(msg.err), "state": int(msg.state), "joints": joints,
+                           "pose": pose, "xyz": xyz, "quat": quat, "mt_brake": int(msg.mt_brake),
+                           "mt_able": int(msg.mt_able)}
             if self.state == RECORDING:
                 self._r_stamp.append(stamp)
                 self._r_recv.append(recv)
@@ -422,6 +436,9 @@ class FreeDriveRecorder(Node):
             return "sin robot_states reciente"
         if r["err"] != 0:
             return "el controlador reporta error C%d" % r["err"]
+        if p["require_brake_confirmation"] and not self._brakes_confirmed:
+            return ("falta confirmar los frenos: en RViz Release brakes, escucha que se liberen las 5 juntas "
+                    "y pulsa B")
         if p["require_home3_start"] and not override:
             home = self.limits.home3_joints
             n = min(len(home), len(r["joints"]))
@@ -445,6 +462,9 @@ class FreeDriveRecorder(Node):
                 beep("error")
                 return False, problem
             self._start_override = bool(override)
+            r0 = self._robot or {}
+            self._brakes_at_start = {"brakes_confirmed_t": self._brakes_confirmed_t if self._brakes_confirmed else None,
+                                     "mt_brake": r0.get("mt_brake"), "mt_able": r0.get("mt_able")}
             self._fd_requested = True
             self._fd_exit_failed = False
             self._status_at_start = self._bridge_status_text
@@ -469,8 +489,35 @@ class FreeDriveRecorder(Node):
             return False, "fallo en %s: %s" % (client.srv_name, exc)
         return bool(res.success), str(res.message)
 
+    def _abort_start(self, call_off):
+        """Vuelve a IDLE tras un intento de entrada fallido (``call_off``: pedir también free_drive_off)."""
+        if call_off:   # por si el modo quedó medio activo, pedir la salida
+            self._call_trigger(self._cli_off, float(self.p["service_timeout_s"]))
+        self._fd_requested = False
+        self._set_state(IDLE)
+
+    def _entry_dropped(self, why):
+        """El controlador sacó al brazo del modo libre justo al entrar: avisar y exigir confirmar los frenos de nuevo."""
+        r = self._robot or {}
+        err = int(r.get("err", 0))
+        self.get_logger().error("El modo libre no se sostuvo al entrar: %s" % why)
+        beep("error")
+        say("El controlador salió del modo libre, error C%d. No toques el brazo. En RViz, Release brakes limpia el "
+            "error; luego pulsa B." % err)
+        self._brakes_confirmed = False
+        self._brakes_notice = False
+
     def _start_worker(self):
-        ok, msg = self._call_trigger(self._cli_on, float(self.p["service_timeout_s"]))
+        p = self.p
+        # Manos fuera: con el brazo agarrado al entrar al modo 2 el controlador marca C37 (observado el 2026-12-03).
+        say("Suelta el brazo. Entro al modo libre.")
+        t0 = time.time()
+        while time.time() - t0 < float(p["hands_off_delay_s"]):
+            if self._quit:
+                self._abort_start(False)
+                return
+            time.sleep(0.02)
+        ok, msg = self._call_trigger(self._cli_on, float(p["service_timeout_s"]))
         if ok:
             t0 = time.time()
             while time.time() - t0 < 3.0:
@@ -482,20 +529,32 @@ class FreeDriveRecorder(Node):
                 ok, msg = False, "el controlador no reportó modo 2 en 3 s"
         if not ok:
             self.get_logger().error("Free-Drive no iniciado: %s" % msg)
-            say("No se puede empezar: %s" % msg)
-            beep("error")
-            # por si el modo quedó medio activo, pedir la salida
-            self._call_trigger(self._cli_off, float(self.p["service_timeout_s"]))
-            self._fd_requested = False
-            self._set_state(IDLE)
+            if "dropped right after entry" in msg:
+                self._entry_dropped(msg)
+            else:
+                say("No se puede empezar: %s" % msg)
+                beep("error")
+            self._abort_start(True)
             return
+        # Asentamiento: el modo 2 debe sostenerse sin error con robot_states nuevos antes de dejar tomar el brazo.
+        t0 = time.time()
+        while time.time() - t0 < float(p["entry_settle_s"]):
+            with self._lock:
+                r = self._robot
+                age = self._now() - self._last_robot
+            why = fl.entry_settle_problem(r, age, float(p["stream_timeout_s"]))
+            if why is not None:
+                self._entry_dropped(why)
+                self._abort_start(True)
+                return
+            time.sleep(0.02)
         with self._lock:
             self._clear_buffers()
             self._t_confirmed = self._now()
             self._warn_last = {}
             self._set_state(RECORDING)
         beep("start")
-        say("Libre. Mueve el brazo.")
+        say("Libre. Ahora puedes tomar el brazo.")
 
     # ------------------------------------------------------------------ parada
     def action_stop(self, reason="manual"):
@@ -574,7 +633,7 @@ class FreeDriveRecorder(Node):
                         "stop_reason": self._stop_reason, "t_start": self._t_start,
                         "t_confirmed": self._t_confirmed, "t_stop": self._t_stop,
                         "override": self._start_override, "entry": self._entry, "label": self._label(),
-                        "status": self._status_at_start}
+                        "status": self._status_at_start, "brakes": dict(self._brakes_at_start)}
         m = qc["metrics"]
         lines = ["Resumen: motivo=%s duración=%.1f s recorrido=%.3f m quietud final=%.2f s vel.máx=%.3f m/s "
                  "imágenes=%d profundidades=%d muestras=%d huecos (sellos) robot=%.3f s cámara=%.3f s, profundidad=%.3f s" % (
@@ -683,10 +742,60 @@ class FreeDriveRecorder(Node):
                            "tcp_load_cog_mm": self.limits.free_drive["tcp_load_cog_mm"],
                            "teach_sensitivity": self.limits.free_drive["teach_sensitivity"]},
                        "status_at_start": rv["status"]},
+            "brakes": rv.get("brakes", {}),
             "recorder_params": dict(p),
             "npz": stem + ".npz",
         }
         return meta
+
+    # ------------------------------------------------------------------ frenos
+    def _say_brake_instructions(self):
+        if self.p["require_brake_confirmation"] and not self._brakes_confirmed:
+            say("Antes de empezar: en RViz, Release brakes. Escucha que se liberen las cinco juntas. Si alguna no se "
+                "liberó, Engage brakes y Release brakes otra vez hasta que se liberen todas. Luego pulsa B.")
+
+    def action_confirm_brakes(self):
+        """[B]: el operador confirma que oyó liberarse los frenos; se acepta solo si robot_states lo respalda."""
+        with self._lock:
+            if self.state not in (IDLE, REVIEW):
+                return False, "estado %s: solo en IDLE o REVIEW" % self.state
+            r = self._robot
+            age = self._now() - self._last_robot
+            if r is None or age > float(self.p["stream_timeout_s"]):
+                why = "sin robot_states reciente"
+            else:
+                why = fl.brakes_problem_text(r["mt_brake"], r["mt_able"], self.dof, r["err"])
+            if why is not None:
+                self.get_logger().error("Frenos NO confirmados: %s" % why)
+                say(why if r is not None and age <= float(self.p["stream_timeout_s"])
+                    else "No hay estado del robot. Revisa el puente y la conexión.")
+                beep("error")
+                return False, why
+            self._brakes_confirmed = True
+            self._brakes_confirmed_t = self._now()
+            self._brakes_notice = False
+        self.get_logger().info("Frenos confirmados (mt_brake=0b%s, mt_able=0b%s)" % (
+            format(r["mt_brake"], "0%db" % self.dof), format(r["mt_able"], "0%db" % self.dof)))
+        say("Frenos confirmados. Pulsa espacio para empezar.")
+        return True, "frenos confirmados"
+
+    def _check_brakes_validity(self):
+        """Invalida la confirmación si el robot ya no la respalda; la voz sale una vez, en IDLE o REVIEW."""
+        if not self.p["require_brake_confirmation"]:
+            return
+        with self._lock:
+            if self._brakes_confirmed:
+                age = self._now() - self._last_robot
+                if fl.brakes_should_invalidate(self._robot, age, float(self.p["stream_timeout_s"]), self.dof):
+                    self._brakes_confirmed = False
+                    self._brakes_notice = True
+                    self.get_logger().warn("Confirmación de frenos invalidada (error, freno/motor en 0 o sin estado).")
+            notify = self._brakes_notice and self.state in (IDLE, REVIEW)
+            if notify:
+                self._brakes_notice = False
+        if notify:
+            beep("warn")
+            say("Los frenos o los motores cambiaron: vuelve a confirmar los frenos con B.")
 
     # ------------------------------------------------------------------ otras acciones
     def action_skip(self):
@@ -743,6 +852,10 @@ class FreeDriveRecorder(Node):
         return False, "estado %s" % self.state
 
     # ------------------------------------------------------------------ servicios
+    def _srv_confirm_brakes(self, _req, res):
+        res.success, res.message = self.action_confirm_brakes()
+        return res
+
     def _srv_start(self, _req, res):
         res.success, res.message = self.action_start(False)
         return res
@@ -768,9 +881,9 @@ class FreeDriveRecorder(Node):
     def _publish_state(self):
         e = self._entry
         nxt = "#%d" % e["index"] if e is not None else "none"
-        msg = "state=%s episodes=%d next=%s label=%s reason=%s" % (
+        msg = "state=%s episodes=%d next=%s label=%s reason=%s brakes_confirmed=%s" % (
             self.state, fl.next_episode_index(self.dataset_dir), nxt, (self._label() or "none").replace(" ", "_"),
-            self._stop_reason or "none")
+            self._stop_reason or "none", self._brakes_confirmed)
         self._pub_state.publish(String(data=msg))
 
     def _tick(self):
@@ -782,6 +895,7 @@ class FreeDriveRecorder(Node):
             if self.state in (IDLE, REVIEW) or time.time() - self._t_quit > 30.0:
                 rclpy.try_shutdown()                 # termina executor.spin() en main
                 return
+        self._check_brakes_validity()
         if self.state != RECORDING:
             return
         now, p = self._now(), self.p
@@ -815,6 +929,8 @@ class FreeDriveRecorder(Node):
             if reason not in ("auto_hold", "timeout", "manual"):
                 self.get_logger().error("Parada por %s" % reason)
                 beep("error")
+                if reason == "controller_error":
+                    say("Error del controlador. Suelta el brazo. En RViz, Release brakes y luego B.")
             self._begin_stop(reason)
 
     def _auto_stop_due(self):
@@ -880,6 +996,8 @@ class FreeDriveRecorder(Node):
                 low = ch.lower()
                 if ch in (" ", "\n", "\r"):
                     self.action_toggle()
+                elif low == "b":
+                    self._report(self.action_confirm_brakes())
                 elif low == "i":
                     self.action_start(True)
                 elif low == "s":
@@ -897,7 +1015,7 @@ class FreeDriveRecorder(Node):
                     break
                 elif ch == "?":
                     self.get_logger().info(
-                        "[Espacio/Enter] empezar o parar | [I] empezar sin HOME3 | [S] guardar | [F] forzar | "
+                        "[B] confirmar frenos | [Espacio/Enter] empezar o parar | [I] empezar sin HOME3 | [S] guardar | [F] forzar | "
                         "[D] descartar | [H][H] volver a HOME3 | [N] saltar entrada | [Q] salir")
         except Exception as exc:  # noqa: BLE001
             self.get_logger().error("teclado: %s" % exc)

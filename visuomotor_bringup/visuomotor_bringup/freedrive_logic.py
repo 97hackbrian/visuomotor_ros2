@@ -31,6 +31,7 @@ from visuomotor_bringup.xarm5_interface import (
     WorkspaceLimits,
     arm_azimuth,
     arm_plane_params,
+    brake_report,
     from_robot_pose,
     joints_near_limits,
     rpy_to_quat,
@@ -38,6 +39,52 @@ from visuomotor_bringup.xarm5_interface import (
 
 FORMAT_VERSION = 1
 STOP_REASONS_OK = ("auto_hold", "manual")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Frenos y entrada al modo libre (confirmación a mano del operador, regla de manos fuera)
+# ---------------------------------------------------------------------------------------------------------------------
+def brakes_ok(mt_brake: int, mt_able: int, dof: int) -> bool:
+    """True si los ``dof`` ejes reportan freno liberado y motor habilitado (bit 1 en ``mt_brake`` y ``mt_able``)."""
+    return bool(brake_report(int(mt_brake), int(mt_able), int(dof))[0])
+
+
+def brakes_problem_text(mt_brake: int, mt_able: int, dof: int, err: int = 0) -> Optional[str]:
+    """Texto de voz (español) con lo que impide confirmar los frenos, o None si todo está liberado y sin error."""
+    if int(err) != 0:
+        return "Error C%d: en RViz, Release brakes limpia el error; luego pulsa B." % int(err)
+    ok, stuck, disabled = brake_report(int(mt_brake), int(mt_able), int(dof))
+    if ok:
+        return None
+    parts = []
+    if stuck:
+        parts.append("freno puesto en la junta %s" % ", ".join(str(j) for j in stuck))
+    if disabled:
+        parts.append("motor deshabilitado en la junta %s" % ", ".join(str(j) for j in disabled))
+    return ("No se liberaron todos los frenos: %s. En RViz: Engage brakes y luego Release brakes hasta que se "
+            "liberen todas; después pulsa B." % "; ".join(parts))
+
+
+def brakes_should_invalidate(robot: Optional[dict], age_s: float, stream_timeout_s: float, dof: int) -> bool:
+    """True si una confirmación de frenos ya no vale: error del controlador, algún bit de ``mt_brake``/``mt_able`` en 0
+    o ``robot_states`` sin datos (``robot`` None o más viejo que ``stream_timeout_s``)."""
+    if robot is None or age_s > stream_timeout_s:
+        return True
+    if int(robot.get("err", 0)) != 0:
+        return True
+    return not brakes_ok(robot.get("mt_brake", 0), robot.get("mt_able", 0), dof)
+
+
+def entry_settle_problem(robot: Optional[dict], age_s: float, stream_timeout_s: float, mode: int = 2) -> Optional[str]:
+    """Motivo (None si todo bien) por el que el modo libre no se sostiene tras entrar: robot_states sin datos nuevos,
+    el modo distinto de ``mode`` o un error del controlador (C37 si el brazo estaba agarrado al entrar)."""
+    if robot is None or age_s > stream_timeout_s:
+        return "sin robot_states reciente"
+    if int(robot.get("mode", -1)) != mode:
+        return "modo %d (err C%d)" % (int(robot.get("mode", -1)), int(robot.get("err", 0)))
+    if int(robot.get("err", 0)) != 0:
+        return "error C%d" % int(robot.get("err", 0))
+    return None
 
 
 # ---------------------------------------------------------------------------------------------------------------------

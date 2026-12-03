@@ -11,7 +11,7 @@ Como el controlador real, rechaza set_servo_cartesian (ret != 0) si mode != 1, s
 Frenos/motores: mt_brake/mt_able = 0 con motores deshabilitados (como el brazo real); motion_enable(8, 1) pone a 1 los
 bits de los ejes 1..dof (bit 1 = freno liberado / motor habilitado, semántica del SDK) y motion_enable(8, 0) los borra.
 Inyección de fallos (std_srvs/SetBool en /fake_xarm/...): inject_error, fail_servo, pause_states, slow_servo,
-refuse_set_mode (set_mode devuelve ret=1 y no cambia el modo), stuck_brake (el freno de J3 no se libera al habilitar; si ya estaba habilitado, se aplica de golpe).
+refuse_set_mode (set_mode devuelve ret=1 y no cambia el modo), drop_manual_mode (a los 0,1 s de entrar al modo 2 vuelve a modo 0 con err=37, como con el brazo agarrado), stuck_brake (el freno de J3 no se libera al habilitar; si ya estaba habilitado, se aplica de golpe).
 Estadísticas: /fake_xarm/get_stats (std_srvs/Trigger, JSON en `message`).
 Ángulos articulares: parámetro initial_joints_rad (por defecto home2) y /fake_xarm/set_joints (xarm_msgs/SetFloat32List)
 para simular p. ej. J1 en +2*pi; set_servo_angle los actualiza; se publican en RobotMsg.angle y joint_states.
@@ -91,7 +91,7 @@ class FakeXArmDriver(Node):
         self.vacuum_on = False
         self.stuck_release_after, self.stuck_attempts = -1, 0
         self.faults = {"fail_servo": False, "pause_states": False, "slow_servo": False, "stuck_brake": False,
-                       "refuse_set_mode": False}
+                       "refuse_set_mode": False, "drop_manual_mode": False}
         self.stats = {"motion_enable": 0, "set_mode": [], "set_state": [], "clean_error": 0,
                       "servo_ok": 0, "servo_rejected": 0, "max_step_mm": 0.0, "last_servo_pose": None,
                       "set_servo_angle": [], "gripper_enable": 0, "gripper_mode": 0, "gripper_speed": None,
@@ -113,7 +113,8 @@ class FakeXArmDriver(Node):
         srv(SetTcpLoad, "set_tcp_load", self._set_tcp_load)
         srv(SetInt16, "set_teach_sensitivity", self._set_teach_sensitivity)
         self.create_service(SetInt16, "/fake_xarm/force_mode", self._force_mode, callback_group=cb)
-        for name in ("inject_error", "fail_servo", "pause_states", "slow_servo", "stuck_brake", "refuse_set_mode"):
+        for name in ("inject_error", "fail_servo", "pause_states", "slow_servo", "stuck_brake", "refuse_set_mode",
+                     "drop_manual_mode"):
             self.create_service(SetBool, f"/fake_xarm/{name}", lambda req, res, n=name: self._fault(n, req, res),
                                 callback_group=cb)
         self.create_service(Trigger, "/fake_xarm/get_stats", self._get_stats, callback_group=cb)
@@ -178,9 +179,17 @@ class FakeXArmDriver(Node):
                 self.fd_start_pose = list(self.pose)
                 self.fd_start_joints = list(self.joints)
             self.mode = req.data
+            if req.data == 2 and self.faults["drop_manual_mode"]:
+                # Como con el brazo agarrado al entrar: el controlador marca C37 y vuelve a modo 0 a los ~0,1 s.
+                threading.Timer(0.1, self._drop_manual_mode).start()
         self.stats["set_mode"].append(req.data)
         res.ret = 0
         return res
+
+    def _drop_manual_mode(self):
+        with self.lock:
+            if self.mode == 2:
+                self.mode, self.err, self.state = 0, 37, 4
 
     def _set_tcp_load(self, req, res):
         with self.lock:
