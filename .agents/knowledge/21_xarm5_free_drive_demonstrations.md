@@ -1,7 +1,7 @@
 # 21. Demostraciones con el xArm5 en Free-Drive (modo manual) (2026-12-02)
 
-Registro técnico para retomar y para el paper. **Estado: software escrito y probado sin hardware; el robot y la cámara
-todavía no están en el laboratorio, así que nada de lo medido en el brazo está verificado.** Manual de operación:
+Registro técnico para retomar y para el paper. **Estado (2026-12-03): probado en el brazo. El modo libre, el vigilante y
+la salida funcionan, pero la J5 no se libera en modo 2: no recolectar hasta resolverlo (§7).** Manual de operación:
 `docs/xarm5_free_drive/README.md`. Skill para agentes: `.agents/skills/xarm5-free-drive-collection/SKILL.md`.
 
 ## 1. Qué se decidió y por qué
@@ -120,3 +120,45 @@ disco (~140 MB por demo de 20 s; 25-40 GB el programa), CPU y tiempo de guardado
 manos en la vista, TCP offset = 0, nombres de servicios del driver.
 
 Parte 2 (profundidad): el crudo ya la guarda alineada y `FD_WITH_DEPTH=1` la agrega al zarr; el modelo v8 no la usa.
+
+## 7. Primera sesión con el brazo (2026-12-03)
+
+Detalle en `experiments/freedrive_sessions/2026-12-03/NOTES.md`; muestras en `probe/`.
+
+**Resultados sin recolector** (`fd_probe.py`):
+- deriva sin tocar: 0,003 mm en HOME3 y 0,0 mm en una pose baja extendida, en 19 s cada una;
+- 63 s moviendo a mano sin error (TCP p95 56 mm/s);
+- salto al salir: 0,00 mm;
+- latido perdido: fuera del modo 2 a los 0,83 s.
+
+Carga ESTIMADA: 0,15 kg, centro de masa [40, −10, 20] mm. Ojo: en modo 2, el controlador deja quieto el brazo que nadie
+empuja, así que la deriva nula no prueba que la carga esté bien.
+
+**C37 («Abnormal Motion in Manual Mode»):**
+- ocurrió ~80 ms después de entrar, con el brazo AGARRADO; el puente ya había respondido éxito;
+- el SDK tiene `set_mode(2, detection_param)`: con 0 la detección de movimiento está encendida, y es la que da C37;
+  el servicio `set_mode` de `xarm_ros2` no pasa el parámetro;
+- solución adoptada (`8ef0806`): voz «Suelta el brazo», `hands_off_delay_s`, comprobación `entry_settle_s` en el
+  recolector y `free_drive_settle_s` en el puente.
+
+**Confirmación de frenos** (pedido del usuario): a veces no se liberan los 5 frenos; se ponen y se quitan desde RViz
+hasta que se liberan todos.
+- El recolector exige [B] (o `~/confirm_brakes`), respaldado por `mt_brake` y `mt_able`.
+- La confirmación se invalida con un error del controlador, un bit en 0 o la pérdida de `robot_states`.
+
+**Bloqueante: la J5 no se libera en modo 2.**
+- En 63 s tomó 2 valores distintos (0,0003°), frente a cientos de las otras juntas: el controlador la SOSTIENE.
+- Los 3 episodios del piloto (`demonstrations_freedrive_pilot`, 0–2) no valen.
+- Hipótesis: el controlador o firmware no la libera, o la sensibilidad es baja (el puente no la fija; UFACTORY usa 3
+  por defecto, rango 1–5). Los documentos de UFACTORY no hablan de bloqueos por junta.
+- Diagnóstico preparado: `tools/xarm5/freedrive/fd_j5_test.sh` (versión de firmware, sensibilidad 3 y 5, girar solo la
+  muñeca). Si no sale, el «Manual Mode» de UFACTORY Studio con el puente apagado.
+
+**Operación:**
+- **Reloj de la Jetson:** sin internet no hay NTP y arrancó en 1970. Se pone desde el PC con
+  `sudo -n date -s @<epoch>` y `hwclock -w`, con todo apagado.
+- **Compilación de la imagen sin internet:** `pip install --no-build-isolation` (`d70138b`).
+- **`fd_session.sh collect`:** usa `command ssh`, porque el shell del usuario convierte `ssh` en el de kitty y el
+  recolector no arrancaba.
+- **Cámara en la Jetson:** color a 29,9 Hz y profundidad alineada a ~29 Hz.
+

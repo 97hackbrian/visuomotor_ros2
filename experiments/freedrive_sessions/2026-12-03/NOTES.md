@@ -53,3 +53,32 @@ PC y el usuario junto al brazo con la parada de emergencia. Muestras crudas de `
 - **Montaje de la cámara:** el usuario la montó y conectó ese día. Si el soporte no es el mismo que el de la
   calibración del 2026-11-24, hay que volver a medir la extrínseca (comandos 32–35) antes de recolectar datos
   definitivos.
+
+## Piloto con el recolector (tarde) — NO VÁLIDO
+
+- **Tres episodios** grabados en `demonstrations_freedrive_pilot` (`episode_0000-0002`, en la Jetson). El usuario pidió
+  no usarlos: en Free-Drive, **la J5 (el giro del TCP) no se libera**. No se borran porque son crudos; quedan fuera de
+  todo armado.
+- **Medido:**
+  - en los 3 episodios, J5 tiene un rango de 0,0°, mientras J2 y J4 recorren 50–75°;
+  - en `probe/fd_move2.csv` (63 s en modo 2), J5 toma solo 2 valores distintos (0,0003°), frente a cientos en las
+    demás juntas.
+
+  Eso es una junta **sostenida**, no rozamiento.
+- **Hipótesis, por orden:**
+  1. el controlador o el firmware no liberan J5 en el modo de enseñanza articular;
+  2. la sensibilidad de enseñanza es baja. El puente no la fija (`free_drive_teach_sensitivity: 0`); el valor por
+     defecto de UFACTORY es 3, y el rango, 1–5.
+
+  Los documentos de UFACTORY no mencionan bloqueos por junta en el modo manual.
+- **Próximas pruebas:**
+  1. el usuario, en UFACTORY Studio y con el puente apagado: ¿J5 gira en «Manual Mode»?;
+  2. `set_teach_sensitivity` 5 y Free-Drive girando solo la muñeca;
+  3. anotar la versión de firmware.
+- **C37:** el SDK tiene `set_mode(2, detection_param)` (0 = detección de movimiento encendida, 1 = apagada; firmware
+  ≥ 1.10.1). Esa detección es la que da C37. El servicio `set_mode` de `xarm_ros2` no pasa ese parámetro.
+- **Otros arreglos de la sesión:**
+  - el reloj de la Jetson estaba en 1970 (sin internet ni NTP): se puso con `sudo date` y `hwclock -w` desde el PC;
+  - el recolector no arrancaba en tmux porque el shell del usuario convierte `ssh` en el ssh de kitty: ahora es
+    `command ssh` en `fd_session.sh`;
+  - cámara en la Jetson: color a 29,9 Hz y profundidad alineada a ~29 Hz.

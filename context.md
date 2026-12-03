@@ -940,6 +940,23 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *Pendiente:* el piloto P0–P9 con el robot (carga medida, deriva < 5 mm, latido, salto al salir, desfase, 3 demos
       hasta LISTO). La profundidad en el modelo (parte 2) queda para después; el crudo ya la guarda.
 
+59. **Free-Drive en el brazo real, primera sesión (2026-12-03):**
+    - *Lo que funciona:* modo libre (63 s a mano sin error), vigilante (latido perdido → modo 0 a 0,83 s) y salida sin
+      salto (0,00 mm).
+    - *C37 al entrar con el brazo agarrado:* el controlador marca «Abnormal Motion in Manual Mode» ~80 ms después de
+      entrar y vuelve a modo 0, y `free_drive_on` ya había dicho éxito.
+      - Lección: un servicio que confirma un modo debe verificar que el modo SE SOSTIENE, no solo que apareció.
+      - En la operación: manos fuera al entrar.
+    - *La J5 no se libera en modo 2:* en 63 s, solo 2 valores distintos. Es un bloqueante; diagnóstico con
+      `fd_j5_test.sh`.
+      - Lección: un rango de 0,0° exacto en una junta que el operador debía mover no es rozamiento: mirar los valores
+        distintos, no solo el rango.
+    - *La deriva nula no valida la carga:* en modo 2 el controlador deja quieto el brazo que nadie empuja.
+    - *Entorno del laboratorio:*
+      - sin internet, la Jetson arranca con la hora de 1970 y pip no puede bajar dependencias de compilación;
+      - el shell del usuario convierte `ssh` en el de kitty dentro de tmux;
+      - `ros2 topic echo` escribe su WARNING por stdout, y un chequeo lo tomó como dato.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.
@@ -1009,6 +1026,6 @@ El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 4. **Comparativa Cuantitativa y Gráficas de Paper:** Generar tablas estadísticas (DP vs. DP+RL) y figuras vectoriales (PDF/PNG 300 DPI) para publicación.
 5. **Incorporación de Demostradores SOTA:** Explorar generación de datasets con MPC/cuRobo y control de impedancia compliante.
 6. **Transferencia Sim-to-Real y Políticas Residuales (ResiP / TRANSIC):** Validación experimental de Co-Fine-Tuning visual (LoRA en ResNet-18) y arquitectura residual reactiva ($\pi_{\text{res}}$) sobre el espacio cartesiano de alto nivel del xArm Lite6.
-7. **Recolección en Free-Drive con el xArm5** (preparada el 2026-12-02, sin hardware; lección 58): piloto P0–P9 de
+7. **Recolección en Free-Drive con el xArm5** (probada en el brazo el 2026-12-03, lección 59: falta liberar J5): piloto P0–P9 de
    `docs/xarm5_free_drive/README.md` y luego las 192 demos de `freedrive_schedule_v1.csv`; comparar contra v8 (poses de
    los encoders frente a las de DROID).

@@ -291,15 +291,24 @@ repite el paso.
 
 | Parámetro | Valor | Fecha | Notas |
 |---|---|---|---|
-| `free_drive_tcp_load_kg` | | | |
-| `free_drive_tcp_load_cog_mm` | | | |
-| `free_drive_teach_sensitivity` | | | |
+| `free_drive_tcp_load_kg` | 0,15 (ESTIMADA, sin balanza) | 2026-12-03 | Sin manos, 19 s en modo 2 sin deriva en HOME3 y en pose baja; 63 s moviendo sin C37. Pesar cuando se pueda |
+| `free_drive_tcp_load_cog_mm` | [40, −10, 20] (ESTIMADO) | 2026-12-03 | Hacia la cámara (`camera_link` a [62,9, −16,3, 18,5] mm del TCP) |
+| `free_drive_teach_sensitivity` | **ABIERTO** | 2026-12-03 | Con 0 (sin cambiar) la J5 no se libera: probar con `fd_j5_test.sh` |
 | `free_drive_max_duration_s` | | | |
 | `FD_ROBOT_TIME_OFFSET_S` (mediana, p90-p10) | | | |
 | `auto_stop_hold_s` / `min_hold_s` | | | |
 | Tiempo de guardado, CPU de la Jetson | | | |
-| Frecuencia real de color en la Jetson (Hz) | | | |
+| Frecuencia real de color en la Jetson (Hz) | 29,9 (profundidad alineada ~29) | 2026-12-03 | Con el puente corriendo |
 | TCP offset del controlador | | | |
+| Latido perdido → modo 0 (P4) | 0,83 s | 2026-12-03 | Criterio ≤ 1,5 s; `fd_probe.py hbloss` |
+| Salto al salir (P6) | 0,00 mm | 2026-12-03 | 1 de 3 paradas (falta repetir con el recolector) |
+
+**Estado al 2026-12-03:**
+- **No recolectar todavía.** En Free-Drive, la **J5 (giro del TCP) no se libera**: tomó solo 2 valores distintos en
+  63 s. Los 3 episodios del piloto no valen.
+- **Diagnóstico:** `tools/xarm5/freedrive/fd_j5_test.sh`, con la sensibilidad en 3 y en 5. Si ninguna libera J5, probar
+  el «Manual Mode» de UFACTORY Studio con el puente apagado.
+- Registro: `experiments/freedrive_sessions/2026-12-03/NOTES.md`.
 
 ---
 
@@ -457,6 +466,16 @@ Resultados del 2026-12-02 (PC, Jazzy, driver y cámara falsos):
     `xarm_msgs/srv/SetInt16`): confirmarlos con `ros2 service list` en la Jetson (P1/P2).
 
 ---
+
+
+**Respondido o nuevo el 2026-12-03:**
+- **Frecuencia de color:** 29,9 Hz.
+- **Desfase de relojes:** sigue abierto.
+- **Reloj de la Jetson:** sin internet no hay NTP y arrancó en 1970. Ponerlo en hora desde el PC antes de grabar:
+  `ssh jetson@<ip> "sudo -n date -s @$(date +%s) && sudo -n hwclock -w"`. Hacerlo con cámara, puente y recolector
+  APAGADOS: el salto de hora confunde los relojes de los nodos.
+- **J5 sostenida en modo 2:** abierto (ver «Parámetros validados»).
+- **Montaje de la cámara:** el mismo soporte de la calibración del 2026-11-24; no hace falta recalibrar.
 
 ## l. Parte 2 (profundidad), pendiente
 

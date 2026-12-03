@@ -3,7 +3,7 @@ name: xarm5-free-drive-collection
 description: Recolección de demostraciones con el xArm5 movido a mano en Free-Drive (modo manual del controlador), con la D435i en la brida y la pose de los encoders. Cubre el chequeo de la Jetson, el arranque de la cámara y del puente (desarmado, free_drive_enabled), la sesión de recolección en tmux con voz (la opera el USUARIO), la copia verificada de los episodios al PC y el armado del dataset de entrenamiento, más la salida de emergencia del modo manual. Pide confirmación antes de levantar el puente y antes de emergency-exit si no es una emergencia en curso. Nunca mueve ni arma el brazo. Usar cuando el usuario quiera preparar, correr o cerrar una sesión de Free-Drive, o traer y armar sus datos. Argumentos clave=valor: dataset, schedule, jetson, jetson_repo, gripper_type, offset.
 ---
 
-# Skill: recolección en Free-Drive del xArm5 (v0.1, 2026-12-02; sin hardware todavía, sin probar en el brazo)
+# Skill: recolección en Free-Drive del xArm5 (v0.2, 2026-12-03; probada en el brazo: J5 sin liberar, no recolectar aún)
 
 > **Estado:** los scripts están probados sin red (`FD_DRYRUN=1` y un `ssh` falso). **El robot y la cámara aún no
 > están en el laboratorio**: antes de la primera sesión real hay que hacer el piloto (`docs/xarm5_free_drive/README.md`,
@@ -76,4 +76,22 @@ programa), `visuomotor_bringup/scripts/xarm5_freedrive_recorder.py`, `deploy/jet
 
 ## 6. Registro de sesiones
 
-(vacío: aún no hay sesiones con hardware)
+**2026-12-03, primera sesión con el brazo** (`experiments/freedrive_sessions/2026-12-03/NOTES.md`):
+
+- **Despliegue:**
+  - commit, bundle y compilación de la imagen; la compilación falló la primera vez por falta de internet, y se
+    arregló en `d70138b`;
+  - contenedor recreado con el override;
+  - reloj de la Jetson puesto a mano (estaba en 1970).
+- **Sin recolector** (`fd_probe.py` con latido manual): deriva 0 mm en HOME3 y en pose baja, 63 s moviendo a mano
+  sin error, salto al salir de 0,00 mm, latido perdido a 0,83 s.
+- **C37 al entrar con el brazo agarrado:** regla de manos fuera. Ya está en el recolector (voz + `hands_off_delay_s`
+  + `entry_settle_s`) y en el puente (`free_drive_settle_s`).
+- **Confirmación de frenos con [B]:** el usuario la pidió; se suelta y se aplica desde RViz.
+- **Recolector en tmux:** no arrancaba porque `ssh` era el de kitty; ahora usa `command ssh`.
+- **Bloqueante:** la J5 no se libera en modo 2. Los 3 episodios del piloto no valen. Diagnóstico:
+  `tools/xarm5/freedrive/fd_j5_test.sh`.
+- **Al empezar cada sesión:**
+  1. `date` en la Jetson; si no es la hora del PC, ponerla con todo apagado;
+  2. lanzar el puente sin cámara si solo se prueba el modo (`lab.sh stack bridge-start real` con
+     `BRIDGE_EXTRA_ARGS="gripper_type:=none free_drive_enabled:=true"`).

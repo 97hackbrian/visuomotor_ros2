@@ -433,11 +433,19 @@ el PC arma la rejilla de 20 Hz y corrige el desfase de relojes (`estimate_time_o
 llegada. El recolector usa `SingleThreadedExecutor`: con 8 hilos el proceso se paraba 0,3–0,8 s. Fuente: conocimiento
 21 §1, §3–4; `context.md`, lección 58.
 
-**ADR-123 · Estado: probado sin hardware; piloto P0–P9 antes de recolectar.** Puente contra el driver falso 41/41,
-cadena completa 40/40 (3 de 3 corridas, 2026-12-03) y pytest 26/26; el código de la Jetson compila con Python 3.8 y el `rclpy` de Humble tiene lo
-que usa. Falta el piloto (manual, sección f): carga medida, deriva < 5 mm y < 1° en 10 s, salida por latido ≤ 1,5 s,
-salto al salir < 2 mm, desfase (≥ 3 episodios, p90 − p10 ≤ 0,05 s) y 3 demos hasta LISTO. La profundidad en el modelo
-(parte 2) se evaluó en §14; el crudo ya la guarda. Fuente: conocimiento 21 §5–6; STATE §4.
+**ADR-123 · Estado: probado en el brazo el 2026-12-03; la J5 no se libera en modo 2, y no se recolecta hasta
+resolverlo.**
+- *Sin hardware:* puente 43/43, cadena 56/56 y pytest 29/29.
+- *En el brazo, sin recolector:* deriva 0 mm, 63 s moviendo a mano sin error, salto al salir 0,00 mm, latido perdido
+  → modo 0 a 0,83 s.
+- *C37* si el brazo está agarrado al entrar. Regla: manos fuera, más `hands_off_delay_s` y `entry_settle_s` en el
+  recolector y `free_drive_settle_s` en el puente.
+- *Frenos:* el operador los confirma con [B] (RViz: Release/Engage brakes).
+- *Bloqueante:* la J5 se mantiene sostenida en modo 2 (2 valores distintos en 63 s). Diagnóstico con `fd_j5_test.sh`:
+  sensibilidad 3 y 5, y luego Studio.
+- *Pendiente:* carga pesada, desfase y 3 demos hasta LISTO.
+
+Fuente: conocimiento 21 §5–7; STATE §4.
 
 ## 14. La profundidad como entrada de la política
 

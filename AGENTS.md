@@ -359,7 +359,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Estado vivo:* `.agents/STATE.md`, que el hook `SessionStart` de `.claude/settings.json` vuelve a cargar.
     - *Memoria Modular:* `.agents/knowledge/20_v8_training.md`.
 
-25. **Demostraciones en Free-Drive con el xArm5 (2026-12-02; preparado y probado sin hardware, falta el piloto):**
+25. **Demostraciones en Free-Drive con el xArm5 (2026-12-02; probado en el brazo el 2026-12-03: funciona, pero la J5 no se libera en modo 2 y no se recolecta hasta resolverlo; conocimiento 21 §7):**
     - *Qué:* el operador mueve el brazo a mano en el modo manual del controlador (modo 2, gravedad compensada) con la
       D435i en la brida. El recolector de la Jetson (`visuomotor_bringup/scripts/xarm5_freedrive_recorder.py`) graba
       imagen, profundidad y la pose de los ENCODERS (`/xarm/robot_states`, ~100 Hz) en episodios crudos
@@ -376,7 +376,9 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Datos:* crudo maestro en `datasets/raw_freedrive/<ds>/` (en `.gitignore`; nunca se altera); derivado
       `datasets/<ds>_xarm5.zarr` (lo rehace `tools/xarm5/freedrive/make_freedrive_training_set.sh` y lo reemplaza solo si
       pasa la verificación); copia congelada para entrenar.
-    - *Pruebas sin hardware:* `check_freedrive_bridge.py` (41/41), `check_freedrive_pipeline.sh` (40/40) y
+    - *Operación (2026-12-03):* manos FUERA del brazo al entrar al modo 2 (si no, C37); confirmar los frenos con [B]
+      (RViz: Release/Engage brakes); poner en hora la Jetson (sin internet arranca en 1970).
+    - *Pruebas sin hardware:* `check_freedrive_bridge.py` (43/43), `check_freedrive_pipeline.sh` (56/56) y
       `tests/test_freedrive_*.py` (comando 53).
     - *Antes de recolectar:* piloto P0–P9 de `docs/xarm5_free_drive/README.md` (carga medida, deriva < 5 mm, latido,
       salto al salir, desfase de relojes, 3 demos hasta el veredicto LISTO). La profundidad en el modelo (parte 2) se

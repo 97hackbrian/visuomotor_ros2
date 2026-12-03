@@ -65,7 +65,7 @@
     completa (una prueba distinta en cada corrida; solas pasan 3/3; el archivo no cambió): carrera de tiempo previa.
     El reprocesado real de RTAB-Map va a 0,5x (`vio_measurement.yaml`): con la PC cargada pierde cuadros (141/255
     medidos); revisar `pairs` antes de usar un resultado.
-- **Free-Drive (2026-12-02): probado sin hardware; falta el piloto.** Con robot y cámara: commit (a pedido), bundle,
+- **Free-Drive (2026-12-03): probado en el brazo; J5 NO se libera en modo libre (investigar antes de recolectar).** Ver `experiments/freedrive_sessions/2026-12-03/NOTES.md`.
   imagen de la Jetson, carga medida y piloto P0–P9 (`docs/xarm5_free_drive/README.md`). Cadena simulada 40/40 en 3/3.
 - **Siguiente (2026-12-03): herramienta a otras alturas y seguimiento.** Plan: `docs/plans/plan_generalizacion_altura.md`
   (Free-Drive + v8; R1 sin estado / R1+5a / R2 dropout de z / R0). Profundidad: 5a elegida (LEAP); 5b de respaldo.
