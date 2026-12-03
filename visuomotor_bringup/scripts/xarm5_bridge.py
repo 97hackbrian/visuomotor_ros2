@@ -16,6 +16,11 @@ Seguridad:
 * Caja de trabajo + límites radiales, yaw acotado sin cruzar ±pi, límite de velocidad lineal/angular,
   rechazo de objetivos lejanos o no finitos, watchdog de objetivo y de respuesta del controlador,
   desarme automático si el controlador reporta error, se pierde su estado o fallan llamadas seguidas.
+* Free-Drive (modo 2 del controlador, "Manual Mode", brazo movible a mano con compensación de gravedad):
+  APAGADO por defecto (``free_drive_enabled``). ``~/free_drive_on`` solo con el puente DESARMADO y fuera de dry-run,
+  y exige haber medido la carga del TCP (``free_drive_payload_measured``). Un vigilante sale del modo si falta el
+  latido, hay error del controlador, el robot deja el modo manual, se supera la duración máxima o una junta se
+  acerca a su límite. ``~/arm`` y los movimientos a HOME se rechazan mientras está activo.
 
 Gripper xArm: se usa la ACCIÓN ``GripperCommand`` (no el servicio ``set_gripper_position``) porque el driver solo
 publica la posición del gripper de forma continua con firmware >= 2.7.101; la acción la publica durante el
@@ -40,7 +45,8 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallb
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64MultiArray, String
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from std_msgs.msg import Bool, Empty, Float64MultiArray, String
 from std_srvs.srv import Trigger
 from tf2_ros import TransformBroadcaster
 
@@ -75,13 +81,14 @@ try:  # xarm_msgs / control_msgs solo existen donde está compilado el driver (i
     from control_msgs.action import GripperCommand
     from xarm_msgs.msg import RobotMsg
     from xarm_msgs.srv import Call, MoveCartesian, MoveJoint, SetFloat32, SetInt16, SetInt16ById
-    from xarm_msgs.srv import VacuumGripperCtrl
+    from xarm_msgs.srv import SetTcpLoad, VacuumGripperCtrl
     _XARM_MSGS_ERROR = None
 except ImportError as exc:  # pragma: no cover - depende del entorno
     _XARM_MSGS_ERROR = exc
 
 XARM_MODE_POSITION = 0
 XARM_MODE_SERVO = 1
+XARM_MODE_TEACH_JOINT = 2  # Free-Drive: modo manual con compensación de gravedad
 XARM_STATE_READY = 0
 MOTION_ENABLE_ALL_JOINTS = 8
 
@@ -124,6 +131,11 @@ class XArm5Bridge(Node):
         self._gripper_real_pos: Optional[float] = None
         self._gripper_goal_handle = None
         self._last_gripper_send = 0.0
+        self._free_drive = False
+        self._free_drive_since = 0.0
+        self._free_drive_last_hb = 0.0
+        self._free_drive_exit_reason = ""
+        self._free_drive_retry_at = 0.0  # no reintentar la vuelta a modo posición antes de este instante
 
         # Grupos: el control y la publicación de estado van separados para que una llamada bloqueante
         # (p. ej. al desarmar) no detenga la TF que necesita la política.
@@ -144,11 +156,15 @@ class XArm5Bridge(Node):
         self._cli_gripper_mode = mk(SetInt16, "set_gripper_mode")
         self._cli_gripper_speed = mk(SetFloat32, "set_gripper_speed")
         self._cli_vacuum = mk(VacuumGripperCtrl, "set_vacuum_gripper")
+        self._cli_set_tcp_load = mk(SetTcpLoad, "set_tcp_load")
+        self._cli_set_teach_sensitivity = mk(SetInt16, "set_teach_sensitivity")
         self._gripper_action = ActionClient(self, GripperCommand, self.xarm_gripper_action_name,
                                             callback_group=self._cb_io)
 
         self.create_subscription(PoseStamped, self.target_topic, self._target_cb, 1, callback_group=self._cb_io)
         self.create_subscription(Float64MultiArray, self.gripper_command_topic, self._gripper_cmd_cb, 10,
+                                 callback_group=self._cb_io)
+        self.create_subscription(Empty, self.free_drive_heartbeat_topic, self._free_drive_heartbeat_cb, 10,
                                  callback_group=self._cb_io)
         if not self.simulate_robot_state:
             self.create_subscription(RobotMsg, self.robot_states_topic, self._robot_state_cb, 10,
@@ -159,6 +175,9 @@ class XArm5Bridge(Node):
         self._pub_gripper_state = self.create_publisher(JointState, self.gripper_state_topic, 10)
         self._pub_preview = self.create_publisher(PoseStamped, "~/command_preview", 10)
         self._pub_status = self.create_publisher(String, "~/status", 10)
+        self._pub_free_drive = self.create_publisher(
+            Bool, "~/free_drive_active",
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE))
         self._tf = TransformBroadcaster(self)
 
         self.create_service(Trigger, "~/arm", self._srv_arm, callback_group=self._cb_srv)
@@ -170,6 +189,8 @@ class XArm5Bridge(Node):
         self.create_service(Trigger, "~/unwind_j1", self._srv_unwind_j1, callback_group=self._cb_srv)
         self.create_service(Trigger, "~/brakes_off", self._srv_brakes_off, callback_group=self._cb_srv)
         self.create_service(Trigger, "~/brakes_on", self._srv_brakes_on, callback_group=self._cb_srv)
+        self.create_service(Trigger, "~/free_drive_on", self._srv_free_drive_on, callback_group=self._cb_srv)
+        self.create_service(Trigger, "~/free_drive_off", self._srv_free_drive_off, callback_group=self._cb_srv)
 
         if self.simulate_robot_state:
             self._measured_xyz = np.array(self.sim_initial_xyz, dtype=np.float64)
@@ -181,6 +202,9 @@ class XArm5Bridge(Node):
         self.create_timer(1.0 / self.state_publish_rate_hz, self._publish_state, callback_group=self._cb_state)
         self.create_timer(1.0 / self.status_rate_hz, self._publish_status, callback_group=self._cb_state)
 
+        self._pub_free_drive.publish(Bool(data=False))
+        if self.free_drive_enabled and self.free_drive_heartbeat_timeout_s <= 0.0:
+            self.get_logger().warn("free_drive_heartbeat_timeout_s = 0: Free-Drive will run WITHOUT a heartbeat watchdog.")
         mode = "DRY-RUN (no commands to the robot)" if self.dry_run else "REAL"
         state = "SIMULATED" if self.simulate_robot_state else f"robot ({self.robot_states_topic})"
         self.get_logger().info(
@@ -276,6 +300,17 @@ class XArm5Bridge(Node):
         d("brakes_on_settle_s", 1.0)
         d("sim_initial_xyz", [0.25, 0.0, 0.40])
         d("sim_initial_rpy", [math.pi, 0.0, 0.0])
+        # Free-Drive (todo apagado por defecto; ver xarm5_real_params.yaml)
+        d("free_drive_enabled", False)
+        d("free_drive_payload_measured", False)
+        d("free_drive_set_tcp_load", True)
+        d("free_drive_tcp_load_kg", 0.0)
+        d("free_drive_tcp_load_cog_mm", [0.0, 0.0, 0.0])
+        d("free_drive_teach_sensitivity", 0)
+        d("free_drive_heartbeat_topic", "/xarm5_freedrive/heartbeat")
+        d("free_drive_heartbeat_timeout_s", 1.0)
+        d("free_drive_max_duration_s", 180.0)
+        d("free_drive_confirm_timeout_s", 3.0)
 
     def _read_parameters(self):
         g = lambda name: self.get_parameter(name).value
@@ -357,6 +392,31 @@ class XArm5Bridge(Node):
         self.brakes_on_settle_s = float(g("brakes_on_settle_s"))
         self.sim_initial_xyz = [float(v) for v in g("sim_initial_xyz")]
         self.sim_initial_rpy = [float(v) for v in g("sim_initial_rpy")]
+        self.free_drive_enabled = bool(g("free_drive_enabled"))
+        self.free_drive_payload_measured = bool(g("free_drive_payload_measured"))
+        self.free_drive_set_tcp_load = bool(g("free_drive_set_tcp_load"))
+        self.free_drive_tcp_load_kg = float(g("free_drive_tcp_load_kg"))
+        self.free_drive_tcp_load_cog_mm = [float(v) for v in g("free_drive_tcp_load_cog_mm")]
+        self.free_drive_teach_sensitivity = int(g("free_drive_teach_sensitivity"))
+        self.free_drive_heartbeat_topic = g("free_drive_heartbeat_topic")
+        self.free_drive_heartbeat_timeout_s = float(g("free_drive_heartbeat_timeout_s"))
+        self.free_drive_max_duration_s = float(g("free_drive_max_duration_s"))
+        self.free_drive_confirm_timeout_s = float(g("free_drive_confirm_timeout_s"))
+        if not 0.0 <= self.free_drive_tcp_load_kg <= 3.0:
+            raise ValueError(f"free_drive_tcp_load_kg must be in [0, 3] kg (got {self.free_drive_tcp_load_kg})")
+        if (len(self.free_drive_tcp_load_cog_mm) != 3
+                or any((not math.isfinite(v)) or abs(v) > 300.0 for v in self.free_drive_tcp_load_cog_mm)):
+            raise ValueError("free_drive_tcp_load_cog_mm must have 3 finite values with |v| <= 300 mm "
+                             f"(got {self.free_drive_tcp_load_cog_mm})")
+        if not 0 <= self.free_drive_teach_sensitivity <= 5:
+            raise ValueError("free_drive_teach_sensitivity must be 0 (do not change) or 1..5 "
+                             f"(got {self.free_drive_teach_sensitivity})")
+        if self.free_drive_heartbeat_timeout_s < 0.0:
+            raise ValueError("free_drive_heartbeat_timeout_s must be >= 0 (0 = no heartbeat)")
+        if self.free_drive_max_duration_s < 0.0:
+            raise ValueError("free_drive_max_duration_s must be >= 0 (0 = no limit)")
+        if self.free_drive_confirm_timeout_s <= 0.0:
+            raise ValueError(f"free_drive_confirm_timeout_s must be > 0 (got {self.free_drive_confirm_timeout_s})")
 
         if self.orientation_mode not in ORIENTATION_MODES:
             raise ValueError(f"invalid orientation_mode={self.orientation_mode!r}. Options: {ORIENTATION_MODES}")
@@ -434,6 +494,9 @@ class XArm5Bridge(Node):
             self._gripper_real_pos - self.xarm_gripper_joint_open)
 
     def _srv_arm(self, _req, res):
+        if self._free_drive:
+            res.success, res.message = False, "Free-drive active: call ~/free_drive_off first."
+            return res
         if self._armed:
             res.success, res.message = True, "Already armed."
             return res
@@ -515,6 +578,9 @@ class XArm5Bridge(Node):
         return self._go_joints(self.home3_joints, "HOME3", res)
 
     def _go_joints(self, joints, label: str, res):
+        if self._free_drive:
+            res.success, res.message = False, "Free-drive active: call ~/free_drive_off first."
+            return res
         if self._armed:
             res.success, res.message = False, "Disarm first (~/disarm)."
             return res
@@ -572,6 +638,9 @@ class XArm5Bridge(Node):
 
     def _srv_brakes_off(self, _req, res):
         """Quita los frenos: habilita motores y deja el brazo SOSTENIDO en modo posición (no arma, no mueve)."""
+        if self._free_drive:
+            res.success, res.message = False, "Free-drive active: call ~/free_drive_off first."
+            return res
         if self._armed:
             res.success, res.message = True, "Already armed (motors enabled)."
             return res
@@ -602,6 +671,9 @@ class XArm5Bridge(Node):
 
     def _srv_brakes_on(self, _req, res):
         """Pone los frenos deshabilitando motores. Solo desarmado y con el brazo en reposo (riesgo de caída)."""
+        if self._free_drive:
+            res.success, res.message = False, "Free-drive active: call ~/free_drive_off first."
+            return res
         if self._armed:
             res.success, res.message = False, "Disarm first (~/disarm)."
             return res
@@ -636,6 +708,9 @@ class XArm5Bridge(Node):
 
     def _srv_unwind_j1(self, _req, res):
         """Gira SOLO J1 +/-2*pi para devolverla a [-pi, pi] (misma postura física). Solo desarmado y a mano."""
+        if self._free_drive:
+            res.success, res.message = False, "Free-drive active: call ~/free_drive_off first."
+            return res
         if self._armed:
             res.success, res.message = False, "Disarm first (~/disarm)."
             return res
@@ -678,6 +753,213 @@ class XArm5Bridge(Node):
         res.success = ok
         res.message = f"Unwound: {detail}." if ok else "J1 unwind failed (see log)."
         return res
+
+    # ------------------------------------------------------------------------------------------
+    # Free-Drive (modo 2): brazo movible a mano con compensación de gravedad
+    # ------------------------------------------------------------------------------------------
+    def _free_drive_heartbeat_cb(self, _msg):
+        self._free_drive_last_hb = time.time()
+
+    def _publish_free_drive(self, active: bool):
+        self._pub_free_drive.publish(Bool(data=bool(active)))
+
+    def _wait_robot_mode(self, mode: int, timeout_s: float, need_no_error: bool = False) -> bool:
+        """Sondea (cada 0,05 s) hasta que robot_states reporte ``mode`` (y, si se pide, sin error)."""
+        end = time.time() + timeout_s
+        while time.time() < end:
+            if self._robot_state_fresh() and self._robot_mode == mode and (not need_no_error or self._robot_err == 0):
+                return True
+            time.sleep(0.05)
+        return False
+
+    def _free_drive_back_to_position(self) -> bool:
+        """Vuelve a modo posición y espera a que el controlador lo confirme (mode == 0 en robot_states)."""
+        ok = self._set_mode_state(XARM_MODE_POSITION)
+        return ok and self._wait_robot_mode(XARM_MODE_POSITION, self.free_drive_confirm_timeout_s)
+
+    def _free_drive_recovery_text(self) -> str:
+        return (f"position mode NOT confirmed (mode={self._robot_mode}, err={self._robot_err}). Hold the arm, press the "
+                "emergency stop or turn Manual Mode off in UFACTORY Studio, or run "
+                "tools/xarm5/freedrive/fd_session.sh emergency-exit.")
+
+    def _free_drive_return_or_flag(self) -> bool:
+        """Intenta volver a modo posición. Si no se confirma y el robot sigue en modo 2 (estado fresco), deja la
+        bandera ``_free_drive`` en True para que sigan los rechazos de ~/arm y de los HOME y el vigilante reintente
+        (como mucho una vez por ``free_drive_heartbeat_timeout_s``, mínimo 1 s). Devuelve si se confirmó."""
+        if self._free_drive_back_to_position():
+            return True
+        now = time.time()
+        if self._robot_state_fresh() and self._robot_mode == XARM_MODE_TEACH_JOINT:
+            with self._lock:
+                if not self._free_drive:
+                    self._free_drive_since = now
+                self._free_drive = True
+                self._free_drive_last_hb = now
+                self._free_drive_retry_at = now + max(self.free_drive_heartbeat_timeout_s, 1.0)
+                self._free_drive_exit_reason = "position mode not confirmed; retrying"
+            self._publish_free_drive(True)
+        return False
+
+    def _srv_free_drive_on(self, _req, res):
+        if self._free_drive:
+            res.success, res.message = True, "Free-drive already active."
+            return res
+        if not self.free_drive_enabled:
+            res.success = False
+            res.message = "Free-drive is disabled: launch with free_drive_enabled:=true (or set it in the YAML)."
+            return res
+        if self.dry_run or self.simulate_robot_state:
+            res.success = False
+            res.message = ("Free-drive REJECTED (dry-run): free-drive changes the robot mode; "
+                           "start the bridge with dry_run:=false.")
+            return res
+        if self._armed:
+            res.success, res.message = False, "Free-drive REJECTED: Disarm first (~/disarm)."
+            return res
+        if not self._robot_state_fresh():
+            res.success, res.message = False, "Free-drive REJECTED: no recent robot state."
+            return res
+        if self._robot_err != 0:
+            res.success = False
+            res.message = (f"Free-drive REJECTED: the controller reports error C{self._robot_err}. "
+                           "Clear it first (e.g. ~/go_home3 or ~/brakes_off clean it) and retry.")
+            return res
+        limit_problem = self._joint_limit_problem()
+        if limit_problem:
+            res.success = False
+            res.message = f"Free-drive REJECTED: {limit_problem}. Bring the joint back into range first."
+            return res
+        if not self.free_drive_payload_measured:
+            res.success = False
+            res.message = ("Free-drive REJECTED: the payload (camera + mount) has not been measured. Measure it and set "
+                           "free_drive_tcp_load_kg, free_drive_tcp_load_cog_mm and free_drive_payload_measured: true in "
+                           "xarm5_real_params.yaml (see docs/xarm5_free_drive/README.md).")
+            return res
+
+        def fail(msg: str):
+            msg = msg.rstrip()
+            if self._free_drive_return_or_flag():
+                msg += " Back in position mode."
+            else:
+                msg += " " + self._free_drive_recovery_text()
+            res.success, res.message = False, msg
+            self.get_logger().error(msg)
+            return res
+
+        if not self._set_mode_state(XARM_MODE_POSITION):
+            return fail("Free-drive failed: could not switch to position mode (see log).")
+        ok, detail = self._wait_brakes_released(XARM_MODE_POSITION)
+        if not ok:
+            return fail(f"Free-drive failed: {detail}")
+        req_s0 = SetInt16.Request()
+        req_s0.data = XARM_STATE_READY
+        if self.free_drive_set_tcp_load:
+            req = SetTcpLoad.Request()
+            req.weight = float(self.free_drive_tcp_load_kg)
+            req.center_of_gravity = [float(v) for v in self.free_drive_tcp_load_cog_mm]
+            if not (self._call_ok(self._cli_set_tcp_load, req, "set_tcp_load")
+                    and self._call_ok(self._cli_set_state, req_s0, "set_state(0)")):
+                return fail("Free-drive failed at set_tcp_load (is set_tcp_load enabled in ufactory_driver.services "
+                            "of xarm5_real_params.yaml?). ")
+        if self.free_drive_teach_sensitivity > 0:
+            req = SetInt16.Request()
+            req.data = self.free_drive_teach_sensitivity
+            if not (self._call_ok(self._cli_set_teach_sensitivity, req, "set_teach_sensitivity")
+                    and self._call_ok(self._cli_set_state, req_s0, "set_state(0)")):
+                return fail("Free-drive failed at set_teach_sensitivity (is it enabled in ufactory_driver.services?). "
+                            "")
+        req_m = SetInt16.Request()
+        req_m.data = XARM_MODE_TEACH_JOINT
+        if not (self._call_ok(self._cli_set_mode, req_m, f"set_mode({XARM_MODE_TEACH_JOINT})")
+                and self._call_ok(self._cli_set_state, req_s0, "set_state(0)")):
+            return fail("Free-drive failed: set_mode(2) was refused (see log). ")
+        if not self._wait_robot_mode(XARM_MODE_TEACH_JOINT, self.free_drive_confirm_timeout_s, need_no_error=True):
+            return fail(f"Free-drive NOT confirmed within {self.free_drive_confirm_timeout_s:.1f} s "
+                        f"(mode={self._robot_mode}, err={self._robot_err}). ")
+        now = time.time()
+        with self._lock:
+            self._free_drive = True
+            self._free_drive_since = self._free_drive_last_hb = now
+            self._free_drive_exit_reason = ""
+        self._publish_free_drive(True)
+        sens = self.free_drive_teach_sensitivity if self.free_drive_teach_sensitivity > 0 else "unchanged"
+        load = (f"{self.free_drive_tcp_load_kg:.3f} kg, CoG {self.free_drive_tcp_load_cog_mm} mm"
+                if self.free_drive_set_tcp_load else "unchanged (set_tcp_load disabled)")
+        res.message = (f"FREE-DRIVE ACTIVE: the arm can be moved by hand (gravity compensated) | payload {load} | "
+                       f"teach sensitivity {sens}")
+        self.get_logger().warn(res.message)
+        res.success = True
+        return res
+
+    def _srv_free_drive_off(self, _req, res):
+        if self.dry_run or self.simulate_robot_state:
+            res.success, res.message = True, "Free-drive never active in dry-run."
+            return res
+        if not self._robot_state_fresh():
+            res.success, res.message = False, "No recent robot state."
+            return res
+        if not self._free_drive and self._robot_mode != XARM_MODE_TEACH_JOINT:
+            res.success, res.message = True, "Free-drive not active."
+            return res
+        with self._lock:
+            was_active = self._free_drive
+            self._free_drive = False
+            if was_active:
+                self._free_drive_exit_reason = "requested"
+        self._publish_free_drive(False)
+        ok = self._free_drive_return_or_flag()
+        if not ok:
+            res.success = False
+            res.message = "Free-drive exit FAILED: " + self._free_drive_recovery_text()
+            self.get_logger().error(res.message)
+            return res
+        xyz = self._measured_xyz
+        pose = f" TCP at [{xyz[0]:.4f}, {xyz[1]:.4f}, {xyz[2]:.4f}] m." if xyz is not None else ""
+        res.success, res.message = True, f"Free-drive off: back in position mode, arm held.{pose}"
+        self.get_logger().warn(res.message)
+        return res
+
+    def _free_drive_watchdog(self):
+        if not self._free_drive:
+            return
+        now = time.time()
+        if not self._robot_state_fresh():
+            self._exit_free_drive("robot state lost (robot_states)", True)
+        elif self._robot_err != 0:
+            self._exit_free_drive(f"controller error C{self._robot_err}", False)
+        elif self._robot_mode != XARM_MODE_TEACH_JOINT:
+            self._exit_free_drive(f"robot left manual mode (mode={self._robot_mode})", False)
+        elif now < self._free_drive_retry_at:
+            return  # tras una vuelta a modo posición no confirmada: esperar antes de reintentar
+        elif (self.free_drive_heartbeat_timeout_s > 0.0
+              and now - self._free_drive_last_hb > self.free_drive_heartbeat_timeout_s):
+            self._exit_free_drive(f"heartbeat lost (> {self.free_drive_heartbeat_timeout_s:.1f} s)", True)
+        elif self.free_drive_max_duration_s > 0.0 and now - self._free_drive_since > self.free_drive_max_duration_s:
+            self._exit_free_drive(f"maximum duration reached ({self.free_drive_max_duration_s:.0f} s)", True)
+        else:
+            problem = self._joint_limit_problem()
+            if problem:
+                self._exit_free_drive(f"joint near its limit: {problem}", True)
+
+    def _exit_free_drive(self, reason: str, call_services: bool):
+        with self._lock:
+            if not self._free_drive:
+                return
+            self._free_drive = False
+            self._free_drive_exit_reason = reason
+        self._publish_free_drive(False)
+        self.get_logger().error(
+            f"FREE-DRIVE STOPPED: {reason}. "
+            + ("Returning to position mode (the arm will be held)." if call_services
+               else "No service called (the controller already left manual mode / stopped)."))
+        if call_services:
+            threading.Thread(target=self._free_drive_exit_worker, daemon=True).start()
+
+    def _free_drive_exit_worker(self):
+        if self._free_drive_return_or_flag():
+            self.get_logger().warn("Free-drive exit: position mode restored.")
+        else:
+            self.get_logger().error("Free-drive exit: " + self._free_drive_recovery_text())
 
     # ------------------------------------------------------------------------------------------
     # Frenos: comprobación de liberación (un freno puede no liberarse al habilitar motores)
@@ -929,6 +1211,7 @@ class XArm5Bridge(Node):
             self._disarm(f"{self._consecutive_failures} consecutive set_servo_cartesian failures")
 
     def _control_step(self):
+        self._free_drive_watchdog()
         if not self._armed:
             return
         if not self.simulate_robot_state and not self._robot_state_fresh():
@@ -1113,7 +1396,12 @@ class XArm5Bridge(Node):
                 f"orientation_mode={self.orientation_mode} "
                 f"pitch_limits_rad=[{self.pitch_limits[0]:.4f},{self.pitch_limits[1]:.4f}] "
                 f"yaw_limits_rad=[{self.yaw_min:.4f},{self.yaw_max:.4f}] yaw_offset_rad={self.yaw_offset:.4f}")
+        fd_age = (time.time() - self._free_drive_last_hb) if self._free_drive_last_hb else float("inf")
+        text += (f" free_drive={self._free_drive} free_drive_enabled={self.free_drive_enabled} "
+                 f"payload_measured={self.free_drive_payload_measured} free_drive_age_s={fd_age:.1f} "
+                 f"free_drive_exit_reason={self._free_drive_exit_reason.replace(' ', '_') or 'none'}")
         self._pub_status.publish(String(data=text))
+        self._publish_free_drive(self._free_drive)
 
 
 def main(args=None):
@@ -1131,6 +1419,10 @@ def main(args=None):
             # comandos deja el brazo detenido en su última posición.
             node._armed = False
             node.get_logger().warn("Node stopped while ARMED: the arm stays stopped in servo mode.")
+        if node._free_drive:
+            node.get_logger().error(
+                "Node stopped with FREE-DRIVE active: the arm stays in manual mode until the driver stops (its "
+                "destructor returns to position mode) or UFACTORY Studio / the emergency stop is used.")
         executor.shutdown()
         node.destroy_node()
         if rclpy.ok():

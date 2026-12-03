@@ -11,10 +11,16 @@ Como el controlador real, rechaza set_servo_cartesian (ret != 0) si mode != 1, s
 Frenos/motores: mt_brake/mt_able = 0 con motores deshabilitados (como el brazo real); motion_enable(8, 1) pone a 1 los
 bits de los ejes 1..dof (bit 1 = freno liberado / motor habilitado, semántica del SDK) y motion_enable(8, 0) los borra.
 Inyección de fallos (std_srvs/SetBool en /fake_xarm/...): inject_error, fail_servo, pause_states, slow_servo,
-stuck_brake (el freno de J3 no se libera al habilitar; si ya estaba habilitado, se aplica de golpe).
+refuse_set_mode (set_mode devuelve ret=1 y no cambia el modo), stuck_brake (el freno de J3 no se libera al habilitar; si ya estaba habilitado, se aplica de golpe).
 Estadísticas: /fake_xarm/get_stats (std_srvs/Trigger, JSON en `message`).
 Ángulos articulares: parámetro initial_joints_rad (por defecto home2) y /fake_xarm/set_joints (xarm_msgs/SetFloat32List)
 para simular p. ej. J1 en +2*pi; set_servo_angle los actualiza; se publican en RobotMsg.angle y joint_states.
+
+Free-Drive simulado (modo 2, "mano"): al entrar al modo 2 el brazo falso se desplaza solo, como lo movería una persona:
+tras fd_delay_s empieza un perfil de mínimo jerk de fd_move_s segundos (perfiles rotativos en fd_profiles; fd_wobble_mm/fd_wobble_hz > 0 agregan una oscilación de velocidad variable: 6 floats por
+perfil, dx dy dz en mm y droll dpitch dyaw en rad); state = 1 mientras se mueve y 2 en reposo. Servicios set_tcp_load y
+set_teach_sensitivity (dejan state = 5 hasta set_state(0), como el controlador) y /fake_xarm/force_mode (SetInt16:
+fija el modo sin pasar por el modo 2 simulado).
 
 Uso (dentro del contenedor Jetson):  python3 tools/xarm5/fake_xarm_driver.py
 """
@@ -23,6 +29,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import threading
 import time
 
@@ -36,7 +43,7 @@ from sensor_msgs.msg import JointState
 from std_srvs.srv import SetBool, Trigger
 from xarm_msgs.msg import RobotMsg
 from xarm_msgs.srv import Call, MoveCartesian, MoveJoint, SetFloat32, SetFloat32List, SetInt16, SetInt16ById
-from xarm_msgs.srv import VacuumGripperCtrl
+from xarm_msgs.srv import SetTcpLoad, VacuumGripperCtrl
 
 FAKE_ERROR_CODE = 22  # C22 (autocolisión), visto en los logs reales del brazo
 
@@ -51,6 +58,25 @@ class FakeXArmDriver(Node):
         self.declare_parameter("dof", 5)
         self.declare_parameter("stuck_brake_joint", 3)
         self.declare_parameter("initial_joints_rad", [-0.0010, -0.5001, -0.2717, 1.0231, -0.0022])
+        self.declare_parameter("fd_delay_s", 1.0)
+        self.declare_parameter("fd_move_s", 6.0)
+        self.declare_parameter("fd_noise_mm", 0.0)
+        self.declare_parameter("fd_wobble_mm", 0.0)    # oscilación extra de x, y y yaw durante el movimiento (0 = apagada)
+        self.declare_parameter("fd_wobble_hz", 0.0)
+        self.declare_parameter("fd_profiles", [100.0, -50.0, -400.0, 0.0, 0.35, 0.4,
+                                               180.0, 80.0, -420.0, 0.0, 0.25, -0.5,
+                                               60.0, 120.0, -380.0, 0.0, 0.4, 1.0])
+        self.fd_delay = float(self.get_parameter("fd_delay_s").value)
+        self.fd_move = max(float(self.get_parameter("fd_move_s").value), 1e-3)
+        self.fd_noise = float(self.get_parameter("fd_noise_mm").value)
+        self.fd_wobble_mm = float(self.get_parameter("fd_wobble_mm").value)
+        self.fd_wobble_hz = float(self.get_parameter("fd_wobble_hz").value)
+        flat = [float(v) for v in self.get_parameter("fd_profiles").value]
+        if not flat or len(flat) % 6 != 0:
+            raise ValueError("fd_profiles debe tener 6*n valores (dx, dy, dz mm; droll, dpitch, dyaw rad)")
+        self.fd_profiles = [flat[i:i + 6] for i in range(0, len(flat), 6)]
+        self.fd_entries, self.fd_t0, self.fd_profile_index = 0, None, None
+        self.fd_start_pose, self.fd_start_joints, self.fd_disp = None, None, None
         self.dof = int(self.get_parameter("dof").value)
         self.stuck_joint = int(self.get_parameter("stuck_brake_joint").value)
         ns = "/" + self.get_parameter("hw_ns").value.strip("/")
@@ -64,11 +90,13 @@ class FakeXArmDriver(Node):
         self.joints = [float(v) for v in self.get_parameter("initial_joints_rad").value]
         self.vacuum_on = False
         self.stuck_release_after, self.stuck_attempts = -1, 0
-        self.faults = {"fail_servo": False, "pause_states": False, "slow_servo": False, "stuck_brake": False}
+        self.faults = {"fail_servo": False, "pause_states": False, "slow_servo": False, "stuck_brake": False,
+                       "refuse_set_mode": False}
         self.stats = {"motion_enable": 0, "set_mode": [], "set_state": [], "clean_error": 0,
                       "servo_ok": 0, "servo_rejected": 0, "max_step_mm": 0.0, "last_servo_pose": None,
                       "set_servo_angle": [], "gripper_enable": 0, "gripper_mode": 0, "gripper_speed": None,
-                      "gripper_goals": [], "vacuum": [], "motion_enable_calls": []}
+                      "gripper_goals": [], "vacuum": [], "motion_enable_calls": [],
+                      "set_mode_refused": 0, "tcp_load": None, "teach_sensitivity": None}
 
         cb = ReentrantCallbackGroup()
         srv = lambda t, name, fn: self.create_service(t, f"{ns}/{name}", fn, callback_group=cb)
@@ -82,7 +110,10 @@ class FakeXArmDriver(Node):
         srv(SetInt16, "set_gripper_mode", self._gripper_mode)
         srv(SetFloat32, "set_gripper_speed", self._gripper_speed)
         srv(VacuumGripperCtrl, "set_vacuum_gripper", self._vacuum)
-        for name in ("inject_error", "fail_servo", "pause_states", "slow_servo", "stuck_brake"):
+        srv(SetTcpLoad, "set_tcp_load", self._set_tcp_load)
+        srv(SetInt16, "set_teach_sensitivity", self._set_teach_sensitivity)
+        self.create_service(SetInt16, "/fake_xarm/force_mode", self._force_mode, callback_group=cb)
+        for name in ("inject_error", "fail_servo", "pause_states", "slow_servo", "stuck_brake", "refuse_set_mode"):
             self.create_service(SetBool, f"/fake_xarm/{name}", lambda req, res, n=name: self._fault(n, req, res),
                                 callback_group=cb)
         self.create_service(Trigger, "/fake_xarm/get_stats", self._get_stats, callback_group=cb)
@@ -132,9 +163,43 @@ class FakeXArmDriver(Node):
         return res
 
     def _set_mode(self, req, res):
+        if self.faults["refuse_set_mode"]:  # el controlador rechaza el cambio de modo (ret=1, el modo no cambia)
+            self.stats["set_mode_refused"] += 1
+            res.ret, res.message = 1, "rechazado (fallo inyectado refuse_set_mode)"
+            return res
         with self.lock:
+            if req.data == 2 and self.mode != 2:
+                # Entrada al modo manual: se fija el origen y el perfil de la "mano" (rotan entre fd_profiles).
+                k = self.fd_entries
+                self.fd_entries += 1
+                self.fd_profile_index = k % len(self.fd_profiles)
+                self.fd_disp = self.fd_profiles[self.fd_profile_index]
+                self.fd_t0 = time.time()
+                self.fd_start_pose = list(self.pose)
+                self.fd_start_joints = list(self.joints)
             self.mode = req.data
         self.stats["set_mode"].append(req.data)
+        res.ret = 0
+        return res
+
+    def _set_tcp_load(self, req, res):
+        with self.lock:
+            self.stats["tcp_load"] = [round(float(req.weight), 4), [round(float(v), 3) for v in req.center_of_gravity]]
+            self.state = 5  # CONFIG_CHANGED hasta set_state(0)
+        res.ret, res.message = 0, "ok"
+        return res
+
+    def _set_teach_sensitivity(self, req, res):
+        with self.lock:
+            self.stats["teach_sensitivity"] = int(req.data)
+            self.state = 5
+        res.ret = 0
+        return res
+
+    def _force_mode(self, req, res):
+        """Fija el modo sin pasar por la simulación del modo 2 (para probar 'el robot dejó el modo manual')."""
+        with self.lock:
+            self.mode = int(req.data)
         res.ret = 0
         return res
 
@@ -185,6 +250,8 @@ class FakeXArmDriver(Node):
     def _set_joints(self, req, res):
         with self.lock:
             self.joints = [float(v) for v in req.datas[:self.dof]]
+            if self.mode == 2 and self.fd_start_joints is not None:  # la "mano" parte de las juntas nuevas
+                self.fd_start_joints = list(self.joints)
         res.ret = 0
         return res
 
@@ -243,15 +310,47 @@ class FakeXArmDriver(Node):
     def _get_stats(self, _req, res):
         with self.lock:
             data = dict(self.stats, mode=self.mode, state=self.state, err=self.err, pose=self.pose, joints=self.joints,
-                        mt_brake=self.mt_brake, mt_able=self.mt_able,
+                        mt_brake=self.mt_brake, mt_able=self.mt_able, fd_entries=self.fd_entries, fd_t0=self.fd_t0,
+                        fd_profile_index=self.fd_profile_index,
                         gripper=self.gripper, vacuum_on=self.vacuum_on)
         res.success, res.message = True, json.dumps(data)
         return res
+
+    def _simulate_hand(self):
+        """Mueve la pose/juntas falsas como una mano en modo manual (llamar con self.lock tomado)."""
+        u = min(max((time.time() - self.fd_t0 - self.fd_delay) / self.fd_move, 0.0), 1.0)
+        s = u ** 3 * (10.0 - 15.0 * u + 6.0 * u * u)  # mínimo jerk
+        d = self.fd_disp
+        p0 = self.fd_start_pose
+        pose = [p0[0] + s * d[0], p0[1] + s * d[1], p0[2] + s * d[2],
+                p0[3] + s * d[3], p0[4] + s * d[4], p0[5] + s * d[5]]
+        if self.fd_wobble_mm > 0.0 and self.fd_wobble_hz > 0.0 and 0.0 < u < 1.0:
+            # velocidad variable (para estimar el desfase cámara-robot): envolvente sin^2 que vale 0 al empezar y al parar
+            tt = time.time() - self.fd_t0 - self.fd_delay
+            env = math.sin(math.pi * u) ** 2
+            w = 2.0 * math.pi * self.fd_wobble_hz * tt
+            pose[0] += self.fd_wobble_mm * env * math.sin(w)
+            pose[1] += self.fd_wobble_mm * env * math.sin(1.3 * w + 1.0)
+            pose[5] += self.fd_wobble_mm / 100.0 * env * math.sin(0.7 * w + 2.0)
+        if self.fd_noise > 0.0:
+            for i in range(3):
+                pose[i] += random.gauss(0.0, self.fd_noise)
+        self.pose = pose
+        az0 = math.atan2(p0[1], p0[0])
+        az = math.atan2(pose[1], pose[0])
+        joints = list(self.fd_start_joints)
+        joints[0] += az - az0
+        if len(joints) >= 5:
+            joints[4] += s * d[5]
+        self.joints = joints
+        self.state = 1 if 0.0 < u < 1.0 else 2
 
     def _publish(self):
         if self.faults["pause_states"]:
             return
         with self.lock:
+            if self.mode == 2 and self.err == 0 and self.fd_t0 is not None:
+                self._simulate_hand()
             msg = RobotMsg()
             msg.header.stamp = self.get_clock().now().to_msg()
             msg.state, msg.mode, msg.err = self.state, self.mode, self.err

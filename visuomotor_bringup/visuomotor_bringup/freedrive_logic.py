@@ -1,0 +1,614 @@
+"""Lógica pura (sin ROS) del recolector de demostraciones en Free-Drive del xArm5 (``xarm5_freedrive_recorder``).
+
+Corre en la Jetson (Python 3.8, Humble): solo numpy, stdlib, PyYAML y ``visuomotor_bringup.xarm5_interface``. Las
+funciones de quietud y de programa son copias EXACTAS de ``visuomotor_data_collection`` (ese paquete no está en la
+Jetson); ``tests/test_freedrive_logic.py`` comprueba que dan los mismos resultados.
+
+Contenido: conversión de la pose del controlador a TCP, remuestreo a rejilla uniforme, detección de quietud final
+(criterio del recolector v8), límites del puente leídos de su YAML, advertencias por muestra, control de calidad del
+episodio, programa de celdas y escritura atómica del episodio crudo (formato versión 1).
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime
+import fcntl
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import socket
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Set, Tuple
+
+import numpy as np
+
+from visuomotor_bringup.xarm5_interface import (
+    ReachLimit,
+    WorkspaceLimits,
+    arm_azimuth,
+    arm_plane_params,
+    from_robot_pose,
+    joints_near_limits,
+    rpy_to_quat,
+)
+
+FORMAT_VERSION = 1
+STOP_REASONS_OK = ("auto_hold", "manual")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Pose del controlador -> TCP
+# ---------------------------------------------------------------------------------------------------------------------
+def tcp_from_pose_mm_rad(pose6: Sequence[float]) -> Tuple[np.ndarray, np.ndarray]:
+    """``RobotMsg.pose`` (mm, rad) a ``(xyz en m, cuaternión xyzw)``: la misma conversión del TF del puente."""
+    xyz, rpy = from_robot_pose(pose6)
+    return xyz, rpy_to_quat(*rpy)
+
+
+def tcp_arrays(robot_pose: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Versión sobre un arreglo ``(N, 6)``: devuelve ``xyz (N, 3)`` y ``quat (N, 4)``."""
+    pose = np.asarray(robot_pose, dtype=np.float64).reshape(-1, 6)
+    xyz = np.zeros((len(pose), 3))
+    quat = np.zeros((len(pose), 4))
+    for i, row in enumerate(pose):
+        xyz[i], quat[i] = tcp_from_pose_mm_rad(row)
+    return xyz, quat
+
+
+def resample_uniform(t: np.ndarray, values: np.ndarray, rate_hz: float) -> Tuple[np.ndarray, np.ndarray]:
+    """Interpolación lineal en una rejilla uniforme de ``1/rate_hz`` desde ``t[0]``. Devuelve ``(t_grid, values)``.
+
+    ``t`` debe ser creciente; los sellos repetidos se descartan. Con menos de 2 muestras devuelve lo recibido."""
+    t = np.asarray(t, dtype=np.float64)
+    v = np.asarray(values, dtype=np.float64)
+    if len(t) < 2:
+        return t.copy(), v.copy()
+    keep = np.concatenate([[True], np.diff(t) > 0.0])
+    t, v = t[keep], v[keep]
+    if len(t) < 2:
+        return t.copy(), v.copy()
+    n = int(math.floor((t[-1] - t[0]) * rate_hz + 1e-9)) + 1
+    tg = t[0] + np.arange(n) / rate_hz
+    if v.ndim == 1:
+        return tg, np.interp(tg, t, v)
+    return tg, np.stack([np.interp(tg, t, v[:, k]) for k in range(v.shape[1])], axis=1)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Quietud (copias de visuomotor_data_collection/vo_episode_logic.py)
+# ---------------------------------------------------------------------------------------------------------------------
+def smoothed_speeds(p: np.ndarray, rate_hz: float, window_s: float) -> np.ndarray:
+    """Velocidad (m/s) como desplazamiento en una ventana centrada de ``window_s`` (robusta al ruido por frame)."""
+    p = np.asarray(p, dtype=np.float64)
+    n = len(p)
+    k = max(1, int(round(window_s * rate_hz / 2.0)))
+    v = np.zeros(n)
+    for i in range(n):
+        a, b = max(0, i - k), min(n - 1, i + k)
+        if b > a:
+            v[i] = np.linalg.norm(p[b] - p[a]) / ((b - a) / rate_hz)
+    return v
+
+
+def detect_hold_start(p: np.ndarray, rate_hz: float, static_speed: float, window_s: float) -> Optional[int]:
+    """Primer índice del tramo final quieto (todas las velocidades suavizadas ≤ ``static_speed`` hasta el final)."""
+    v = smoothed_speeds(p, rate_hz, window_s)
+    if len(v) == 0 or v[-1] > static_speed:
+        return None
+    i = len(v) - 1
+    while i > 0 and v[i - 1] <= static_speed:
+        i -= 1
+    return i
+
+
+def trailing_static_s(p: np.ndarray, rate_hz: float, static_speed: float, window_s: float) -> float:
+    """Duración (s) del tramo final quieto; 0 si el último frame se mueve."""
+    i = detect_hold_start(p, rate_hz, static_speed, window_s)
+    return 0.0 if i is None else (len(p) - i) / rate_hz
+
+
+def max_travel(p: np.ndarray) -> float:
+    """Distancia máxima (m) alcanzada desde la posición inicial."""
+    p = np.asarray(p, dtype=np.float64)
+    return float(np.linalg.norm(p - p[0], axis=1).max()) if len(p) else 0.0
+
+
+def auto_save_ready(p: np.ndarray, rate_hz: float, min_travel_m: float, min_hold_s: float, margin_s: float,
+                    static_speed: float, window_s: float) -> bool:
+    """Guardado automático: la cámara ya se alejó del inicio al menos ``min_travel_m`` (al empezar también está
+    quieta) y lleva quieta al final ``min_hold_s + margin_s``."""
+    if len(p) < 2 or max_travel(p) < min_travel_m:
+        return False
+    return trailing_static_s(p, rate_hz, static_speed, window_s) >= min_hold_s + margin_s
+
+
+def angular_speeds(quats: np.ndarray, rate_hz: float, window_s: float) -> np.ndarray:
+    """Velocidad angular (rad/s) con la misma ventana centrada de ``smoothed_speeds`` (ángulo entre los extremos)."""
+    q = np.asarray(quats, dtype=np.float64)
+    n = len(q)
+    k = max(1, int(round(window_s * rate_hz / 2.0)))
+    w = np.zeros(n)
+    for i in range(n):
+        a, b = max(0, i - k), min(n - 1, i + k)
+        if b > a:
+            dot = min(1.0, abs(float(np.dot(q[a], q[b]))
+                               / max(1e-12, float(np.linalg.norm(q[a]) * np.linalg.norm(q[b])))))
+            w[i] = 2.0 * math.acos(dot) / ((b - a) / rate_hz)
+    return w
+
+
+def onset_index(p: np.ndarray, move_thresh_m: float = 0.01) -> Optional[int]:
+    """Primer índice en que la posición se aleja más de ``move_thresh_m`` de la inicial (None si nunca)."""
+    p = np.asarray(p, dtype=np.float64)
+    if len(p) == 0:
+        return None
+    idx = np.nonzero(np.linalg.norm(p - p[0], axis=1) > move_thresh_m)[0]
+    return int(idx[0]) if len(idx) else None
+
+
+def _continuous_quats(quat: np.ndarray) -> np.ndarray:
+    """Cuaterniones con signo continuo entre muestras (para interpolar sin saltos)."""
+    q = np.asarray(quat, dtype=np.float64).copy()
+    for i in range(1, len(q)):
+        if float(np.dot(q[i], q[i - 1])) < 0.0:
+            q[i] = -q[i]
+    return q
+
+
+def _resample_pose(t, xyz, quat, rate_hz) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    tg, p = resample_uniform(t, xyz, rate_hz)
+    _, q = resample_uniform(t, _continuous_quats(quat), rate_hz)
+    norms = np.linalg.norm(q, axis=1, keepdims=True)
+    q = q / np.maximum(norms, 1e-12)
+    return tg, p, q
+
+
+def auto_stop_ready(t: np.ndarray, xyz: np.ndarray, quat: np.ndarray, params: dict) -> Tuple[bool, dict]:
+    """¿Se puede parar solo? Remuestrea a ``analysis_rate_hz`` y exige el criterio del guardado automático del v8
+    (``auto_save_ready`` con ``auto_stop_hold_s``) y que el giro suavizado del tramo final no pase de
+    ``static_ang_speed_rad_s``. Devuelve ``(listo, info)``."""
+    rate = float(params["analysis_rate_hz"])
+    info = {"n": 0, "travel_m": 0.0, "static_s": 0.0, "ang_speed_rad_s": None}
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) < 3:
+        return False, info
+    _, p, q = _resample_pose(t, xyz, quat, rate)
+    info["n"] = int(len(p))
+    if len(p) < 2:
+        return False, info
+    hold = float(params["auto_stop_hold_s"])
+    win = float(params["static_window_s"])
+    info["travel_m"] = max_travel(p)
+    info["static_s"] = trailing_static_s(p, rate, float(params["static_speed_m_s"]), win)
+    ok = auto_save_ready(p, rate, float(params["min_travel_m"]), hold, 0.0, float(params["static_speed_m_s"]), win)
+    if not ok:
+        return False, info
+    n_tail = min(len(q), max(2, int(math.ceil(hold * rate))))
+    ang = angular_speeds(q[-n_tail:], rate, win)
+    info["ang_speed_rad_s"] = float(ang.max())
+    return bool(info["ang_speed_rad_s"] <= float(params["static_ang_speed_rad_s"])), info
+
+
+def onset_hold_times(robot_stamp: np.ndarray, robot_pose: np.ndarray, params: dict
+                     ) -> Tuple[Optional[float], Optional[float]]:
+    """Instantes (sello del robot) del inicio del movimiento y del inicio del tramo final quieto; None si no hay."""
+    rate = float(params["analysis_rate_hz"])
+    t = np.asarray(robot_stamp, dtype=np.float64)
+    if len(t) < 3:
+        return None, None
+    xyz, _ = tcp_arrays(robot_pose)
+    tg, p = resample_uniform(t, xyz, rate)
+    if len(p) < 2:
+        return None, None
+    on = onset_index(p)
+    hold = detect_hold_start(p, rate, float(params["static_speed_m_s"]), float(params["static_window_s"]))
+    return (None if on is None else float(tg[on])), (None if hold is None else float(tg[hold]))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Límites del puente
+# ---------------------------------------------------------------------------------------------------------------------
+class BridgeLimits(object):
+    """Límites y parámetros del puente que usa el recolector (los mismos que lee ``xarm5_bridge`` de su YAML)."""
+
+    def __init__(self, workspace, reach, pitch_min, pitch_max, yaw_min, yaw_max, joint_lower, joint_upper,
+                 joint_margin, home3_joints, dof, free_drive):
+        self.workspace = workspace
+        self.reach = reach
+        self.pitch_min, self.pitch_max = float(pitch_min), float(pitch_max)
+        self.yaw_min, self.yaw_max = float(yaw_min), float(yaw_max)
+        self.joint_lower = [float(v) for v in joint_lower]
+        self.joint_upper = [float(v) for v in joint_upper]
+        self.joint_margin = float(joint_margin)
+        self.home3_joints = [float(v) for v in home3_joints]
+        self.dof = int(dof)
+        self.free_drive = dict(free_drive)
+
+    def as_dict(self) -> dict:
+        """Resumen serializable (JSON) de los límites."""
+        w = self.workspace
+        return {"workspace": {"x": [w.x_min, w.x_max], "y": [w.y_min, w.y_max], "z": [w.z_min, w.z_max],
+                              "radius_xy": [w.min_radius_xy, w.max_radius_xy]},
+                "reach_m": [self.reach.min_reach, self.reach.max_reach],
+                "pitch_rad": [self.pitch_min, self.pitch_max], "yaw_rad": [self.yaw_min, self.yaw_max],
+                "joint_margin_rad": self.joint_margin}
+
+
+def load_bridge_limits(yaml_path) -> BridgeLimits:
+    """Lee ``xarm5_bridge.ros__parameters`` del YAML del puente y arma los mismos límites que el nodo (con los mismos
+    valores por defecto del puente si falta una clave)."""
+    import yaml  # PyYAML (disponible en la Jetson y en el PC)
+
+    with open(str(yaml_path), "r") as f:
+        data = yaml.safe_load(f) or {}
+    params = ((data.get("xarm5_bridge") or {}).get("ros__parameters")) or {}
+
+    def g(name, default):
+        return params.get(name, default)
+
+    workspace = WorkspaceLimits(
+        g("workspace_x_min", 0.15), g("workspace_x_max", 0.55), g("workspace_y_min", -0.30),
+        g("workspace_y_max", 0.30), g("workspace_z_min", 0.10), g("workspace_z_max", 0.50),
+        g("workspace_min_radius_xy", 0.15), g("workspace_max_radius_xy", 0.60))
+    reach = ReachLimit([float(v) for v in g("workspace_shoulder_xyz_m", [0.0, 0.0, 0.267])],
+                       [float(v) for v in g("workspace_wrist_offset_m", [-0.076, 0.0, -0.097])],
+                       float(g("workspace_max_reach_m", 0.6086)), float(g("workspace_min_reach_m", 0.12)))
+    two_pi = 2.0 * math.pi
+    free_drive = {
+        "enabled": bool(g("free_drive_enabled", False)),
+        "payload_measured": bool(g("free_drive_payload_measured", False)),
+        "set_tcp_load": bool(g("free_drive_set_tcp_load", True)),
+        "tcp_load_kg": float(g("free_drive_tcp_load_kg", 0.0)),
+        "tcp_load_cog_mm": [float(v) for v in g("free_drive_tcp_load_cog_mm", [0.0, 0.0, 0.0])],
+        "teach_sensitivity": int(g("free_drive_teach_sensitivity", 0)),
+        "heartbeat_topic": str(g("free_drive_heartbeat_topic", "/xarm5_freedrive/heartbeat")),
+        "heartbeat_timeout_s": float(g("free_drive_heartbeat_timeout_s", 1.0)),
+        "max_duration_s": float(g("free_drive_max_duration_s", 180.0)),
+        "confirm_timeout_s": float(g("free_drive_confirm_timeout_s", 3.0)),
+    }
+    return BridgeLimits(
+        workspace, reach, g("arm_plane_pitch_min", -0.5), g("arm_plane_pitch_max", 0.5),
+        g("yaw_min", -3.0892), g("yaw_max", 3.0892),
+        g("joint_lower_limits_rad", [-two_pi, -2.042035, -3.822271, -1.692969, -two_pi]),
+        g("joint_upper_limits_rad", [two_pi, 2.024582, 0.174533, math.pi, two_pi]),
+        g("joint_limit_margin_rad", 0.10), g("home3_joints_rad", [0.0, 0.0, 0.0, 0.0, 0.0]),
+        g("dof", 5), free_drive)
+
+
+def sample_warnings(xyz, quat, joints, limits: BridgeLimits, joint_warn_margin_rad: float,
+                    angle_margin_rad: float = 0.02) -> List[str]:
+    """Advertencias de UNA muestra (TCP en ``link_base``): ``box``, ``reach``, ``pitch``, ``yaw``, ``joint_J<n>``.
+
+    ``pitch`` y ``yaw`` saltan a menos de ``angle_margin_rad`` del límite del puente (o más allá)."""
+    out = []
+    xyz = np.asarray(xyz, dtype=np.float64)
+    _, clamped = limits.workspace.clamp(xyz)
+    if clamped:
+        out.append("box")
+    pitch, yaw = arm_plane_params(quat, arm_azimuth(xyz))
+    r = limits.reach.reach(xyz, pitch)
+    if r > limits.reach.max_reach or r < limits.reach.min_reach:
+        out.append("reach")
+    if pitch > limits.pitch_max - angle_margin_rad or pitch < limits.pitch_min + angle_margin_rad:
+        out.append("pitch")
+    if yaw > limits.yaw_max - angle_margin_rad or yaw < limits.yaw_min + angle_margin_rad:
+        out.append("yaw")
+    if joints is not None and len(joints):
+        for num, _q, _lim in joints_near_limits(joints, limits.joint_lower, limits.joint_upper,
+                                                float(joint_warn_margin_rad)):
+            out.append("joint_J%d" % num)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Control de calidad del episodio
+# ---------------------------------------------------------------------------------------------------------------------
+def _max_gap(t: np.ndarray) -> float:
+    return float(np.max(np.diff(t))) if len(t) > 1 else 0.0
+
+
+def episode_qc(rec: dict, params: dict, limits: BridgeLimits) -> dict:
+    """Control de calidad de un episodio. ``rec`` trae los arreglos del formato v1 (``robot_*``, ``image_*``,
+    ``depth_stamp``) y ``stop_reason``. Devuelve ``{ok, problems, warnings, metrics}``."""
+    problems: List[str] = []
+    warnings: List[str] = []
+    rate = float(params["analysis_rate_hz"])
+    stop_reason = str(rec.get("stop_reason", ""))
+    if stop_reason not in STOP_REASONS_OK:
+        problems.append("stop_reason=%s (se esperaba auto_hold o manual)" % (stop_reason or "ninguno"))
+
+    n_robot = len(rec["robot_stamp"])
+    n_img = len(rec["image_stamp"])
+    n_depth = len(rec["depth_stamp"]) if "depth_stamp" in rec else 0
+    metrics = {"n_robot": int(n_robot), "n_images": int(n_img), "n_depth": int(n_depth)}
+    if n_robot < 3:
+        problems.append("muestras del robot insuficientes (%d)" % n_robot)
+        return {"ok": False, "problems": problems, "warnings": warnings, "metrics": metrics}
+
+    t_robot = np.asarray(rec["robot_stamp"], dtype=np.float64)
+    recv = np.asarray(rec["robot_recv"], dtype=np.float64)
+    duration = float(recv[-1] - recv[0])
+    mode = np.asarray(rec["robot_mode"])
+    err = np.asarray(rec["robot_err"])
+    if np.any(mode != 2):
+        problems.append("%d muestras con modo != 2 (fuera del modo manual)" % int(np.sum(mode != 2)))
+    if np.any(err != 0):
+        problems.append("%d muestras con error del controlador != 0" % int(np.sum(err != 0)))
+    # Los huecos que invalidan el episodio se miden con los SELLOS de los datos: un atraso del recolector (recv) no
+    # pierde datos salvo que desborde la cola, y entonces aparece un hueco en los sellos.
+    robot_gap = _max_gap(t_robot)
+    robot_recv_gap = _max_gap(recv)
+    img_stamp = np.asarray(rec["image_stamp"], dtype=np.float64)
+    cam_gap = _max_gap(img_stamp) if n_img > 1 else duration
+    cam_recv_gap = _max_gap(np.asarray(rec["image_recv"], dtype=np.float64)) if n_img > 1 else duration
+    depth_gap = _max_gap(np.asarray(rec["depth_stamp"], dtype=np.float64)) if n_depth > 1 else 0.0
+    if robot_gap > float(params["robot_gap_problem_s"]):
+        problems.append("hueco del robot de %.2f s (> %.2f s)" % (robot_gap, float(params["robot_gap_problem_s"])))
+    if n_img < 2 or cam_gap > float(params["camera_gap_problem_s"]):
+        problems.append("hueco de cámara de %.2f s (> %.2f s)" % (cam_gap, float(params["camera_gap_problem_s"])))
+    if duration > 0 and n_img / duration < 2.0:
+        problems.append("menos de 2 imágenes por segundo (%.1f)" % (n_img / duration))
+    if robot_recv_gap > float(params["robot_gap_problem_s"]):
+        warnings.append("el recolector se atrasó %.2f s con el robot; los datos usan los sellos" % robot_recv_gap)
+    if cam_recv_gap > float(params["camera_gap_problem_s"]):
+        warnings.append("el recolector se atrasó %.2f s con la cámara; los datos usan los sellos" % cam_recv_gap)
+    if depth_gap > float(params["camera_gap_problem_s"]):
+        warnings.append("hueco de profundidad de %.2f s (opcional)" % depth_gap)
+
+    xyz_raw, quat_raw = tcp_arrays(rec["robot_pose"])
+    tg, p, q = _resample_pose(t_robot, xyz_raw, quat_raw, rate)
+    joints = np.asarray(rec["robot_joints"], dtype=np.float64)
+    _, jg = resample_uniform(t_robot, joints, rate) if len(t_robot) > 1 else (tg, joints)
+    if len(jg) != len(p):
+        jg = np.resize(jg, (len(p), joints.shape[1]))
+
+    travel = max_travel(p)
+    if travel < float(params["min_travel_m"]):
+        problems.append("recorrido de %.3f m (< %.3f m)" % (travel, float(params["min_travel_m"])))
+    static_win = float(params["static_window_s"])
+    static_speed = float(params["static_speed_m_s"])
+    hold_s = trailing_static_s(p, rate, static_speed, static_win)
+    if hold_s < float(params["min_hold_s"]):
+        problems.append("tramo final quieto de %.2f s (< %.2f s)" % (hold_s, float(params["min_hold_s"])))
+
+    speeds = smoothed_speeds(p, rate, static_win)
+    ws_margin = float(params["joint_warn_margin_rad"])
+    per_sample = [sample_warnings(p[i], q[i], jg[i], limits, ws_margin) for i in range(len(p))]
+    n_last = max(1, int(round(1.0 * rate)))
+    final_bad = sorted({w for ws in per_sample[-n_last:] for w in ws if w in ("box", "reach")})
+    if final_bad:
+        problems.append("pose final fuera de %s" % " y ".join(final_bad))
+    counts: Dict[str, int] = {}
+    for ws in per_sample[:-n_last] if len(per_sample) > n_last else []:
+        for w in ws:
+            counts[w] = counts.get(w, 0) + 1
+    body = max(1, len(per_sample) - n_last)
+    for key in sorted(counts):
+        warnings.append("%s en %.1f%% de los frames" % (key, 100.0 * counts[key] / body))
+    vmax = float(speeds.max()) if len(speeds) else 0.0
+    if vmax > float(params["speed_warn_m_s"]):
+        warnings.append("velocidad máxima %.3f m/s (> %.3f m/s)" % (vmax, float(params["speed_warn_m_s"])))
+
+    lo, hi = np.asarray(limits.joint_lower[:jg.shape[1]]), np.asarray(limits.joint_upper[:jg.shape[1]])
+    jmargin = float(np.min(np.minimum(jg - lo, hi - jg))) if len(jg) else float("nan")
+    outside = sum(1 for ws in per_sample if "box" in ws or "reach" in ws)
+    metrics.update({
+        "duration_s": duration, "travel_m": travel, "final_static_s": hold_s, "max_speed_m_s": vmax,
+        "pct_frames_outside": 100.0 * outside / max(1, len(per_sample)), "min_joint_margin_rad": jmargin,
+        "max_robot_gap_s": robot_gap, "max_camera_gap_s": cam_gap, "max_depth_gap_s": depth_gap,
+        "max_robot_recv_gap_s": robot_recv_gap, "max_camera_recv_gap_s": cam_recv_gap,
+    })
+    return {"ok": not problems, "problems": problems, "warnings": warnings, "metrics": metrics}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Programa de celdas (copias de visuomotor_data_collection/vo_schedule.py + CSV con columnas extra)
+# ---------------------------------------------------------------------------------------------------------------------
+def yaw_words(yaw_deg: float) -> str:
+    """'0° de frente', '45° a la derecha', '90° a la izquierda', '180° hacia la base'."""
+    y = ((float(yaw_deg) + 180.0) % 360.0) - 180.0
+    if abs(y) < 1e-6:
+        return "0° de frente"
+    if abs(abs(y) - 180.0) < 1e-6:
+        return "180° hacia la base"
+    return "%.0f° a la %s" % (abs(y), "derecha" if y > 0 else "izquierda")
+
+
+def episode_label(cell: int, yaw_deg: float) -> str:
+    """Etiqueta ``c5 +90``, ``c4 180``, ``c1 0``."""
+    y = ((float(yaw_deg) + 180.0) % 360.0) - 180.0
+    if abs(y) < 1e-6:
+        ys = "0"
+    elif abs(abs(y) - 180.0) < 1e-6:
+        ys = "180"
+    else:
+        ys = "%+g" % y
+    return "c%d %s" % (int(cell), ys)
+
+
+def load_schedule(path) -> List[dict]:
+    """Programa CSV como lista de dicts (conserva columnas extra): ``index``/``cell``/``rep`` int, ``yaw_deg``
+    float (y ``platform_cm`` float si existe)."""
+    out = []
+    with open(str(path), newline="") as f:
+        for row in csv.DictReader(f):
+            e = dict(row)
+            e["index"] = int(row["index"])
+            e["cell"] = int(row["cell"])
+            e["yaw_deg"] = float(row["yaw_deg"])
+            e["rep"] = int(row.get("rep") or 0)
+            if "platform_cm" in row and row["platform_cm"] not in (None, ""):
+                e["platform_cm"] = float(row["platform_cm"])
+            out.append(e)
+    return out
+
+
+def done_schedule_indices(dataset_dir) -> Set[int]:
+    """Índices del programa que algún episodio guardado nombra (lee los JSON)."""
+    done = set()
+    for p in sorted(Path(str(dataset_dir)).glob("episode_*.json")):
+        try:
+            sch = (json.loads(p.read_text()) or {}).get("schedule")
+        except (OSError, ValueError):
+            continue
+        if isinstance(sch, dict) and "index" in sch:
+            done.add(int(sch["index"]))
+    return done
+
+
+def next_schedule_entry(schedule: Sequence[dict], done, skipped=()) -> Optional[dict]:
+    """Primera entrada que no está hecha ni saltada."""
+    taken = set(int(i) for i in done) | set(int(i) for i in skipped)
+    for e in schedule:
+        if int(e["index"]) not in taken:
+            return e
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Archivos
+# ---------------------------------------------------------------------------------------------------------------------
+_EPISODE_RE = re.compile(r"^episode_(\d+)\.(npz|json)$")
+
+
+def next_episode_index(dataset_dir) -> int:
+    """Mayor índice de episodio existente + 1 (0 si no hay)."""
+    best = -1
+    d = Path(str(dataset_dir))
+    if d.is_dir():
+        for p in d.iterdir():
+            m = _EPISODE_RE.match(p.name)
+            if m:
+                best = max(best, int(m.group(1)))
+    return best + 1
+
+
+def episode_stem(i: int) -> str:
+    return "episode_%04d" % int(i)
+
+
+def free_disk_gb(path) -> float:
+    """Espacio libre (GB) en el disco de ``path`` (sube al primer ancestro existente)."""
+    p = Path(str(path))
+    while not p.exists() and p != p.parent:
+        p = p.parent
+    return shutil.disk_usage(str(p)).free / 1e9
+
+
+def _finish_file(path: Path, uid: int, gid: int) -> None:
+    os.chmod(str(path), 0o644)
+    if os.geteuid() == 0 and uid >= 0 and gid >= 0:
+        os.chown(str(path), uid, gid)
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(str(path), "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_episode(dataset_dir, stem: str, arrays: dict, meta: dict, uid: int = -1, gid: int = -1
+                  ) -> Tuple[Path, str, int]:
+    """Escribe el episodio: ``.npz`` primero, luego ``.json`` (con ``npz_sha256`` y ``npz_bytes``) y ``.sha256``.
+
+    Cada archivo se escribe a un temporal en la misma carpeta y se renombra con ``os.replace`` (atómico). Permisos
+    0644 y, si corre como root y ``uid``/``gid`` ≥ 0, propiedad de ese usuario. Devuelve ``(npz, sha256, bytes)``."""
+    d = Path(str(dataset_dir))
+    d.mkdir(parents=True, exist_ok=True)
+    npz, js, sha = d / (stem + ".npz"), d / (stem + ".json"), d / (stem + ".sha256")
+    tmp = d / (stem + ".npz.tmp")
+    with open(str(tmp), "wb") as f:
+        np.savez_compressed(f, **arrays)
+        f.flush()
+        os.fsync(f.fileno())
+    _finish_file(tmp, uid, gid)
+    os.replace(str(tmp), str(npz))
+    digest, size = _sha256_file(npz), npz.stat().st_size
+    meta = dict(meta)
+    meta.update({"npz": npz.name, "npz_sha256": digest, "npz_bytes": int(size)})
+    tmp = d / (stem + ".json.tmp")
+    with open(str(tmp), "w") as f:
+        json.dump(meta, f, indent=2, ensure_ascii=False, default=_json_default)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    _finish_file(tmp, uid, gid)
+    os.replace(str(tmp), str(js))
+    tmp = d / (stem + ".sha256.tmp")
+    with open(str(tmp), "w") as f:
+        f.write("%s  %s\n" % (digest, npz.name))
+    _finish_file(tmp, uid, gid)
+    os.replace(str(tmp), str(sha))
+    return npz, digest, int(size)
+
+
+def _json_default(o):
+    if isinstance(o, np.generic):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    raise TypeError("no serializable: %r" % (type(o),))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Bloqueo por dataset (un solo recolector por carpeta)
+# ---------------------------------------------------------------------------------------------------------------------
+LOCK_NAME = ".recorder.lock"
+
+
+class DatasetLocked(RuntimeError):
+    """Otro recolector tiene tomado el bloqueo del dataset (``pid`` si se pudo leer, si no ``None``)."""
+
+    def __init__(self, path, pid=None):
+        self.path, self.pid = str(path), pid
+        super().__init__("otro recolector usa este dataset (%s, PID %s)" % (self.path, pid if pid else "desconocido"))
+
+
+def acquire_dataset_lock(dataset_dir, uid: int = -1, gid: int = -1) -> int:
+    """Toma ``flock(LOCK_EX | LOCK_NB)`` sobre ``<dataset_dir>/.recorder.lock`` y escribe PID, host y hora (ISO).
+
+    Devuelve el descriptor, que debe mantenerse abierto toda la vida del nodo (``release_dataset_lock`` lo suelta).
+    Lanza ``DatasetLocked`` si ya está tomado. El archivo no se borra: basta el flock (el SO lo suelta al morir el
+    proceso)."""
+    d = Path(str(dataset_dir))
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / LOCK_NAME
+    fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except (BlockingIOError, OSError):
+        pid = None
+        try:
+            m = re.search(r"pid=(\d+)", os.pread(fd, 512, 0).decode("utf-8", "replace"))
+            pid = int(m.group(1)) if m else None
+        except OSError:
+            pass
+        os.close(fd)
+        raise DatasetLocked(path, pid)
+    os.ftruncate(fd, 0)
+    text = "pid=%d host=%s time=%s\n" % (os.getpid(), socket.gethostname(),
+                                         datetime.datetime.now().isoformat(timespec="seconds"))
+    os.pwrite(fd, text.encode("utf-8"), 0)
+    try:
+        os.fchmod(fd, 0o644)
+        if os.geteuid() == 0 and uid >= 0 and gid >= 0:
+            os.fchown(fd, uid, gid)
+    except OSError:
+        pass
+    return fd
+
+
+def release_dataset_lock(fd) -> None:
+    """Suelta el bloqueo (sin borrar el archivo)."""
+    if fd is None:
+        return
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)

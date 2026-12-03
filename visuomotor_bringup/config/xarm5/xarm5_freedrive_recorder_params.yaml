@@ -1,0 +1,61 @@
+# Parámetros del recolector de demostraciones en Free-Drive del xArm5 (xarm5_freedrive_recorder.py).
+# Corre en la Jetson junto con la cámara D435i y el puente (desarmado). Los umbrales de quietud y de término son los
+# del recolector v8 (vo_collector_node), para que el dataset de entrenamiento salga con las mismas convenciones.
+xarm5_freedrive_recorder:
+  ros__parameters:
+    # --- Dataset y programa ---
+    dataset_name: "demonstrations_freedrive_v1"      # carpeta bajo output_root; un recolector por carpeta (flock)
+    output_root: "/ros_ws/datasets/raw_freedrive"    # volumen montado desde el host (docker-compose.freedrive.yml)
+    bridge_params_file: ""                           # "" = xarm5_real_params.yaml del share de visuomotor_bringup
+    schedule_file: ""                                # CSV de celdas (index,cell,yaw_deg,rep,description); "" = sin programa
+    label: ""                                        # etiqueta fija si no hay programa
+
+    # --- Tópicos ---
+    color_topic: "/camera/camera/color/image_raw"
+    depth_topic: "/camera/camera/aligned_depth_to_color/image_raw"
+    camera_info_topic: "/camera/camera/color/camera_info"
+    robot_states_topic: "/xarm/robot_states"
+    bridge_ns: "/xarm5_bridge"                       # servicios free_drive_on/off, go_home3, ~/status y free_drive_active
+    heartbeat_topic: "/xarm5_freedrive/heartbeat"    # el puente sale solo del Free-Drive si se corta
+    heartbeat_rate_hz: 10.0                          # >> 1/free_drive_heartbeat_timeout_s del puente (1 s)
+
+    # --- Grabación ---
+    record_depth: true
+    image_size: 256                                  # lado de la imagen guardada (como el dataset de entrenamiento)
+    require_home3_start: true                        # empezar solo con las juntas en HOME3 ([I] lo ignora y queda registrado)
+    home3_joint_tol_rad: 0.03
+
+    # --- Parada y guardado automáticos (criterio de quietud del recolector v8) ---
+    auto_stop: true                                  # parar solo al quedar quieto sobre la herramienta
+    auto_stop_hold_s: 2.5                            # quietud final que dispara la parada (min_hold_s 2.0 + margen)
+    min_hold_s: 2.0                                  # quietud final mínima para el control de calidad (done = 1)
+    min_travel_m: 0.10                               # recorrido mínimo desde el inicio
+    static_speed_m_s: 0.02                           # velocidad suavizada bajo la cual se considera quieto
+    static_window_s: 0.5                             # ventana centrada de la velocidad suavizada
+    static_ang_speed_rad_s: 0.05                     # giro suavizado máximo en la quietud final
+    analysis_rate_hz: 20.0                           # rejilla de análisis (la del dataset de entrenamiento)
+    max_episode_s: 90.0                              # tope por episodio (el puente también limita el Free-Drive)
+    auto_save: true                                  # guardar solo si el control de calidad pasa y la parada fue auto_hold/manual
+
+    # --- Advertencias y control de calidad ---
+    speed_warn_m_s: 0.15                             # aviso "Más lento" (el recolector v8 usa el mismo)
+    joint_warn_margin_rad: 0.25                      # aviso de junta cerca de su límite (el puente se detiene a 0.10)
+    stream_timeout_s: 0.5                            # sin cámara o robot_states durante este tiempo = parada
+    robot_gap_problem_s: 0.1                         # hueco de robot_states que invalida el episodio
+    camera_gap_problem_s: 0.2                        # hueco de cámara que invalida el episodio
+    min_free_disk_gb: 3.0
+
+    # --- Teclado y volver a HOME3 ---
+    keyboard: true                                   # solo si stdin es una TTY
+    home_confirm_window_s: 3.0                       # segunda pulsación de [H] dentro de esta ventana
+    home_beep_delay_s: 1.0                           # pausa tras el aviso antes de mover el brazo
+    service_timeout_s: 10.0
+    go_home_timeout_s: 60.0                          # go_home3 espera a que el brazo llegue
+    bridge_status_timeout_s: 3.0                     # sin ~/status del puente (1 Hz) este tiempo = puente caído: parada bridge_lost
+    executor_threads: 1                              # 1 = SingleThreadedExecutor; >1 = MultiThreadedExecutor (medido: con 8 hilos
+                                                     # hubo paradas de 0.3-0.8 s del proceso y huecos de robot/cámara)
+
+    # --- Archivos ---
+    file_uid: 1000                                   # el contenedor corre como root: los archivos quedan de este usuario
+    file_gid: 1000
+    warn_repeat_s: 3.0                               # voz de una misma advertencia: como mucho cada tanto

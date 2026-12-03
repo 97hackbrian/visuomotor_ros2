@@ -16,6 +16,9 @@ Ejemplos::
     # 4) Teleoperación desde RViz2 en otro equipo (mismo ROS_DOMAIN_ID): este launch ya publica robot_description,
     #    TF y el marcador interactivo /xarm5_teleop; en el otro equipo: ros2 launch visuomotor_bringup xarm5_rviz.launch.py
 
+    # 5) Free-Drive (mover el brazo a mano, modo 2): exige dry_run:=false, haber medido la carga y ~/disarm
+    ros2 launch visuomotor_bringup xarm5_real.launch.py dry_run:=false free_drive_enabled:=true
+
 Todo argumento vacío ('') toma el valor de config/xarm5/xarm5_real_params.yaml.
 """
 
@@ -57,6 +60,8 @@ def launch_setup(context, *args, **kwargs):
     dry_run = _as_bool(_resolve(LaunchConfiguration("dry_run").perform(context), brg["dry_run"]))
     simulate = _as_bool(_resolve(LaunchConfiguration("simulate_robot_state").perform(context),
                                  brg["simulate_robot_state"]))
+    free_drive = _as_bool(_resolve(LaunchConfiguration("free_drive_enabled").perform(context),
+                                   brg.get("free_drive_enabled", False)))
     start_driver = _as_bool(LaunchConfiguration("start_driver").perform(context)) and not simulate
     start_smoother = _as_bool(LaunchConfiguration("start_smoother").perform(context))
 
@@ -102,7 +107,8 @@ def launch_setup(context, *args, **kwargs):
         emulate_tty=True,
         parameters=[
             params_file,
-            {"dry_run": dry_run, "simulate_robot_state": simulate, "gripper_type": gripper_type},
+            {"dry_run": dry_run, "simulate_robot_state": simulate, "gripper_type": gripper_type,
+             "free_drive_enabled": free_drive},
         ],
     ))
 
@@ -157,6 +163,8 @@ def generate_launch_description():
         DeclareLaunchArgument("dry_run", default_value="", description="true = no se envían comandos ('' = YAML)"),
         DeclareLaunchArgument("simulate_robot_state", default_value="",
                               description="true = sin driver, robot simulado ('' = YAML)"),
+        DeclareLaunchArgument("free_drive_enabled", default_value="",
+                              description="true = habilita ~/free_drive_on/off ('' = YAML)"),
         DeclareLaunchArgument("start_driver", default_value="true",
                               description="Lanzar el driver xarm_api (false si ya corre aparte)"),
         DeclareLaunchArgument("start_smoother", default_value="true",

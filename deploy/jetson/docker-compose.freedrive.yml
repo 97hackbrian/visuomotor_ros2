@@ -1,0 +1,8 @@
+# Override para grabar demostraciones en Free-Drive: monta la carpeta de los episodios crudos en el contenedor.
+# Uso (crear antes la carpeta en el host de la Jetson: mkdir -p datasets/raw_freedrive en la raíz del repo):
+#   docker compose -f docker-compose.yml -f docker-compose.realsense.yml -f docker-compose.freedrive.yml up -d
+# No afecta a los ensayos: solo agrega un volumen.
+services:
+  inference:
+    volumes:
+      - ../../datasets/raw_freedrive:/ros_ws/datasets/raw_freedrive:rw

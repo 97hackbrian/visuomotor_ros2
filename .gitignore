@@ -115,10 +115,14 @@ deploy/jetson/model/*.safetensors
 deploy/jetson/model*/*.safetensors
 # pitidos generados por tools/xarm5/real_trials/make_beeps.py
 tools/xarm5/real_trials/.beeps/
+# pitidos generados por tools/xarm5/freedrive/make_fd_beeps.py (los crea fd_announcer.sh)
+tools/xarm5/freedrive/.beeps/
 
 # Bags MCAP de la cámara y odometrías reprocesadas (GB): se guardan en disco, no en git
 datasets/vio_bags/
 datasets/raw_bags/
+# Episodios crudos de Free-Drive (npz de ~100 MB por demo, recolector de la Jetson): en disco y respaldo, no en git
+datasets/raw_freedrive/
 experiments/vio_gt/*/replay*/
 *.mcap
 # Corridas de medición con el robot (JSON, npz y figuras pequeñas): sí van a git
