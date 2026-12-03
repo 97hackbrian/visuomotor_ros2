@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-02.
+> **Última actualización:** 2026-12-03.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -61,11 +61,14 @@
   - los scripts que corre Isaac Sim (`robo_imitate/xarm_bringup/isaac/headless_autorun.py`, `run_headless_stage.py`,
     `tools/`) no están versionados, y el daemon prefiere esa copia, distinta de `tools/sim/run_headless_stage.py`;
   - git ignora `docker_ros2.sh` (crea el contenedor `visuomotor_ros2`) y `patch_dataset_done_flag.py`;
-  - Pruebas corregidas el 2026-12-02: la suite pasa entera (242 + 3 saltadas sin robo_imitate, ~2 min; K05 §4.5).
+  - Suite (2026-12-02, con Free-Drive): 268 + 3 saltadas. `test_vo_collector_node_sim.py` falla a veces en la suite
+    completa (una prueba distinta en cada corrida; solas pasan 3/3; el archivo no cambió): carrera de tiempo previa.
     El reprocesado real de RTAB-Map va a 0,5x (`vio_measurement.yaml`): con la PC cargada pierde cuadros (141/255
     medidos); revisar `pairs` antes de usar un resultado.
-- **Idea RGB-D (2026-12-01, sin empezar):** la profundidad alineada existe para todas las demos v8 (bags y caché de DROID).
-  La evidencia de DP3 favorece la nube de puntos frente a RGB-D como 4.º canal. Detalle en el conocimiento 08, §7.
+- **Free-Drive (2026-12-02): probado sin hardware; falta el piloto.** Con robot y cámara: commit (a pedido), bundle,
+  imagen de la Jetson, carga medida y piloto P0–P9 (`docs/xarm5_free_drive/README.md`). Cadena simulada 40/40 en 3/3.
+- **Siguiente (2026-12-03): herramienta a otras alturas y seguimiento.** Plan: `docs/plans/plan_generalizacion_altura.md`
+  (Free-Drive + v8; R1 sin estado / R1+5a / R2 dropout de z / R0). Profundidad: 5a elegida (LEAP); 5b de respaldo.
 
 1. **Más ensayos del v8** con la skill `xarm5-real-robot-trials`, siempre con un pedido explícito por movimiento:
    - celdas laterales (1, 3, 4, 6, 7, 9), en especial c7, donde falló el v7;
@@ -134,6 +137,7 @@
 - **Recolección a mano (procedimiento que funcionó):** `.agents/skills/v8-handheld-demo-collection/SKILL.md`.
 - **Ensayos en el robot (de punta a punta, con argumentos):** skill `.agents/skills/xarm5-real-robot-trials/SKILL.md`, invocable en Claude Code como `/xarm5-real-robot-trials`.
 - **xArm5 real:** `.agents/knowledge/16_xarm5_real_hardware_bringup.md`.
+- **Free-Drive:** `docs/xarm5_free_drive/README.md`, conocimiento 21 y skill `xarm5-free-drive-collection`.
 - **Curación de v7 y acciones relativas:** `.agents/knowledge/17_real_vio_dataset_curation_and_relative_actions.md`.
 - **DROID-SLAM:** `.agents/knowledge/18_vio_estimator_selection_droid_slam.md` y la skill `droid-slam-offline-vio`.
 - **Lecciones y errores:** `context.md`.

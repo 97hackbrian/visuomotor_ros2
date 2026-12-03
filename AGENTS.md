@@ -359,6 +359,48 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Estado vivo:* `.agents/STATE.md`, que el hook `SessionStart` de `.claude/settings.json` vuelve a cargar.
     - *Memoria Modular:* `.agents/knowledge/20_v8_training.md`.
 
+25. **Demostraciones en Free-Drive con el xArm5 (2026-12-02; preparado y probado sin hardware, falta el piloto):**
+    - *Qué:* el operador mueve el brazo a mano en el modo manual del controlador (modo 2, gravedad compensada) con la
+      D435i en la brida. El recolector de la Jetson (`visuomotor_bringup/scripts/xarm5_freedrive_recorder.py`) graba
+      imagen, profundidad y la pose de los ENCODERS (`/xarm/robot_states`, ~100 Hz) en episodios crudos
+      (`npz` + `json` + `sha256`), y el PC los arma con las convenciones del dataset v8 (`pose_source: xarm5_encoders`):
+      sin DROID ni extrínseca, y la cámara ve lo mismo que en inferencia.
+    - *No afecta lo existente:* Free-Drive apagado por defecto en el puente (`free_drive_enabled: false`); se habilita
+      por sesión con `free_drive_enabled:=true` (lo hace `fd_session.sh up`). El recolector v8 y los ensayos no cambian;
+      `deploy/jetson/docker-compose.freedrive.yml` solo agrega el volumen de los crudos.
+    - *Seguridad (puente):* `~/free_drive_on` exige puente desarmado, fuera de dry-run, estado fresco, sin error, juntas
+      lejos del límite y la carga del TCP medida (`free_drive_payload_measured`). El vigilante sale del modo por latido
+      perdido (1 s), error, salida del modo 2, 180 s o junta cerca del límite, y toda salida confirma `mode == 0` (si no,
+      conserva la bandera y reintenta). `~/arm` y los HOME se rechazan durante el modo. Nunca desactivar estas
+      protecciones; ajustarlas en `xarm5_real_params.yaml`.
+    - *Datos:* crudo maestro en `datasets/raw_freedrive/<ds>/` (en `.gitignore`; nunca se altera); derivado
+      `datasets/<ds>_xarm5.zarr` (lo rehace `tools/xarm5/freedrive/make_freedrive_training_set.sh` y lo reemplaza solo si
+      pasa la verificación); copia congelada para entrenar.
+    - *Pruebas sin hardware:* `check_freedrive_bridge.py` (41/41), `check_freedrive_pipeline.sh` (40/40) y
+      `tests/test_freedrive_*.py` (comando 53).
+    - *Antes de recolectar:* piloto P0–P9 de `docs/xarm5_free_drive/README.md` (carga medida, deriva < 5 mm, latido,
+      salto al salir, desfase de relojes, 3 demos hasta el veredicto LISTO). La profundidad en el modelo (parte 2) se
+      evaluó en el punto 26; el crudo ya la guarda.
+    - *Memoria Modular:* `.agents/knowledge/21_xarm5_free_drive_demonstrations.md`; skill
+      `.agents/skills/xarm5-free-drive-collection/SKILL.md`.
+
+26. **La profundidad como entrada de la política (evaluada el 2026-12-03; sin implementar):**
+    - *Conclusión:* DP3 usa una cámara FIJA y no tiene experimentos con cámara en la muñeca. Con cámara móvil, el SOTA
+      (iDP3) usa la nube en el marco de la cámara, con más puntos y horizonte largo. La ganancia está en generalizar
+      (escena, objeto, vista), no en la escena de entrenamiento. La profundidad como 4.º canal tiene evidencia en contra.
+      Los huecos dañan más que el ruido (Rasool et al. 2026).
+    - *Datos v8:* las 230 demos se emparejan con su profundidad (caché de DROID, por `image_stamp`). En la herramienta,
+      al final, hay 9 % de huecos (p90 18 %). El ruido es 0,3 mm a 28 cm y 2,1 mm en HOME3; el relieve de la herramienta,
+      18 mm.
+    - *Regla:* no cambiar el modelo desplegado. Antes, ablación offline con criterio de adopción y latencia medida en la
+      Jetson. Una entrada nueva va en su propia clave (`observation.*`), nunca en el estado de 8 D (§3).
+    - *Decisión del usuario (2026-12-03):* solo soluciones end-to-end. Nada de rasgos calculados a mano ni guardias
+      heurísticas para resolver el problema. La profundidad entra con representaciones aprendidas.
+    - *Siguiente trabajo:* generalizar a otras alturas de la herramienta y seguirla. Demos de Free-Drive sumadas a v8,
+      y ablación del estado: sin estado, dropout de z y estado completo. Profundidad: 5a, supervisión geométrica solo en
+      entrenamiento (tipo LEAP), con 5b (nube como entrada) de respaldo. Plan en `docs/plans/plan_generalizacion_altura.md`.
+    - *Memoria Modular:* `.agents/knowledge/22_depth_input_evaluation.md`.
+
 ---
 
 ## 7. Comandos de Referencia Rápida
@@ -562,6 +604,23 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/report_real_mode
 
 # 52. Análisis a fondo y figuras para divulgar (ventanas de validación con los pasos DDIM de la Jetson, error alineado al arranque y a la llegada, decisiones con IC bootstrap por demo, ruta de despliegue por categoría y modelo de referencia). Antes: replay_policy_offline.py --save-traces (y --seed N)
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/analyze_policy_results.py --run-dir visuomotor_core/outputs/<run> --epoch <N> --diagnostics <run>/baseline_diagnostics_e100-400 --replay <run>/replay_e<N> --replay-seeds <run>/replay_e<N>_s1 --reference-checkpoint deploy/jetson/model_v7 --reference-replay <run>/replay_ref --out-dir experiments/<carpeta>
+
+# 53. Free-Drive sin hardware: puente contra el driver falso, cadena completa (driver + puente + cámara falsa + recolector + armado + verificación) y pruebas
+docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "source /opt/ros/jazzy/setup.bash && source /tmp/xarm_ws/install/setup.bash && source install/setup.bash && python3 tools/xarm5/freedrive/check_freedrive_bridge.py"
+docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "tools/xarm5/freedrive/check_freedrive_pipeline.sh --episodes 3"
+docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "source /opt/ros/jazzy/setup.bash && python3 -m pytest tests/test_freedrive_logic.py tests/test_freedrive_builder.py -q"
+
+# 54. Sesión de Free-Drive con el robot (después del piloto P0-P9 de docs/xarm5_free_drive/README.md; el puente queda DESARMADO; FD_DATASET=demonstrations_freedrive_pilot en el piloto)
+tools/xarm5/freedrive/fd_session.sh check
+tools/xarm5/freedrive/fd_session.sh up
+tools/xarm5/freedrive/fd_session.sh collect            # tmux "freedrive": recolector (lo opera el usuario) + voz
+tools/xarm5/freedrive/fd_session.sh emergency-exit     # saca el brazo del modo manual (sujetar el brazo; la parada de emergencia manda)
+tools/xarm5/freedrive/fd_session.sh down [--stack]
+
+# 55. Free-Drive: crudos Jetson -> PC con sha256, desfase de relojes del piloto y dataset de entrenamiento (derivado; se reemplaza solo si pasa la verificación)
+tools/xarm5/freedrive/fd_session.sh pull
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/freedrive/estimate_time_offset.py --raw datasets/raw_freedrive/<ds>
+FD_ROBOT_TIME_OFFSET_S=<mediana del piloto> tools/xarm5/freedrive/fd_session.sh build
 ```
 
 ---

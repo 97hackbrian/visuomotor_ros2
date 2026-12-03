@@ -20,10 +20,15 @@ Uno de los aportes arquitectónicos más significativos de DP3 es la elucidació
 ### A. Diagnóstico de Inhibidores en PointNet Clásico
 Al evaluar PointNet estándar en control continuo, la tasa de éxito media fue de apenas **$15.7\%$**. El estudio de ablación reveló dos causantes letales:
 1. **La T-Net (Spatial Transformer Network):**
-   - *Problema:* Las cámaras en estaciones de trabajo robótico están rígidamente fijadas al mundo o a la muñeca. La T-Net intenta aprender una transformación afín ortogonal libre para alinear objetos. En control visuomotor, esto destruye la coherencia espacial fija entre el efector final y la mesa, desorientando a la política.
+   - *Lo que dice el paper (Tabla VI):* sin T-Net ni BatchNorm, PointNet sube de 15,7 a 72,3-72,5. Sobre la T-Net solo
+     ofrece «una explicación plausible»: sus tareas usan **una cámara fija** y no necesitan las transformaciones de la
+     T-Net. DP3 no tiene experimentos con cámara en la muñeca (corregido el 2026-12-03; la versión anterior de este
+     punto lo extendía a la muñeca sin fuente).
    - *Solución:* Eliminar completamente la T-Net.
 2. **Batch Normalization (`BatchNorm`):**
-   - *Problema:* `BatchNorm` calcula medias y varianzas sobre el mini-batch. En secuencias temporales correlacionadas y con tamaños de lote pequeños típicos de robótica, las estadísticas fluctúan erráticamente, descalibrando el decaimiento móvil exponencial (EMA) y produciendo derivas en tiempo de inferencia.
+   - *Lo que dice el paper:* junto con la T-Net, es uno de los «principales inhibidores» (Tabla VI); no da el mecanismo.
+     La explicación por estadísticas del mini-batch es una hipótesis propia, coherente con el uso de GroupNorm en la
+     ResNet de este repo.
    - *Solución:* Sustituir `BatchNorm` por `LayerNorm` (o `GroupNorm`), operando estrictamente sobre las dimensiones de canal de cada muestra individual de forma independiente al batch.
 
 ### B. Implementación PyTorch del `DP3Encoder` (Éxito del $78.3\%$)
@@ -100,7 +105,7 @@ flowchart LR
 ## 4. Estrategia de Predicción en el Solucionador DDIM: Muestra ($x_0$) vs. Ruido ($\epsilon$)
 
 * **Predicción de Ruido ($\epsilon$-prediction):** Habitual en generación de imágenes 2D, donde la U-Net predice el ruido Gaussiano residual $\epsilon_k$.
-* **Predicción de Muestra ($x_0$-prediction):** En control continuo de alta dimensión ($16 \times 9$), DP3 demuestra que entrenar la red para predecir directamente la trayectoria limpia desruidizada ($A^0$) estabiliza y acelera drásticamente la convergencia (alcanzando meseta en $\sim 500$ épocas frente a $> 2000$ épocas de $\epsilon$-pred).
+* **Predicción de Muestra ($x_0$-prediction):** En control continuo de alta dimensión ($16 \times 9$), DP3 la usa «para una mejor generación de acciones de alta dimensión». Según su figura 7, converge algo más rápido que la de $\epsilon$, que «también es competitiva»; en la Tabla VII, sin ella el promedio baja de 78,3 a 67,0. Las $\sim 500$ épocas del paper son la convergencia de DP3 frente a DP (figura 5), no de muestra frente a $\epsilon$ (corregido el 2026-12-03). El modelo desplegado usa $\epsilon$.
 
 ---
 
@@ -161,4 +166,7 @@ Al depurar fallas en modelos de aprendizaje robótico:
   2. el encoder de DP3;
   3. una ablación RGB / nube / RGB + nube, con el mismo split 207/23 y las mismas métricas de comportamiento, antes de ir al
      robot.
+- **Evaluación completa (2026-12-03):** literatura para cámara en la muñeca, huecos y ruido medidos en v8, impacto en el
+  código (CBM), matriz de 15 opciones y plan de ablación en `22_depth_input_evaluation.md`. Las 230 demos se emparejan
+  con su profundidad por `image_stamp`: 95 429 de 95 429 cuadros.
 

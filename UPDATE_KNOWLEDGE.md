@@ -89,6 +89,10 @@ La carpeta `.agents/knowledge/` es la **memoria a largo plazo persistente**. El 
   * `18_vio_estimator_selection_droid_slam.md`: DROID-SLAM elegido contra el robot.
   * `19_v8_handheld_dataset_pipeline.md`: v8 a mano (recolección, DROID, armado, conversión, métricas, revisión).
   * `20_v8_training.md`: entrenamiento con v8 (configuración, razones, monitoreo, selección de época).
+  * `21_xarm5_free_drive_demonstrations.md`: demos moviendo el xArm5 a mano en Free-Drive (puente, recolector de la
+    Jetson, formato crudo, armado, scripts de sesión, pruebas sin hardware y piloto pendiente).
+  * `22_depth_input_evaluation.md`: la profundidad como entrada con cámara en la muñeca (literatura, datos v8 medidos,
+    impacto en el código, matriz de opciones y plan de ablación).
 
 ### Paso 4: Sincronización de `context.md` y `AGENTS.md`
 * **`context.md`:** Actualizar la sección de **Lecciones Aprendidas y Troubleshooting** con los nuevos casos resueltos, y actualizar el **Roadmap y Estado Actual**.
@@ -104,6 +108,8 @@ Actualizar las habilidades permanentes en `.agents/skills/`:
 * `update-knowledge/SKILL.md` (v3.0: paso 0 de estado vivo)
 * `xarm5-real-robot-trials/SKILL.md` (v0.1: ensayos de la política en el xArm5 real con la Jetson; registrada también en `.claude/skills/`)
 * `v8-handheld-demo-collection/SKILL.md` (v1.0: recolección a mano con la D435i que funcionó el 2026-11-25/26)
+* `xarm5-free-drive-collection/SKILL.md` (v0.1: recolección moviendo el xArm5 a mano en Free-Drive; sin probar en el
+  brazo; registrada también en `.claude/skills/`)
 * `realsense-vio-data-collection/SKILL.md`, `droid-slam-offline-vio/SKILL.md`
 
 ### Paso 6: Protocolo Interactivo de Aprendizaje (`/learn`)

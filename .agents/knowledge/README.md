@@ -24,6 +24,8 @@ Esta carpeta (`.agents/knowledge/`) conforma la **memoria a largo plazo persiste
 | **[`10_sim_to_real_finetuning_and_residual_policies.md`](./10_sim_to_real_finetuning_and_residual_policies.md)** | Transferencia Sim-to-Real | Few-Shot Fine-Tuning (Co-Fine-Tuning/LoRA) vs Residual Policy Learning (ResiP/TRANSIC) en control cartesiano. |
 | **[`11_isaac_sim_headless_acceleration.md`](./11_isaac_sim_headless_acceleration.md)** | Aceleración Headless ($3\times\text{--}7\times$) | SimulationApp headless, reajuste en memoria a $256 \times 256$, rateLimit desanclado, orquestación en host y micro-daemon TCP inter-contenedor. |
 | **[`18_vio_estimator_selection_droid_slam.md`](./18_vio_estimator_selection_droid_slam.md)** | Elección del estimador de pose (VIO) | DROID-SLAM RGB-D offline elegido contra el xArm5 (8 corridas, 6 frameworks): protocolo, resultados, argumento práctico y teórico, límites y archivos para el paper. |
+| **[`22_depth_input_evaluation.md`](./22_depth_input_evaluation.md)** | La profundidad como entrada (cámara en la muñeca) | DP3 leído completo, SOTA para cámara en la muñeca (iDP3, huecos frente a ruido, Point Cloud Matters, PointMapPolicy, DIPOLE), huecos y ruido medidos en v8, impacto en el código (CBM), matriz de 15 opciones y plan de ablación (sin implementar). |
+| **[`21_xarm5_free_drive_demonstrations.md`](./21_xarm5_free_drive_demonstrations.md)** | Demostraciones con el xArm5 en Free-Drive | Recolección moviendo el brazo a mano (modo 2) con la D435i en la brida y la pose de los encoders: decisiones, seguridad del puente, formato crudo v1, armado del dataset, scripts de sesión y piloto pendiente (sin hardware todavía). |
 
 ---
 

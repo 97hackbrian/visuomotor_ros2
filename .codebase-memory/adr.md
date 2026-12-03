@@ -1,8 +1,8 @@
 # ADR — visuomotor_ros2
 
 Registro de decisiones de arquitectura y operación, cargado en codebase-memory-mcp (CBM). Fuentes: `AGENTS.md`,
-`.agents/STATE.md` §3 y §5, `.agents/knowledge/16`–`20`, la configuración del índice (§11) y el mapa del sistema por
-etapa (§12). Estado al 2026-12-02.
+`.agents/STATE.md` §3 y §5, `.agents/knowledge/16`–`22`, la configuración del índice (§11), el mapa del sistema por
+etapa (§12), la recolección en Free-Drive (§13) y la profundidad como entrada (§14). Estado al 2026-12-03.
 Las fuentes mandan: si este ADR y una fuente discrepan, vale la fuente y se corrige la sección con
 `manage_adr` (`set_sections`). Cada entrada: decisión, por qué, cómo aplicar y fuente. Copia versionada:
 `.codebase-memory/adr.md` (ver ADR-100).
@@ -350,6 +350,14 @@ de las etapas 2–5 están en `tools/xarm5/`.
   Isaac: ⚠ `robo_imitate/xarm_bringup/isaac/headless_autorun.py` y `run_headless_stage.py`, sin versionar (proyecto
   CBM `robo_imitate_isaac`). El daemon prefiere esa copia de `run_headless_stage.py`
   (`tools/sim/isaac_sim_daemon.py:51`), que no es igual a la versionada `tools/sim/run_headless_stage.py`.
+- **1c. Toma de demostraciones, real (xArm5 en Free-Drive; sin probar con hardware).** Desde el PC:
+  `tools/xarm5/freedrive/fd_session.sh` [54–55], con `fd_announcer.sh` y `make_fd_beeps.py`. En la Jetson:
+  `visuomotor_bringup/scripts/xarm5_freedrive_recorder.py` (+ `visuomotor_bringup/visuomotor_bringup/freedrive_logic.py`),
+  `visuomotor_bringup/config/xarm5/xarm5_freedrive_recorder_params.yaml`, los servicios `~/free_drive_on/off` de
+  `xarm5_bridge.py` y `deploy/jetson/docker-compose.freedrive.yml`. Armado: `build_freedrive_dataset.py`,
+  `make_freedrive_training_set.sh` y `estimate_time_offset.py`; programa: `make_freedrive_schedule.py`. Pruebas sin
+  hardware [53]: `check_freedrive_bridge.py`, `check_freedrive_pipeline.sh`, `fake_d435i_camera.py`,
+  `make_synthetic_episodes.py` y `tests/test_freedrive_*.py`. Skill: `xarm5-free-drive-collection`.
 - **2. Preparación de datos.** Orquestador `make_v8_training_set.sh` [45]: validación con DROID por demo
   (`validate_v8_batch.sh`, `validate_v8_episodes.py` [44], `tools/xarm5/vio_gt/export_bag_frames.py` [36] y
   `tools/xarm5/vio_gt/frameworks/learned/run_droid.py` en la imagen `visuomotor_learned_vo:v1` [37]) →
@@ -392,3 +400,60 @@ de las etapas 2–5 están en `tools/xarm5/`.
 - **Fuera a propósito, ignorado por git y no forma parte del sistema:** scripts de una vez en la raíz (`fix_*.py`,
   `update_yaml.py`), notas (`COMANDOS_INFERENCIA_FAST.txt`, `plan_pose_smoother.md`) y
   `patch_dataset_done_flag.py` (⚠ generó `demonstrations_v7_done_fixed.zarr`, el dataset funcional de simulación).
+
+## 13. Recolección en Free-Drive
+
+**ADR-120 · Demos moviendo el xArm5 a mano en Free-Drive, con la pose de los encoders (2026-12-02).**
+- El operador mueve el brazo en el modo 2 del controlador (Manual Mode, gravedad compensada) con la D435i en la
+  brida; el recolector de la Jetson graba imagen, profundidad y `/xarm/robot_states` (~100 Hz).
+- Por qué: sin DROID, sin extrínseca cámara-TCP y sin pérdidas ni deriva visuales; toda pose grabada es una pose real
+  del brazo (en v8, el 21 % de los frames pasaba el alcance del puente) y la cámara ve lo mismo que en inferencia.
+- Cómo aplicar: crudo por episodio (`npz` + `json` + `sha256`) en la Jetson → `fd_session.sh pull` (rsync sin
+  sobrescribir + `sha256sum -c`) → crudo maestro `datasets/raw_freedrive/<ds>/` (ignorado por git; nunca se altera) →
+  derivado `datasets/<ds>_xarm5.zarr` con las convenciones de v8 y `pose_source: xarm5_encoders`
+  (`make_freedrive_training_set.sh`; lo reemplaza solo si pasa la verificación) → copia congelada para entrenar.
+  Fuente: AGENTS §6.25; conocimiento 21 §1–3.
+
+**ADR-121 · El puente es el dueño del modo y de la seguridad; Free-Drive apagado por defecto.**
+- `free_drive_enabled: false` en `xarm5_real_params.yaml`; `fd_session.sh up` lo habilita por sesión
+  (`free_drive_enabled:=true` por `BRIDGE_EXTRA_ARGS` → `lab.sh` → `stack.sh`). Los ensayos y el recolector v8 no cambian.
+- Entrada (`~/free_drive_on`): desarmado, fuera de dry-run, estado fresco, sin error, juntas lejos del límite y carga
+  del TCP medida (`free_drive_payload_measured`). Vigilante: latido de 1 s, error, salida del modo 2, 180 s, junta
+  cerca del límite, estado perdido. Durante el modo se rechazan `~/arm` y los HOME.
+- Toda salida debe CONFIRMAR `mode == 0`; si no, el puente conserva la bandera (sigue rechazando `~/arm`) y reintenta.
+  El recolector vigila también la frescura de `~/status`: un `Bool` TRANSIENT_LOCAL conserva el último valor si su
+  publicador muere; sin `~/status` durante 3 s para con `bridge_lost`.
+- Cómo aplicar: nunca desactivar estas protecciones; ajustarlas en el YAML. Para salir del modo:
+  `fd_session.sh emergency-exit` (con respaldo directo al driver). Fuente: conocimiento 21 §1, §4; manual
+  `docs/xarm5_free_drive/README.md`, sección d.
+
+**ADR-122 · Guardar crudo con los sellos de cada flujo y alinear al armar.** Imagen y robot llevan sus propios sellos;
+el PC arma la rejilla de 20 Hz y corrige el desfase de relojes (`estimate_time_offset.py`; la mediana del piloto va en
+`FD_ROBOT_TIME_OFFSET_S`). Los huecos que invalidan un episodio se miden con los sellos de los datos, no con la hora de
+llegada. El recolector usa `SingleThreadedExecutor`: con 8 hilos el proceso se paraba 0,3–0,8 s. Fuente: conocimiento
+21 §1, §3–4; `context.md`, lección 58.
+
+**ADR-123 · Estado: probado sin hardware; piloto P0–P9 antes de recolectar.** Puente contra el driver falso 41/41,
+cadena completa 40/40 (3 de 3 corridas, 2026-12-03) y pytest 26/26; el código de la Jetson compila con Python 3.8 y el `rclpy` de Humble tiene lo
+que usa. Falta el piloto (manual, sección f): carga medida, deriva < 5 mm y < 1° en 10 s, salida por latido ≤ 1,5 s,
+salto al salir < 2 mm, desfase (≥ 3 episodios, p90 − p10 ≤ 0,05 s) y 3 demos hasta LISTO. La profundidad en el modelo
+(parte 2) se evaluó en §14; el crudo ya la guarda. Fuente: conocimiento 21 §5–6; STATE §4.
+
+## 14. La profundidad como entrada de la política
+
+**ADR-130 · No cambiar el modelo desplegado por la profundidad sin una ablación offline.** DP3 (cámara fija, L515)
+no prueba la cámara en la muñeca. Con cámara móvil, iDP3 gana en generalización, no en su escena de entrenamiento.
+La profundidad como 4.º canal tiene evidencia en contra (DP3, Point Cloud Matters). Los huecos de la D435i en la
+herramienta al final de la demo (9 %, p90 18 %) son el riesgo principal (Rasool et al. 2026). Cómo aplicar:
+- derivado con profundidad desde la caché de DROID (230/230 demos por `image_stamp`), con nombre fijo, verificado y
+  congelado;
+- brazos (desde el 2026-12-03, solo representaciones aprendidas: los rasgos escalares quedaron fuera por decisión
+  del usuario): RGB, RGB + nube (marco de la cámara, tamaño fijo para el CUDA Graph), solo nube y supervisión
+  auxiliar solo en entrenamiento (tipo LEAP);
+- siguiente trabajo: la herramienta a otras alturas (datos de Free-Drive + ablación del estado), en
+  `docs/plans/plan_generalizacion_altura.md`. El usuario eligió 5a (supervisión tipo LEAP, solo en entrenamiento)
+  y dejó 5b (nube como entrada) de respaldo;
+- se adopta solo si mejora el F1 del done o la dirección desde el reposo (IC bootstrap por demo) sin empeorar el ADE,
+  y con la latencia medida en la Jetson.
+Toda entrada nueva va en su propia clave `observation.*`, nunca en el estado de 8 D.
+Fuente: conocimiento 22; AGENTS §6.26.

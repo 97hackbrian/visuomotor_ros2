@@ -921,6 +921,25 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       responsable por sesión, y comprobar con `pgrep` tras cada relanzamiento.
     - *Métrica:* `real_trial_metrics.py` dio dos falsos negativos en la vista final. Revisar siempre `final.png`.
 
+58. **Recolección en Free-Drive con el xArm5, preparada sin hardware (2026-12-02):**
+    - *Qué:* demos moviendo el brazo a mano en el modo 2 del controlador (Manual Mode) con la D435i en la brida y la
+      pose de los encoders a ~100 Hz: sin DROID ni extrínseca, y la cámara ve lo mismo que en inferencia. Manual:
+      `docs/xarm5_free_drive/README.md`; conocimiento 21; AGENTS §6.25.
+    - *Sin afectar lo existente:* Free-Drive apagado por defecto en el puente (se habilita por sesión con el argumento
+      del launch); el recolector v8 y los ensayos no cambian; el override de compose solo agrega un volumen.
+    - *Revisión del puente:* toda salida del modo debe CONFIRMAR `mode == 0`. Si no se confirma, el puente conserva la
+      bandera (sigue rechazando `~/arm`) y reintenta; antes, un `set_mode` fallido dejaba el brazo suelto sin guardas.
+    - *Revisión del recolector:* un `Bool` TRANSIENT_LOCAL conserva el último valor si su publicador muere (un puente
+      caído parecía activo): vigilar también la frescura de `~/status`. Los huecos que invalidan datos se miden con los
+      sellos, no con la hora de llegada. Un `MultiThreadedExecutor` de 8 hilos paraba el proceso 0,3–0,8 s; con un hilo,
+      ≤ 37 ms. En Humble, `spin()` puede lanzar `ExternalShutdownException`.
+    - *Pruebas simuladas:* puente 41/41 y cadena completa 40/40 en 3 de 3 corridas (latido: modo 0 a 1,0 s; puente
+      caído: parada a 2,5 s; desfase estimado a ≤ 6 ms del simulado; verificador LISTO). Una prueba con datos
+      simulados debe fechar como el sistema real: la cámara falsa usaba la hora de llegada y sesgaba el desfase. Con un mínimo jerk de una sola campana el desfase cámara-robot no es identificable:
+      en el piloto hacen falta movimientos con aceleraciones variadas (giros rápidos de muñeca).
+    - *Pendiente:* el piloto P0–P9 con el robot (carga medida, deriva < 5 mm, latido, salto al salir, desfase, 3 demos
+      hasta LISTO). La profundidad en el modelo (parte 2) queda para después; el crudo ya la guarda.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.
@@ -990,3 +1009,6 @@ El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 4. **Comparativa Cuantitativa y Gráficas de Paper:** Generar tablas estadísticas (DP vs. DP+RL) y figuras vectoriales (PDF/PNG 300 DPI) para publicación.
 5. **Incorporación de Demostradores SOTA:** Explorar generación de datasets con MPC/cuRobo y control de impedancia compliante.
 6. **Transferencia Sim-to-Real y Políticas Residuales (ResiP / TRANSIC):** Validación experimental de Co-Fine-Tuning visual (LoRA en ResNet-18) y arquitectura residual reactiva ($\pi_{\text{res}}$) sobre el espacio cartesiano de alto nivel del xArm Lite6.
+7. **Recolección en Free-Drive con el xArm5** (preparada el 2026-12-02, sin hardware; lección 58): piloto P0–P9 de
+   `docs/xarm5_free_drive/README.md` y luego las 192 demos de `freedrive_schedule_v1.csv`; comparar contra v8 (poses de
+   los encoders frente a las de DROID).
