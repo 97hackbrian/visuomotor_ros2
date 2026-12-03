@@ -73,7 +73,7 @@ lrun() {
 }
 # Valor de clave=valor en el texto del ~/status del puente
 kv() { local k=$1 t=${2//[\'\"]/}; tr ' ' '\n' <<<"$t" | grep -m1 "^$k=" | cut -d= -f2- || true; }
-bridge_status() { jc "timeout 6 ros2 topic echo --once $BRIDGE_NS/status --field data 2>/dev/null | head -1" || true; }
+bridge_status() { jc "timeout 6 ros2 topic echo --once $BRIDGE_NS/status --field data 2>/dev/null | grep -v '^WARNING' | head -1" || true; }
 recorder_running() { [ -n "$(jc "pgrep -af '$PAT_REC' || true")" ]; }
 bridge_running() { [ -n "$(jc "pgrep -af '$PAT_BRIDGE' || true")" ]; }
 jetson_ok() { [ "$DRY" = 1 ] && return 0; jh true >/dev/null 2>&1; }
@@ -150,7 +150,7 @@ PY" 2>&1 || true)
       if [ -z "$free" ]; then falta "no se pudo leer el disco libre de $RAW_MOUNT"
       elif [ "$free" -ge "$FD_MIN_FREE_GB" ]; then ok "disco libre en la Jetson: ${free} GB (mínimo $FD_MIN_FREE_GB)"
       else falta "disco libre en la Jetson: ${free} GB (mínimo $FD_MIN_FREE_GB; ~100-150 MB por demo)"; fi
-      if [ -n "$(jc "timeout 6 ros2 topic echo --once $CAM_TOPIC --field header.frame_id 2>/dev/null | head -1" || true)" ]; then
+      if [ -n "$(jc "timeout 6 ros2 topic echo --once $CAM_TOPIC --field header.frame_id 2>/dev/null | grep -v '^WARNING' | head -1" || true)" ]; then
         info "cámara corriendo ($CAM_TOPIC)"; else info "cámara NO corre todavía (la lanza 'up')"; fi
       local st; st=$(bridge_status)
       if [ -n "$st" ]; then info "puente corriendo: armed=$(kv armed "$st") dry_run=$(kv dry_run "$st") free_drive=$(kv free_drive "$st") free_drive_enabled=$(kv free_drive_enabled "$st")"
