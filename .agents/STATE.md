@@ -65,14 +65,20 @@
     completa (una prueba distinta en cada corrida; solas pasan 3/3; el archivo no cambió): carrera de tiempo previa.
     El reprocesado real de RTAB-Map va a 0,5x (`vio_measurement.yaml`): con la PC cargada pierde cuadros (141/255
     medidos); revisar `pairs` antes de usar un resultado.
-- **Free-Drive: J5 resuelta con la sensibilidad 5** (2 de 2 rondas; con la 3, J5 sostenida). Ya está en el puente: `free_drive_teach_sensitivity: 5`, commit `8fb0db5`, desplegado en la Jetson el 2026-12-05, con `iden_tcp_load` expuesto. El usuario sigue sintiéndolo «muy duro».
-  - **Al encender el xArm** (cada paso con su OK):
-    1. `tools/xarm5/freedrive/fd_joint_test.sh`: deriva 15 s más J1–J5 en una sola entrada, guiado por voz, con informe por junta;
-    2. `fd_iden_payload.sh`: identificación de la carga; MUEVE el brazo; pedir confirmación con `echo s |`;
-    3. actualizar la carga en el YAML y reconstruir la imagen;
-    4. repetir el paso 1;
-    5. piloto de recolección (3 demos).
-  - **Fricción (`xarm-tool-gui`):** NO por ahora. Pide la brida sin carga (quitar cámara y soporte, y recalibrar) y consultar al soporte de UFACTORY.
+- **Free-Drive, sesión del 2026-12-05 (recolección oficial iniciada):** 39 episodios crudos (`episode_0000`–`0038`) en `demonstrations_freedrive_v1`, **SOLO EN LA JETSON**.
+  - **Pendiente traerlos** con `tools/xarm5/freedrive/fd_session.sh pull demonstrations_freedrive_v1` (PC en la red del laboratorio, 172.16.x), más el piloto `demonstrations_freedrive_pilot` (3 episodios inválidos por J5).
+  - **Descartados por marcador:** 0, 3 y 6 (`episode_NNNN.discard.json`), más los que el usuario haya deshecho con [U][U].
+  - **Programas:**
+    - `freedrive_schedule_v2_2026-12-05.csv`: 80 demos, índices 0–79; se hicieron ~14;
+    - `freedrive_schedule_C_oficial_2026-12-05.csv`: herramienta en la mano, celdas 1–6, ±45/0, baja 5–15 / media 15–30 / alta 30–45 cm, índices 200–253. Quedó en #225 (baja completa y 7 de media).
+  - **Calibración del día:**
+    - sensibilidad 5;
+    - masa identificada de 0,111 kg; el centro de masa identificado se rechazó por imposible;
+    - prueba por junta: las 5 se liberan, deriva 0;
+    - J4/J5 siguen «duras» (fricción).
+  - **Recolector** `85360f7`, copiado en caliente a la Jetson (la imagen no está reconstruida): [U][U], cancelar con [D] durante la grabación, parada robusta (0,5 cm/s, 1°/s, 4 s), cola de imagen de 30, vista previa propia (`tools/xarm5/view_camera_remote.sh`) y D1 que mantiene la herramienta a la vista.
+  - **Hueco de cámara de 0,2–0,3 s** en varias demos, forzadas con [F]; revisar al armar.
+  - **Máximo alcanzable:** a 50 cm sobre la mesa no llega; hasta ~45 cm sí.
 - **Siguiente (2026-12-03): herramienta a otras alturas y seguimiento.** Plan: `docs/plans/plan_generalizacion_altura.md`
   (Free-Drive + v8; R1 sin estado / R1+5a / R2 dropout de z / R0). Profundidad: 5a elegida (LEAP); 5b de respaldo.
   - **Hallazgo:** e125 ya se entrenó con `proprio_dropout 0.15` (todo el estado crudo en 0, sin indicador). R0 «como hoy» lo incluye; R2 = R0 + dropout de z.
