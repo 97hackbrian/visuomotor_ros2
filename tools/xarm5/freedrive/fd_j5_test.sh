@@ -14,7 +14,7 @@
 #   --yes         no pregunta antes de cada entrada (la parada de emergencia debe estar a mano igual)
 #
 # Veredicto por sensibilidad según el rango de J5: >= 5 grados "J5 LIBERADA", < 1 grado "J5 BLOQUEADA", si no "DUDOSO".
-# CSV de cada prueba: experiments/freedrive_sessions/<fecha>/probe/fd_j5_sensN.csv
+# CSV de cada prueba (nunca se sobrescriben: sufijo de hora): experiments/freedrive_sessions/<fecha>/probe/fd_j5_sensN_HHMMSS.csv
 # Variables: JETSON (jetson@172.16.35.107), CONTAINER (visuomotor_orin_inference), FD_DRYRUN=1 (imprime los comandos
 #   remotos y locales en vez de ejecutarlos; sin red).
 set -euo pipefail
@@ -26,6 +26,7 @@ SSHO="-o BatchMode=yes -o ConnectTimeout=5"
 BRIDGE_NS=/xarm5_bridge
 PROBE_SRC=$HERE/fd_probe.py
 SENS="3 5"; SECONDS_FD=25; YES=0
+TS=$(date +%H%M%S)
 OUT_DIR=$REPO/experiments/freedrive_sessions/$(date +%F)/probe
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
@@ -143,7 +144,7 @@ for N in $SENS; do
   espera 2
 
   voz "Prueba de la muñeca con sensibilidad $N. Suelte el brazo."
-  CSV=/tmp/fd_j5_sens$N.csv; LOG=$(mktemp)
+  CSV=/tmp/fd_j5_sens${N}_$TS.csv; LOG=$(mktemp)
   PROBE_CMD="docker exec -i $CONTAINER /ros_ws/entrypoint.sh bash -c 'python3 /tmp/fd_probe.py move --duration $((SECONDS_FD + 6)) --out $CSV'"
   if [ "$DRY" = 1 ]; then note_dry "ssh $JETSON (segundo plano): $PROBE_CMD"; PID=""
   else command ssh -n $SSHO "$JETSON" "$PROBE_CMD" >"$LOG" 2>&1 & PID=$!; fi
@@ -176,9 +177,9 @@ for N in $SENS; do
     VERDICT[$N]=$(awk -v r="$r5" 'BEGIN{ if (r>=5) print "J5 LIBERADA"; else if (r<1) print "J5 BLOQUEADA"; else print "DUDOSO" }')
   fi
   rm -f "$LOG"
-  jh "docker cp $CONTAINER:$CSV /tmp/fd_j5_sens$N.csv"
-  if [ "$DRY" = 1 ]; then note_dry "scp $JETSON:/tmp/fd_j5_sens$N.csv $OUT_DIR/fd_j5_sens$N.csv"
-  else command scp -q $SSHO "$JETSON:/tmp/fd_j5_sens$N.csv" "$OUT_DIR/fd_j5_sens$N.csv" || err "no se pudo traer el CSV de $N"; fi
+  jh "docker cp $CONTAINER:$CSV $CSV"
+  if [ "$DRY" = 1 ]; then note_dry "scp $JETSON:$CSV $OUT_DIR/fd_j5_sens${N}_$TS.csv"
+  else command scp -q $SSHO "$JETSON:$CSV" "$OUT_DIR/fd_j5_sens${N}_$TS.csv" || err "no se pudo traer el CSV de $N"; fi
 done
 
 echo; echo "== Resumen"

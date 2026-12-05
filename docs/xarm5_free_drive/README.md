@@ -337,7 +337,7 @@ Cada demo (la voz dice la entrada del programa: celda y orientación de las hoja
 5. Siguiente entrada del programa.
 
 Teclas: `[B]` confirmar frenos, `[Espacio]/[Enter]` empezar o parar, `[I]` empezar ignorando la comprobación de HOME3 (queda registrado),
-`[S]` guardar, `[F]` forzar el guardado (episodio con problemas de calidad; queda como `forced`), `[D]` descartar el episodio en revisión (no se guarda),
+`[R]` reposicionar el brazo a mano sin grabar (ver «Demos a distintas alturas»), `[S]` guardar, `[F]` forzar el guardado (episodio con problemas de calidad; queda como `forced`), `[D]` descartar el episodio en revisión (no se guarda),
 `[H][H]` volver a HOME3, `[N]` saltar la entrada del programa, `[Q]` salir, `[?]` ayuda.
 
 Pitidos: inicio (1 agudo), parada (2), guardado (3 ascendentes), aviso (1 grave corto), error (3 graves largos),
@@ -355,6 +355,57 @@ tools/xarm5/freedrive/fd_session.sh build            # dataset de entrenamiento 
 Con `FD_DATASET`, `FD_SCHEDULE`, `FD_GRIPPER_TYPE`, `FD_TMUX_SESSION`, `JETSON`, `JETSON_REPO`, `FD_RECORDER_ARGS`,
 `FD_FORCE_SCHEDULE` (ver `fd_session.sh -h`). Un programa distinto del ya copiado a la Jetson se rechaza salvo
 `FD_FORCE_SCHEDULE=1`: una sesión no cambia de programa a medias.
+
+### Demos a distintas alturas (programa v2; plan de generalización de altura §5)
+
+Para que el modelo siga a la herramienta cuando no está sobre la mesa. Todo lo de esta sección es opcional: sin el
+programa v2 ni `home3_start_mode: near` el recolector se comporta como antes.
+
+**Generar el programa** (no sobrescribe; la factibilidad la calcula con el mismo modelo de alcance que
+`make_v8_cells.py`: la vista final a `check_heights_m` sobre la herramienta, con su plano a `table_z + altura`, y la
+caja, el alcance y la proyección de 5 GDL del puente):
+
+```
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/freedrive/make_freedrive_schedule.py \
+    --kinds "A:40,B:50,C:60,D1:35,D2:15" --platforms-cm "5 10 15 20 25" \
+    --hand-classes "baja:5-12,media:12-20,alta:20-30" --seed 0 [--max-tilt-deg 30] --out experiments/collection_schedules/freedrive_schedule_v2.csv
+FD_SCHEDULE=experiments/collection_schedules/freedrive_schedule_v2.csv FD_WITH_DEPTH=1 \
+    FD_RECORDER_ARGS="-p home3_start_mode:=near" tools/xarm5/freedrive/fd_session.sh collect
+```
+
+Tipos (la voz anuncia el tipo y la altura, además de celda y orientación):
+
+| Tipo | Qué hace el operador | Inicio |
+|---|---|---|
+| A, mesa | Herramienta sobre la mesa, como en v8. | cerca de HOME3 |
+| B, plataforma | Herramienta sobre una caja de la altura del bloque (5, 10, 15, 20, 25 cm). | cerca de HOME3 |
+| C, en la mano | Herramienta sostenida a la altura del bloque (baja 5-12, media 12-20, alta 20-30 cm); la mano en la vista. | cerca de HOME3 |
+| D1, reaproximación | **Antes de empezar**, mover la herramienta a la celda y orientación pedidas **sin tocar el brazo**; después guiar el brazo hasta ella. | pose FINAL del episodio anterior |
+| D2, corrección | Mover la herramienta **a mitad del recorrido** y corregir el rumbo. | cerca de HOME3 |
+
+- **Orden por bloques:** A; B por altura de plataforma; C por clase. Cada D1 va justo después de un A, B o C del mismo
+  bloque (misma altura) y apunta a otra celda u orientación; los D2 van repartidos. Así el montaje cambia pocas veces.
+- **Manos:** una guía el brazo desde el antebrazo, lejos de la cámara; en C y D la otra sostiene la herramienta, que debe
+  verse desde el primer cuadro.
+- **D1:** si el episodio empezara con la herramienta ya centrada, esos cuadros llevarían `done = 0` en la misma
+  situación en que A, B y C llevan `done = 1`. El recolector no exige HOME3 en D1, pero sí el brazo quieto (`previous_end_still_s`).
+- **Inicio cerca de HOME3 (no exactamente en HOME3):** con `home3_start_mode: near` se acepta el TCP a
+  `home3_near_tol_m` (5 cm) y la orientación a `home3_near_tol_deg` (10°) de HOME3, para no atar el modelo a un
+  punto de partida. **`[R]`** (en IDLE, tras guardar o descartar) entra al modo libre SIN grabar, con el mismo protocolo
+  de entrada (manos fuera, comprobación del modo 2, latido y voz): llevar el brazo a mano cerca de HOME3 y pulsar `[R]`
+  (suelta el brazo) o `[Espacio]` (lo suelta y empieza a grabar si el inicio es válido). Tope `reposition_max_s` (60 s);
+  no se permite durante la grabación. Cada episodio guarda `start_kind` (`home3_exact`, `home3_near`, `previous_end`,
+  `override`) y `start_pose` (TCP, juntas y desviación de HOME3).
+- **Fondos variados entre sesiones:** mantel puesto y quitado, con y sin ArUco (Free-Drive no los necesita) y objetos
+  ajenos.
+- **Profundidad:** siempre grabada; el derivado se arma con `FD_WITH_DEPTH=1`.
+- **Altura estimada (solo para estratificar, nunca entrada del modelo):** el armador pone `tool_height_est_m` = z final
+  del TCP − mediana de la z final de los A del mismo crudo y día UTC (`height_source`), además de `episode_kind`,
+  `height_class`, `tool_height_nominal_cm`, `start_kind`, `start_tcp_xyz_m` y `start_joints_rad`. Su informe resume el
+  conteo por tipo y clase y la distribución de `tool_height_est_m` por clase. Un episodio sin tipo (programa v1) cuenta
+  como A si no tiene `platform_cm` (o vale 0) y como B si no.
+- **Cada sesión:** `fd_session.sh pull` → armado → verificador LISTO → hojas de contacto por tipo → balance por tipo,
+  ajustando el programa si hace falta.
 
 ---
 
@@ -412,6 +463,8 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/freedrive/estima
 
 # Programa de celdas (el que se usa es experiments/collection_schedules/freedrive_schedule_v1.csv)
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/freedrive/make_freedrive_schedule.py --reps 4 --seed 0 --out <csv>
+# Programa v2 (tipos A/B/C/D1/D2 con alcance calculado; ver «Demos a distintas alturas»)
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/freedrive/make_freedrive_schedule.py --kinds "A:40,B:50,C:60,D1:35,D2:15" --out <csv>
 
 # Scripts de sesión sin red: imprime los comandos en vez de ejecutarlos
 FD_DRYRUN=1 tools/xarm5/freedrive/fd_session.sh up        # (también check, collect, pull, build, status, emergency-exit, down)

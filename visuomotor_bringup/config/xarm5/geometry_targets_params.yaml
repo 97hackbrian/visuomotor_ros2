@@ -1,0 +1,62 @@
+# Objetivos geométricos (nubes de puntos) para una pérdida auxiliar tipo LEAP.
+# Lo usa tools/xarm5/build_geometry_targets.py. Cada cuadro del dataset recibe, a partir de la profundidad alineada al
+# color, una nube en el marco ÓPTICO de la cámara (x derecha, y abajo, z adelante), recortada con una caja de trabajo
+# fijada en link_base, y la parte de esa nube que sobresale del plano de la mesa (primer plano).
+geometry_targets:
+  # Imagen del dataset: 256x256 sin recorte, hecha del RGB 640x480 con cv2.INTER_AREA (medido: diferencia media
+  # absoluta 0.59 niveles frente a 0.78 de INTER_LINEAR). Los (u, v) de los puntos están en ESA imagen.
+  image_size: 256
+  seed: 0                      # semilla base; cada (episodio, cuadro) deriva la suya de forma determinista
+
+  # Caja de trabajo en link_base (m). z se da relativa a table_z, que sale de las esquinas de los ArUco
+  # (table_markers.yaml, media de z). Todo lo que cae fuera (base del robot, piso, fondo) se descarta.
+  workspace_box:
+    x: [0.38, 1.0]       # el borde de la mesa del lado de la base está en x = 0.39-0.40: deja fuera el techo de la base
+    y: [-0.45, 0.45]
+    z_below_table_m: 0.02      # z_min = table_z - este valor
+    z_above_table_m: 0.45      # z_max = table_z + este valor
+  camera_range_m: [0.12, 1.0]  # profundidad válida (m) en el marco de la cámara
+
+  # Nube completa
+  n_points: 1024
+  n_fg_points: 512
+  max_points_before_fps: 16384  # por encima, submuestreo aleatorio con semilla determinista antes del FPS
+
+  # Plano de la mesa (RANSAC en el marco de la cámara, sobre los puntos recortados)
+  ransac_iterations: 200
+  ransac_inlier_threshold_m: 0.004
+  # Primer plano: puntos del lado de la cámara a más de h_fg(z) = max(fg_min_height_m, fg_sigma_k * sigma(z)) sobre el
+  # plano, con el ruido de profundidad sigma(z) = sigma_ref_m * (z / z_ref_m)^2 (medido: 0.3 mm a 0.28 m y 2.1 mm en
+  # HOME3, ~0.8 m). Luego se quitan los puntos aislados: menos de fg_min_neighbors vecinos a menos de fg_radius_m.
+  fg_min_height_m: 0.006
+  fg_sigma_k: 4.0
+  sigma_ref_m: 0.0021
+  z_ref_m: 0.80
+  fg_radius_m: 0.015
+  fg_min_neighbors: 8
+  fg_min_points: 64            # cuadro con primer plano "utilizable"
+
+  # Pose real de la cámara para episodios droid_rgbd: se reconstruye ANTES de la proyección a arm_plane con
+  # build_dataset_from_bags.build_episode + el conversor v3 (entradas del armado del dataset congelado: valores por
+  # defecto de build_dataset_from_bags.py). La prueba de exactitud contra el state guardado debe quedar bajo estos topes
+  # (float32 deja ~1e-5 mm y ~3e-8).
+  pose_reconstruction:
+    init_s: 0.5
+    ref_end_after_start_s: 0.4
+    max_err_pos_mm: 0.001
+    max_err_quat: 1.0e-6
+
+  # Emparejamiento con la caché de cuadros
+  stamp_tolerance_s: 0.001     # image_stamp del zarr vs. rgb.txt (si falla, error)
+  depth_assoc_tolerance_s: 0.005
+  # Procesamiento por lotes de cuadros en la GPU (FPS y RANSAC)
+  gpu_batch_frames: 32
+
+  # Comprobación física: en esta fracción final de cada episodio la cámara mira la mesa
+  physical_check:
+    tail_fraction: 0.20
+    height_tolerance_m: 0.015   # |altura del plano - table_z| (mediana global y por episodio)
+    normal_tolerance_deg: 5.0   # ángulo entre la normal del plano y gravity_base
+  verification:
+    min_full_valid: 512         # puntos válidos mínimos en la nube completa...
+    min_full_valid_fraction: 0.95   # ...en al menos esta fracción de los cuadros

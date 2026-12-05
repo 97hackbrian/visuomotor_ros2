@@ -11,6 +11,11 @@ las que espera el modelo desplegado:
 * ``state`` = [x-home, y-home, z-home, qx, qy, qz, qw, 0] (cuaternión con signo ``canonicalize(q, "home", q_ref)``);
   ``action[:, :8] = state``; ``action[:, 8] = done`` (tramo final quieto >= ``--min-hold-s``, recortado a ``--done-radius-m``).
 * Imagen = la de sello más cercano (``--image-tolerance-s``; fuera de tolerancia el frame queda ``lost``).
+* Atributos por episodio del programa v2: ``episode_kind`` (A/B/C/D1/D2; sin tipo, A si falta ``platform_cm`` o es 0 y
+  B si no), ``height_class``, ``tool_height_nominal_cm``, ``start_kind``, ``start_tcp_xyz_m``, ``start_joints_rad`` y
+  ``tool_height_est_m`` (z final del TCP menos la mediana de la z final de los A del mismo crudo y día UTC; sin A ese día,
+  la de todo el crudo; sin A, NaN) con ``height_source`` (``freedrive_tcp_minus_tableA_day``, ``..._dataset`` o ``none``).
+  El informe resume el conteo por tipo y clase y la distribución de ``tool_height_est_m`` por clase.
 * ``pose_source = "xarm5_encoders"``; arreglos extra ``joints`` (T,5) y, con ``--with-depth``, ``depth`` (T,256,256) uint16.
 
 Los episodios con problemas (sha256, descartados, modo != 2 o error del controlador, sin quietud final, recorrido corto, pose
@@ -51,7 +56,7 @@ from build_dataset_from_bags import trim_done_to_radius  # noqa: E402
 
 log = logging.getLogger("build_freedrive")
 
-BUILDER_VERSION = 1
+BUILDER_VERSION = 2   # 2: atributos de tipo, altura estimada e inicio (programa v2)
 RAW_FORMAT_VERSION = 1
 DEFAULT_REFERENCE = "datasets/demonstrations_real_v8_xarm5_2026-11-27.zarr"
 DEFAULT_POLICY_PARAMS = "deploy/jetson/config/jetson_policy_params.yaml"
@@ -329,6 +334,60 @@ def write_episode(out_root, name: str, res: dict, with_depth: bool) -> None:
         g.create_dataset("depth", data=d, chunks=(1, *d.shape[1:]), dtype="uint16")
 
 
+def episode_kind(meta: dict) -> str:
+    """Tipo del episodio (``A``, ``B``, ``C``, ``D1``, ``D2``): el ``kind`` del programa v2 si lo trae. Sin tipo
+    (programa v1 o sin programa): ``A`` si su ``platform_cm`` falta o es 0 (sin plataforma); si no, ``B``."""
+    sch = meta.get("schedule") or {}
+    kind = str(sch.get("kind") or "").strip().upper()
+    if kind in ("A", "B", "C", "D1", "D2"):
+        return kind
+    try:
+        plat = float(sch.get("platform_cm"))
+    except (TypeError, ValueError):
+        return "A"
+    return "B" if plat > 0.0 else "A"
+
+
+def episode_schedule_height(meta: dict, kind: str):
+    """``(height_class, tool_height_nominal_cm)`` del programa; sin programa v2, mesa (A) o plataforma (B)."""
+    sch = meta.get("schedule") or {}
+    hc = str(sch.get("height_class") or "") or {"A": "mesa", "B": "plataforma"}.get(kind, "")
+    for key in ("tool_height_cm", "platform_cm"):
+        try:
+            return hc, float(sch.get(key))
+        except (TypeError, ValueError):
+            continue
+    return hc, 0.0 if kind == "A" else float("nan")
+
+
+def episode_day(meta: dict) -> str:
+    """Día UTC de la grabación (``created_utc``); '' si falta."""
+    return str(meta.get("created_utc") or "")[:10]
+
+
+def estimate_tool_heights(infos: Dict[str, dict]) -> Dict[str, dict]:
+    """``tool_height_est_m`` = z final del TCP − mediana de la z final de los episodios de tipo A del mismo crudo y del
+    mismo día; sin A ese día, la de todo el crudo; sin A en el crudo, NaN. ``infos[nombre]`` = ``{raw, day, kind,
+    final_z}``. Devuelve ``{nombre: {tool_height_est_m, height_source}}``."""
+    a_day: Dict[tuple, List[float]] = {}
+    a_raw: Dict[str, List[float]] = {}
+    for i in infos.values():
+        if i["kind"] == "A":
+            a_day.setdefault((i["raw"], i["day"]), []).append(i["final_z"])
+            a_raw.setdefault(i["raw"], []).append(i["final_z"])
+    out = {}
+    for name, i in infos.items():
+        if (i["raw"], i["day"]) in a_day:
+            out[name] = {"tool_height_est_m": float(i["final_z"] - np.median(a_day[(i["raw"], i["day"])])),
+                         "height_source": "freedrive_tcp_minus_tableA_day"}
+        elif i["raw"] in a_raw:
+            out[name] = {"tool_height_est_m": float(i["final_z"] - np.median(a_raw[i["raw"]])),
+                         "height_source": "freedrive_tcp_minus_tableA_dataset"}
+        else:
+            out[name] = {"tool_height_est_m": float("nan"), "height_source": "none"}
+    return out
+
+
 def summarize(values) -> dict:
     v = np.asarray(list(values), dtype=np.float64)
     if not len(v):
@@ -473,6 +532,7 @@ def main(argv=None) -> int:
     report_eps: Dict[str, dict] = {}
     excluded: Dict[str, List[str]] = {}
     items: List[dict] = []
+    height_infos: Dict[str, dict] = {}
     n_seen = n_out = 0
     for raw in raws:
         discards = load_discards(raw)
@@ -502,7 +562,14 @@ def main(argv=None) -> int:
             m = res["metrics"]
             thumbs = [res["arrays"]["image"][k].copy() for k in res["thumb_idx"]]
             write_episode(out_root, out_name, res, a.with_depth)
+            kind = episode_kind(meta)
+            hclass, h_nominal = episode_schedule_height(meta, kind)
+            start_pose = meta.get("start_pose") or {}
             attrs = {
+                "episode_kind": kind, "height_class": hclass, "tool_height_nominal_cm": h_nominal,
+                "start_kind": meta.get("start_kind") or "unknown",
+                "start_tcp_xyz_m": start_pose.get("tcp_xyz_m") or m["start_xyz_m"],
+                "start_joints_rad": start_pose.get("joints_rad"),
                 "pose_source": "xarm5_encoders", "xarm5_aligned": True, "builder_version": BUILDER_VERSION,
                 "source_dataset": raw.name, "source_raw": raw.name, "source_episode": name, "raw_episode": name,
                 "frame": limits.base_frame, "ee_frame": limits.tcp_frame,
@@ -531,13 +598,29 @@ def main(argv=None) -> int:
             out_root[out_name].attrs.update(json.loads(json.dumps(attrs, default=str)))
             flags = list(problems) + list(warns)
             report_eps[out_name] = {"source_raw": raw.name, "source_episode": name, "label": meta.get("label", ""),
+                                    "episode_kind": kind, "height_class": hclass, "start_kind": attrs["start_kind"],
                                     "flags": flags, "problems": problems, "warnings": warns, **m}
+            height_infos[out_name] = {"raw": raw.name, "day": episode_day(meta), "kind": kind, "final_z": m["final_xyz_m"][2]}
             items.append({"name": out_name, "label": meta.get("label", "") or name, "flags": flags, "thumbs": thumbs,
                           "frames": m["frames"], "done_frames": m["done_frames"], "xyz": res["xyz"]})
             n_out += 1
             log.info("%s -> %s | %d frames | done %d | recorrido %.2f m | %s", key, out_name, m["frames"], m["done_frames"],
                      m["travel_m"], ("ADVERTENCIAS: " + "; ".join(warns)) if warns else "ok")
             del res
+    for out_name, est in estimate_tool_heights(height_infos).items():
+        out_root[out_name].attrs.update(json.loads(json.dumps(est)))
+        report_eps[out_name].update(est)
+    by_kind = {k: sum(1 for e in report_eps.values() if e["episode_kind"] == k) for k in ("A", "B", "C", "D1", "D2")}
+    by_class = sorted({e["height_class"] for e in report_eps.values()})
+    height_by_class = {c: summarize(e["tool_height_est_m"] for e in report_eps.values()
+                                    if e["height_class"] == c and e["tool_height_est_m"] == e["tool_height_est_m"])
+                       for c in by_class}
+    if n_out:
+        log.info("Por tipo: %s | por clase de altura: %s", by_kind,
+                 {c: sum(1 for e in report_eps.values() if e["height_class"] == c) for c in by_class})
+        for c, sm in height_by_class.items():
+            if sm:
+                log.info("  tool_height_est_m (%s): min %.3f, mediana %.3f, p90 %.3f, max %.3f m", c, sm["min"], sm["median"], sm["p90"], sm["max"])
     conv = {
         "builder": "build_freedrive_dataset.py", "builder_version": BUILDER_VERSION, "raw_format_version": RAW_FORMAT_VERSION,
         "pose_source": "xarm5_encoders", "source_raw": [r.name for r in raws], "destination": dst.name,
@@ -555,6 +638,9 @@ def main(argv=None) -> int:
     report = dict(conv)
     report.update({"episodes": report_eps, "excluded": excluded,
                    "summary": {"raw_seen": n_seen, "written": n_out, "excluded": len(excluded),
+                               "by_episode_kind": by_kind,
+                               "by_height_class": {c: sum(1 for e in report_eps.values() if e["height_class"] == c) for c in by_class},
+                               "tool_height_est_m_by_class": height_by_class,
                                "with_warnings": sum(1 for e in report_eps.values() if e["warnings"]),
                                "duration_s": summarize(e["duration_s"] for e in report_eps.values()),
                                "travel_m": summarize(e["travel_m"] for e in report_eps.values()),

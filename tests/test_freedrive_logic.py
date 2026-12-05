@@ -343,3 +343,99 @@ def test_entry_settle_problem():
     assert "sin robot_states" in fl.entry_settle_problem(ok, 0.9, 0.5)
     assert "C37" in fl.entry_settle_problem({"mode": 0, "err": 37}, 0.01, 0.5)
     assert "C12" in fl.entry_settle_problem({"mode": 2, "err": 12}, 0.01, 0.5)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Programa v2 (tipos A/B/C/D1/D2), voz, inicio cerca de HOME3 y quietud (plan de generalización de altura §5)
+# ---------------------------------------------------------------------------------------------------------------------
+SCHEDULE_V2 = (
+    "index,cell,yaw_deg,rep,description,kind,height_class,tool_height_cm,platform_cm,start,tool_motion,block\n"
+    "0,5,90,0,x,B,plataforma,15,15,home3_near,none,B15\n"
+    "1,7,-45,0,y,D1,plataforma,15,15,previous_end,before_start,B15\n"
+    "2,2,0,0,z,C,media,16,,home3_near,none,C-media\n"
+    "3,3,180,0,w,D2,media,16,,home3_near,mid_approach,C-media\n"
+    "4,1,45,0,v,A,mesa,0,,home3_near,none,A\n")
+
+
+def test_programa_v2_columnas_voz_y_etiquetas(tmp_path):
+    f = tmp_path / "s2.csv"
+    f.write_text(SCHEDULE_V2)
+    sch = fl.load_schedule(f)
+    assert sch[0]["platform_cm"] == 15.0 and sch[0]["tool_height_cm"] == 15.0 and sch[2]["tool_height_cm"] == 16.0
+    assert sch[2]["platform_cm"] == "" and sch[1]["start"] == "previous_end"
+    assert [fl.entry_kind(e) for e in sch] == ["B", "D1", "C", "D2", "A"]
+    assert fl.entry_start_mode(sch[1]) == "previous_end" and fl.entry_start_mode(sch[0]) == "home3"
+    assert fl.episode_label_entry(sch[0]) == "B15 c5 +90"
+    assert fl.episode_label_entry(sch[1]) == "D1-plataforma c7 -45"
+    assert fl.episode_label_entry(sch[2]) == "C-media c2 0"
+    assert fl.episode_label_entry(sch[4]) == "A c1 +45"
+    assert fl.episode_label_entry({"cell": 4, "yaw_deg": 180.0}) == "c4 180"          # programa v1: igual que antes
+    assert fl.entry_announcement(sch[0]) == "Plataforma de quince centímetros, celda cinco, más noventa. Espacio para empezar."
+    assert fl.entry_announcement(sch[2]).startswith("Herramienta en la mano, altura media, celda dos, cero.")
+    d1 = fl.entry_announcement(sch[1])
+    assert d1.startswith("Reaproximación: mueva la herramienta a celda siete, menos cuarenta y cinco antes de empezar. "
+                         "No mueva el brazo.")
+    assert fl.entry_announcement(sch[3]).startswith("Corrección: a mitad de camino, mueva la herramienta.")
+    assert fl.entry_announcement(sch[4]).startswith("Herramienta sobre la mesa, celda uno, más cuarenta y cinco.")
+    # programa v1: la frase de siempre
+    assert fl.entry_announcement({"cell": 4, "yaw_deg": 180.0}) == "Siguiente: celda 4, hojas 180 grados hacia la base. Espacio para empezar."
+    assert fl.spanish_number(25) == "veinticinco" and fl.spanish_number(135) == "ciento treinta y cinco"
+    assert fl.yaw_spoken(-180) == "ciento ochenta" and fl.yaw_spoken(0) == "cero"
+
+
+def _dev(xyz, quat):
+    home_xyz = np.array([0.15005, -0.00004, 0.75001])
+    home_q = rpy_to_quat(3.10176, -0.42961, -0.01136)
+    return fl.home3_deviation(HOME3_JOINTS, xyz, quat, HOME3_JOINTS, home_xyz, home_q), home_xyz, home_q
+
+
+def test_inicio_cerca_de_home3():
+    home_xyz = np.array([0.15005, -0.00004, 0.75001])
+    home_q = rpy_to_quat(3.10176, -0.42961, -0.01136)
+
+    def rot(deg):                                   # giro de ``deg`` alrededor de z, compuesto con home_q
+        h = math.radians(deg) / 2.0
+        qz = np.array([0.0, 0.0, math.sin(h), math.cos(h)])
+        x1, y1, z1, w1 = qz
+        x2, y2, z2, w2 = home_q
+        return np.array([w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+                         w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2])
+
+    far_j = [v + 0.2 for v in HOME3_JOINTS]
+    cases = [(0.03, 5.0, "home3_near"), (0.07, 5.0, None), (0.03, 15.0, None), (0.049, 9.9, "home3_near")]
+    for dx, deg, expect in cases:
+        dev = fl.home3_deviation(far_j, home_xyz + [dx, 0.0, 0.0], rot(deg), HOME3_JOINTS, home_xyz, home_q)
+        assert dev["pos_m"] == pytest.approx(dx, abs=1e-9) and dev["rot_deg"] == pytest.approx(deg, abs=1e-6)
+        assert fl.classify_home3_start(dev, "near", 0.03, 0.05, 10.0 + 1e-6) == expect, (dx, deg)
+        assert fl.classify_home3_start(dev, "joints", 0.03, 0.05, 10.0 + 1e-6) is None      # modo joints: como hoy
+    exact = fl.home3_deviation(HOME3_JOINTS, home_xyz, home_q, HOME3_JOINTS, home_xyz, home_q)
+    assert fl.classify_home3_start(exact, "joints", 0.03, 0.05, 10.0) == "home3_exact"
+    assert fl.classify_home3_start(exact, "near", 0.03, 0.05, 10.0) == "home3_exact"
+    dev = fl.home3_deviation(far_j, home_xyz + [0.07, 0.0, 0.0], rot(5.0), HOME3_JOINTS, home_xyz, home_q)
+    assert "a 7.0 cm" in fl.home3_problem_text(dev, "near", 0.03, 0.05, 10.0)
+    assert "no está en HOME3" in fl.home3_problem_text(dev, "joints", 0.03, 0.05, 10.0)
+
+
+def test_home3_del_yaml_del_recolector_coincide_con_la_pose_de_home3():
+    import yaml
+    cfg = yaml.safe_load((ROOT / "visuomotor_bringup/config/xarm5/xarm5_freedrive_recorder_params.yaml").read_text())
+    p = cfg["xarm5_freedrive_recorder"]["ros__parameters"]
+    xyz, quat = fl.tcp_from_pose_mm_rad(HOME3_POSE)
+    assert np.linalg.norm(np.asarray(p["home3_tcp_xyz_m"]) - xyz) < 0.001
+    assert math.degrees(fl.rotation_angle(p["home3_tcp_quat_xyzw"], quat)) < 1.5       # HOME3_POSE es de una medición anterior
+    ref = ROOT / "experiments/vio_gt/2026-11-24/home3_tcp.json"                          # la medición de la que salen los valores
+    if ref.exists():
+        m = json.loads(ref.read_text())
+        assert np.linalg.norm(np.asarray(p["home3_tcp_xyz_m"]) - np.asarray(m["xyz"])) < 1e-4
+        assert math.degrees(fl.rotation_angle(p["home3_tcp_quat_xyzw"], m["q"])) < 0.1
+    assert p["home3_start_mode"] == "joints" and p["reposition_max_s"] > 0
+
+
+def test_quietud_previa_a_d1():
+    t = np.arange(0.0, 2.0, 0.01)
+    still = [(float(x), np.array([0.2, 0.0, 0.5])) for x in t]
+    assert fl.is_still(still, 2.0, 0.5, 0.02)
+    moving = [(float(x), np.array([0.2 + 0.05 * x, 0.0, 0.5])) for x in t]                   # 5 cm/s
+    assert not fl.is_still(moving, 2.0, 0.5, 0.02)
+    assert not fl.is_still(still[-3:], 2.0, 0.5, 0.02)                                      # muestras que no cubren la ventana
+    assert not fl.is_still([], 2.0, 0.5, 0.02)

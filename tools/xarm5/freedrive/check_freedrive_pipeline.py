@@ -19,6 +19,9 @@ desde el árbol FUENTE, y comprueba:
   G  (antes de parar la cadena) freno atascado (stuck_brake): la confirmación se invalida y se rechaza; el modo libre
      que se cae al entrar (drop_manual_mode, C37): ``~/start`` falla, vuelve a IDLE sin episodio y exige confirmar.
 
+  H  reposicionar a mano ([R], ``~/reposition``): modo libre sin grabar, salida con [R], tope ``reposition_max_s``, rechazo
+     durante la grabación y ``~/start`` dentro del reposicionado.
+
 La cámara falsa publica 320x240 (a 640x480 el DDS local pierde frames con QoS de sensores best-effort: se midieron
 huecos de 0,3-0,5 s). Todo se escribe en /tmp/fd_pipeline_<pid>/ y nunca en datasets/. Sale con código != 0 si algo falla.
 """
@@ -163,7 +166,7 @@ def run(args, tmp, raw_root, dataset_dir, procs):
              "-p", "keyboard:=false", "-p", "auto_save:=true", "-p", "require_home3_start:=true",
              "-p", "dataset_name:=%s" % DATASET, "-p", "output_root:=%s" % raw_root,
              "-p", "bridge_params_file:=%s" % bridge_yaml, "-p", "schedule_file:=%s" % schedule_file,
-             "-p", "hands_off_delay_s:=0.5", "-p", "entry_settle_s:=0.5"],
+             "-p", "hands_off_delay_s:=0.5", "-p", "entry_settle_s:=0.5", "-p", "reposition_max_s:=6.0"],
             str(tmp / ("recorder_%s.log" % tag)))
 
     rclpy.init()
@@ -402,6 +405,76 @@ def run(args, tmp, raw_root, dataset_dir, procs):
     check("G. robot en mode 0 tras la caída", wait_for(lambda: st["mode"] == 0, 10.0) >= 0, "mode=%s" % st["mode"])
     fault("drop_manual_mode", False)
     release_and_confirm("G2")
+
+    # ---------------- H: reposicionar a mano ([R]) sin grabar
+    print("\nH. Reposicionar a mano ([R]): modo libre sin grabar", flush=True)
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)
+    check("H. go_home3 (el inicio exige HOME3)", okh, msg)
+    spin(1.0)
+    check("H. confirmación de frenos vigente", confirmed() == "True", confirmed())
+    n_h = rec_episodes()
+    okc, msg = call("/xarm5_freedrive_recorder/reposition", 15.0)
+    check("H. ~/reposition aceptado en IDLE", okc, msg)
+    check("H. REPOSITIONING", wait_for(lambda: rec_state() == "REPOSITIONING", 10.0) >= 0, rec_state())
+    check("H. el robot entra al modo 2 y el puente al Free-Drive, sin grabar",
+          wait_for(lambda: st["mode"] == 2 and st["active"] is True, 10.0) >= 0, "mode=%s active=%s" % (st["mode"], st["active"]))
+    spin(2.0)                                              # hands_off 0.5 s + entry_settle 0.5 s: ya está listo
+    check("H. sigue en REPOSITIONING con el latido (sin salir solo)", rec_state() == "REPOSITIONING" and st["active"] is True,
+          "estado=%s active=%s" % (rec_state(), st["active"]))
+    check("H. reposition de nuevo: suelta el brazo", call("/xarm5_freedrive_recorder/reposition", 15.0)[0])
+    check("H. vuelve a IDLE", wait_for(lambda: rec_state() == "IDLE", 15.0) >= 0, rec_state())
+    check("H. robot en mode 0 y Free-Drive apagado", wait_for(lambda: st["mode"] == 0 and st["active"] is False, 10.0) >= 0,
+          "mode=%s active=%s" % (st["mode"], st["active"]))
+    check("H. sin episodios nuevos", rec_episodes() == n_h, "hay %d" % rec_episodes())
+    check("H. los frenos siguen confirmados", confirmed() == "True", confirmed())
+    # tope de tiempo (reposition_max_s = 6 s en esta cadena)
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)
+    spin(1.0)
+    okc, msg = call("/xarm5_freedrive_recorder/reposition", 15.0)
+    check("H. ~/reposition aceptado (prueba del tope)", okc, msg)
+    t0 = time.time()
+    w = wait_for(lambda: rec_state() == "REPOSITIONING", 10.0)
+    w2 = wait_for(lambda: rec_state() == "IDLE", 25.0)
+    dt = time.time() - t0
+    log_now = open(str(tmp / "recorder_2.log")).read()
+    check("H. el tope de reposition_max_s suelta el brazo solo (%.1f s)" % dt, w >= 0 and w2 >= 0 and 5.0 <= dt <= 20.0
+          and "se agotó reposition_max_s" in log_now, "w=%s w2=%s dt=%.1f" % (w, w2, dt))
+    check("H. tras el tope: mode 0 y Free-Drive apagado", wait_for(lambda: st["mode"] == 0 and st["active"] is False, 10.0) >= 0,
+          "mode=%s active=%s" % (st["mode"], st["active"]))
+    # [R] no se permite durante la grabación
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)
+    spin(1.0)
+    okc, _ = call("/xarm5_freedrive_recorder/start", 15.0)
+    check("H. ~/start aceptado", okc)
+    check("H. RECORDING", wait_for(lambda: rec_state() == "RECORDING", 15.0) >= 0, rec_state())
+    okr, msg = call("/xarm5_freedrive_recorder/reposition", 15.0)
+    check("H. ~/reposition RECHAZADO durante la grabación", not okr and "RECORDING" in msg, msg)
+    call("/xarm5_freedrive_recorder/stop", 15.0)
+    wait_for(lambda: rec_state() in ("REVIEW", "IDLE"), 20.0)
+    if rec_state() == "REVIEW":
+        call("/xarm5_freedrive_recorder/discard", 10.0)
+    check("H. vuelta a IDLE sin episodios nuevos", wait_for(lambda: rec_state() == "IDLE", 15.0) >= 0 and rec_episodes() == n_h,
+          "estado=%s episodios=%d" % (rec_state(), rec_episodes()))
+    check("H. robot en mode 0", wait_for(lambda: st["mode"] == 0, 10.0) >= 0, "mode=%s" % st["mode"])
+    # ~/start (o [Espacio]) dentro de REPOSITIONING: suelta el brazo y, si el inicio es válido, empieza
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)
+    spin(1.0)
+    okc, msg = call("/xarm5_freedrive_recorder/reposition", 15.0)
+    check("H. ~/reposition aceptado (prueba de salir y empezar)", okc, msg)
+    wait_for(lambda: rec_state() == "REPOSITIONING", 10.0)
+    spin(3.0)                                              # hands_off + entrada + asentamiento: ya está listo
+    oks, msg = call("/xarm5_freedrive_recorder/start", 15.0)
+    check("H. ~/start en REPOSITIONING suelta el brazo para empezar", oks and "soltando" in msg, msg)
+    wait_for(lambda: rec_state() in ("IDLE", "RECORDING"), 20.0)
+    if rec_state() == "RECORDING":                         # el brazo aún estaba en HOME3: empezó; se corta y descarta
+        call("/xarm5_freedrive_recorder/stop", 15.0)
+        wait_for(lambda: rec_state() in ("REVIEW", "IDLE"), 20.0)
+        if rec_state() == "REVIEW":
+            call("/xarm5_freedrive_recorder/discard", 10.0)
+    check("H. vuelta a IDLE, mode 0 y sin episodios nuevos", wait_for(lambda: rec_state() == "IDLE", 15.0) >= 0
+          and wait_for(lambda: st["mode"] == 0, 10.0) >= 0 and rec_episodes() == n_h,
+          "estado=%s mode=%s episodios=%d" % (rec_state(), st["mode"], rec_episodes()))
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)
 
     # ---------------- parar la cadena ROS antes de procesar
     rclpy.shutdown()

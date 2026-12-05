@@ -1,0 +1,140 @@
+{
+  "episodes": [
+    "episode_0",
+    "episode_6",
+    "episode_12",
+    "episode_18",
+    "episode_23",
+    "episode_29",
+    "episode_35",
+    "episode_41",
+    "episode_47",
+    "episode_53",
+    "episode_59",
+    "episode_65",
+    "episode_70",
+    "episode_76",
+    "episode_82",
+    "episode_88",
+    "episode_94",
+    "episode_100",
+    "episode_106",
+    "episode_112",
+    "episode_117",
+    "episode_123",
+    "episode_129",
+    "episode_135",
+    "episode_141",
+    "episode_147",
+    "episode_153",
+    "episode_159",
+    "episode_164",
+    "episode_170",
+    "episode_176",
+    "episode_182",
+    "episode_188",
+    "episode_194",
+    "episode_200",
+    "episode_206",
+    "episode_211",
+    "episode_217",
+    "episode_223",
+    "episode_229"
+  ],
+  "scale_episodes": [
+    "episode_0",
+    "episode_47",
+    "episode_94",
+    "episode_141",
+    "episode_188"
+  ],
+  "table_z_m": 0.020158500000000003,
+  "depth_corr": 0.986,
+  "depth_factor_0.986": {
+    "start": {
+      "median_mm": 23.956447319030758,
+      "n": 357,
+      "median_dist_m": 0.7057616593630323
+    },
+    "middle": {
+      "median_mm": 22.677018717765804,
+      "n": 342,
+      "median_dist_m": 0.48672554385286515
+    },
+    "end": {
+      "median_mm": 21.351515726089474,
+      "n": 349,
+      "median_dist_m": 0.2696269893736156
+    },
+    "fit_height_mm_vs_dist_m": {
+      "slope_mm_per_m": 1.8946304315446982,
+      "intercept_mm": 21.739610494194732
+    }
+  },
+  "per_episode_start_median_mm": 24.549751953124996,
+  "per_episode_end_median_mm": 21.350353435516354,
+  "per_episode_slope_mm_per_m_median": 6.267675793972883,
+  "same_episodes_factor_0.986": {
+    "start": {
+      "median_mm": 20.518719629287716,
+      "n": 48,
+      "median_dist_m": 0.7139670570115784
+    },
+    "middle": {
+      "median_mm": 21.252572015762325,
+      "n": 47,
+      "median_dist_m": 0.5237202711391589
+    },
+    "end": {
+      "median_mm": 20.849540308952328,
+      "n": 48,
+      "median_dist_m": 0.26368570433710903
+    },
+    "fit_height_mm_vs_dist_m": {
+      "slope_mm_per_m": 3.785149646995291,
+      "intercept_mm": 16.40024849689369
+    }
+  },
+  "same_episodes_factor_1": {
+    "start": {
+      "median_mm": 10.2871353187561,
+      "n": 48,
+      "median_dist_m": 0.7237980977938578
+    },
+    "middle": {
+      "median_mm": 13.980119899749752,
+      "n": 47,
+      "median_dist_m": 0.531182699250797
+    },
+    "end": {
+      "median_mm": 16.60686679267883,
+      "n": 48,
+      "median_dist_m": 0.26743201762778335
+    },
+    "fit_height_mm_vs_dist_m": {
+      "slope_mm_per_m": -10.28350516920876,
+      "intercept_mm": 16.38057316539157
+    }
+  },
+  "markers": {
+    "n_detections": 351,
+    "episodes_with_marker": 24,
+    "dz_mm_median": 20.309337079736256,
+    "dz_mm_p10_p90": [
+      15.190379008867383,
+      25.274686328501932
+    ],
+    "cam_dist_median_m": 0.41017603874206543
+  },
+  "trajectory_scale": {
+    "depth_scale_attr_values": [
+      0.986
+    ],
+    "droid_over_live_path_length_median": 0.7384295167131899,
+    "droid_over_live_path_length_p10_p90": [
+      0.44655503098932703,
+      0.9695564870092512
+    ],
+    "note": "el crudo no guarda la escala de la trayectoria DROID; el factor es el de los atributos (build_dataset_from_bags --depth-scale)"
+  }
+}

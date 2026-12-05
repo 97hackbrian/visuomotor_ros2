@@ -8,9 +8,17 @@ bloqueado en su posición) y guarda un episodio crudo versión 1 (``episode_NNNN
 NUNCA mueve el brazo por su cuenta: solo ``go_home3`` tras una doble pulsación de [H].
 
 FSM: IDLE -> STARTING -> RECORDING -> STOPPING -> REVIEW -> SAVING -> IDLE.
-Teclas: [B] confirmar frenos, [Espacio]/[Enter] empezar o parar, [I] empezar ignorando HOME3, [S] guardar, [F] forzar,
-[D] descartar, [H][H] volver a HOME3, [N] saltar la entrada del programa, [Q] salir, [?] ayuda. Servicios
-``~/confirm_brakes``, ``~/start``, ``~/stop``, ``~/save``, ``~/discard``, ``~/force_save``; estado en ``~/state``.
+Reposicionar a mano (sin grabar): IDLE -> REPOSITIONING -> RELEASING -> IDLE (tecla [R]).
+Teclas: [B] confirmar frenos, [Espacio]/[Enter] empezar o parar, [I] empezar ignorando HOME3, [R] reposicionar el brazo
+a mano sin grabar (cerca de HOME3; [R] o [Espacio] lo suelta), [S] guardar, [F] forzar, [D] descartar, [H][H] volver a
+HOME3, [N] saltar la entrada del programa, [Q] salir, [?] ayuda. Servicios ``~/confirm_brakes``, ``~/start``,
+``~/stop``, ``~/reposition``, ``~/save``, ``~/discard``, ``~/force_save``; estado en ``~/state``.
+
+Inicio del episodio (``home3_start_mode``): ``joints`` (por defecto) exige las juntas a ``home3_joint_tol_rad`` de HOME3;
+``near`` acepta además el TCP a ``home3_near_tol_m`` y la orientación a ``home3_near_tol_deg`` de HOME3 (variación
+natural del inicio). Una entrada del programa con ``start == previous_end`` (reaproximación, D1) no exige HOME3 pero sí
+el brazo quieto. El JSON guarda ``start_kind`` (``home3_exact``, ``home3_near``, ``previous_end``, ``override``,
+``unchecked``) y la pose real de inicio (``start_pose``: TCP y juntas).
 
 Frenos: antes de empezar, el operador debe liberar los frenos en RViz (Release brakes), comprobar de oído que se
 sueltan las cinco juntas y pulsar [B] (``require_brake_confirmation``). La confirmación se invalida sola si aparece un
@@ -32,6 +40,7 @@ Protocolo de voz (líneas de stdout para el anunciador del PC): ``[VOZ] <texto>`
 from __future__ import annotations
 
 import bisect
+import collections
 import datetime
 import json
 import os
@@ -77,7 +86,8 @@ from visuomotor_bringup import freedrive_logic as fl
 
 RECORDER_VERSION = 1
 IDLE, STARTING, RECORDING, STOPPING, REVIEW, SAVING = "IDLE", "STARTING", "RECORDING", "STOPPING", "REVIEW", "SAVING"
-ACTIVE_STATES = (STARTING, RECORDING, STOPPING)
+REPOSITIONING, RELEASING = "REPOSITIONING", "RELEASING"
+ACTIVE_STATES = (STARTING, RECORDING, STOPPING, REPOSITIONING, RELEASING)   # con latido
 
 # (nombre, valor por defecto): también están en xarm5_freedrive_recorder_params.yaml con su explicación
 PARAMS = [
@@ -98,6 +108,10 @@ PARAMS = [
     ("go_home_timeout_s", 60.0), ("executor_threads", 1), ("bridge_status_timeout_s", 3.0),
     ("file_uid", 1000), ("file_gid", 1000), ("warn_repeat_s", 3.0),
     ("require_brake_confirmation", True), ("hands_off_delay_s", 2.0), ("entry_settle_s", 1.0),
+    ("home3_start_mode", "joints"), ("home3_near_tol_m", 0.05), ("home3_near_tol_deg", 10.0),
+    ("home3_tcp_xyz_m", [0.15005, -0.00004, 0.75001]),
+    ("home3_tcp_quat_xyzw", [0.97678, -0.00980, 0.21219, 0.02808]),
+    ("previous_end_still_s", 0.5), ("reposition_max_s", 60.0),
 ]
 
 ARRAY_KEYS = ("image", "image_stamp", "image_recv", "depth", "depth_stamp", "depth_recv", "robot_stamp",
@@ -168,6 +182,11 @@ class FreeDriveRecorder(Node):
         self._home_pending_t = 0.0
         self._warn_last = {}
         self._start_override = False
+        self._start_info = {}             # start_kind y pose real de inicio del episodio en curso
+        self._repo_ready = False          # el modo libre de [R] ya se sostuvo (se puede tomar el brazo)
+        self._repo_then_record = False    # al salir del reposicionado, empezar la grabación
+        self._t_repo_ready = 0.0
+        self._recent_xyz = collections.deque(maxlen=400)   # (recv, xyz) recientes, para exigir quietud antes de D1
         self._brakes_confirmed = False    # el operador confirmó con [B] que los frenos se liberaron
         self._brakes_confirmed_t = 0.0
         self._brakes_notice = False       # falta avisar por voz que la confirmación se invalidó
@@ -215,7 +234,8 @@ class FreeDriveRecorder(Node):
         self._cli_home = self.create_client(Trigger, ns + "/go_home3", callback_group=g_clients)
         self._pub_hb = self.create_publisher(Empty, p["heartbeat_topic"], 10)
         self._pub_state = self.create_publisher(String, "~/state", 10)
-        for name, fn in (("confirm_brakes", self._srv_confirm_brakes), ("start", self._srv_start), ("stop", self._srv_stop), ("save", self._srv_save),
+        for name, fn in (("confirm_brakes", self._srv_confirm_brakes), ("start", self._srv_start), ("stop", self._srv_stop),
+                         ("reposition", self._srv_reposition), ("save", self._srv_save),
                          ("discard", self._srv_discard), ("force_save", self._srv_force)):
             self.create_service(Trigger, "~/" + name, fn, callback_group=g_srv)
         self.create_timer(1.0 / max(1.0, float(p["heartbeat_rate_hz"])), self._heartbeat_tick, callback_group=g_hb)
@@ -235,8 +255,8 @@ class FreeDriveRecorder(Node):
         self.get_logger().info("=" * 72)
         self.get_logger().info(" Free-Drive Recorder v%d | %s | %d episodios existentes" % (
             RECORDER_VERSION, self.dataset_dir, n_eps))
-        self.get_logger().info(" [B] confirmar frenos  [Espacio] empezar/parar  [I] empezar sin HOME3  [S] guardar  [F] forzar  "
-                               "[D] descartar  [H][H] volver a HOME3  [N] saltar  [Q] salir  [?] ayuda")
+        self.get_logger().info(" [B] confirmar frenos  [Espacio] empezar/parar  [I] empezar sin HOME3  [R] reposicionar a mano  "
+                               "[S] guardar  [F] forzar  [D] descartar  [H][H] volver a HOME3  [N] saltar  [Q] salir  [?] ayuda")
         self.get_logger().info("=" * 72)
         self._announce_next()
         self._say_brake_instructions()
@@ -313,16 +333,16 @@ class FreeDriveRecorder(Node):
     def _label(self):
         e = self._entry
         if e is not None:
-            return fl.episode_label(e["cell"], e["yaw_deg"])
+            return fl.episode_label_entry(e)
         return str(self.p["label"])
 
     def _announce_next(self):
         self._entry = self._current_entry()
         e = self._entry
         if e is not None:
-            words = fl.yaw_words(e["yaw_deg"]).replace("°", " grados")
-            self.get_logger().info("Siguiente: #%d celda %d, hojas %s" % (e["index"], e["cell"], fl.yaw_words(e["yaw_deg"])))
-            say("Siguiente: celda %d, hojas %s. Espacio para empezar." % (e["cell"], words))
+            self.get_logger().info("Siguiente: #%d celda %d, hojas %s%s" % (
+                e["index"], e["cell"], fl.yaw_words(e["yaw_deg"]), (" | " + str(e["description"])) if e.get("description") else ""))
+            say(fl.entry_announcement(e))
         elif self.schedule:
             self.get_logger().info("Programa completo (o todas saltadas).")
             say("Programa completo. Espacio para empezar una demo extra.")
@@ -385,6 +405,7 @@ class FreeDriveRecorder(Node):
             stamp = recv
         with self._lock:
             self._last_robot = recv
+            self._recent_xyz.append((recv, xyz))
             self._robot = {"mode": int(msg.mode), "err": int(msg.err), "state": int(msg.state), "joints": joints,
                            "pose": pose, "xyz": xyz, "quat": quat, "mt_brake": int(msg.mt_brake),
                            "mt_able": int(msg.mt_able)}
@@ -414,53 +435,97 @@ class FreeDriveRecorder(Node):
             self._pub_hb.publish(Empty())
 
     # ------------------------------------------------------------------ inicio
-    def _start_problem(self, override):
+    def _start_problem(self, override, for_reposition=False):
+        """Motivo por el que no se puede empezar (None si se puede). ``for_reposition``: solo las condiciones de
+        entrada al modo libre (sin cámara ni inicio)."""
+        return self._evaluate_start(override, for_reposition)[0]
+
+    def _evaluate_start(self, override, for_reposition=False):
+        """``(problema | None, info)``. ``info`` lleva ``start_kind`` y la pose real de inicio (TCP y juntas)."""
         now, p = self._now(), self.p
         st = self._bridge_status
         if not st or time.time() - self._bridge_status_t > float(p["bridge_status_timeout_s"]):
-            return "puente no disponible (sin ~/status reciente)"
+            return "puente no disponible (sin ~/status reciente)", {}
         if st.get("armed") == "True":
-            return "el puente está ARMADO: desármalo"
+            return "el puente está ARMADO: desármalo", {}
         if st.get("free_drive_enabled") != "True":
-            return "Free-Drive no habilitado en el puente"
+            return "Free-Drive no habilitado en el puente", {}
         if st.get("free_drive") == "True":
-            return "el puente ya está en Free-Drive"
-        if now - self._last_color > float(p["stream_timeout_s"]):
-            return "sin imagen de color reciente"
-        if p["record_depth"] and now - self._last_depth > float(p["stream_timeout_s"]):
-            return "sin profundidad reciente"
-        if self._cam_info is None:
-            return "sin CameraInfo"
+            return "el puente ya está en Free-Drive", {}
+        if not for_reposition:
+            if now - self._last_color > float(p["stream_timeout_s"]):
+                return "sin imagen de color reciente", {}
+            if p["record_depth"] and now - self._last_depth > float(p["stream_timeout_s"]):
+                return "sin profundidad reciente", {}
+            if self._cam_info is None:
+                return "sin CameraInfo", {}
         r = self._robot
         if r is None or now - self._last_robot > float(p["stream_timeout_s"]):
-            return "sin robot_states reciente"
+            return "sin robot_states reciente", {}
         if r["err"] != 0:
-            return "el controlador reporta error C%d" % r["err"]
+            return "el controlador reporta error C%d" % r["err"], {}
         if p["require_brake_confirmation"] and not self._brakes_confirmed:
             return ("falta confirmar los frenos: en RViz Release brakes, escucha que se liberen las 5 juntas "
-                    "y pulsa B")
-        if p["require_home3_start"] and not override:
-            home = self.limits.home3_joints
-            n = min(len(home), len(r["joints"]))
-            dev = max(abs(r["joints"][i] - home[i]) for i in range(n)) if n else float("inf")
-            if dev > float(p["home3_joint_tol_rad"]):
-                return "el brazo no está en HOME3 (desviación %.3f rad > %.3f)" % (dev, float(p["home3_joint_tol_rad"]))
+                    "y pulsa B"), {}
+        info = {}
+        if not for_reposition:
+            kind, problem, info = self._evaluate_home3_start(r, override, now)
+            if problem is not None:
+                return problem, {}
+            info["start_kind"] = kind
         if fl.free_disk_gb(self.dataset_dir) < float(p["min_free_disk_gb"]):
-            return "poco disco libre (%.1f GB)" % fl.free_disk_gb(self.dataset_dir)
-        return None
+            return "poco disco libre (%.1f GB)" % fl.free_disk_gb(self.dataset_dir), {}
+        return None, info
+
+    def _evaluate_home3_start(self, r, override, now):
+        """``(start_kind, problema | None, info)`` del inicio con el brazo en ``r``. D1 (``start == previous_end``):
+        sin HOME3, pero con el brazo quieto. Si no, HOME3 por juntas o, en modo ``near``, por TCP y orientación."""
+        p = self.p
+        dev = fl.home3_deviation(r["joints"], r["xyz"], r["quat"], self.limits.home3_joints,
+                                 p["home3_tcp_xyz_m"], p["home3_tcp_quat_xyzw"])
+        info = {"start_pose": {
+            "tcp_xyz_m": [float(v) for v in r["xyz"]], "tcp_quat_xyzw": [float(v) for v in r["quat"]],
+            "joints_rad": [float(v) for v in r["joints"]], "dev_home3_joint_rad": dev["joint_rad"],
+            "dev_home3_m": dev["pos_m"], "dev_home3_deg": dev["rot_deg"]}}
+        if override:
+            return "override", None, info
+        entry = self._entry
+        if entry is not None and fl.entry_start_mode(entry) == "previous_end":
+            with self._lock:
+                samples = list(self._recent_xyz)
+            if not fl.is_still(samples, now, float(p["previous_end_still_s"]), float(p["static_speed_m_s"])):
+                return "previous_end", "el brazo no está quieto (reaproximación: no lo muevas, mueve solo la herramienta)", info
+            return "previous_end", None, info
+        kind = fl.classify_home3_start(dev, str(p["home3_start_mode"]), float(p["home3_joint_tol_rad"]),
+                                       float(p["home3_near_tol_m"]), float(p["home3_near_tol_deg"]))
+        if kind is not None:
+            return kind, None, info
+        if not p["require_home3_start"]:
+            return "unchecked", None, info
+        return "", fl.home3_problem_text(dev, str(p["home3_start_mode"]), float(p["home3_joint_tol_rad"]),
+                                         float(p["home3_near_tol_m"]), float(p["home3_near_tol_deg"])), info
 
     def action_start(self, override=False):
         with self._lock:
             if self._homing:
                 return False, "volviendo a HOME3: espera"
+            if self.state == REPOSITIONING:          # [Espacio] tras reposicionar: soltar y empezar
+                if self._begin_reposition_exit("manual", True):
+                    return True, "soltando el brazo para empezar"
+                return False, "entrando al modo libre: espera"
             if self.state != IDLE:
                 return False, "estado %s: no se puede empezar" % self.state
-            problem = self._start_problem(override)
+            problem, info = self._evaluate_start(override)
             if problem is not None:
                 self.get_logger().error("No se puede empezar: %s" % problem)
                 say("No se puede empezar: %s" % problem)
                 beep("error")
                 return False, problem
+            self._start_info = info
+            self.get_logger().info("Inicio: %s (a %s de HOME3)" % (
+                info.get("start_kind"), ("%.1f cm, %.1f°" % (100.0 * info["start_pose"]["dev_home3_m"],
+                                                             info["start_pose"]["dev_home3_deg"]))
+                if info.get("start_pose", {}).get("dev_home3_m") is not None else "?"))
             self._start_override = bool(override)
             r0 = self._robot or {}
             self._brakes_at_start = {"brakes_confirmed_t": self._brakes_confirmed_t if self._brakes_confirmed else None,
@@ -507,7 +572,9 @@ class FreeDriveRecorder(Node):
         self._brakes_confirmed = False
         self._brakes_notice = False
 
-    def _start_worker(self):
+    def _enter_free_mode(self):
+        """Protocolo de entrada al modo libre (grabar o reposicionar): manos fuera, ``free_drive_on``, modo 2 y
+        ``entry_settle_s`` sostenido. True si queda listo; si no, avisa, vuelve a IDLE y devuelve False."""
         p = self.p
         # Manos fuera: con el brazo agarrado al entrar al modo 2 el controlador marca C37 (observado el 2026-12-03).
         say("Suelta el brazo. Entro al modo libre.")
@@ -515,7 +582,7 @@ class FreeDriveRecorder(Node):
         while time.time() - t0 < float(p["hands_off_delay_s"]):
             if self._quit:
                 self._abort_start(False)
-                return
+                return False
             time.sleep(0.02)
         ok, msg = self._call_trigger(self._cli_on, float(p["service_timeout_s"]))
         if ok:
@@ -535,7 +602,7 @@ class FreeDriveRecorder(Node):
                 say("No se puede empezar: %s" % msg)
                 beep("error")
             self._abort_start(True)
-            return
+            return False
         # Asentamiento: el modo 2 debe sostenerse sin error con robot_states nuevos antes de dejar tomar el brazo.
         t0 = time.time()
         while time.time() - t0 < float(p["entry_settle_s"]):
@@ -546,8 +613,13 @@ class FreeDriveRecorder(Node):
             if why is not None:
                 self._entry_dropped(why)
                 self._abort_start(True)
-                return
+                return False
             time.sleep(0.02)
+        return True
+
+    def _start_worker(self):
+        if not self._enter_free_mode():
+            return
         with self._lock:
             self._clear_buffers()
             self._t_confirmed = self._now()
@@ -555,6 +627,87 @@ class FreeDriveRecorder(Node):
             self._set_state(RECORDING)
         beep("start")
         say("Libre. Ahora puedes tomar el brazo.")
+
+    # ------------------------------------------------------------------ reposicionar a mano ([R])
+    def action_reposition(self):
+        """[R]: entra al modo libre SIN grabar (mismo protocolo de entrada) para llevar el brazo a mano cerca de HOME3.
+        Con el modo activo, [R] lo suelta. Solo en IDLE (tras guardar o descartar); nunca durante la grabación."""
+        with self._lock:
+            if self.state == REPOSITIONING:
+                if not self._repo_ready:
+                    return False, "entrando al modo libre: espera"
+                return self._begin_reposition_exit("manual", False), "soltando el brazo"
+            if self._homing:
+                return False, "volviendo a HOME3: espera"
+            if self.state != IDLE:
+                return False, "estado %s: [R] solo en IDLE (guarda o descarta antes; no durante la grabación)" % self.state
+            problem = self._start_problem(True, for_reposition=True)
+            if problem is not None:
+                self.get_logger().error("No se puede reposicionar: %s" % problem)
+                say("No se puede reposicionar: %s" % problem)
+                beep("error")
+                return False, problem
+            self._fd_requested = True
+            self._fd_exit_failed = False
+            self._repo_ready = False
+            self._repo_then_record = False
+            self._status_at_start = self._bridge_status_text
+            self._set_state(REPOSITIONING)
+        threading.Thread(target=self._reposition_worker, daemon=True).start()
+        return True, "reposicionando: entrando al modo libre"
+
+    def _reposition_worker(self):
+        if not self._enter_free_mode():
+            return
+        with self._lock:
+            self._t_repo_ready = self._now()
+            self._repo_ready = True
+        beep("start")
+        say("Libre. Lleva el brazo cerca de HOME3. R o espacio al terminar.")
+
+    def _begin_reposition_exit(self, reason, then_record):
+        with self._lock:
+            if self.state != REPOSITIONING or not self._repo_ready:
+                return False
+            self._repo_then_record = bool(then_record)
+            self._repo_ready = False
+            self._set_state(RELEASING)
+        self.get_logger().info("Soltando el brazo (%s)" % reason)
+        threading.Thread(target=self._release_worker, args=(reason,), daemon=True).start()
+        return True
+
+    def _release_worker(self, reason):
+        """Sale del modo libre (``free_drive_off``), confirma el modo 0 y vuelve a IDLE; con ``then_record``, empieza."""
+        then_record = self._repo_then_record
+        beep("stop")
+        say("Suelte el brazo." if reason != "timeout" else "Tiempo agotado. Suelte el brazo.")
+        ok, msg = self._call_trigger(self._cli_off, float(self.p["service_timeout_s"]))
+        if ok:
+            t0 = time.time()
+            while time.time() - t0 < 3.0:
+                r = self._robot
+                if r is not None and r["mode"] == 0:
+                    break
+                time.sleep(0.02)
+            else:
+                ok, msg = False, "el controlador no reportó modo 0 en 3 s"
+        if ok:
+            self.get_logger().info("Free-Drive off (reposicionado): %s" % msg)
+            self._fd_requested = False
+        else:
+            self._fd_exit_failed = True
+            self.get_logger().error(
+                "Free-Drive NO confirmó la salida: %s. El latido se corta ahora y el puente sale solo en ~1 s. "
+                "Sujeta el brazo; si sigue flojo: UFACTORY Studio (apagar Manual Mode), parada de emergencia o "
+                "tools/xarm5/freedrive/fd_session.sh emergency-exit." % msg)
+            beep("error")
+            say("Atención: sujeta el brazo, no salió del modo libre.")
+        self._set_state(IDLE)
+        if ok and then_record:
+            t0 = time.time()
+            while time.time() - t0 < 3.0 and self._bridge_status.get("free_drive") == "True":
+                time.sleep(0.05)               # el ~/status del puente llega a 1 Hz
+            self.action_start(False)
 
     # ------------------------------------------------------------------ parada
     def action_stop(self, reason="manual"):
@@ -633,7 +786,8 @@ class FreeDriveRecorder(Node):
                         "stop_reason": self._stop_reason, "t_start": self._t_start,
                         "t_confirmed": self._t_confirmed, "t_stop": self._t_stop,
                         "override": self._start_override, "entry": self._entry, "label": self._label(),
-                        "status": self._status_at_start, "brakes": dict(self._brakes_at_start)}
+                        "status": self._status_at_start, "brakes": dict(self._brakes_at_start),
+                        "start": dict(self._start_info)}
         m = qc["metrics"]
         lines = ["Resumen: motivo=%s duración=%.1f s recorrido=%.3f m quietud final=%.2f s vel.máx=%.3f m/s "
                  "imágenes=%d profundidades=%d muestras=%d huecos (sellos) robot=%.3f s cámara=%.3f s, profundidad=%.3f s" % (
@@ -722,6 +876,8 @@ class FreeDriveRecorder(Node):
             "t_start": rv["t_start"], "t_free_drive_confirmed": rv["t_confirmed"], "t_onset": rv["t_onset"],
             "t_hold_start": rv["t_hold"], "t_stop": rv["t_stop"], "stop_reason": rv["stop_reason"],
             "save_trigger": trigger, "start_override": bool(rv["override"]),
+            "start_kind": (rv.get("start") or {}).get("start_kind", ""),
+            "start_pose": (rv.get("start") or {}).get("start_pose"),
             "qc_ok": bool(qc["ok"]),
             "qc": {"problems": qc["problems"], "warnings": qc["warnings"], "metrics": qc["metrics"]},
             "schedule": sched, "label": rv["label"],
@@ -849,6 +1005,8 @@ class FreeDriveRecorder(Node):
             return self.action_start(False)
         if self.state == RECORDING:
             return self._begin_stop("manual"), "parando"
+        if self.state == REPOSITIONING:
+            return self.action_start(False)
         return False, "estado %s" % self.state
 
     # ------------------------------------------------------------------ servicios
@@ -858,6 +1016,10 @@ class FreeDriveRecorder(Node):
 
     def _srv_start(self, _req, res):
         res.success, res.message = self.action_start(False)
+        return res
+
+    def _srv_reposition(self, _req, res):
+        res.success, res.message = self.action_reposition()
         return res
 
     def _srv_stop(self, _req, res):
@@ -890,12 +1052,17 @@ class FreeDriveRecorder(Node):
         if self._quit:
             if self.state == RECORDING:
                 self._begin_stop("manual")
+            elif self.state == REPOSITIONING:
+                self._begin_reposition_exit("quit", False)
             if self._t_quit == 0.0:
                 self._t_quit = time.time()
             if self.state in (IDLE, REVIEW) or time.time() - self._t_quit > 30.0:
                 rclpy.try_shutdown()                 # termina executor.spin() en main
                 return
         self._check_brakes_validity()
+        if self.state == REPOSITIONING:
+            self._tick_reposition()
+            return
         if self.state != RECORDING:
             return
         now, p = self._now(), self.p
@@ -932,6 +1099,40 @@ class FreeDriveRecorder(Node):
                 if reason == "controller_error":
                     say("Error del controlador. Suelta el brazo. En RViz, Release brakes y luego B.")
             self._begin_stop(reason)
+
+    def _tick_reposition(self):
+        """Vigila el modo libre del reposicionado ([R]): modo, error, flujo de robot, puente y ``reposition_max_s``."""
+        if not self._repo_ready:
+            return
+        now, p = self._now(), self.p
+        with self._lock:
+            r = self._robot
+            t_ready = self._t_repo_ready
+        reason = None
+        if r is not None and r["mode"] != 2:
+            reason = "mode_changed"
+        elif r is not None and r["err"] != 0:
+            reason = "controller_error"
+        elif now - self._last_robot > float(p["stream_timeout_s"]):
+            reason = "robot_states_lost"
+        elif time.time() - self._bridge_status_t > float(p["bridge_status_timeout_s"]):
+            reason = "bridge_lost"
+        elif not self._fd_active and now - t_ready > 1.0:
+            reason = "bridge_lost"
+        elif now - t_ready > float(p["reposition_max_s"]):
+            reason = "timeout"
+        if reason is None:
+            self._live_warnings(r)
+            return
+        if reason == "timeout":
+            self.get_logger().warn("Reposicionado: se agotó reposition_max_s (%.0f s); se suelta el brazo."
+                                   % float(p["reposition_max_s"]))
+        else:
+            self.get_logger().error("Reposicionado interrumpido por %s" % reason)
+            beep("error")
+            if reason == "controller_error":
+                say("Error del controlador. Suelta el brazo. En RViz, Release brakes y luego B.")
+        self._begin_reposition_exit(reason, False)
 
     def _auto_stop_due(self):
         """Evalúa la quietud final a ~4 Hz (con un filtro barato antes del análisis completo)."""
@@ -1000,6 +1201,8 @@ class FreeDriveRecorder(Node):
                     self._report(self.action_confirm_brakes())
                 elif low == "i":
                     self.action_start(True)
+                elif low == "r":
+                    self._report(self.action_reposition())
                 elif low == "s":
                     self._report(self.action_save(False))
                 elif low == "f":
@@ -1015,7 +1218,8 @@ class FreeDriveRecorder(Node):
                     break
                 elif ch == "?":
                     self.get_logger().info(
-                        "[B] confirmar frenos | [Espacio/Enter] empezar o parar | [I] empezar sin HOME3 | [S] guardar | [F] forzar | "
+                        "[B] confirmar frenos | [Espacio/Enter] empezar o parar | [I] empezar sin HOME3 | "
+                        "[R] reposicionar a mano sin grabar ([R]/[Espacio] lo suelta) | [S] guardar | [F] forzar | "
                         "[D] descartar | [H][H] volver a HOME3 | [N] saltar entrada | [Q] salir")
         except Exception as exc:  # noqa: BLE001
             self.get_logger().error("teclado: %s" % exc)

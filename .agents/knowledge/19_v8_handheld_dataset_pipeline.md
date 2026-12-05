@@ -206,3 +206,30 @@ La regla literal del repo ("nunca sobrescribir ni borrar un dataset; cada correc
 - **Se puede entrenar.** Con la llegada corregida no hace falta regrabar para empezar.
 - **Regrabar sirve solo si esas 6 combinaciones deben funcionar en el robot.** Habría que hacerlas con un final alcanzable (en diagonal, desde más cerca del robot, como ya sugiere la guía), sumando las 3 demos a 180° que DROID rechazó: unas 25–30 demos.
 - **Cuántas demos hacen falta** no se puede saber antes de entrenar. Hay que entrenar y comparar con la mitad de los datos.
+
+## 10. Sesgo de altura de las poses de v8: +22 mm (medido el 2026-12-03/05)
+
+- **Cómo apareció:** al armar los objetivos de profundidad de 5a (`tools/xarm5/build_geometry_targets.py`), la mesa vista
+  con la profundidad queda **+22,8 mm** (mediana; p10–p90 de 15 a 31 mm) sobre la altura de los ArUco (`table_z` 0,020 m).
+- **Cómo es:**
+  - **constante dentro de cada demo:** +24 al inicio, +23 a la mitad, +21 al final;
+  - no depende de la distancia de la cámara a la mesa;
+  - varía entre demos, de ~14 a 35 mm;
+  - la inclinación de la mesa sale bien: 1,5° con la pose real, sin proyectar a `arm_plane`.
+- **Causa principal:** el anclaje de la pose de inicio (`estimate_start_poses.py`: PnP con los ArUco + IMU), que DROID
+  arrastra toda la demo.
+  - El lado medido con pie de metro (2026-12-05) es **49,9 mm**.
+  - En `table_markers.yaml` dice 51,21 (id 12) y 50,6 (id 14), valores triangulados con 4 px de RMS.
+  - PnP sobreestima entonces la distancia en un 1,4–2,6 %, o sea 10–18 mm a 0,7 m.
+  - Queda ~1–2 % de diferencia entre la profundidad y PnP sin explicar (`qc_depth_vs_pnp.json`: profundidad ×1,0 ≈ 0,962 · PnP).
+- **Consecuencias:**
+  - la z absoluta del estado de v8 está ~2 cm alta respecto de la mesa real;
+  - no afecta a las acciones `relative_ee` ni a una política sin estado (R1);
+  - e125 funcionó en el robot con ese sesgo;
+  - al mezclar v8 con Free-Drive (pose de los encoders, sin sesgo) en R0 o R2, la misma altura física queda ~2 cm distinta según la fuente.
+- **Decisión del usuario (2026-12-05):**
+  - aceptarlo y documentarlo;
+  - no corregir `table_markers.yaml`, porque cambiaría el armado de v8 si se rehace;
+  - el usuario recuerda que la variación de la pose de inicio cerca de HOME3 es deseable en imitación, para no atar el modelo a un punto de partida exacto.
+- **Evidencia:** `datasets/evaluations_real_v8_xarm5/geometry_targets/` (`qc_height_bias.*`, `qc_depth_vs_pnp.*`, README),
+  con los scripts `tools/xarm5/diagnose_geometry_height_bias.py` y `tools/xarm5/diagnose_depth_vs_pnp.py`.

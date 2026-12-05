@@ -7,7 +7,7 @@ xarm5_freedrive_recorder:
     dataset_name: "demonstrations_freedrive_v1"      # carpeta bajo output_root; un recolector por carpeta (flock)
     output_root: "/ros_ws/datasets/raw_freedrive"    # volumen montado desde el host (docker-compose.freedrive.yml)
     bridge_params_file: ""                           # "" = xarm5_real_params.yaml del share de visuomotor_bringup
-    schedule_file: ""                                # CSV de celdas (index,cell,yaw_deg,rep,description); "" = sin programa
+    schedule_file: ""                                # CSV de celdas (index,cell,yaw_deg,rep,description[,kind,...]); "" = sin programa
     label: ""                                        # etiqueta fija si no hay programa
 
     # --- Tópicos ---
@@ -24,6 +24,18 @@ xarm5_freedrive_recorder:
     image_size: 256                                  # lado de la imagen guardada (como el dataset de entrenamiento)
     require_home3_start: true                        # empezar solo con las juntas en HOME3 ([I] lo ignora y queda registrado)
     home3_joint_tol_rad: 0.03
+    # Inicio CERCA de HOME3 (variación natural de la pose de partida, para no atar el modelo a un punto; plan de
+    # generalización de altura, notas de F0). "joints" = como hasta ahora (solo juntas a home3_joint_tol_rad);
+    # "near" acepta además el TCP a home3_near_tol_m y la orientación a home3_near_tol_deg de HOME3. [R] lleva el
+    # brazo a mano sin grabar. El inicio queda registrado en cada episodio (start_kind y start_pose).
+    home3_start_mode: "joints"                       # joints | near
+    home3_near_tol_m: 0.05
+    home3_near_tol_deg: 10.0
+    # HOME3 en link_base (TCP medido tras go_home3 el 2026-11-24: experiments/vio_gt/2026-11-24/home3_tcp.json)
+    home3_tcp_xyz_m: [0.15005, -0.00004, 0.75001]
+    home3_tcp_quat_xyzw: [0.97678, -0.00980, 0.21219, 0.02808]
+    previous_end_still_s: 0.5                        # D1 (start == previous_end): el brazo debe llevar quieto este tiempo
+    reposition_max_s: 60.0                           # [R]: tope del modo libre sin grabar; pasado el tiempo se suelta solo
 
     # --- Parada y guardado automáticos (criterio de quietud del recolector v8) ---
     auto_stop: true                                  # parar solo al quedar quieto sobre la herramienta

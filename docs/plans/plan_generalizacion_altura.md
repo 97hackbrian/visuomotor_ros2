@@ -7,7 +7,7 @@
 - profundidad con **5a**: supervisión geométrica solo en entrenamiento, tipo LEAP;
 - **5b** (la nube como entrada) queda de respaldo, si 5a no funciona o no mejora lo que hay.
 
-**Estado:** plan completo. Nada implementado ni commiteado. El modelo desplegado (v8, época 125, en adelante «e125»)
+**Estado:** plan completo. F0 en curso desde el 2026-12-03 (ver «Notas de F0» al final). El modelo desplegado (v8, época 125, en adelante «e125»)
 no cambia hasta que un candidato cumpla el criterio de adopción (sección 11).
 
 Índice: 1 problema · 2 requisitos · 3 evidencia · 4 arquitectura · 5 datos de Free-Drive · 6 dataset combinado y
@@ -448,3 +448,32 @@ El `programador` implementa, el agente principal revisa el diff y las pruebas, y
 - Black et al. 2025, *Real-Time Execution of Action Chunking Flow Policies.* https://arxiv.org/abs/2506.07339
 - Chi et al. 2024, *Universal Manipulation Interface.* https://arxiv.org/abs/2402.10329
 - DP3, iDP3, Rasool et al. y otros sobre la profundidad: `.agents/knowledge/22_depth_input_evaluation.md` §9.
+
+## Notas de F0 (2026-12-03/05)
+
+- **R0 ya tenía dropout del estado:** e125 se entrenó con `proprio_dropout 0.15`, que pone en 0 todo el estado crudo, sin
+  indicador. R0 («como hoy») lo incluye, y R2 es R0 más el dropout de la z (p = 0,5, con indicador).
+- **Objetivos de 5a para v8:** van en un zarr aparte (sidecar), `datasets/demonstrations_real_v8_xarm5_2026-11-27_geom.zarr`,
+  alineado 1:1 con la copia congelada, sin copiar las imágenes.
+  - 1024 puntos completos y 512 de primer plano, en orden FPS greedy: los primeros K son un FPS de K.
+  - Umbral del primer plano dependiente de z, con filtro de puntos aislados.
+  - Pose de la cámara real (antes de proyectar a `arm_plane`), reconstruida con las funciones del conversor.
+  - La verificación física falló solo por un sesgo de altura de +22 mm de las poses de v8, aceptado por el usuario el
+    2026-12-05 (conocimiento 19 §10).
+- **Mezcla de fuentes en R0 y R2:** la z absoluta de v8 está ~2 cm alta respecto de Free-Drive. Evaluar R0 y R2 por fuente.
+- **Variación de la pose de inicio (usuario, 2026-12-05):** que los tipos A, B y C empiecen CERCA de HOME3, no exactamente en
+  HOME3, para no atar el modelo a un punto de partida. Revisar la tolerancia de inicio del recolector (`require_home3_start`)
+  y registrar la pose real de inicio.
+- **Barrido de reactividad offline de e125** (2026-12-05, `experiments/reactivity_sweep/e125_v8val/`):
+  - Condiciones: 23 demos de validación × 3 semillas, en lazo abierto con teacher forcing. Las 3 comprobaciones de
+    exactitud pasan; con k = 0 y n = 3 reproduce el replay de e125.
+  - **Hoy (n = 3, k = 0):** t90 de 0,6 s, jerk suavizado 10,7 y retraso de intención p95 de 15,7 mm.
+  - **Con n = 3:** k = 0,2 da t90 de 0,45 s, jerk +4 % y retraso de 7,7 mm; k = 0,3 da 0,3 s, +7 % y 5,2 mm.
+  - **n = 2 domina a lo de hoy:** k = 0,2 da t90 de 0,4 s y jerk 7,5; k = 0,3 da 0,3 s y 8,8. Son más rápidos Y más suaves
+    que n = 3 con k = 0, porque se promedian más trozos.
+  - **Condición de n = 2:** una inferencia cada 100 ms en la Jetson, que hoy tarda 58–69 ms con 5 pasos DDIM y el CUDA
+    Graph. Hay que medir que el nodo sostenga 20 Hz.
+  - **Pendiente antes de cambiar el YAML de la Jetson:**
+    1. latencia con n = 2;
+    2. lazo cerrado simulado (`check_policy_closed_loop_sim.py`) con los candidatos;
+    3. ensayo en el robot con la herramienta moviéndose (episodios D).

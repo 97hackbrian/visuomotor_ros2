@@ -34,6 +34,7 @@ from visuomotor_bringup.xarm5_interface import (
     brake_report,
     from_robot_pose,
     joints_near_limits,
+    rotation_angle,
     rpy_to_quat,
 )
 
@@ -477,9 +478,103 @@ def episode_label(cell: int, yaw_deg: float) -> str:
     return "c%d %s" % (int(cell), ys)
 
 
+ENTRY_KINDS = ("A", "B", "C", "D1", "D2")
+HEIGHT_WORDS = {"mesa": "sobre la mesa", "plataforma": "sobre una plataforma", "baja": "mano a altura baja",
+                "media": "mano a altura media", "alta": "mano a altura alta"}
+_UNITS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce",
+          "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno",
+          "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho",
+          "veintinueve"]
+_TENS = {30: "treinta", 40: "cuarenta", 50: "cincuenta", 60: "sesenta", 70: "setenta", 80: "ochenta", 90: "noventa"}
+
+
+def spanish_number(n: int) -> str:
+    """Entero 0..199 en palabras (para la voz); fuera de rango, los dígitos."""
+    n = int(n)
+    if n < 0 or n > 199:
+        return str(n)
+    if n < 30:
+        return _UNITS[n]
+    if n < 100:
+        t, u = (n // 10) * 10, n % 10
+        return _TENS[t] if u == 0 else "%s y %s" % (_TENS[t], _UNITS[u])
+    if n == 100:
+        return "cien"
+    return "ciento " + spanish_number(n - 100)
+
+
+def yaw_spoken(yaw_deg: float) -> str:
+    """Orientación de las hojas hablada: 'cero', 'más noventa', 'menos cuarenta y cinco', 'ciento ochenta'."""
+    y = ((float(yaw_deg) + 180.0) % 360.0) - 180.0
+    if abs(abs(y) - 180.0) < 1e-6:
+        return spanish_number(180)
+    r = int(round(abs(y)))
+    if r == 0:
+        return "cero"
+    return ("más " if y > 0 else "menos ") + spanish_number(r)
+
+
+def _cm_words(cm: float) -> str:
+    return spanish_number(int(round(cm))) if abs(cm - round(cm)) < 1e-6 else ("%g" % cm)
+
+
+def entry_kind(entry) -> str:
+    """Tipo del programa v2 (``A``, ``B``, ``C``, ``D1``, ``D2``) o '' si es un programa v1 sin tipos."""
+    return str((entry or {}).get("kind") or "").strip().upper()
+
+
+def entry_start_mode(entry) -> str:
+    """``previous_end`` si la entrada parte de la pose final del episodio anterior (D1); si no, ``home3``."""
+    return "previous_end" if str((entry or {}).get("start") or "").strip() == "previous_end" else "home3"
+
+
+def episode_label_entry(entry) -> str:
+    """Etiqueta del episodio con el tipo del programa v2: ``A c5 +90``, ``B15 c5 +90``, ``C-media c2 0``, ``D1 c7 -45``;
+    sin tipo (programa v1), la de siempre (``c5 +90``)."""
+    base = episode_label(entry["cell"], entry["yaw_deg"])
+    kind = entry_kind(entry)
+    if not kind:
+        return base
+    hc = str(entry.get("height_class") or "")
+    if kind == "B" and entry.get("platform_cm") not in (None, ""):
+        kind = "B%g" % float(entry["platform_cm"])
+    elif kind == "C" and hc:
+        kind = "C-%s" % hc
+    elif kind in ("D1", "D2") and hc:
+        kind = "%s-%s" % (kind, hc)
+    return "%s %s" % (kind, base)
+
+
+def entry_announcement(entry) -> str:
+    """Frase de voz del PRÓXIMO episodio (corta, en español). Programa v1 (sin tipo): celda y hojas como siempre."""
+    cell = int(entry["cell"])
+    kind = entry_kind(entry)
+    if not kind:
+        return "Siguiente: celda %d, hojas %s. Espacio para empezar." % (
+            cell, yaw_words(entry["yaw_deg"]).replace("°", " grados"))
+    where = "celda %s, %s" % (spanish_number(cell), yaw_spoken(entry["yaw_deg"]))
+    hc = str(entry.get("height_class") or "")
+    plat = entry.get("platform_cm")
+    if kind == "A":
+        text = "Herramienta sobre la mesa, %s." % where
+    elif kind == "B":
+        text = ("Plataforma de %s centímetros, %s." % (_cm_words(float(plat)), where) if plat not in (None, "")
+                else "Plataforma, %s." % where)
+    elif kind == "C":
+        text = "Herramienta en la mano, altura %s, %s." % (hc or "media", where)
+    elif kind == "D1":
+        text = ("Reaproximación: mueva la herramienta a %s antes de empezar. No mueva el brazo." % where)
+    elif kind == "D2":
+        text = "Corrección: a mitad de camino, mueva la herramienta. Empiece en %s." % where
+    else:
+        text = "%s, %s." % (kind, where)
+    return text + " Espacio para empezar."
+
+
 def load_schedule(path) -> List[dict]:
     """Programa CSV como lista de dicts (conserva columnas extra): ``index``/``cell``/``rep`` int, ``yaw_deg``
-    float (y ``platform_cm`` float si existe)."""
+    float (y ``platform_cm`` / ``tool_height_cm`` float si existen; las demás columnas del programa v2 quedan como
+    texto: ``kind``, ``height_class``, ``start``, ``tool_motion``, ``block``)."""
     out = []
     with open(str(path), newline="") as f:
         for row in csv.DictReader(f):
@@ -488,8 +583,9 @@ def load_schedule(path) -> List[dict]:
             e["cell"] = int(row["cell"])
             e["yaw_deg"] = float(row["yaw_deg"])
             e["rep"] = int(row.get("rep") or 0)
-            if "platform_cm" in row and row["platform_cm"] not in (None, ""):
-                e["platform_cm"] = float(row["platform_cm"])
+            for col in ("platform_cm", "tool_height_cm"):
+                if col in row and row[col] not in (None, ""):
+                    e[col] = float(row[col])
             out.append(e)
     return out
 
@@ -659,3 +755,51 @@ def release_dataset_lock(fd) -> None:
         fcntl.flock(fd, fcntl.LOCK_UN)
     finally:
         os.close(fd)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Inicio del episodio: cerca de HOME3, desde la pose final anterior o forzado
+# ---------------------------------------------------------------------------------------------------------------------
+START_KINDS = ("home3_exact", "home3_near", "previous_end", "override", "unchecked")
+
+
+def home3_deviation(joints, xyz, quat, home3_joints, home3_xyz=None, home3_quat=None) -> dict:
+    """Distancia de la pose actual a HOME3: ``joint_rad`` (máx |junta - home3|), ``pos_m`` y ``rot_deg`` (None si falta
+    la pose cartesiana de HOME3)."""
+    n = min(len(home3_joints), len(joints))
+    dev_j = max(abs(float(joints[i]) - float(home3_joints[i])) for i in range(n)) if n else float("inf")
+    dev_p = dev_r = None
+    if home3_xyz is not None and xyz is not None:
+        dev_p = float(np.linalg.norm(np.asarray(xyz, dtype=np.float64) - np.asarray(home3_xyz, dtype=np.float64)))
+    if home3_quat is not None and quat is not None:
+        dev_r = math.degrees(rotation_angle(quat, home3_quat))
+    return {"joint_rad": float(dev_j), "pos_m": dev_p, "rot_deg": dev_r}
+
+
+def classify_home3_start(dev: dict, mode: str, joint_tol_rad: float, near_tol_m: float, near_tol_deg: float):
+    """``home3_exact`` (juntas a <= ``joint_tol_rad``), ``home3_near`` (modo ``near``: TCP a <= ``near_tol_m`` y
+    orientación a <= ``near_tol_deg``) o None (fuera de tolerancia)."""
+    if dev["joint_rad"] <= float(joint_tol_rad):
+        return "home3_exact"
+    if (str(mode) == "near" and dev["pos_m"] is not None and dev["rot_deg"] is not None
+            and dev["pos_m"] <= float(near_tol_m) and dev["rot_deg"] <= float(near_tol_deg)):
+        return "home3_near"
+    return None
+
+
+def home3_problem_text(dev: dict, mode: str, joint_tol_rad: float, near_tol_m: float, near_tol_deg: float) -> str:
+    """Texto del rechazo de inicio por estar lejos de HOME3."""
+    if str(mode) == "near" and dev["pos_m"] is not None and dev["rot_deg"] is not None:
+        return ("el brazo no está cerca de HOME3 (a %.1f cm y %.1f° de HOME3; se aceptan %.1f cm y %.0f°)" % (
+            100.0 * dev["pos_m"], dev["rot_deg"], 100.0 * float(near_tol_m), float(near_tol_deg)))
+    return "el brazo no está en HOME3 (desviación %.3f rad > %.3f)" % (dev["joint_rad"], float(joint_tol_rad))
+
+
+def is_still(samples, now: float, window_s: float, max_speed_m_s: float) -> bool:
+    """¿El TCP estuvo quieto en los últimos ``window_s``? ``samples``: lista de ``(t, xyz)``. Exige muestras que cubran
+    casi toda la ventana y que el desplazamiento máximo no pase de ``max_speed_m_s * window_s``."""
+    pts = [(float(t), np.asarray(x, dtype=np.float64)) for t, x in samples if float(now) - float(t) <= float(window_s)]
+    if len(pts) < 2 or pts[-1][0] - pts[0][0] < 0.8 * float(window_s):
+        return False
+    xyz = np.stack([x for _, x in pts])
+    return bool(float(np.linalg.norm(np.ptp(xyz, axis=0))) <= float(max_speed_m_s) * float(window_s))

@@ -1,0 +1,81 @@
+index,cell,yaw_deg,rep,description,kind,height_class,tool_height_cm,platform_cm,start,tool_motion,block
+0,1,45,0,A mesa · c1 +45,A,mesa,0,,home3_near,none,A
+1,9,90,0,A mesa · c9 +90,A,mesa,0,,home3_near,none,A
+2,8,45,0,A mesa · c8 +45,A,mesa,0,,home3_near,none,A
+3,7,180,0,D1 desde el final anterior → c7 180 (mesa),D1,mesa,0,,previous_end,before_start,A
+4,2,180,0,A mesa · c2 180,A,mesa,0,,home3_near,none,A
+5,6,90,0,D2 corrección a mitad de camino · c6 +90 (mesa),D2,mesa,0,,home3_near,mid_approach,A
+6,5,-45,0,A mesa · c5 -45,A,mesa,0,,home3_near,none,A
+7,4,-90,0,A mesa · c4 -90,A,mesa,0,,home3_near,none,A
+8,3,0,0,A mesa · c3 0,A,mesa,0,,home3_near,none,A
+9,4,45,0,D1 desde el final anterior → c4 +45 (mesa),D1,mesa,0,,previous_end,before_start,A
+10,5,90,0,A mesa · c5 +90,A,mesa,0,,home3_near,none,A
+11,6,-45,0,A mesa · c6 -45,A,mesa,0,,home3_near,none,A
+12,1,-90,0,A mesa · c1 -90,A,mesa,0,,home3_near,none,A
+13,3,180,0,A mesa · c3 180,A,mesa,0,,home3_near,none,A
+14,8,-90,0,D1 desde el final anterior → c8 -90 (mesa),D1,mesa,0,,previous_end,before_start,A
+15,9,-45,0,A mesa · c9 -45,A,mesa,0,,home3_near,none,A
+16,2,0,0,D2 corrección a mitad de camino · c2 0 (mesa),D2,mesa,0,,home3_near,mid_approach,A
+17,7,0,0,A mesa · c7 0,A,mesa,0,,home3_near,none,A
+18,8,90,0,A mesa · c8 +90,A,mesa,0,,home3_near,none,A
+19,9,180,0,A mesa · c9 180,A,mesa,0,,home3_near,none,A
+20,7,-90,0,D1 desde el final anterior → c7 -90 (mesa),D1,mesa,0,,previous_end,before_start,A
+21,4,-45,0,A mesa · c4 -45,A,mesa,0,,home3_near,none,A
+22,9,0,0,B 10 cm · c9 0,B,plataforma,10,10,home3_near,none,B10
+23,2,-45,0,B 10 cm · c2 -45,B,plataforma,10,10,home3_near,none,B10
+24,6,90,0,B 10 cm · c6 +90,B,plataforma,10,10,home3_near,none,B10
+25,1,0,0,D1 desde el final anterior → c1 0 (plataforma 10 cm),D1,plataforma,10,10,previous_end,before_start,B10
+26,8,-90,0,B 10 cm · c8 -90,B,plataforma,10,10,home3_near,none,B10
+27,3,180,0,B 10 cm · c3 180,B,plataforma,10,10,home3_near,none,B10
+28,7,-45,0,B 10 cm · c7 -45,B,plataforma,10,10,home3_near,none,B10
+29,5,45,0,B 10 cm · c5 +45,B,plataforma,10,10,home3_near,none,B10
+30,4,-90,0,D1 desde el final anterior → c4 -90 (plataforma 10 cm),D1,plataforma,10,10,previous_end,before_start,B10
+31,5,-90,0,B 10 cm · c5 -90,B,plataforma,10,10,home3_near,none,B10
+32,7,90,0,D2 corrección a mitad de camino · c7 +90 (plataforma 10 cm),D2,plataforma,10,10,home3_near,mid_approach,B10
+33,3,0,0,B 10 cm · c3 0,B,plataforma,10,10,home3_near,none,B10
+34,9,180,0,B 10 cm · c9 180,B,plataforma,10,10,home3_near,none,B10
+35,2,90,0,B 10 cm · c2 +90,B,plataforma,10,10,home3_near,none,B10
+36,4,45,0,D1 desde el final anterior → c4 +45 (plataforma 10 cm),D1,plataforma,10,10,previous_end,before_start,B10
+37,6,-45,0,B 10 cm · c6 -45,B,plataforma,10,10,home3_near,none,B10
+38,1,180,0,B 10 cm · c1 180,B,plataforma,10,10,home3_near,none,B10
+39,8,45,0,B 10 cm · c8 +45,B,plataforma,10,10,home3_near,none,B10
+40,5,90,0,B 10 cm · c5 +90,B,plataforma,10,10,home3_near,none,B10
+41,6,180,0,D1 desde el final anterior → c6 180 (plataforma 10 cm),D1,plataforma,10,10,previous_end,before_start,B10
+42,7,0,0,B 10 cm · c7 0,B,plataforma,10,10,home3_near,none,B10
+43,9,0,0,C mano baja (8.5 cm) · c9 0,C,baja,8.5,,home3_near,none,C-baja
+44,8,45,0,C mano baja (8.5 cm) · c8 +45,C,baja,8.5,,home3_near,none,C-baja
+45,1,180,0,C mano baja (8.5 cm) · c1 180,C,baja,8.5,,home3_near,none,C-baja
+46,3,-45,0,D1 desde el final anterior → c3 -45 (mano baja (8.5 cm)),D1,baja,8.5,,previous_end,before_start,C-baja
+47,6,-45,0,C mano baja (8.5 cm) · c6 -45,C,baja,8.5,,home3_near,none,C-baja
+48,4,-90,0,C mano baja (8.5 cm) · c4 -90,C,baja,8.5,,home3_near,none,C-baja
+49,7,0,0,D2 corrección a mitad de camino · c7 0 (mano baja (8.5 cm)),D2,baja,8.5,,home3_near,mid_approach,C-baja
+50,2,90,0,C mano baja (8.5 cm) · c2 +90,C,baja,8.5,,home3_near,none,C-baja
+51,5,-90,0,C mano baja (8.5 cm) · c5 -90,C,baja,8.5,,home3_near,none,C-baja
+52,7,180,0,C mano baja (8.5 cm) · c7 180,C,baja,8.5,,home3_near,none,C-baja
+53,9,180,0,D1 desde el final anterior → c9 180 (mano baja (8.5 cm)),D1,baja,8.5,,previous_end,before_start,C-baja
+54,8,-90,0,C mano baja (8.5 cm) · c8 -90,C,baja,8.5,,home3_near,none,C-baja
+55,6,90,0,C mano baja (8.5 cm) · c6 +90,C,baja,8.5,,home3_near,none,C-baja
+56,1,180,0,C mano media (16 cm) · c1 180,C,media,16,,home3_near,none,C-media
+57,2,180,0,C mano media (16 cm) · c2 180,C,media,16,,home3_near,none,C-media
+58,8,0,0,C mano media (16 cm) · c8 0,C,media,16,,home3_near,none,C-media
+59,6,-45,0,D1 desde el final anterior → c6 -45 (mano media (16 cm)),D1,media,16,,previous_end,before_start,C-media
+60,3,-90,0,C mano media (16 cm) · c3 -90,C,media,16,,home3_near,none,C-media
+61,5,45,0,C mano media (16 cm) · c5 +45,C,media,16,,home3_near,none,C-media
+62,7,90,0,D2 corrección a mitad de camino · c7 +90 (mano media (16 cm)),D2,media,16,,home3_near,mid_approach,C-media
+63,4,-45,0,C mano media (16 cm) · c4 -45,C,media,16,,home3_near,none,C-media
+64,7,-45,0,C mano media (16 cm) · c7 -45,C,media,16,,home3_near,none,C-media
+65,8,180,0,D1 desde el final anterior → c8 180 (mano media (16 cm)),D1,media,16,,previous_end,before_start,C-media
+66,3,45,0,C mano media (16 cm) · c3 +45,C,media,16,,home3_near,none,C-media
+67,2,0,0,C mano media (16 cm) · c2 0,C,media,16,,home3_near,none,C-media
+68,8,-45,0,C mano alta (25 cm) · c8 -45,C,alta,25,,home3_near,none,C-alta
+69,5,180,0,C mano alta (25 cm) · c5 180,C,alta,25,,home3_near,none,C-alta
+70,4,0,0,C mano alta (25 cm) · c4 0,C,alta,25,,home3_near,none,C-alta
+71,1,180,0,D1 desde el final anterior → c1 180 (mano alta (25 cm)),D1,alta,25,,previous_end,before_start,C-alta
+72,3,-90,0,C mano alta (25 cm) · c3 -90,C,alta,25,,home3_near,none,C-alta
+73,6,-45,0,C mano alta (25 cm) · c6 -45,C,alta,25,,home3_near,none,C-alta
+74,9,45,0,D2 corrección a mitad de camino · c9 +45 (mano alta (25 cm)),D2,alta,25,,home3_near,mid_approach,C-alta
+75,2,-90,0,C mano alta (25 cm) · c2 -90,C,alta,25,,home3_near,none,C-alta
+76,7,90,0,C mano alta (25 cm) · c7 +90,C,alta,25,,home3_near,none,C-alta
+77,4,180,0,D1 desde el final anterior → c4 180 (mano alta (25 cm)),D1,alta,25,,previous_end,before_start,C-alta
+78,6,90,0,C mano alta (25 cm) · c6 +90,C,alta,25,,home3_near,none,C-alta
+79,2,45,0,C mano alta (25 cm) · c2 +45,C,alta,25,,home3_near,none,C-alta

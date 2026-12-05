@@ -1,0 +1,95 @@
+{
+  "episodes": 230,
+  "foreground_by_third": {
+    "fg_cand_mean_by_third": [
+      601.5742425192899,
+      1139.8791992709216,
+      1988.840477841518
+    ],
+    "fg_n_mean_by_third": [
+      467.8457750454802,
+      511.6503566826938,
+      511.9832944588035
+    ]
+  },
+  "normalization_check": [
+    {
+      "episode": "episode_0",
+      "full": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 1.6923084921789206e-13
+      },
+      "fg": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 2.0329762745476062e-13
+      }
+    },
+    {
+      "episode": "episode_1",
+      "full": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 5.503109241972057e-13
+      },
+      "fg": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 1.1745026593810305e-13
+      }
+    }
+  ],
+  "frames": 95429,
+  "frames_without_depth": 10,
+  "n_valid": {
+    "p5": 1024.0,
+    "p50": 1024.0,
+    "p95": 1024.0,
+    "min": 0,
+    "frac_ge_min_full_valid": 0.9998952100514519
+  },
+  "fg_n": {
+    "p5": 382.0,
+    "p50": 512.0,
+    "p95": 512.0
+  },
+  "fg_usable_fraction": {
+    "all": 0.9998952100514519,
+    "by_third": [
+      0.9999686343391255,
+      0.9997485936959869,
+      0.99996848011095
+    ]
+  },
+  "assoc_dt_max_ms": {
+    "median": 0.0,
+    "max": 0.0
+  },
+  "physical": {
+    "height_err_m": {
+      "median": 0.02281370706939697,
+      "p90_abs": 0.03059040106916427,
+      "episodes_with_plane": 230,
+      "episodes": 230
+    },
+    "normal_angle_deg": {
+      "median": 1.5103203304549937,
+      "p90": 2.8281170142127756
+    },
+    "physical_ok": false
+  },
+  "pose_reconstruction": {
+    "max_err_pos_mm": 2.9795802714005504e-05,
+    "max_err_quat": 2.98019475764022e-08,
+    "sources": [
+      "droid_rgbd_unprojected"
+    ]
+  },
+  "verification": {
+    "physical_ok": false,
+    "min_full_valid_ok": true,
+    "normalization_ok": true,
+    "passed": false
+  }
+}

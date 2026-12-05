@@ -151,3 +151,130 @@ def test_schedule_excludes_and_is_balanced():
     assert max(cells.values()) - min(cells.values()) <= 4 * 2             # celdas con exclusiones tienen menos, no más de 8
     no_ex = S.build_schedule(list(range(1, 10)), [-90, -45, 0, 45, 90, 180], 4, 0, set())
     assert len(no_ex) == 9 * 6 * 4
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Programa v2 (make_freedrive_schedule.py) y atributos de tipo/altura del armador
+# ---------------------------------------------------------------------------------------------------------------------
+KINDS = {"A": 20, "B": 25, "C": 30, "D1": 18, "D2": 8}
+CLASSES = {"baja": (5.0, 12.0), "media": (12.0, 20.0), "alta": (20.0, 30.0)}
+CELLS, YAWS = list(range(1, 10)), [-90, -45, 0, 45, 90, 180]
+
+
+def _feasible_fake(cell, yaw, h_cm):
+    return not (cell in (7, 8, 9) and h_cm >= 20.0)              # lejos y alto: no llega
+
+
+def _v2(seed=0, feasible=_feasible_fake, kinds=KINDS):
+    return S.build_schedule_v2(CELLS, YAWS, kinds, [5, 10, 15, 20, 25], CLASSES, seed, feasible)
+
+
+def test_schedule_v2_counts_blocks_and_order():
+    rows, report = _v2()
+    assert Counter(r["kind"] for r in rows) == Counter(KINDS)
+    assert [r["index"] for r in rows] == list(range(len(rows)))
+    # bloques contiguos y en el orden del operador: A; B por plataforma; C por clase
+    order = [r["block"] for i, r in enumerate(rows) if i == 0 or r["block"] != rows[i - 1]["block"]]
+    assert order == ["A", "B5", "B10", "B15", "B20", "B25", "C-baja", "C-media", "C-alta"]
+    base = Counter(r["block"] for r in rows if r["kind"] in ("A", "B", "C"))
+    assert base["A"] == 20 and all(base["B%d" % p] == 5 for p in (5, 10, 15, 20, 25)) and all(base[b] == 10 for b in ("C-baja", "C-media", "C-alta"))
+    assert sum(b["D1"] for b in report["blocks"]) == 18 and sum(b["D2"] for b in report["blocks"]) == 8
+    for i, r in enumerate(rows):
+        if r["kind"] == "D1":
+            prev = rows[i - 1]
+            assert i > 0 and prev["block"] == r["block"] and prev["kind"] in ("A", "B", "C")        # justo después de A/B/C del bloque
+            assert (prev["cell"], S.norm_yaw(prev["yaw_deg"])) != (r["cell"], S.norm_yaw(r["yaw_deg"]))
+            assert r["start"] == "previous_end" and r["tool_motion"] == "before_start"
+            assert r["height_class"] == prev["height_class"] and r["platform_cm"] == prev["platform_cm"]
+        else:
+            assert r["start"] == "home3_near"
+        assert r["tool_motion"] == ({"D1": "before_start", "D2": "mid_approach"}.get(r["kind"], "none"))
+    d2_blocks = {r["block"] for r in rows if r["kind"] == "D2"}
+    assert len(d2_blocks) >= 4                                                                      # D2 repartidos
+    assert all(r["platform_cm"] == float(r["block"][1:]) for r in rows if r["block"].startswith("B"))
+    assert all(r["platform_cm"] is None for r in rows if not r["block"].startswith("B"))
+    heights = {r["block"]: r["tool_height_cm"] for r in rows}
+    assert heights["A"] == 0 and heights["B15"] == 15 and heights["C-media"] == 16 and heights["C-alta"] == 25
+    assert rows == _v2()[0]                                                                         # misma semilla, mismo programa
+    assert rows != _v2(seed=1)[0]
+
+
+def test_schedule_v2_feasibility_drops_far_high_combinations():
+    rows, report = _v2()
+    for r in rows:
+        feas_h = {"C-alta": 30.0, "C-media": 20.0, "C-baja": 12.0}.get(r["block"], r["tool_height_cm"])
+        assert _feasible_fake(r["cell"], r["yaw_deg"], feas_h), r
+    assert not any(r["cell"] in (7, 8, 9) for r in rows if r["block"] in ("B20", "B25", "C-media", "C-alta"))
+    assert any(r["cell"] in (7, 8, 9) for r in rows if r["block"] in ("A", "B5", "C-baja"))
+    d = report["heights"][25.0]
+    assert d["feasible"] == 6 * 6 and d["total"] == 54 and (7, 0) in d["discarded"]
+    with pytest.raises(ValueError):
+        _v2(feasible=lambda c, y, h: False)
+
+
+def test_schedule_v2_csv_roundtrip_and_no_overwrite(tmp_path):
+    out = tmp_path / "s2.csv"
+    rows, _ = _v2()
+    S.save_v2(rows, out)
+    sys.path.insert(0, str(ROOT / "visuomotor_bringup"))
+    from visuomotor_bringup import freedrive_logic as fl
+    back = fl.load_schedule(out)
+    assert len(back) == len(rows) and [e["kind"] for e in back] == [r["kind"] for r in rows]
+    assert [e["cell"] for e in back] == [r["cell"] for r in rows] and back[0]["description"] == rows[0]["description"]
+    assert list(out.read_text().splitlines()[0].split(",")) == S.V2_COLUMNS
+    assert S.main(["--kinds", "A:4,B:0,C:0", "--out", str(out)]) == 1                               # no sobrescribe
+
+
+def test_schedule_v1_unchanged_and_matches_current_file(tmp_path):
+    out = tmp_path / "v1.csv"
+    assert S.main(["--out", str(out)]) == 0
+    ref = ROOT / "experiments" / "collection_schedules" / "freedrive_schedule_v1.csv"
+    if ref.exists():
+        assert out.read_bytes() == ref.read_bytes()
+    assert out.read_text().splitlines()[0] == "index,cell,yaw_deg,rep,description"
+
+
+def test_schedule_v2_with_real_reach_model():
+    paths = [ROOT / "datasets/vio_frames/201446_static_board/calib.json"]
+    if not paths[0].exists():
+        pytest.skip("falta la calibración de la cámara")
+    feasible = S.make_reach_feasibility(str(ROOT / "visuomotor_bringup/config/realsense/v8_cells.yaml"), max_tilt_deg=0.0)
+    assert feasible(5, 0, 0.0)                              # centro de la mesa, herramienta sobre la mesa
+    assert not feasible(9, 0, 30.0)                         # lejos y a 30 cm de altura, sin inclinar: no llega
+    assert feasible(5, 0, 0.0) and not feasible(7, 180, 0.0)
+
+
+def test_builder_kind_and_tool_height_estimates():
+    assert B.episode_kind({"schedule": {"kind": "d1"}}) == "D1"
+    assert B.episode_kind({"schedule": {"cell": 1}}) == "A" and B.episode_kind({}) == "A"
+    assert B.episode_kind({"schedule": {"platform_cm": 5.5}}) == "B"
+    assert B.episode_kind({"schedule": {"platform_cm": 0.0}}) == "A"
+    assert B.episode_schedule_height({"schedule": {"kind": "C", "height_class": "media", "tool_height_cm": 16.0}}, "C") == ("media", 16.0)
+    assert B.episode_schedule_height({"schedule": {"platform_cm": 6.0}}, "B") == ("plataforma", 6.0)
+    assert B.episode_day({"created_utc": "2026-12-05T10:00:00Z"}) == "2026-12-05"
+    infos = {
+        "e0": {"raw": "r", "day": "d1", "kind": "A", "final_z": 0.300},
+        "e1": {"raw": "r", "day": "d1", "kind": "A", "final_z": 0.304},
+        "e2": {"raw": "r", "day": "d1", "kind": "B", "final_z": 0.452},                 # +15 cm sobre la mesa
+        "e3": {"raw": "r", "day": "d2", "kind": "B", "final_z": 0.452},                 # sin A ese día: la de todo el crudo
+        "e4": {"raw": "otro", "day": "d1", "kind": "C", "final_z": 0.5},                # sin A en su crudo
+    }
+    est = B.estimate_tool_heights(infos)
+    assert est["e2"]["tool_height_est_m"] == pytest.approx(0.15, abs=1e-9)
+    assert est["e2"]["height_source"] == "freedrive_tcp_minus_tableA_day"
+    assert est["e0"]["tool_height_est_m"] == pytest.approx(-0.002, abs=1e-9)
+    assert est["e3"]["height_source"] == "freedrive_tcp_minus_tableA_dataset"
+    assert est["e3"]["tool_height_est_m"] == pytest.approx(0.150, abs=1e-9)
+    assert est["e4"]["height_source"] == "none" and np.isnan(est["e4"]["tool_height_est_m"])
+
+
+def test_built_dataset_has_kind_height_and_start_attrs(built):
+    for k in sorted(built["g"].group_keys()):
+        at = dict(built["g"][k].attrs)
+        assert at["episode_kind"] == "A" and at["height_class"] == "mesa" and at["tool_height_nominal_cm"] == 0.0
+        assert at["start_kind"] == "unknown" and len(at["start_tcp_xyz_m"]) == 3
+        assert at["height_source"] in ("freedrive_tcp_minus_tableA_day", "freedrive_tcp_minus_tableA_dataset")
+        assert abs(at["tool_height_est_m"]) < 0.05
+    summ = built["report"]["summary"]
+    assert summ["by_episode_kind"]["A"] == len(built["g"]) and summ["by_height_class"] == {"mesa": len(built["g"])}
+    assert "mesa" in summ["tool_height_est_m_by_class"]
