@@ -208,15 +208,14 @@ class DPPOPolicyAdapter(nn.Module):
         return action_tensor
 
     def _build_global_cond(self, model: DiffusionModel, batch: Dict[str, Tensor]) -> Tensor:
-        """Codifica imagen + estado para formar el vector global_cond de la U-Net."""
+        """Codifica imagen + estado para formar el vector global_cond de la U-Net (misma definición que el modelo)."""
         img = batch["observation.image"]
         state = batch["observation.state"]
         b, t_o = img.shape[:2]
         img_flat = img.view(b * t_o, *img.shape[2:])
         features = model.rgb_encoder(img_flat)
-        features = features.view(b, -1)
-        state_flat = state.view(b, -1)
-        return torch.cat([features, state_flat], dim=-1)
+        features = features.view(b, t_o, -1)
+        return model.build_global_cond(features, state.reshape(b, t_o, -1))
 
     def sample_actions_with_chain(self, batch: Dict[str, Tensor], deterministic: bool = False
                                  ) -> Dict[str, Tensor]:

@@ -41,6 +41,52 @@ def split_episodes(names: list, val_ratio: float, seed: int = 0):
     return train, val
 
 
+def _check_sidecar_fingerprint(sidecar, source, names: list, sidecar_path: str, source_path: str) -> None:
+    """Valida que el sidecar de objetivos geométricos corresponda a la fuente (T y sellos de tiempo de cada episodio)."""
+    fp = sidecar.attrs.get("fingerprint")
+    if not fp:
+        raise ValueError(f"El sidecar {sidecar_path} no trae la huella de la fuente ('fingerprint').")
+    by_ep = {f["episode"]: f for f in fp}
+    for n in names:
+        if n not in by_ep or n not in sidecar:
+            raise ValueError(f"El sidecar {sidecar_path} no tiene el episodio {n} de la fuente {source_path}.")
+        stamps = source[n]["image_stamp"]
+        t_src = int(stamps.shape[0])
+        first_last = [float(stamps[0]), float(stamps[-1])]
+        f = by_ep[n]
+        if int(f["T"]) != t_src or not np.allclose(f["first_last_image_stamp"], first_last, rtol=0, atol=1e-6):
+            raise ValueError(
+                f"El sidecar {sidecar_path} NO corresponde a la fuente {source_path} en {n}: "
+                f"T sidecar {f['T']} vs fuente {t_src}; sellos {f['first_last_image_stamp']} vs {first_last}.")
+        if int(sidecar[n]["points"].shape[0]) != t_src:
+            raise ValueError(f"El sidecar {sidecar_path}: {n}/points tiene {sidecar[n]['points'].shape[0]} cuadros, la fuente {t_src}.")
+
+
+def aux_normalization_stats(aux_root, episodes=None) -> dict:
+    """Media y desviación EXACTAS por eje (m) de los puntos válidos del sidecar, desde sus atributos de suma.
+
+    Usa ``{full,fg}_sum``, ``{full,fg}_sumsq`` y ``{full,fg}_count`` de cada episodio de ``episodes`` (None = todos), así
+    que la partición de entrenamiento no mezcla estadísticas de validación. Las sumas cubren todos los puntos válidos del
+    cuadro (no solo los primeros K del orden FPS). Devuelve ``{"full": {"mean", "std", "count"}, "fg": {...}}``.
+    """
+    root = zarr.open_group(aux_root, mode="r") if isinstance(aux_root, str) else aux_root
+    names = list_episodes(root) if episodes is None else list(episodes)
+    out = {}
+    for tag in ("full", "fg"):
+        s1, s2, cnt = np.zeros(3), np.zeros(3), 0
+        for n in names:
+            a = root[n].attrs
+            s1 += np.asarray(a[f"{tag}_sum"], dtype=np.float64)
+            s2 += np.asarray(a[f"{tag}_sumsq"], dtype=np.float64)
+            cnt += int(a[f"{tag}_count"])
+        if cnt == 0:
+            raise ValueError(f"El sidecar no tiene puntos válidos '{tag}' en los episodios pedidos.")
+        mean = s1 / cnt
+        var = np.maximum(s2 / cnt - mean ** 2, 0.0)
+        out[tag] = {"mean": mean.tolist(), "std": np.sqrt(var).tolist(), "count": cnt}
+    return out
+
+
 class ZarrDataset(Dataset):
     """Dataset de ventanas (historial de observación + horizonte de acción) sobre episodios Zarr.
 
@@ -53,11 +99,16 @@ class ZarrDataset(Dataset):
         std_floor: rango (max - min) bajo el cual una dimensión del estado se considera CONSTANTE (p. ej. gripper
             pasivo en 0.0) y se normaliza con std = 1, para que una lectura de -1e-4 en el robot no dé z = -99. Las
             dimensiones con variación pequeña pero real conservan su std (comportamiento histórico).
+        aux_root: sidecar de objetivos geométricos (solo lectura), alineado 1:1 con los cuadros de la fuente. Si se da,
+            cada muestra agrega ``aux.points`` (n, P, 3) f32, ``aux.points_uv`` (n, P, 2) int64, ``aux.points_valid``
+            (n, P) bool y lo mismo ``aux.fg_*`` para los cuadros de observación. La huella (T y sellos de tiempo de cada
+            episodio) debe coincidir con la fuente; exige ``image_size == 256`` (la grilla de los (u, v)).
+        aux_points, aux_fg_points: cuántos puntos leer (primeros K del orden FPS); None = todos.
     """
 
     def __init__(self, root, n_obs_steps=2, h_act=16, max_episodes=0, episodes=None,
                  action_representation="absolute", stats=None, image_size=256, proprio_dropout_prob=0.15,
-                 color_jitter=None, std_floor=1e-6):
+                 color_jitter=None, std_floor=1e-6, aux_root=None, aux_points=None, aux_fg_points=None):
         self.root_path = root
         self.root = zarr.open_group(root, mode='r')
 
@@ -81,6 +132,15 @@ class ZarrDataset(Dataset):
         self.std_floor = float(std_floor)
         self.color_jitter = transforms.ColorJitter(**color_jitter) if color_jitter else None
         self._resize = transforms.Resize((self.image_size, self.image_size), antialias=True)
+
+        self.aux = None
+        self.aux_points = None if aux_points is None else int(aux_points)
+        self.aux_fg_points = None if aux_fg_points is None else int(aux_fg_points)
+        if aux_root:
+            if self.image_size != 256:
+                raise ValueError(f"aux_root exige image_size == 256 (grilla de los (u, v)); got {self.image_size}")
+            self.aux = zarr.open_group(aux_root, mode='r')
+            _check_sidecar_fingerprint(self.aux, self.root, [n for n, _ in self.episodes], str(aux_root), str(root))
 
         self.frames = []
         for ep_name, ep_group in self.episodes:
@@ -191,9 +251,19 @@ class ZarrDataset(Dataset):
         actions = self.to_representation(states_np[-1], actions)
         actions = torch.tensor(actions, dtype=torch.float32)
 
-        return {
+        item = {
             "observation.image": imgs,
             "observation.state": states,
             "action": actions,
             "action_is_pad": action_is_pad
         }
+        if self.aux is not None:
+            ag = self.aux[ep_name]
+            a, b = frame_idx - self.n_obs_steps + 1, frame_idx + 1
+            for pts_key, uv_key, valid_key, k in (
+                    ("points", "points_uv", "points_valid", self.aux_points),
+                    ("fg_points", "fg_uv", "fg_valid", self.aux_fg_points)):
+                item[f"aux.{pts_key}"] = torch.from_numpy(np.ascontiguousarray(ag[pts_key][a:b, :k], dtype=np.float32))
+                item[f"aux.{uv_key}"] = torch.from_numpy(np.ascontiguousarray(ag[uv_key][a:b, :k]).astype(np.int64))
+                item[f"aux.{valid_key}"] = torch.from_numpy(np.ascontiguousarray(ag[valid_key][a:b, :k], dtype=bool))
+        return item

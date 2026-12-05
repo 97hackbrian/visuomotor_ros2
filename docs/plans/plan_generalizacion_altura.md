@@ -477,3 +477,20 @@ El `programador` implementa, el agente principal revisa el diff y las pruebas, y
     1. latencia con n = 2;
     2. lazo cerrado simulado (`check_policy_closed_loop_sim.py`) con los candidatos;
     3. ensayo en el robot con la herramienta moviéndose (episodios D).
+- **F0 del modelo (2026-12-05):**
+  - **Modos del estado:** `--state_conditioning full|none|dropout`, con una sola función `build_global_cond`.
+  - **5a:** recorte explícito alineado, `AuxGeometryDecoder` (2,7 M de parámetros, solo para entrenar) y Chamfer con máscaras por trozos con checkpoint.
+  - **Opciones nuevas de `train.py`:** `--aux_geometry_root`, `--val_episodes_file` y `--aux_grad_ratio_every`.
+  - **Regresión:** e125 y v7 dan EXACTAMENTE lo mismo (diferencia 0,0 en generate, CUDA Graph, ensamble, pérdida y condición).
+  - **pytest:** 326 passed.
+  - **Humo con 300 pasos** (8 GB):
+
+    | Configuración | pasos/s | VRAM |
+    |---|---|---|
+    | R0, R1 y R2 | 6,7 | 2,0 GB |
+    | R1 + 5a, 1024/512 | 5,4 (−20 %) | 2,6 GB |
+    | R1 + 5a, solo el cuadro actual | 5,9 | 2,6 GB |
+    | R1 + 5a, 512/256 | 6,2 | 2,1 GB |
+
+  - **Razón de gradientes en el codificador**, ‖∇L_dif‖ / ‖∇(aux)‖ con λ = 0,5 + 0,5, en los últimos 1000 de 2000 pasos: mediana 0,13 (IQR 0,10–0,24). La pérdida auxiliar domina ~8 veces (4–10). Está bajo el umbral de 10 de la sección 8.5 pero en el borde. **Decidir antes de T2** si bajar λ a ~0,1–0,2; Chamfer al final: 14,5 mm completo y 22 mm primer plano.
+  - Humo en `visuomotor_core/outputs/smoke_f0/`.

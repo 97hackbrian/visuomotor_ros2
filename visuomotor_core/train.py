@@ -25,7 +25,8 @@ import numpy as np
 import torch
 import zarr
 
-from visuomotor_core.dataset.zarr_dataset import ZarrDataset, list_episodes, split_episodes
+from visuomotor_core.dataset.zarr_dataset import (ZarrDataset, aux_normalization_stats, list_episodes,
+                                                  split_episodes)
 from visuomotor_core.models.config import DiffusionConfig
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy
 from visuomotor_core.training.augment import make_gpu_augment
@@ -98,6 +99,19 @@ def main(
     resume: bool = False,
     max_rss_gb: float = 0.0,
     train_plot_dpi: int = 120,
+    state_conditioning: str = "full",
+    state_dropout_dims=(2,),
+    state_dropout_p: float = 0.5,
+    aux_geometry_root: str = "",
+    aux_lambda_full: float = 0.5,
+    aux_lambda_fg: float = 0.5,
+    aux_warmup_steps: int = 12000,
+    aux_frames: str = "all",
+    aux_points: int = 1024,
+    aux_fg_points: int = 512,
+    aux_grad_ratio_every: int = 0,
+    val_episodes_file: str = "",
+    no_compile: bool = False,
 ):
     output_directory = Path(out_dir)
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -123,7 +137,21 @@ def main(
     all_eps = list_episodes(root)
     if max_episodes > 0:
         all_eps = all_eps[:max_episodes]
-    train_eps, val_eps = split_episodes(all_eps, val_ratio, val_seed)
+    if val_episodes_file:
+        # lista explícita de validación (reemplaza a split_episodes); el resto es entrenamiento
+        listed = json.loads(Path(val_episodes_file).read_text(encoding="utf-8"))
+        if isinstance(listed, dict):
+            listed = listed.get("val_episodes", listed.get("val"))
+        missing = sorted(set(listed) - set(all_eps))
+        if missing:
+            raise ValueError(f"--val_episodes_file nombra episodios inexistentes en {root}: {missing[:5]}")
+        val_set = set(listed)
+        val_eps = [e for e in all_eps if e in val_set]
+        train_eps = [e for e in all_eps if e not in val_set]
+        if not train_eps:
+            raise ValueError("--val_episodes_file deja 0 episodios de entrenamiento")
+    else:
+        train_eps, val_eps = split_episodes(all_eps, val_ratio, val_seed)
     q_mode, q_ref = resolve_quaternion_convention(root, quaternion_hemisphere)
     log.info(f"Episodios: {len(train_eps)} train / {len(val_eps)} val (semilla {val_seed}). "
              f"Acción: {action_representation} | Cuaternión: {q_mode} ref={q_ref}")
@@ -133,14 +161,28 @@ def main(
     action_offset = estimate_action_offset(root, train_eps)
     log.info(f"Línea base cinemática: action[t] ~ state[t+{action_offset}] (estimado en los episodios de entrenamiento)")
 
+    use_aux = bool(aux_geometry_root)
     cfg = DiffusionConfig(action_representation=action_representation, quaternion_hemisphere=q_mode,
-                          quaternion_reference=q_ref)
+                          quaternion_reference=q_ref, state_conditioning=state_conditioning,
+                          state_dropout_dims=list(state_dropout_dims), state_dropout_p=state_dropout_p,
+                          aux_geometry=use_aux, aux_points=aux_points, aux_fg_points=aux_fg_points,
+                          aux_lambda_full=aux_lambda_full, aux_lambda_fg=aux_lambda_fg,
+                          aux_warmup_steps=aux_warmup_steps, aux_frames=aux_frames)
+    if use_aux:
+        # media/desviación por eje de los objetivos, SOLO con la partición de entrenamiento
+        aux_stats = aux_normalization_stats(aux_geometry_root, train_eps)["full"]
+        cfg.aux_points_mean, cfg.aux_points_std = aux_stats["mean"], aux_stats["std"]
+        log.info(f"Geometría auxiliar: {aux_geometry_root} | media {np.round(aux_stats['mean'], 4).tolist()} m | "
+                 f"std {np.round(aux_stats['std'], 4).tolist()} m | {aux_stats['count']} puntos válidos")
+    log.info(f"Condición por estado: {state_conditioning} (dims {list(state_dropout_dims)}, p={state_dropout_p})")
     jitter = UMI_COLOR_JITTER if color_jitter else None
     with benchmark("Inicialización ZarrDataset", log):
         # ColorJitter en GPU (augment.py): en los workers de CPU dividía por 10 el rendimiento del DataLoader
         base_dataset = ZarrDataset(root=root, n_obs_steps=cfg.n_obs_steps, h_act=cfg.horizon, episodes=train_eps,
                                    action_representation=action_representation, color_jitter=None,
-                                   proprio_dropout_prob=proprio_dropout)
+                                   proprio_dropout_prob=proprio_dropout,
+                                   aux_root=aux_geometry_root or None, aux_points=aux_points if use_aux else None,
+                                   aux_fg_points=aux_fg_points if use_aux else None)
     gpu_augment = make_gpu_augment(jitter)
     stats = base_dataset.stats
     # Conjuntos de evaluación: sin aumentos ni dropout. *_abs entrega acciones absolutas (verdad terreno).
@@ -212,6 +254,13 @@ def main(
         "action_representation": action_representation, "quaternion_hemisphere": q_mode,
         "quaternion_reference": q_ref, "color_jitter": jitter, "proprio_dropout": proprio_dropout, "seed": seed,
         "eval_action_offset_steps": action_offset,
+        "state_conditioning": state_conditioning, "state_dropout_dims": list(state_dropout_dims),
+        "state_dropout_p": state_dropout_p, "aux_geometry_root": aux_geometry_root or None,
+        "aux_lambda_full": aux_lambda_full, "aux_lambda_fg": aux_lambda_fg, "aux_warmup_steps": aux_warmup_steps,
+        "aux_frames": aux_frames, "aux_points": aux_points, "aux_fg_points": aux_fg_points,
+        "aux_points_mean": cfg.aux_points_mean, "aux_points_std": cfg.aux_points_std,
+        "aux_grad_ratio_every": aux_grad_ratio_every, "val_episodes_file": val_episodes_file or None,
+        "no_compile": no_compile,
     }
     with open(output_directory / "training_meta.json", "w", encoding="utf-8") as f:
         json.dump(training_meta, f, indent=2)
@@ -269,6 +318,12 @@ def main(
             if st["training_meta"].get(key) != training_meta.get(key):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'].get(key)!r} != {training_meta.get(key)!r}")
+        # claves nuevas: se comparan solo si el estado guardado las trae (los estados viejos no las tienen)
+        for key in ("state_conditioning", "state_dropout_dims", "state_dropout_p", "aux_geometry_root", "aux_points",
+                    "aux_fg_points", "aux_frames"):
+            if key in st["training_meta"] and st["training_meta"][key] != training_meta.get(key):
+                raise ValueError(f"--resume con configuración distinta en '{key}': "
+                                 f"{st['training_meta'][key]!r} != {training_meta.get(key)!r}")
         orig_policy.load_state_dict(st["model"])
         optimizer.load_state_dict(st["optimizer"])
         scheduler.load_state_dict(st["scheduler"])
@@ -285,12 +340,15 @@ def main(
         log.warning(f"[Reanudación] Desde época {start_epoch} (paso {step}); historiales restaurados.")
         del st
 
-    try:
-        log.info("Compilando modelo con torch.compile para mayor velocidad...")
-        policy = torch.compile(policy)
-        log.info("¡Modelo compilado exitosamente!")
-    except Exception as e:
-        log.warning(f"Omitiendo compilación de modelo: {e}")
+    if no_compile:
+        log.info("torch.compile desactivado (--no_compile)")
+    else:
+        try:
+            log.info("Compilando modelo con torch.compile para mayor velocidad...")
+            policy = torch.compile(policy)
+            log.info("¡Modelo compilado exitosamente!")
+        except Exception as e:
+            log.warning(f"Omitiendo compilación de modelo: {e}")
 
     def open_csv(path, header, rows=None):
         exists = path.exists() and rows is None
@@ -322,6 +380,14 @@ def main(
                                             ["epoch", "avg_loss", "final_lr", "duration_s", "val_loss", "timestamp"], rows_epoch)
     eval_csv_file, eval_writer = open_csv(output_directory / "eval_metrics.csv",
                                           ["epoch", "step", "split", "denoise_loss"] + eval_keys + ["timestamp"], rows_eval)
+
+    # CSV aparte con los términos de la pérdida auxiliar y la razón de gradientes (el CSV de pasos no cambia)
+    aux_keys = ["aux_weight", "loss_diffusion", "aux_full", "aux_fg", "aux_frac_full", "aux_frac_fg", "aux_weighted",
+                "aux_nn_mm_full", "aux_nn_mm_fg", "grad_ratio"]
+    aux_csv_file = aux_writer = None
+    if use_aux:
+        aux_csv_file, aux_writer = open_csv(output_directory / "train_aux_steps.csv", ["step", "epoch"] + aux_keys)
+    enc_params = [p for p in orig_policy.diffusion.rgb_encoder.parameters() if p.requires_grad]
 
     train_eval_idx = fixed_subset(len(train_abs_ds), eval_train_windows, seed=val_seed)
     val_eval_idx = fixed_subset(len(val_abs_ds), eval_val_windows, seed=val_seed) if val_abs_ds else []
@@ -384,8 +450,28 @@ def main(
                 batch = {k: v.to(device, non_blocking=True) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
                 if gpu_augment is not None:
                     batch["observation.image"] = gpu_augment(batch["observation.image"])
+                is_log_step = (step % log_freq == 0)
+                ratio_step = use_aux and aux_grad_ratio_every > 0 and step % aux_grad_ratio_every == 0
+                aux_w = min(1.0, step / aux_warmup_steps) if (use_aux and aux_warmup_steps > 0) else 1.0
+                if use_aux:
+                    orig_policy.diffusion.aux_loss_weight.fill_(aux_w)
+                    orig_policy.diffusion.compute_aux_metrics = bool(is_log_step)
+                    orig_policy.diffusion.keep_loss_graph = bool(ratio_step)
+                # en los pasos de razón de gradientes se usa la ejecución eager: los términos con grafo no salen de torch.compile
+                forward_fn = orig_policy if ratio_step else policy
                 with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
-                    loss = policy.forward(batch)["loss"]
+                    fwd = forward_fn.forward(batch)
+                loss = fwd["loss"]
+                grad_ratio = float("nan")
+                if ratio_step:
+                    g_d = orig_policy.diffusion.last_loss_graph
+                    gd = torch.autograd.grad(g_d["diffusion"], enc_params, retain_graph=True, allow_unused=True)
+                    ga = torch.autograd.grad(g_d["aux"], enc_params, retain_graph=True, allow_unused=True)
+                    nd = torch.sqrt(sum((g.float() ** 2).sum() for g in gd if g is not None))
+                    na = torch.sqrt(sum((g.float() ** 2).sum() for g in ga if g is not None))
+                    grad_ratio = float((nd / na.clamp_min(1e-30)).item())
+                    orig_policy.diffusion.last_loss_graph = {}
+                    orig_policy.diffusion.keep_loss_graph = False
 
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(orig_policy.parameters(), max_norm=10.0)
@@ -402,6 +488,11 @@ def main(
                     break
                 ema_loss = loss_val if ema_loss is None else (0.95 * ema_loss + 0.05 * loss_val)
                 current_lr = float(scheduler.get_last_lr()[0])
+                if aux_writer is not None and "loss_terms" in fwd and (is_log_step or ratio_step):
+                    t = {k_: float(v_) for k_, v_ in fwd["loss_terms"].items()}
+                    aux_writer.writerow([step, epoch_idx, f"{aux_w:.6f}"] + [
+                        f"{t[k_]:.6g}" if k_ in t else "" for k_ in aux_keys[1:-1]] + [f"{grad_ratio:.6g}"])
+                    aux_csv_file.flush()
 
                 is_terminal_step = (epoch_step_count == steps_per_epoch - 1) or (not is_infinite_epochs and step == total_steps - 1)
                 if step % log_freq == 0 or is_terminal_step:
@@ -486,6 +577,8 @@ def main(
     finally:
         step_csv_file.close()
         epoch_csv_file.close()
+        if aux_csv_file is not None:
+            aux_csv_file.close()
         try:
             save_training_state(last_completed_epoch)
         except Exception as e:
@@ -586,6 +679,24 @@ def main_cli():
     parser.add_argument('--max_rss_gb', type=float, default=0.0,
                         help='Guardia de RAM: guardar estado y detener si el proceso supera estos GB (0 = desactivada)')
     parser.add_argument('--train_plot_dpi', type=int, default=120, help='DPI de las figuras intermedias (las finales: 300)')
+    parser.add_argument('--state_conditioning', choices=['full', 'none', 'dropout'], default='full',
+                        help='Condición de la U-Net por el estado: completo (histórico), ninguno o con dropout de dims')
+    parser.add_argument('--state_dropout_dims', type=str, default='2',
+                        help='Dimensiones del estado que se enmascaran con --state_conditioning dropout (coma: "2" = z)')
+    parser.add_argument('--state_dropout_p', type=float, default=0.5, help='Prob. por muestra de enmascarar esas dims')
+    parser.add_argument('--aux_geometry_root', type=str, default='',
+                        help='Sidecar de objetivos geométricos (solo lectura); vacío = pérdida auxiliar apagada')
+    parser.add_argument('--aux_lambda_full', type=float, default=0.5)
+    parser.add_argument('--aux_lambda_fg', type=float, default=0.5)
+    parser.add_argument('--aux_warmup_steps', type=int, default=12000, help='Peso auxiliar w = min(1, paso / este valor)')
+    parser.add_argument('--aux_frames', choices=['all', 'current'], default='all')
+    parser.add_argument('--aux_points', type=int, default=1024)
+    parser.add_argument('--aux_fg_points', type=int, default=512, help='0 = sin cabeza de primer plano')
+    parser.add_argument('--aux_grad_ratio_every', type=int, default=0,
+                        help='Cada N pasos mide ||grad L_difusión|| / ||grad L_aux ponderada|| sobre rgb_encoder (0 = apagado)')
+    parser.add_argument('--val_episodes_file', type=str, default='',
+                        help='JSON con la lista de episodios de validación (reemplaza a --val_ratio)')
+    parser.add_argument('--no_compile', action='store_true', help='Sin torch.compile')
     a = parser.parse_args()
 
     main(root=a.root if a.root is not None else a.path, epoch=a.epoch, batch_size=a.batch_size, out_dir=a.out_dir,
@@ -596,7 +707,14 @@ def main_cli():
          ema_power=a.ema_power, ema_max=a.ema_max, warmup_steps=a.warmup_steps, base_lr=a.lr,
          action_representation=a.action_representation, quaternion_hemisphere=a.quaternion_hemisphere,
          color_jitter=a.color_jitter, proprio_dropout=a.proprio_dropout, seed=a.seed, resume=a.resume,
-         max_rss_gb=a.max_rss_gb, train_plot_dpi=a.train_plot_dpi)
+         max_rss_gb=a.max_rss_gb, train_plot_dpi=a.train_plot_dpi,
+         state_conditioning=a.state_conditioning,
+         state_dropout_dims=[int(x) for x in a.state_dropout_dims.replace(' ', '').split(',') if x != ''],
+         state_dropout_p=a.state_dropout_p, aux_geometry_root=a.aux_geometry_root,
+         aux_lambda_full=a.aux_lambda_full, aux_lambda_fg=a.aux_lambda_fg, aux_warmup_steps=a.aux_warmup_steps,
+         aux_frames=a.aux_frames, aux_points=a.aux_points, aux_fg_points=a.aux_fg_points,
+         aux_grad_ratio_every=a.aux_grad_ratio_every, val_episodes_file=a.val_episodes_file,
+         no_compile=a.no_compile)
 
 
 if __name__ == '__main__':

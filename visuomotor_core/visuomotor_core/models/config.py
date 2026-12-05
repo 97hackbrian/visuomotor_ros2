@@ -161,6 +161,33 @@ class DiffusionConfig:
     quaternion_hemisphere: str = "qw_positive"
     quaternion_reference: list[float] | None = None  # [qx, qy, qz, qw] de HOME si quaternion_hemisphere == "home"
 
+    # Condicionamiento por el estado propioceptivo (fase F0 de la generalización a otras alturas). Los valores por
+    # defecto reproducen EXACTAMENTE el modelo desplegado.
+    #   "full"    : la U-Net recibe [rasgos de imagen de los n cuadros, estado de los n cuadros] (comportamiento histórico).
+    #   "none"    : solo la imagen.
+    #   "dropout" : [imagen, estado, indicador]; en entrenamiento, con prob. ``state_dropout_p`` por muestra, las
+    #               dimensiones ``state_dropout_dims`` del estado NORMALIZADO pasan a 0 (la media) y el indicador a 0.
+    state_conditioning: str = "full"
+    state_dropout_dims: list[int] = field(default_factory=lambda: [2])  # la z del TCP
+    state_dropout_p: float = 0.5
+    state_mask_at_inference: bool = False  # enmascara siempre esas dimensiones también al muestrear (modo "dropout")
+
+    # Pérdida auxiliar de geometría (solo entrenamiento; el decodificador NUNCA corre en inferencia). Predice, desde los
+    # rasgos Z del codificador de imagen, los puntos 3D de la escena (marco óptico de la cámara) del sidecar de
+    # objetivos geométricos; ver ``DiffusionModel._aux_loss``.
+    aux_geometry: bool = False
+    aux_points: int = 1024          # puntos de la nube completa (primeros K del orden FPS)
+    aux_fg_points: int = 512        # puntos de primer plano (0 = sin cabeza de primer plano)
+    aux_hidden_dim: int = 512
+    aux_lambda_full: float = 0.5
+    aux_lambda_fg: float = 0.5
+    aux_warmup_steps: int = 12000   # lo usa train.py: peso w = min(1, paso / aux_warmup_steps)
+    aux_frames: str = "all"         # "all" = los n cuadros de observación; "current" = solo el último
+    aux_chunk_frames: int = 16      # cuadros por trozo al calcular el Chamfer (acota la memoria; no cambia el resultado)
+    aux_min_valid_points: int = 64  # un cuadro cuenta en la pérdida si tiene al menos tantos objetivos válidos
+    aux_points_mean: list[float] | None = None  # media por eje (m) de los objetivos; train.py la fija desde el sidecar
+    aux_points_std: list[float] | None = None
+
     def __post_init__(self):
         """Input validation (not exhaustive)."""
         if self.use_gripper:
@@ -206,6 +233,30 @@ class DiffusionConfig:
             raise ValueError(f"`quaternion_hemisphere` debe ser 'qw_positive' o 'home'. Got {self.quaternion_hemisphere}.")
         if self.quaternion_hemisphere == "home" and (self.quaternion_reference is None or len(self.quaternion_reference) != 4):
             raise ValueError("quaternion_hemisphere='home' requiere quaternion_reference [qx, qy, qz, qw].")
+        if self.state_conditioning not in ("full", "none", "dropout"):
+            raise ValueError(f"`state_conditioning` debe ser 'full', 'none' o 'dropout'. Got {self.state_conditioning}.")
+        self.state_dropout_dims = [int(d) for d in self.state_dropout_dims]
+        if self.state_conditioning == "dropout":
+            if not self.state_dropout_dims:
+                raise ValueError("state_conditioning='dropout' requiere `state_dropout_dims` no vacío.")
+            sdim = self.input_shapes["observation.state"][0]
+            if any(d < 0 or d >= sdim for d in self.state_dropout_dims):
+                raise ValueError(f"`state_dropout_dims` {self.state_dropout_dims} fuera de rango (estado de {sdim} dim).")
+        if not 0.0 <= float(self.state_dropout_p) <= 1.0:
+            raise ValueError(f"`state_dropout_p` debe estar en [0, 1]. Got {self.state_dropout_p}.")
+        if self.aux_chunk_frames < 1:
+            raise ValueError(f"`aux_chunk_frames` debe ser >= 1. Got {self.aux_chunk_frames}.")
+        if self.aux_frames not in ("all", "current"):
+            raise ValueError(f"`aux_frames` debe ser 'all' o 'current'. Got {self.aux_frames}.")
+        if self.aux_geometry:
+            if self.aux_points <= 0 or self.aux_fg_points < 0 or self.aux_hidden_dim <= 0:
+                raise ValueError("aux_geometry requiere aux_points > 0, aux_fg_points >= 0 y aux_hidden_dim > 0.")
+        for name in ("aux_points_mean", "aux_points_std"):
+            v = getattr(self, name)
+            if v is not None:
+                if len(v) != 3:
+                    raise ValueError(f"`{name}` debe tener 3 valores (x, y, z) o ser None. Got {v}.")
+                setattr(self, name, [float(x) for x in v])
         supported_prediction_types = ["epsilon", "sample"]
         if self.prediction_type not in supported_prediction_types:
             raise ValueError(

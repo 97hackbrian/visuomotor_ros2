@@ -3,6 +3,7 @@ from __future__ import annotations  # compatibilidad Python 3.8 (Jetson JetPack 
 from collections import deque
 import threading
 import torch
+import torch.utils.checkpoint
 import torchvision
 from torch import Tensor, nn
 import numpy as np
@@ -288,7 +289,11 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
         # print('action: ', batch['action'])
         loss = self.diffusion.compute_loss(batch)
         # print(loss)
-        return {"loss": loss}
+        out = {"loss": loss}
+        if self.config.aux_geometry:
+            # términos por separado (tensores sin sincronizar con la CPU) para el registro de train.py
+            out["loss_terms"] = dict(self.diffusion.last_loss_terms)
+        return out
 
 
 def _make_noise_scheduler(name: str, **kwargs: dict) -> DDPMScheduler | DDIMScheduler:
@@ -312,10 +317,33 @@ class DiffusionModel(nn.Module):
 
         self.rgb_encoder = DiffusionRgbEncoder(config)
         state_dim = config.input_shapes["observation.state"][0]
-        self.unet = DiffusionConditionalUnet1d(
-            config,
-            global_cond_dim=(self.rgb_encoder.feature_dim + state_dim) * config.n_obs_steps,
-        )
+        # Dimensión del estado dentro de la condición global (por cuadro): estado completo, nada, o estado + indicador
+        state_cond_dim = {"full": state_dim, "none": 0, "dropout": state_dim + 1}[config.state_conditioning]
+        self.global_cond_dim = (self.rgb_encoder.feature_dim + state_cond_dim) * config.n_obs_steps
+        self.unet = DiffusionConditionalUnet1d(config, global_cond_dim=self.global_cond_dim)
+
+        # Dropout/enmascarado del estado: 1 donde la dimensión se conserva, 0 donde se enmascara (no persistente: no
+        # altera el state_dict de los checkpoints existentes)
+        self.state_mask_at_inference = bool(config.state_mask_at_inference)
+        if config.state_conditioning == "dropout":
+            keep = torch.ones(state_dim)
+            keep[list(config.state_dropout_dims)] = 0.0
+            self.register_buffer("state_keep_mask", keep, persistent=False)
+
+        # Pérdida auxiliar de geometría (solo entrenamiento). El peso w lo fija train.py (tensor: cambiarlo no
+        # recompila torch.compile) y los términos del último compute_loss quedan en ``last_loss_terms``.
+        self.aux_decoder = AuxGeometryDecoder(config, self.rgb_encoder.feature_dim) if config.aux_geometry else None
+        self.register_buffer("aux_loss_weight", torch.tensor(1.0), persistent=False)
+        mean = config.aux_points_mean if config.aux_points_mean is not None else [0.0, 0.0, 0.0]
+        std = config.aux_points_std if config.aux_points_std is not None else [1.0, 1.0, 1.0]
+        self.register_buffer("aux_mean", torch.tensor(mean, dtype=torch.float32), persistent=False)
+        self.register_buffer("aux_std", torch.tensor(std, dtype=torch.float32), persistent=False)
+        self.compute_aux_metrics = False
+        # Si es True (solo en ejecución eager), ``last_loss_graph`` guarda los términos CON grafo (L_difusión y la pérdida
+        # auxiliar ponderada) para medir la razón de gradientes con torch.autograd.grad.
+        self.keep_loss_graph = False
+        self.last_loss_graph: dict[str, Tensor] = {}
+        self.last_loss_terms: dict[str, Tensor] = {}
 
         self.noise_scheduler = _make_noise_scheduler(
             config.noise_scheduler_type,
@@ -389,8 +417,8 @@ class DiffusionModel(nn.Module):
 
         def run() -> Tensor:
             # Mismo cálculo que generate_actions + conditional_sample (sin la generación del ruido)
-            feats = self.rgb_encoder(static["image"]).reshape(b, -1)
-            global_cond = torch.cat([feats, static["state"].flatten(start_dim=1)], dim=-1)
+            feats = self.rgb_encoder(static["image"]).reshape(b, n, -1)
+            global_cond = self.build_global_cond(feats, static["state"])
             x = static["noise"]
             for t in timesteps:
                 out = self.unet(x, torch.full((b,), t, dtype=torch.long, device=device), global_cond=global_cond)
@@ -408,7 +436,7 @@ class DiffusionModel(nn.Module):
             with torch.cuda.graph(graph):
                 out = run()
         self._cuda_graph = {"graph": graph, "static": static, "out": out, "steps": self.num_inference_steps,
-                            "batch": b, "device": device}
+                            "batch": b, "device": device, "mask": self.state_mask_at_inference}
 
     def _sample_with_cuda_graph(self, batch: dict[str, Tensor]) -> Tensor | None:
         """Muestra con el grafo; None si no aplica (desactivado, en entrenamiento, otro dispositivo)."""
@@ -420,7 +448,7 @@ class DiffusionModel(nn.Module):
         with self._cuda_graph_lock:
             g = self._cuda_graph
             if g is None or g["steps"] != self.num_inference_steps or g["batch"] != state.shape[0] \
-                    or g["device"] != state.device:
+                    or g["device"] != state.device or g["mask"] != self.state_mask_at_inference:
                 self._capture_cuda_graph(state.shape[0])
                 g = self._cuda_graph
             st = g["static"]
@@ -479,9 +507,8 @@ class DiffusionModel(nn.Module):
             # Separate batch and sequence dims.
             img_features = einops.rearrange(img_features, "(b n) ... -> b n ...", b=batch_size)
 
-            # Ahora sí usamos el state (Pose Cartesiana Real) también en inferencia
-            state_features = batch["observation.state"].flatten(start_dim=1)
-            global_cond = torch.cat([img_features.flatten(start_dim=1), state_features], dim=-1)
+            # Condición global (imagen + estado según config.state_conditioning), la misma que en entrenamiento
+            global_cond = self.build_global_cond(img_features, batch["observation.state"])
 
             # run sampling
             sample = self.conditional_sample(batch_size, global_cond=global_cond)
@@ -517,15 +544,15 @@ class DiffusionModel(nn.Module):
         assert horizon == self.config.horizon
         assert n_obs_steps == self.config.n_obs_steps 
 
-        img_features = self.rgb_encoder(einops.rearrange(batch["observation.image"], "b n ... -> (b n) ..."))
+        img_features, crop_offset = self.rgb_encoder(
+            einops.rearrange(batch["observation.image"], "b n ... -> (b n) ..."), return_crop_offset=True)
         # print('____________ After RGB encoder:  ____________', img_features)
         # breakpoint()
         # Separate batch and sequence dims.
         img_features = einops.rearrange(img_features, "(b n) ... -> b n ...", b=batch_size)
-        
-        # Ahora sí usamos el state (Pose Cartesiana Real)
-        state_features = batch["observation.state"].flatten(start_dim=1)
-        global_cond = torch.cat([img_features.flatten(start_dim=1), state_features], dim=-1)
+
+        # Condición global (imagen + estado según config.state_conditioning)
+        global_cond = self.build_global_cond(img_features, batch["observation.state"])
 
         trajectory = batch["action"]
 
@@ -567,7 +594,172 @@ class DiffusionModel(nn.Module):
             in_episode_bound = ~batch["action_is_pad"]
             loss = loss * in_episode_bound.unsqueeze(-1)
 
-        return loss.mean()
+        loss = loss.mean()
+        terms = {"loss_diffusion": loss.detach()}
+        if self.aux_decoder is not None and "aux.points" in batch:
+            aux_total, aux_terms = self._aux_loss(img_features, batch, crop_offset)
+            terms.update(aux_terms)
+            if self.keep_loss_graph:
+                self.last_loss_graph = {"diffusion": loss, "aux": aux_total}
+            loss = loss + aux_total
+        self.last_loss_terms = terms
+        return loss
+
+    # ========= condición global =========
+    def build_global_cond(self, img_features: Tensor, state: Tensor) -> Tensor:
+        """Condición global de la U-Net. ``img_features [B, n, F]``, ``state [B, n, S]`` (estado NORMALIZADO) -> ``[B, D]``.
+
+        Única definición de la condición: la usan ``generate_actions``, ``compute_loss``, el CUDA Graph y
+        ``DPPOPolicyAdapter``.
+          full    : [rasgos de imagen aplanados, estado aplanado] (orden histórico).
+          none    : solo los rasgos de imagen.
+          dropout : [imagen, estado modificado, indicador]. En entrenamiento, por muestra y con prob.
+                    ``state_dropout_p``, las dimensiones ``state_dropout_dims`` de los n cuadros pasan a 0 (la media del
+                    estado normalizado) y el indicador (B, n) a 0; si no, el indicador vale 1. En evaluación no se
+                    modifica nada (indicador 1), salvo con ``state_mask_at_inference``: entonces TODAS las muestras
+                    quedan enmascaradas (indicador 0).
+        """
+        img = img_features.flatten(start_dim=1)
+        mode = self.config.state_conditioning
+        if mode == "none":
+            return img
+        if mode == "full":
+            return torch.cat([img, state.flatten(start_dim=1)], dim=-1)
+        b = state.shape[0]
+        if self.training:
+            drop = (torch.rand(b, device=state.device) < self.config.state_dropout_p).to(state.dtype)
+        elif self.state_mask_at_inference:
+            drop = torch.ones(b, device=state.device, dtype=state.dtype)
+        else:
+            drop = torch.zeros(b, device=state.device, dtype=state.dtype)
+        keep = self.state_keep_mask.to(state.dtype)                       # (S,)
+        mult = 1.0 - drop.view(b, 1, 1) * (1.0 - keep)                     # (B, 1, S)
+        indicator = (1.0 - drop).view(b, 1).expand(b, state.shape[1])      # (B, n)
+        return torch.cat([img, (state * mult).flatten(start_dim=1), indicator], dim=-1)
+
+    # ========= pérdida auxiliar de geometría =========
+    @staticmethod
+    def _directed_min_d2(pred: Tensor, tgt: Tensor, valid: Tensor) -> tuple[Tensor, Tensor]:
+        """Mínimos de distancia al cuadrado entre ``pred [N, P, 3]`` y ``tgt [N, Q, 3]`` con objetivos válidos ``valid [N, Q]``.
+
+        Devuelve (pred->objetivo ``[N, P]``: mínimo solo sobre los objetivos válidos; objetivo->pred ``[N, Q]``).
+        Diferencias directas (sin la forma matricial, que con TF32 y la cancelación daría error ~1e-3); medido 9x más
+        rápido que ``torch.cdist`` en modo directo y sin sqrt (gradiente estable en 0).
+        """
+        d2 = ((pred[:, :, None, :] - tgt[:, None, :, :]) ** 2).sum(dim=-1)
+        p2t = d2.masked_fill(~valid[:, None, :], 1e4).amin(dim=2)
+        t2p = d2.amin(dim=1)
+        return p2t, t2p
+
+    def _chamfer_terms(self, pred: Tensor, tgt: Tensor, ok_point: Tensor, mean: Tensor, std: Tensor,
+                       with_mm: bool) -> tuple[Tensor, Tensor, Tensor]:
+        """Chamfer bidireccional al cuadrado en coordenadas normalizadas, por cuadro.
+
+        ``pred [N, P, 3]`` (ya normalizado), ``tgt [N, Q, 3]`` en metros, ``ok_point [N, Q]`` objetivos válidos.
+        Devuelve (pérdida media sobre los cuadros que cuentan, fracción de cuadros que cuentan, distancia NN en mm o 0).
+        Cuadro = pred->objetivo (media sobre las predicciones) + objetivo->pred (media sobre los objetivos válidos).
+        """
+        tgt_n = (tgt - mean) / std
+        n_valid = ok_point.sum(dim=1)
+        frame_ok = n_valid >= self.config.aux_min_valid_points
+        w = ok_point.to(pred.dtype)
+        nv = n_valid.clamp_min(1).to(pred.dtype)
+
+        def per_frame_fn(p_, t_, ok_, w_, nv_):
+            p2t, t2p = self._directed_min_d2(p_, t_, ok_)
+            return p2t.mean(dim=1) + (t2p * w_).sum(dim=1) / nv_
+
+        # Por trozos de cuadros (y con checkpoint al entrenar): la matriz de distancias [N, P, Q] completa ocuparía varios GB
+        chunk = max(1, int(self.config.aux_chunk_frames))
+        parts = []
+        for s0 in range(0, pred.shape[0], chunk):
+            sl = slice(s0, s0 + chunk)
+            args = (pred[sl], tgt_n[sl], ok_point[sl], w[sl], nv[sl])
+            if torch.is_grad_enabled() and pred.requires_grad:
+                parts.append(torch.utils.checkpoint.checkpoint(per_frame_fn, *args, use_reentrant=False))
+            else:
+                parts.append(per_frame_fn(*args))
+        per_frame = torch.cat(parts)
+        ok_f = frame_ok.to(pred.dtype)
+        n_ok = ok_f.sum()
+        loss = (per_frame * ok_f).sum() / n_ok.clamp_min(1.0)
+        mm = torch.zeros((), device=pred.device, dtype=pred.dtype)
+        if with_mm:
+            with torch.no_grad():
+                p_real = (pred * std + mean).detach()
+                nn_parts = []
+                for s0 in range(0, pred.shape[0], chunk):
+                    sl = slice(s0, s0 + chunk)
+                    a_, b_ = self._directed_min_d2(p_real[sl], tgt[sl], ok_point[sl])
+                    nn_parts.append(0.5 * (a_.sqrt().mean(dim=1) + (b_.sqrt() * w[sl]).sum(dim=1) / nv[sl]))
+                mm = (torch.cat(nn_parts) * ok_f).sum() / n_ok.clamp_min(1.0) * 1000.0
+        return loss, n_ok / max(1, pred.shape[0]), mm
+
+    def _aux_loss(self, img_features: Tensor, batch: dict[str, Tensor], crop_offset: tuple[int, int]
+                  ) -> tuple[Tensor, dict[str, Tensor]]:
+        """Pérdida auxiliar: Chamfer de los puntos 3D predichos desde los rasgos Z (nunca desde el estado).
+
+        Validez del objetivo = ``valid`` Y (u, v) dentro del recorte usado por el codificador (j <= u < j + w,
+        i <= v < i + h). Se calcula en fp32 con el autocast desactivado.
+        """
+        cfg = self.config
+        i0, j0 = crop_offset
+        h, w = cfg.crop_shape if cfg.crop_shape is not None else cfg.input_shapes["observation.image"][1:]
+        sl = slice(-1, None) if cfg.aux_frames == "current" else slice(None)
+        z = img_features[:, sl]                                        # (B, m, F)
+        b, m = z.shape[:2]
+        with torch.autocast(device_type=z.device.type, enabled=False):
+            pred_full, pred_fg = self.aux_decoder(z.reshape(b * m, -1).float())
+            mean, std = self.aux_mean.float(), self.aux_std.float()
+            terms: dict[str, Tensor] = {}
+            total = img_features.new_zeros(()).float()
+            for name, pred, lam, keys, n_pts in (
+                    ("full", pred_full, cfg.aux_lambda_full,
+                     ("aux.points", "aux.points_uv", "aux.points_valid"), cfg.aux_points),
+                    ("fg", pred_fg, cfg.aux_lambda_fg,
+                     ("aux.fg_points", "aux.fg_uv", "aux.fg_valid"), cfg.aux_fg_points)):
+                if pred is None:
+                    continue
+                k_pts, k_uv, k_valid = keys
+                pts = batch[k_pts][:, sl][:, :, :n_pts].float().reshape(b * m, -1, 3)
+                uv = batch[k_uv][:, sl][:, :, :n_pts].reshape(b * m, -1, 2)
+                valid = batch[k_valid][:, sl][:, :, :n_pts]
+                u, v = uv[..., 0], uv[..., 1]
+                inside = (u >= j0) & (u < j0 + w) & (v >= i0) & (v < i0 + h)
+                ok_point = valid.reshape(b * m, -1) & inside
+                loss, frac, mm = self._chamfer_terms(pred, pts, ok_point, mean, std, self.compute_aux_metrics)
+                total = total + lam * loss
+                terms["aux_" + name] = loss.detach()
+                terms["aux_frac_" + name] = frac.detach()
+                if self.compute_aux_metrics:
+                    terms["aux_nn_mm_" + name] = mm
+            weighted = self.aux_loss_weight.float() * total
+        terms["aux_weighted"] = weighted.detach()
+        return weighted, terms
+
+
+class AuxGeometryDecoder(nn.Module):
+    """Decodificador auxiliar (solo entrenamiento): rasgos Z de un cuadro -> nube de puntos 3D de la escena.
+
+    Tronco Linear(F -> H), ReLU, Linear(H -> H), ReLU; cabeza completa Linear(H -> aux_points * 3) y, si
+    ``aux_fg_points > 0``, cabeza de primer plano Linear(H -> aux_fg_points * 3). Las salidas están en coordenadas
+    NORMALIZADAS (ver ``aux_points_mean/std``). Nunca se ejecuta en inferencia.
+    """
+
+    def __init__(self, config: DiffusionConfig, feature_dim: int):
+        super().__init__()
+        h = config.aux_hidden_dim
+        self.trunk = nn.Sequential(nn.Linear(feature_dim, h), nn.ReLU(), nn.Linear(h, h), nn.ReLU())
+        self.head_full = nn.Linear(h, config.aux_points * 3)
+        self.head_fg = nn.Linear(h, config.aux_fg_points * 3) if config.aux_fg_points > 0 else None
+        self.n_full, self.n_fg = config.aux_points, config.aux_fg_points
+
+    def forward(self, z: Tensor) -> tuple[Tensor, Tensor | None]:
+        """``z [N, F]`` -> (puntos completos ``[N, aux_points, 3]``, primer plano ``[N, aux_fg_points, 3]`` o None)."""
+        feat = self.trunk(z)
+        full = self.head_full(feat).view(-1, self.n_full, 3)
+        fg = self.head_fg(feat).view(-1, self.n_fg, 3) if self.head_fg is not None else None
+        return full, fg
 
 
 class SpatialSoftmax(nn.Module):
@@ -652,6 +844,8 @@ class DiffusionRgbEncoder(nn.Module):
         # Set up optional preprocessing.
         if config.crop_shape is not None:
             self.do_crop = True
+            self.crop_shape = tuple(config.crop_shape)
+            self.crop_is_random = bool(config.crop_is_random)
             # Always use center crop for eval
             self.center_crop = torchvision.transforms.CenterCrop(config.crop_shape)
             if config.crop_is_random:
@@ -697,24 +891,33 @@ class DiffusionRgbEncoder(nn.Module):
         self.out = nn.Linear(config.spatial_softmax_num_keypoints * 2, self.feature_dim)
         self.relu = nn.ReLU()
 
-    def forward(self, x: Tensor) -> Tensor:
+    def forward(self, x: Tensor, return_crop_offset: bool = False):
         """
         Args:
             x: (B, C, H, W) image tensor with pixel values in [0, 1].
+            return_crop_offset: si es True devuelve además el desplazamiento (i, j) del recorte (fila, columna de la
+                esquina superior izquierda en la imagen de entrada), único para todo el lote.
         Returns:
-            (B, D) image feature.
+            (B, D) image feature, o ((B, D), (i, j)).
         """
+        i = j = 0
         # Preprocess: maybe crop (if it was set up in the __init__).
         if self.do_crop:
-            if self.training:  # noqa: SIM108
-                x = self.maybe_random_crop(x)
+            h, w = self.crop_shape
+            if self.training and self.crop_is_random:
+                # Mismo consumo del RNG que torchvision.transforms.RandomCrop (un solo recorte para todo el lote)
+                i, j, h, w = torchvision.transforms.RandomCrop.get_params(x, (h, w))
             else:
-                # Always use center crop for eval.
-                x = self.center_crop(x)
+                # Centro, igual que CenterCrop (también en eval)
+                i = int(round((x.shape[-2] - h) / 2.0))
+                j = int(round((x.shape[-1] - w) / 2.0))
+            x = torchvision.transforms.functional.crop(x, i, j, h, w)
         # Extract backbone feature.
         x = torch.flatten(self.pool(self.backbone(x)), start_dim=1)
         # Final linear layer with non-linearity.
         x = self.relu(self.out(x))
+        if return_crop_offset:
+            return x, (i, j)
         return x
 
 
