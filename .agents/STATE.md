@@ -65,10 +65,20 @@
     completa (una prueba distinta en cada corrida; solas pasan 3/3; el archivo no cambió): carrera de tiempo previa.
     El reprocesado real de RTAB-Map va a 0,5x (`vio_measurement.yaml`): con la PC cargada pierde cuadros (141/255
     medidos); revisar `pairs` antes de usar un resultado.
-- **Free-Drive (2026-12-03): probado en el brazo; J5 NO se libera en modo libre (investigar antes de recolectar).** Ver `experiments/freedrive_sessions/2026-12-03/NOTES.md`.
-  imagen de la Jetson, carga medida y piloto P0–P9 (`docs/xarm5_free_drive/README.md`). Cadena simulada 40/40 en 3/3.
+- **Free-Drive (2026-12-03, noche): J5 RESUELTA.** Se libera con la sensibilidad de enseñanza 5: 2 de 2 rondas, J5 65° y 84°; con la 3, 0°. Firmware v2.5.1. Notas: `experiments/freedrive_sessions/2026-12-03/NOTES.md`.
+  - El usuario la siente «un poco dura»; la 5 es el máximo.
+  - **Antes de recolectar:**
+    1. fijar `free_drive_teach_sensitivity: 5` en `xarm5_real_params.yaml` (espera el OK del usuario) y reconstruir la imagen;
+    2. repetir la deriva P3 con la 5;
+    3. el piloto con cámara (P5–P8).
+  - **Opcional:** `iden_joint_friction` / `iden_tcp_load` desde Studio. Mueven el brazo: necesitan el OK.
 - **Siguiente (2026-12-03): herramienta a otras alturas y seguimiento.** Plan: `docs/plans/plan_generalizacion_altura.md`
   (Free-Drive + v8; R1 sin estado / R1+5a / R2 dropout de z / R0). Profundidad: 5a elegida (LEAP); 5b de respaldo.
+  - **Hallazgo:** e125 ya se entrenó con `proprio_dropout 0.15` (todo el estado crudo en 0, sin indicador). R0 «como hoy» lo incluye; R2 = R0 + dropout de z.
+  - **F0, en curso desde el 2026-12-03 (sin commit):**
+    - **4) Barrido de reactividad offline:** `tools/xarm5/sweep_temporal_ensemble.py` → `experiments/reactivity_sweep/e125_v8val`. Quedó a medias al apagar el PC; volver a correrlo y revisar sus 3 comprobaciones de exactitud.
+    - **3a) Objetivos de 5a para v8:** `tools/xarm5/build_geometry_targets.py` + `geometry_targets_params.yaml`, con QC en `datasets/evaluations_real_v8_xarm5/geometry_targets/`. Están completos en `datasets/demonstrations_real_v8_xarm5_2026-11-27_geom.zarr.tmp` (5,2 GB), SIN renombrar. La verificación falla solo por la altura: mesa +22 mm constante por demo, que no es error de la cadena (diagnóstico: `tools/xarm5/diagnose_geometry_height_bias.py`, `qc_height_bias`). **El usuario debe elegir:** (a) aceptar y registrar, (b) esperar a Free-Drive.
+    - **3b) Modelo** (modos del estado, decodificador, Chamfer, regresión de e125, humo): el encargo está en `docs/plans/plan_generalizacion_altura_f0_modelo.md`, sin lanzar. Va DESPUÉS del barrido, porque los dos tocan `diffusion_policy.py`.
 
 1. **Más ensayos del v8** con la skill `xarm5-real-robot-trials`, siempre con un pedido explícito por movimiento:
    - celdas laterales (1, 3, 4, 6, 7, 9), en especial c7, donde falló el v7;

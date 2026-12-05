@@ -40,6 +40,9 @@ ufactory_driver:
       # deshabilitados en xarm_api/config/xarm_params.yaml.
       set_tcp_load: true
       set_teach_sensitivity: true
+      # Identificación automática de la carga del TCP (MUEVE el brazo): solo a mano, con el OK del usuario y la zona
+      # despejada; nada del puente la llama.
+      iden_tcp_load: true
 
 xarm5_bridge:
   ros__parameters:
@@ -199,7 +202,9 @@ xarm5_bridge:
     free_drive_set_tcp_load: true
     free_drive_tcp_load_kg: 0.15                      # 0 .. 3.0 kg
     free_drive_tcp_load_cog_mm: [40.0, -10.0, 20.0]   # |v| <= 300 mm
-    free_drive_teach_sensitivity: 0                   # 0 = no cambiar, 1..5 = fijar
+    # 2026-12-03 (fd_j5_test.sh, 2 rondas): con 3 la J5 queda sostenida (0°); con 5 gira (65° y 84°). 5 = el máximo del
+    # controlador (menos fuerza para arrastrar). Firmware v2.5.1.
+    free_drive_teach_sensitivity: 5                   # 0 = no cambiar, 1..5 = fijar
     free_drive_heartbeat_topic: "/xarm5_freedrive/heartbeat"
     free_drive_heartbeat_timeout_s: 1.0               # 0 = sin latido (no recomendado)
     free_drive_max_duration_s: 180.0                  # 0 = sin límite

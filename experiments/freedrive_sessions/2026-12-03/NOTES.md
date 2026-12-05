@@ -77,8 +77,33 @@ PC y el usuario junto al brazo con la parada de emergencia. Muestras crudas de `
   3. anotar la versión de firmware.
 - **C37:** el SDK tiene `set_mode(2, detection_param)` (0 = detección de movimiento encendida, 1 = apagada; firmware
   ≥ 1.10.1). Esa detección es la que da C37. El servicio `set_mode` de `xarm_ros2` no pasa ese parámetro.
-- **Otros arreglos de la sesión:**
-  - el reloj de la Jetson estaba en 1970 (sin internet ni NTP): se puso con `sudo date` y `hwclock -w` desde el PC;
-  - el recolector no arrancaba en tmux porque el shell del usuario convierte `ssh` en el ssh de kitty: ahora es
-    `command ssh` en `fd_session.sh`;
-  - cámara en la Jetson: color a 29,9 Hz y profundidad alineada a ~29 Hz.
+## Diagnóstico de J5 (noche): la causa es la sensibilidad de enseñanza
+
+- **Montaje:**
+  - puente real desarmado, `free_drive_enabled:=true` y `gripper_type:=none`, sin cámara;
+  - código de la imagen: `8ef0806`;
+  - firmware del controlador **v2.5.1** (`DETAIL: 5,5,XF1305,DC1305,v2.5.1`) y SDK 1.18.2.
+- **Al levantar el puente:** primero falló porque `eth0` de la Jetson no tenía enlace (carrier 0) y el driver murió con «Tcp control connection failed». Con el controlador encendido, el enlace subió solo (perfil fijo 192.168.1.5/24).
+- **`tools/xarm5/freedrive/fd_j5_test.sh --sens "3 5" --seconds 25 --yes`**, dos rondas a pedido del usuario. Brazo en HOME3, frenos 0b11111 y err 0 al empezar y al terminar. El usuario giró solo la muñeca.
+
+| Ronda | Sensibilidad 3 | Sensibilidad 5 |
+|---|---|---|
+| 1 | J5 0,0° (bloqueada; las otras juntas, 0,0°) | J5 64,9° (−26,7 a 38,2°) |
+| 2 | J5 0,0° (bloqueada) | J5 84,5° (−44,8 a 39,7°) |
+
+- **CSV:** `probe/fd_j5_sens{3,5}_run{1,2}.csv`.
+- **Cómo se movió J5 con la sensibilidad 5:** en 4–6 tramos continuos, a 22–25°/s típicos y 60°/s como máximo, sin trabas aparentes. El usuario: «se mueve pero está un poco duro». La 5 es el máximo del controlador.
+- **Conclusión:** J5 se libera con la sensibilidad 5 y no con la 3. El puente no la fija (`free_drive_teach_sensitivity: 0`), y el controlador quedó en 5 al terminar.
+- **Pendiente:**
+  1. fijar `free_drive_teach_sensitivity: 5` en `xarm5_real_params.yaml` (espera el OK del usuario) y reconstruir la imagen de la Jetson;
+  2. repetir la deriva P3 con la sensibilidad 5 antes de recolectar;
+  3. opcional, para que se sienta más liviano: identificar la fricción de las juntas (`iden_joint_friction`) y la carga (`iden_tcp_load`). Las dos mueven el brazo solas: necesitan el OK del usuario y el puente apagado, mejor desde UFACTORY Studio. Comparar antes y después con esta misma prueba.
+- **Técnica:** girar desde la placa de la brida, nunca desde el soporte de la cámara (invalida la calibración).
+
+## Otros arreglos de la sesión
+
+- El reloj de la Jetson estaba en 1970 (sin internet ni NTP): se puso con `sudo date` y `hwclock -w` desde el PC. A la noche
+  conservaba la hora.
+- El recolector no arrancaba en tmux porque el shell del usuario convierte `ssh` en el ssh de kitty: ahora es
+  `command ssh` en `fd_session.sh`.
+- Cámara en la Jetson: color a 29,9 Hz y profundidad alineada a ~29 Hz.
