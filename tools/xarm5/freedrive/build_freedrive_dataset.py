@@ -128,8 +128,20 @@ def list_raw_episodes(raw_dir: Path) -> List[Path]:
 
 
 def load_discards(raw_dir: Path) -> dict:
+    """Descartes de la carpeta cruda: ``discards.json`` (a mano) unido con los marcadores ``episode_NNNN.discard.json``
+    que escribe el recolector con [U][U]. Cada marcador agrega ``"marker": True`` a su entrada."""
     p = raw_dir / "discards.json"
-    return json.loads(p.read_text()) if p.is_file() else {}
+    out = json.loads(p.read_text()) if p.is_file() else {}
+    for m in sorted(raw_dir.glob("episode_[0-9][0-9][0-9][0-9].discard.json")):
+        name = m.name[:-len(".discard.json")]
+        try:
+            info = json.loads(m.read_text()) or {}
+        except (OSError, ValueError):
+            info = {"reason": "marcador ilegible"}
+        info = dict(info)
+        info["marker"] = True
+        out.setdefault(name, info)
+    return out
 
 
 def check_sha(raw_dir: Path, name: str, meta: dict) -> Optional[str]:
@@ -533,7 +545,7 @@ def main(argv=None) -> int:
     excluded: Dict[str, List[str]] = {}
     items: List[dict] = []
     height_infos: Dict[str, dict] = {}
-    n_seen = n_out = 0
+    n_seen = n_out = n_marker = 0
     for raw in raws:
         discards = load_discards(raw)
         for jpath in list_raw_episodes(raw):
@@ -545,6 +557,7 @@ def main(argv=None) -> int:
             meta = json.loads(jpath.read_text())
             if name in discards:
                 excluded[key] = [f"descartado: {discards[name].get('reason', '')}"]
+                n_marker += 1 if discards[name].get("marker") else 0
                 log.info("%s: descartado, se omite", key)
                 continue
             bad_sha = check_sha(raw, name, meta)
@@ -638,6 +651,7 @@ def main(argv=None) -> int:
     report = dict(conv)
     report.update({"episodes": report_eps, "excluded": excluded,
                    "summary": {"raw_seen": n_seen, "written": n_out, "excluded": len(excluded),
+                               "discarded_by_marker": n_marker,
                                "by_episode_kind": by_kind,
                                "by_height_class": {c: sum(1 for e in report_eps.values() if e["height_class"] == c) for c in by_class},
                                "tool_height_est_m_by_class": height_by_class,
@@ -651,7 +665,8 @@ def main(argv=None) -> int:
         sheet = plot_contact_sheet(dst.with_name(dst.stem + "_contact_sheet.png"), dst.stem, items)
         plot_trajectories(dst.with_name(dst.stem + "_trajectories.png"), dst.stem, items, limits)
         log.info("Figuras: %s, %s", ", ".join(p.name for p in sheet), dst.stem + "_trajectories.png")
-    log.info("%d crudos vistos, %d episodios escritos en %s, %d excluidos. Informe: %s", n_seen, n_out, dst, len(excluded), report_path)
+    log.info("%d crudos vistos, %d episodios escritos en %s, %d excluidos (%d descartados por marcador [U][U]). Informe: %s",
+             n_seen, n_out, dst, len(excluded), n_marker, report_path)
     for k, v in excluded.items():
         log.info("  excluido %s: %s", k, "; ".join(v))
     if n_out == 0:

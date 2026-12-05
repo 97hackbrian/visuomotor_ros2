@@ -39,33 +39,53 @@ xarm5_freedrive_recorder:
 
     # --- Parada y guardado automáticos (criterio de quietud del recolector v8) ---
     auto_stop: true                                  # parar solo al quedar quieto sobre la herramienta
-    auto_stop_hold_s: 2.5                            # quietud final que dispara la parada (min_hold_s 2.0 + margen)
+    # 2026-12-05: J4 y J5 son duras y el operador hace ajustes finos LENTOS cerca de la herramienta; con 2 cm/s, 3°/s
+    # y 2.5 s un acercamiento lento se tomaba por quietud final y la parada saltaba con el operador aún moviéndose.
+    # Ahora solo cuenta como quieto < 0.5 cm/s Y < ~1.1°/s, sostenido 4 s (el giro también participa en el disparo).
+    auto_stop_hold_s: 4.0                            # quietud final que dispara la parada (min_hold_s 2.0 + margen amplio)
     min_hold_s: 2.0                                  # quietud final mínima para el control de calidad (done = 1)
     min_travel_m: 0.10                               # recorrido mínimo desde el inicio
-    static_speed_m_s: 0.02                           # velocidad suavizada bajo la cual se considera quieto
+    static_speed_m_s: 0.005                          # velocidad suavizada bajo la cual se considera quieto
     static_window_s: 0.5                             # ventana centrada de la velocidad suavizada
-    static_ang_speed_rad_s: 0.05                     # giro suavizado máximo en la quietud final
+    static_ang_speed_rad_s: 0.02                     # giro suavizado máximo en la quietud final
     analysis_rate_hz: 20.0                           # rejilla de análisis (la del dataset de entrenamiento)
     max_episode_s: 90.0                              # tope por episodio (el puente también limita el Free-Drive)
     auto_save: true                                  # guardar solo si el control de calidad pasa y la parada fue auto_hold/manual
 
     # --- Advertencias y control de calidad ---
     speed_warn_m_s: 0.15                             # aviso "Más lento" (el recolector v8 usa el mismo)
+    # 2026-12-05: HOME3 (0.150, 0.000, 0.750) está EXACTAMENTE sobre dos caras de la caja del puente; solo el aviso en vivo
+    # (el control de calidad de la pose final no cambia) tolera este margen y se calla cerca de la pose de inicio.
+    reach_warn_margin_m: 0.02                        # «Fuera de la caja/alcance» solo si se sale por más de esto
+    start_warn_radius_m: 0.08                        # sin avisos de caja/alcance a menos de esto de la pose de inicio
     joint_warn_margin_rad: 0.25                      # aviso de junta cerca de su límite (el puente se detiene a 0.10)
+    # 2026-12-05: en el brazo se perdían cuadros (26,5 Hz en vez de 30; huecos de 0,23-0,30 s): la cola BEST_EFFORT de 5 se
+    # llenaba con picos de carga de la Orin. Misma QoS con más profundidad (color, profundidad y camera_info).
+    image_queue_depth: 30
     stream_timeout_s: 0.5                            # sin cámara o robot_states durante este tiempo = parada
     robot_gap_problem_s: 0.1                         # hueco de robot_states que invalida el episodio
     camera_gap_problem_s: 0.2                        # hueco de cámara que invalida el episodio
     min_free_disk_gb: 3.0
 
+    # --- Vista previa para el PC (reemplaza a tools/xarm5/camera_preview_relay.py) ---
+    # JPEG reducido publicado desde el callback de color, solo si hay suscriptores (rqt_image_view en el PC).
+    preview_topic: "/camera_preview/image/compressed"
+    preview_hz: 5.0                                  # 0 = sin vista previa
+    preview_width: 320
+    preview_jpeg_quality: 40
+
     # --- Teclado y volver a HOME3 ---
     keyboard: true                                   # solo si stdin es una TTY
     home_confirm_window_s: 3.0                       # segunda pulsación de [H] dentro de esta ventana
+    undo_confirm_window_s: 3.0                       # segunda pulsación de [U] (deshacer la última demo) dentro de esta ventana
     home_beep_delay_s: 1.0                           # pausa tras el aviso antes de mover el brazo
     service_timeout_s: 10.0
     go_home_timeout_s: 60.0                          # go_home3 espera a que el brazo llegue
     bridge_status_timeout_s: 3.0                     # sin ~/status del puente (1 Hz) este tiempo = puente caído: parada bridge_lost
-    executor_threads: 1                              # 1 = SingleThreadedExecutor; >1 = MultiThreadedExecutor (medido: con 8 hilos
-                                                     # hubo paradas de 0.3-0.8 s del proceso y huecos de robot/cámara)
+    executor_threads: 1                              # 1 = un hilo; >1 = MultiThreadedExecutor. NO subir: medido el 2026-12-05 en la cadena
+                                                     # simulada con 3 hilos el proceso se paraba 3.5 s (huecos de robot y cámara, 107 de 228
+                                                     # profundidades perdidas, parada por mode_changed); con 1 hilo, 0 huecos. Color y
+                                                     # profundidad ya van en grupos exclusivos, listos si algún día se prueba >1.
 
     # --- Frenos y entrada al modo libre ---
     require_brake_confirmation: true                 # exigir [B] (o ~/confirm_brakes) tras liberar los frenos en RViz antes de empezar

@@ -330,7 +330,7 @@ Cada demo (la voz dice la entrada del programa: celda y orientación de las hoja
    tomar el brazo». Tomarlo solo entonces.
 2. Llevar el brazo con la mano hacia la herramienta; la cámara (en la brida) debe ver la herramienta. Sin manos en la
    vista: sujetar el antebrazo detrás de la cámara.
-3. **Quedarse quieto ~3 s** sobre la herramienta: pitido de parada (el brazo queda **bloqueado**) y guardado automático
+3. **Quedarse quieto ~4 s** (< 0,5 cm/s y < ~1°/s; `auto_stop_hold_s`) sobre la herramienta: pitido de parada (el brazo queda **bloqueado**) y guardado automático
    (pitido de guardado y «Guardada»). Si el control de calidad rechaza, la voz lo dice (REVIEW).
 4. **`[H]` `[H]`** (dos pulsaciones en menos de 3 s): vuelve a HOME3. Antes suena el pitido de **movimiento** y hay 1 s
    de pausa: **apartarse del brazo**. Es lo único que mueve el brazo por sí solo y requiere el puente desarmado.
@@ -338,7 +338,17 @@ Cada demo (la voz dice la entrada del programa: celda y orientación de las hoja
 
 Teclas: `[B]` confirmar frenos, `[Espacio]/[Enter]` empezar o parar, `[I]` empezar ignorando la comprobación de HOME3 (queda registrado),
 `[R]` reposicionar el brazo a mano sin grabar (ver «Demos a distintas alturas»), `[S]` guardar, `[F]` forzar el guardado (episodio con problemas de calidad; queda como `forced`), `[D]` descartar el episodio en revisión (no se guarda),
-`[H][H]` volver a HOME3, `[N]` saltar la entrada del programa, `[Q]` salir, `[?]` ayuda.
+`[C]`, o `[D]` grabando, cancela la grabación (sale del modo libre y no escribe nada; la entrada se repite), `[H][H]` volver a HOME3, `[A]` repetir el anuncio de la entrada (solo en IDLE; también se repite tras confirmar los frenos con `[B]`), `[U][U]` deshacer la última demostración guardada, `[N]` saltar la entrada del programa, `[Q]` salir, `[?]` ayuda.
+
+**Parada manual y guardado.** Parar con `[Espacio]` deja SIEMPRE el episodio en revisión (`[S]`, `[F]` o `[D]`); solo la parada automática (`auto_hold`) guarda sola. Servicio `~/cancel` = `[C]`.
+
+**Deshacer (`[U][U]`, o el servicio `~/undo_last`; solo en IDLE).** La primera pulsación dice «Deshacer la demostración
+número N, <etiqueta>. Pulse U otra vez para confirmar»; la segunda, dentro de `undo_confirm_window_s` (3 s), marca como
+descartado el ÚLTIMO episodio guardado que no lo esté (también si se guardó en una corrida anterior) escribiendo un
+archivo nuevo `episode_NNNN.discard.json` (`episode`, `schedule_index`, `label`, `reason`, `utc`, `recorder_version`,
+`git_commit`). **Nunca** borra ni modifica el `.npz`, el `.json` ni el `.sha256`. La entrada del programa vuelve a ser
+la siguiente y se anuncia de nuevo («Demostración N descartada. Se repite: …»). El armador excluye los marcados y el
+informe cuenta `discarded_by_marker`; `fd_session.sh pull` (rsync sin sobrescribir) trae los marcadores nuevos.
 
 Pitidos: inicio (1 agudo), parada (2), guardado (3 ascendentes), aviso (1 grave corto), error (3 graves largos),
 movimiento (ráfaga rápida: **el brazo se va a mover**).

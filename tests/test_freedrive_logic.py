@@ -373,8 +373,8 @@ def test_programa_v2_columnas_voz_y_etiquetas(tmp_path):
     assert fl.entry_announcement(sch[0]) == "Plataforma de quince centímetros, celda cinco, más noventa. Espacio para empezar."
     assert fl.entry_announcement(sch[2]).startswith("Herramienta en la mano, altura media, celda dos, cero.")
     d1 = fl.entry_announcement(sch[1])
-    assert d1.startswith("Reaproximación: mueva la herramienta a celda siete, menos cuarenta y cinco antes de empezar. "
-                         "No mueva el brazo.")
+    assert d1.startswith("Reaproximación: sin mover el brazo, desplace la herramienta un poco, entre cinco y quince "
+                         "centímetros, o gírela a menos cuarenta y cinco, sin sacarla de la vista de la cámara.")
     assert fl.entry_announcement(sch[3]).startswith("Corrección: a mitad de camino, mueva la herramienta.")
     assert fl.entry_announcement(sch[4]).startswith("Herramienta sobre la mesa, celda uno, más cuarenta y cinco.")
     # programa v1: la frase de siempre
@@ -439,3 +439,136 @@ def test_quietud_previa_a_d1():
     assert not fl.is_still(moving, 2.0, 0.5, 0.02)
     assert not fl.is_still(still[-3:], 2.0, 0.5, 0.02)                                      # muestras que no cubren la ventana
     assert not fl.is_still([], 2.0, 0.5, 0.02)
+
+
+# ------------------------------------------------------------------ parada automática robusta (2026-12-05)
+PARAMS_ROBUST = dict(PARAMS, auto_stop_hold_s=4.0, static_speed_m_s=0.005, static_ang_speed_rad_s=0.02)
+
+
+def _slow_then_still(slow_s, slow_speed, still_s, rate=100.0, ang_speed=0.0, noise_m=0.0, seed=0):
+    """0,2 m de recorrido normal, luego ``slow_s`` s a ``slow_speed`` m/s (y ``ang_speed`` rad/s) y ``still_s`` s quieto."""
+    t0, xyz0, _ = _traj(move_s=2.0, hold_s=0.0, rate=rate)
+    rng = np.random.RandomState(seed)
+    n_s, n_q = int(slow_s * rate), int(still_s * rate)
+    t = np.arange(len(t0) + n_s + n_q) / rate
+    x = np.concatenate([xyz0[:, 0], xyz0[-1, 0] + slow_speed * np.arange(1, n_s + 1) / rate,
+                        np.full(n_q, xyz0[-1, 0] + slow_speed * slow_s)])
+    xyz = np.stack([x, np.zeros_like(x), np.full_like(x, 0.7)], axis=1) + rng.randn(len(t), 3) * noise_m
+    ang = np.concatenate([np.zeros(len(t0)), ang_speed * np.arange(1, n_s + 1) / rate, np.full(n_q, ang_speed * slow_s)])
+    quat = np.stack([0 * t, 0 * t, np.sin(ang / 2), np.cos(ang / 2)], axis=1)
+    return t, xyz, quat
+
+
+def test_auto_stop_robusto_no_dispara_con_acercamiento_lento_de_1_cm_s():
+    t, xyz, quat = _slow_then_still(5.0, 0.01, 0.0)
+    assert not fl.auto_stop_ready(t, xyz, quat, PARAMS_ROBUST)[0]
+    # con los valores viejos (2 cm/s) el mismo acercamiento sí se tomaba por quietud: por eso se cambian
+    assert fl.auto_stop_ready(t, xyz, quat, PARAMS)[0]
+
+
+def test_auto_stop_robusto_no_dispara_con_giro_lento_de_2_grados_s():
+    t, xyz, quat = _slow_then_still(5.0, 0.0, 0.0, ang_speed=math.radians(2.0))
+    assert not fl.auto_stop_ready(t, xyz, quat, PARAMS_ROBUST)[0]
+
+
+def test_auto_stop_robusto_dispara_con_quietud_real_de_4_s():
+    t, xyz, quat = _slow_then_still(5.0, 0.01, 4.2, noise_m=2e-5)
+    assert fl.auto_stop_ready(t, xyz, quat, PARAMS_ROBUST)[0]
+    n = int(np.searchsorted(t, t[-1] - 1.5))                    # solo 2,7 s quieto
+    assert not fl.auto_stop_ready(t[:n], xyz[:n], quat[:n], PARAMS_ROBUST)[0]
+
+
+def test_yaml_del_recolector_tiene_los_umbrales_robustos():
+    import yaml
+    p = yaml.safe_load((ROOT / "visuomotor_bringup/config/xarm5/xarm5_freedrive_recorder_params.yaml").read_text())
+    r = p["xarm5_freedrive_recorder"]["ros__parameters"]
+    assert (r["static_speed_m_s"], r["static_ang_speed_rad_s"], r["auto_stop_hold_s"], r["min_hold_s"]) == (0.005, 0.02, 4.0, 2.0)
+    assert r["undo_confirm_window_s"] == 3.0
+
+
+# ------------------------------------------------------------------ deshacer ([U][U])
+def _fake_episode(d, i, sched_index, label="c5 +90"):
+    stem = fl.episode_stem(i)
+    (d / (stem + ".npz")).write_bytes(b"npz%d" % i)
+    (d / (stem + ".sha256")).write_text("x  %s.npz\n" % stem)
+    meta = {"label": label, "schedule": None if sched_index is None else {"index": sched_index, "cell": 5, "yaw_deg": 90.0}}
+    (d / (stem + ".json")).write_text(json.dumps(meta))
+    return stem
+
+
+def test_deshacer_marcador_ultimo_no_descartado_y_programa_vuelve(tmp_path):
+    for i, k in enumerate((0, 1, 2)):
+        _fake_episode(tmp_path, i, k)
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    assert fl.next_episode_index(tmp_path) == 3 and len(fl.episode_jsons(tmp_path)) == 3
+    assert fl.done_schedule_indices(tmp_path) == {0, 1, 2}
+    last = fl.last_undoable_episode(tmp_path)
+    assert last.stem == "episode_0002"
+    mk = fl.write_discard_marker(tmp_path, last.stem, "deshecho por el operador ([U][U])", 2, "c5 +90", 1, "abc")
+    assert mk.name == "episode_0002.discard.json" and (mk.stat().st_mode & 0o777) == 0o644
+    meta = json.loads(mk.read_text())
+    assert meta["episode"] == "episode_0002" and meta["schedule_index"] == 2 and meta["label"] == "c5 +90"
+    assert meta["reason"] == "deshecho por el operador ([U][U])" and meta["git_commit"] == "abc"
+    assert {"utc", "recorder_version"} <= set(meta)
+    # nada previo se modificó ni se borró
+    assert all((tmp_path / n).read_bytes() == b for n, b in before.items())
+    # la entrada 2 vuelve a estar pendiente; el índice de episodio nuevo no se reutiliza
+    assert fl.done_schedule_indices(tmp_path) == {0, 1}
+    sched = [{"index": k, "cell": 5, "yaw_deg": 90.0} for k in range(4)]
+    assert fl.next_schedule_entry(sched, fl.done_schedule_indices(tmp_path))["index"] == 2
+    assert fl.next_episode_index(tmp_path) == 3 and len(fl.episode_jsons(tmp_path)) == 3
+    # segundo deshacer: el anterior; y un marcador existente no se pisa
+    assert fl.last_undoable_episode(tmp_path).stem == "episode_0001"
+    with pytest.raises(FileExistsError):
+        fl.write_discard_marker(tmp_path, "episode_0002", "x", 2, "", 1, "")
+    fl.write_discard_marker(tmp_path, "episode_0001", "x", 1, "", 1, "")
+    fl.write_discard_marker(tmp_path, "episode_0000", "x", 0, "", 1, "")
+    assert fl.last_undoable_episode(tmp_path) is None
+
+
+def test_deshacer_funciona_con_episodio_sin_programa(tmp_path):
+    _fake_episode(tmp_path, 0, None)
+    mk = fl.write_discard_marker(tmp_path, "episode_0000", "r", None, "", 1, "")
+    assert json.loads(mk.read_text())["schedule_index"] is None
+
+
+def test_deshacer_acepta_marcadores_escritos_a_mano_con_campos_extra(tmp_path):
+    for i in range(5):
+        _fake_episode(tmp_path, i, i)
+    for i in (0, 3):
+        (tmp_path / ("episode_%04d.discard.json" % i)).write_text(json.dumps({
+            "episode": "episode_%04d" % i, "schedule_index": i, "label": "c5 +90", "reason": "r", "utc": "2026-12-05T00:00:00Z",
+            "recorder_version": 1, "git_commit": "x", "decided_by": "usuario"}))
+    assert fl.done_schedule_indices(tmp_path) == {1, 2, 4}
+    sched = [{"index": k, "cell": 5, "yaw_deg": 90.0} for k in range(6)]
+    assert fl.next_schedule_entry(sched, fl.done_schedule_indices(tmp_path))["index"] == 0
+    assert fl.last_undoable_episode(tmp_path).stem == "episode_0004"
+    mk = fl.write_discard_marker(tmp_path, "episode_0004", "r", 4, "", 1, "")
+    assert json.loads(mk.read_text())["decided_by"] == "operador"
+    assert fl.last_undoable_episode(tmp_path).stem == "episode_0002"
+
+
+# ------------------------------------------------------------------ aviso en vivo de caja/alcance (2026-12-05)
+def test_aviso_en_vivo_home3_con_margen_no_avisa():
+    lim = fl.load_bridge_limits(BRIDGE_YAML)
+    q = rpy_to_quat(*from_robot_pose(HOME3_POSE)[1])
+    home = np.array([0.15009, 0.0, 0.75])                        # sobre x_min y z_max de la caja
+    up = home + np.array([0.0, 0.0, 0.01])                       # HOME3 + 1 cm hacia arriba
+    for xyz in (home, up):
+        assert "box" not in fl.sample_warnings(xyz, q, None, lim, 0.25, reach_margin_m=0.02)
+    assert "box" in fl.sample_warnings(home + np.array([0.0, 0.0, 0.05]), q, None, lim, 0.25, reach_margin_m=0.02)
+    assert "box" in fl.sample_warnings(up, q, None, lim, 0.25)    # sin margen (control de calidad): igual que antes
+
+
+def test_voz_corta_de_entrada():
+    e = {"index": 0, "cell": 2, "yaw_deg": 180.0, "kind": "A"}
+    t = fl.entry_short_spoken(e)
+    assert t.startswith("Mesa, celda dos") and "Espacio" not in t
+    assert fl.entry_short_spoken(None) == ""
+
+
+def test_cuadros_esperados_y_perdidos_por_los_sellos():
+    t = np.arange(0, 2.0, 1 / 30.0)
+    assert fl.expected_frames(t) == (len(t), 0)
+    t2 = np.delete(t, [10, 11, 40])                              # tres cuadros perdidos
+    assert fl.expected_frames(t2) == (len(t), 3)

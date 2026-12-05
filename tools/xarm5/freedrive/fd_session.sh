@@ -243,7 +243,7 @@ cmd_collect() {
   tmux select-window -t "=$S:recolector"
   echo "registro: $log"
   echo "Recolector en tmux (sesión $S): tmux attach -t =$S   (Ctrl-b d lo deja corriendo; Ctrl-b n cambia de ventana)"
-  echo "Teclas del recolector: [B] confirmar frenos  [Espacio] empezar/parar  [I] empezar sin HOME3  [S] guardar  [F] forzar  [D] descartar  [H][H] HOME3  [N] saltar  [Q] salir"
+  echo "Teclas del recolector: [B] confirmar frenos  [Espacio] empezar/parar  [I] empezar sin HOME3  [S] guardar  [F] forzar  [D] descartar (grabando: cancelar; [C])  [H][H] HOME3  [U][U] deshacer la última guardada  [A] repetir anuncio  [N] saltar  [Q] salir"
 }
 
 # ---------------------------------------------------------------------------------------------------------------------

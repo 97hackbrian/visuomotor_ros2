@@ -11,8 +11,18 @@ FSM: IDLE -> STARTING -> RECORDING -> STOPPING -> REVIEW -> SAVING -> IDLE.
 Reposicionar a mano (sin grabar): IDLE -> REPOSITIONING -> RELEASING -> IDLE (tecla [R]).
 Teclas: [B] confirmar frenos, [Espacio]/[Enter] empezar o parar, [I] empezar ignorando HOME3, [R] reposicionar el brazo
 a mano sin grabar (cerca de HOME3; [R] o [Espacio] lo suelta), [S] guardar, [F] forzar, [D] descartar, [H][H] volver a
-HOME3, [N] saltar la entrada del programa, [Q] salir, [?] ayuda. Servicios ``~/confirm_brakes``, ``~/start``,
-``~/stop``, ``~/reposition``, ``~/save``, ``~/discard``, ``~/force_save``; estado en ``~/state``.
+HOME3, [A] repetir el anuncio de la entrada, [N] saltar la entrada del programa, [U][U] deshacer la última demostración guardada, [Q] salir, [?] ayuda.
+Servicios ``~/confirm_brakes``, ``~/start``, ``~/stop``, ``~/reposition``, ``~/save``, ``~/discard``, ``~/force_save``,
+``~/undo_last``, ``~/cancel``; estado en ``~/state``.
+
+Parada manual ([Espacio]): SIEMPRE queda en REVIEW ([S], [F] o [D]); solo ``auto_hold`` guarda solo (``auto_save``).
+Cancelar ([D] o [C] grabando, o ``~/cancel``): sale del modo libre con el protocolo normal y descarta sin escribir nada;
+la misma entrada del programa se anuncia de nuevo.
+
+Deshacer ([U][U], dos pulsaciones dentro de ``undo_confirm_window_s``, solo en IDLE; o ``~/undo_last``): marca como
+descartado el ÚLTIMO episodio guardado que no lo esté (también si se guardó en una corrida anterior) escribiendo un
+archivo NUEVO ``episode_NNNN.discard.json``; nunca borra ni modifica el npz, el json ni el sha256. La entrada del
+programa de ese episodio vuelve a ser la siguiente y se anuncia de nuevo. El armador excluye los marcados.
 
 Inicio del episodio (``home3_start_mode``): ``joints`` (por defecto) exige las juntas a ``home3_joint_tol_rad`` de HOME3;
 ``near`` acepta además el TCP a ``home3_near_tol_m`` y la orientación a ``home3_near_tol_deg`` de HOME3 (variación
@@ -53,6 +63,8 @@ import time
 from pathlib import Path
 
 import cv2
+
+cv2.setNumThreads(1)  # con más hilos el pool de OpenCV/OpenMP giraba en espera (~450 % de CPU en la Orin)
 import numpy as np
 import rclpy
 from cv_bridge import CvBridge
@@ -64,8 +76,8 @@ except ImportError:  # pragma: no cover
     class ExternalShutdownException(Exception):
         pass
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
-from sensor_msgs.msg import CameraInfo, Image
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
+from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from std_msgs.msg import Bool, Empty, String
 from std_srvs.srv import Trigger
 
@@ -99,13 +111,16 @@ PARAMS = [
     ("robot_states_topic", "/xarm/robot_states"), ("bridge_ns", "/xarm5_bridge"),
     ("heartbeat_topic", "/xarm5_freedrive/heartbeat"), ("heartbeat_rate_hz", 10.0),
     ("record_depth", True), ("image_size", 256), ("require_home3_start", True), ("home3_joint_tol_rad", 0.03),
-    ("auto_stop", True), ("auto_stop_hold_s", 2.5), ("min_hold_s", 2.0), ("min_travel_m", 0.10),
-    ("static_speed_m_s", 0.02), ("static_window_s", 0.5), ("static_ang_speed_rad_s", 0.05),
+    ("auto_stop", True), ("auto_stop_hold_s", 4.0), ("min_hold_s", 2.0), ("min_travel_m", 0.10),
+    ("static_speed_m_s", 0.005), ("static_window_s", 0.5), ("static_ang_speed_rad_s", 0.02),
     ("analysis_rate_hz", 20.0), ("max_episode_s", 90.0), ("auto_save", True), ("speed_warn_m_s", 0.15),
     ("joint_warn_margin_rad", 0.25), ("stream_timeout_s", 0.5), ("robot_gap_problem_s", 0.1),
     ("camera_gap_problem_s", 0.2), ("min_free_disk_gb", 3.0), ("keyboard", True),
-    ("home_confirm_window_s", 3.0), ("home_beep_delay_s", 1.0), ("service_timeout_s", 10.0),
-    ("go_home_timeout_s", 60.0), ("executor_threads", 1), ("bridge_status_timeout_s", 3.0),
+    ("home_confirm_window_s", 3.0), ("undo_confirm_window_s", 3.0),
+    ("reach_warn_margin_m", 0.02), ("start_warn_radius_m", 0.08), ("home_beep_delay_s", 1.0), ("service_timeout_s", 10.0),
+    ("go_home_timeout_s", 60.0), ("executor_threads", 1), ("image_queue_depth", 30),
+    ("preview_topic", "/camera_preview/image/compressed"), ("preview_hz", 5.0), ("preview_width", 320),
+    ("preview_jpeg_quality", 40), ("bridge_status_timeout_s", 3.0),
     ("file_uid", 1000), ("file_gid", 1000), ("warn_repeat_s", 3.0),
     ("require_brake_confirmation", True), ("hands_off_delay_s", 2.0), ("entry_settle_s", 1.0),
     ("home3_start_mode", "joints"), ("home3_near_tol_m", 0.05), ("home3_near_tol_deg", 10.0),
@@ -180,6 +195,7 @@ class FreeDriveRecorder(Node):
         self._t_quit = 0.0
         self._homing = False
         self._home_pending_t = 0.0
+        self._undo_pending_t = 0.0
         self._warn_last = {}
         self._start_override = False
         self._start_info = {}             # start_kind y pose real de inicio del episodio en curso
@@ -207,7 +223,14 @@ class FreeDriveRecorder(Node):
         self._clear_buffers()
 
         # grupos de callbacks
-        g_sensors = ReentrantCallbackGroup()
+        # Color y profundidad en grupos propios y exclusivos: con varios hilos cada flujo se atiende en orden (los sellos
+        # no se desordenan) y los dos corren en paralelo; cada callback solo toca sus listas y bajo ``self._lock``.
+        g_color = MutuallyExclusiveCallbackGroup()
+        g_depth = MutuallyExclusiveCallbackGroup()
+        g_info = MutuallyExclusiveCallbackGroup()
+        # Mismo perfil de sensor (BEST_EFFORT, VOLATILE) con cola más profunda: un atraso transitorio no pierde cuadros.
+        q_img = QoSProfile(depth=int(p["image_queue_depth"]), reliability=ReliabilityPolicy.BEST_EFFORT,
+                           durability=DurabilityPolicy.VOLATILE, history=HistoryPolicy.KEEP_LAST)
         g_robot = MutuallyExclusiveCallbackGroup()
         g_state = MutuallyExclusiveCallbackGroup()
         g_timer = MutuallyExclusiveCallbackGroup()
@@ -215,13 +238,10 @@ class FreeDriveRecorder(Node):
         g_srv = ReentrantCallbackGroup()
         g_clients = ReentrantCallbackGroup()
 
-        self.create_subscription(Image, p["color_topic"], self._color_cb, qos_profile_sensor_data,
-                                 callback_group=g_sensors)
+        self.create_subscription(Image, p["color_topic"], self._color_cb, q_img, callback_group=g_color)
         if p["record_depth"]:
-            self.create_subscription(Image, p["depth_topic"], self._depth_cb, qos_profile_sensor_data,
-                                     callback_group=g_sensors)
-        self.create_subscription(CameraInfo, p["camera_info_topic"], self._info_cb, qos_profile_sensor_data,
-                                 callback_group=g_sensors)
+            self.create_subscription(Image, p["depth_topic"], self._depth_cb, q_img, callback_group=g_depth)
+        self.create_subscription(CameraInfo, p["camera_info_topic"], self._info_cb, q_img, callback_group=g_info)
         self.create_subscription(RobotMsg, p["robot_states_topic"], self._robot_cb, 10, callback_group=g_robot)
         ns = str(p["bridge_ns"]).rstrip("/")
         self.create_subscription(
@@ -232,11 +252,20 @@ class FreeDriveRecorder(Node):
         self._cli_on = self.create_client(Trigger, ns + "/free_drive_on", callback_group=g_clients)
         self._cli_off = self.create_client(Trigger, ns + "/free_drive_off", callback_group=g_clients)
         self._cli_home = self.create_client(Trigger, ns + "/go_home3", callback_group=g_clients)
+        # Vista previa para el PC (rqt_image_view): solo se codifica si hay suscriptores; nunca demora la grabación.
+        self._pub_preview = None
+        self._preview_last = 0.0
+        self._preview_n = 0
+        if float(p["preview_hz"]) > 0 and str(p["preview_topic"]):
+            self._pub_preview = self.create_publisher(
+                CompressedImage, str(p["preview_topic"]),
+                QoSProfile(depth=1, history=HistoryPolicy.KEEP_LAST, reliability=ReliabilityPolicy.RELIABLE))
         self._pub_hb = self.create_publisher(Empty, p["heartbeat_topic"], 10)
         self._pub_state = self.create_publisher(String, "~/state", 10)
         for name, fn in (("confirm_brakes", self._srv_confirm_brakes), ("start", self._srv_start), ("stop", self._srv_stop),
                          ("reposition", self._srv_reposition), ("save", self._srv_save),
-                         ("discard", self._srv_discard), ("force_save", self._srv_force)):
+                         ("discard", self._srv_discard), ("force_save", self._srv_force), ("cancel", self._srv_cancel),
+                         ("undo_last", self._srv_undo)):
             self.create_service(Trigger, "~/" + name, fn, callback_group=g_srv)
         self.create_timer(1.0 / max(1.0, float(p["heartbeat_rate_hz"])), self._heartbeat_tick, callback_group=g_hb)
         self.create_timer(0.1, self._tick, callback_group=g_timer)
@@ -256,7 +285,7 @@ class FreeDriveRecorder(Node):
         self.get_logger().info(" Free-Drive Recorder v%d | %s | %d episodios existentes" % (
             RECORDER_VERSION, self.dataset_dir, n_eps))
         self.get_logger().info(" [B] confirmar frenos  [Espacio] empezar/parar  [I] empezar sin HOME3  [R] reposicionar a mano  "
-                               "[S] guardar  [F] forzar  [D] descartar  [H][H] volver a HOME3  [N] saltar  [Q] salir  [?] ayuda")
+                               "[S] guardar  [F] forzar  [D] descartar (en grabación: cancelar; también [C])  [H][H] volver a HOME3  [U][U] deshacer la última  [A] repetir anuncio  [N] saltar  [Q] salir  [?] ayuda")
         self.get_logger().info("=" * 72)
         self._announce_next()
         self._say_brake_instructions()
@@ -336,13 +365,13 @@ class FreeDriveRecorder(Node):
             return fl.episode_label_entry(e)
         return str(self.p["label"])
 
-    def _announce_next(self):
+    def _announce_next(self, prefix=""):
         self._entry = self._current_entry()
         e = self._entry
         if e is not None:
             self.get_logger().info("Siguiente: #%d celda %d, hojas %s%s" % (
                 e["index"], e["cell"], fl.yaw_words(e["yaw_deg"]), (" | " + str(e["description"])) if e.get("description") else ""))
-            say(fl.entry_announcement(e))
+            say(prefix + fl.entry_announcement(e))
         elif self.schedule:
             self.get_logger().info("Programa completo (o todas saltadas).")
             say("Programa completo. Espacio para empezar una demo extra.")
@@ -353,6 +382,7 @@ class FreeDriveRecorder(Node):
     def _color_cb(self, msg):
         recv = self._now()
         self._last_color = recv
+        self._publish_preview(msg)
         if self.state != RECORDING:
             return
         try:
@@ -367,6 +397,32 @@ class FreeDriveRecorder(Node):
                 self._img.append(img)
                 self._img_stamp.append(stamp)
                 self._img_recv.append(recv)
+
+    def _publish_preview(self, msg):
+        """Cuadro reducido en JPEG a ``preview_hz`` y solo con suscriptores. Cualquier fallo se ignora."""
+        pub = self._pub_preview
+        if pub is None:
+            return
+        try:
+            now = time.monotonic()
+            if now - self._preview_last < 1.0 / float(self.p["preview_hz"]) or pub.get_subscription_count() == 0:
+                return
+            self._preview_last = now
+            img = self._cv.imgmsg_to_cv2(msg, desired_encoding="bgr8")
+            w = int(self.p["preview_width"])
+            if w and img.shape[1] > w:
+                img = cv2.resize(img, (w, int(round(img.shape[0] * w / img.shape[1]))), interpolation=cv2.INTER_AREA)
+            ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), int(self.p["preview_jpeg_quality"])])
+            if not ok:
+                return
+            out = CompressedImage()
+            out.header = msg.header
+            out.format = "jpeg"
+            out.data = buf.tobytes()
+            pub.publish(out)
+            self._preview_n += 1
+        except Exception:  # noqa: BLE001
+            pass
 
     def _depth_cb(self, msg):
         recv = self._now()
@@ -577,7 +633,8 @@ class FreeDriveRecorder(Node):
         ``entry_settle_s`` sostenido. True si queda listo; si no, avisa, vuelve a IDLE y devuelve False."""
         p = self.p
         # Manos fuera: con el brazo agarrado al entrar al modo 2 el controlador marca C37 (observado el 2026-12-03).
-        say("Suelta el brazo. Entro al modo libre.")
+        short = fl.entry_short_spoken(self._entry)
+        say((short + ". " if short else "") + "Suelta el brazo. Entro al modo libre.")
         t0 = time.time()
         while time.time() - t0 < float(p["hands_off_delay_s"]):
             if self._quit:
@@ -745,6 +802,14 @@ class FreeDriveRecorder(Node):
                 "tools/xarm5/freedrive/fd_session.sh emergency-exit." % (msg, why))
             beep("error")
             say("Atención: sujeta el brazo, no salió del modo libre.")
+        if self._stop_reason == "cancel":
+            # Cancelada por el operador: no se arma ni se escribe nada; la misma entrada del programa vuelve a tocar.
+            self._clear_buffers()
+            self._review = None
+            self._set_state(IDLE)
+            self.get_logger().info("Grabación cancelada: no se guardó nada")
+            self._announce_next("Demostración cancelada. Se repite: ")
+            return
         try:
             self._enter_review()
         except Exception as exc:  # noqa: BLE001
@@ -790,10 +855,11 @@ class FreeDriveRecorder(Node):
                         "start": dict(self._start_info)}
         m = qc["metrics"]
         lines = ["Resumen: motivo=%s duración=%.1f s recorrido=%.3f m quietud final=%.2f s vel.máx=%.3f m/s "
-                 "imágenes=%d profundidades=%d muestras=%d huecos (sellos) robot=%.3f s cámara=%.3f s, profundidad=%.3f s" % (
+                 "imágenes=%d (perdidas %d de %d esperadas por los sellos) profundidades=%d (perdidas %d de %d) muestras=%d huecos (sellos) robot=%.3f s cámara=%.3f s, profundidad=%.3f s" % (
                      self._stop_reason, m.get("duration_s", 0.0), m.get("travel_m", 0.0),
                      m.get("final_static_s", 0.0), m.get("max_speed_m_s", 0.0), m.get("n_images", 0),
-                     m.get("n_depth", 0), m.get("n_robot", 0), m.get("max_robot_gap_s", 0.0),
+                     m.get("img_lost", 0), m.get("img_expected", 0), m.get("n_depth", 0), m.get("depth_lost", 0),
+                     m.get("depth_expected", 0), m.get("n_robot", 0), m.get("max_robot_gap_s", 0.0),
                      m.get("max_camera_gap_s", 0.0), m.get("max_depth_gap_s", 0.0))]
         for w in qc["warnings"]:
             lines.append("  advertencia: %s" % w)
@@ -801,7 +867,8 @@ class FreeDriveRecorder(Node):
             lines.append("  PROBLEMA: %s" % pr)
         for ln in lines:
             self.get_logger().info(ln)
-        auto = (qc["ok"] and bool(self.p["auto_save"]) and self._stop_reason in fl.STOP_REASONS_OK
+        # Solo la parada automática guarda sola; la manual ([Espacio]) siempre queda en REVIEW ([S], [F] o [D]).
+        auto = (qc["ok"] and bool(self.p["auto_save"]) and self._stop_reason == "auto_hold"
                 and not self._fd_exit_failed)
         if auto:
             self._start_save("auto")
@@ -824,7 +891,17 @@ class FreeDriveRecorder(Node):
         self._start_save("forced" if force else "manual")
         return True, "guardando"
 
+    def action_cancel(self):
+        """[D]/[C] en RECORDING: para, sale del modo libre y descarta sin escribir nada."""
+        with self._lock:
+            if self.state != RECORDING:
+                return False, "no hay grabación en curso"
+        say("Cancelando. Suelta el brazo.")
+        return (True, "cancelando") if self._begin_stop("cancel") else (False, "no hay grabación en curso")
+
     def action_discard(self):
+        if self.state == RECORDING:
+            return self.action_cancel()
         with self._lock:
             if self.state != REVIEW:
                 return False, "no hay episodio en revisión"
@@ -852,7 +929,7 @@ class FreeDriveRecorder(Node):
             say("Error al guardar.")
             self._set_state(REVIEW)
             return
-        n = len(list(self.dataset_dir.glob("episode_*.json")))
+        n = len(fl.episode_jsons(self.dataset_dir)) - len(fl.discarded_stems(self.dataset_dir))
         self.get_logger().info("Guardado %s (%.1f MB, sha256 %s...)" % (npz, size / 1e6, sha[:12]))
         self._review = None
         beep("saved")
@@ -933,6 +1010,7 @@ class FreeDriveRecorder(Node):
         self.get_logger().info("Frenos confirmados (mt_brake=0b%s, mt_able=0b%s)" % (
             format(r["mt_brake"], "0%db" % self.dof), format(r["mt_able"], "0%db" % self.dof)))
         say("Frenos confirmados. Pulsa espacio para empezar.")
+        self._announce_next()          # repite dónde poner la herramienta (el anuncio inicial sale antes de [B])
         return True, "frenos confirmados"
 
     def _check_brakes_validity(self):
@@ -977,6 +1055,52 @@ class FreeDriveRecorder(Node):
             self._homing = True
         threading.Thread(target=self._home_worker, daemon=True).start()
         return True, "volviendo a HOME3"
+
+    def action_repeat(self):
+        """[A]: repite el anuncio de la entrada actual del programa (solo en IDLE)."""
+        with self._lock:
+            if self.state != IDLE:
+                return False, "solo en IDLE"
+        self._announce_next()
+        return True, "anuncio repetido"
+
+    def action_undo(self):
+        """[U][U]: marca como descartado el último episodio guardado no descartado (solo en IDLE)."""
+        with self._lock:
+            if self.state != IDLE:
+                return False, "solo en IDLE"
+            target = fl.last_undoable_episode(self.dataset_dir)
+            if target is None:
+                self._undo_pending_t = 0.0
+                say("No hay demostraciones para deshacer")
+                return False, "no hay episodios sin descartar"
+            try:
+                meta = json.loads(target.read_text()) or {}
+            except (OSError, ValueError):
+                meta = {}
+            sch = meta.get("schedule") if isinstance(meta.get("schedule"), dict) else None
+            label = str(meta.get("label") or "")
+            number = int(target.stem.split("_")[1])
+            now = time.time()
+            if now - self._undo_pending_t > float(self.p["undo_confirm_window_s"]):
+                self._undo_pending_t = now
+                say("Deshacer la demostración número %d, %s. Pulse U otra vez para confirmar" % (number, label))
+                return True, "confirmar con otra pulsación (%s)" % target.stem
+            self._undo_pending_t = 0.0
+            try:
+                path = fl.write_discard_marker(
+                    self.dataset_dir, target.stem, "deshecho por el operador ([U][U])",
+                    None if sch is None else sch.get("index"), label, RECORDER_VERSION,
+                    os.environ.get("VISUOMOTOR_GIT_COMMIT", ""), self._uid, self._gid)
+            except Exception as exc:  # noqa: BLE001
+                self.get_logger().error("No se pudo deshacer %s: %s" % (target.stem, exc))
+                beep("error")
+                say("Error al deshacer.")
+                return False, "error: %s" % exc
+        self.get_logger().info("Descartado %s (%s): %s" % (target.stem, label, path.name))
+        beep("saved")
+        self._announce_next("Demostración %d descartada. Se repite: " % number)
+        return True, "descartado %s" % target.stem
 
     def _home_worker(self):
         try:
@@ -1035,6 +1159,16 @@ class FreeDriveRecorder(Node):
         res.success, res.message = self.action_save(True)
         return res
 
+    def _srv_undo(self, _req, res):
+        # El servicio equivale a la doble pulsación: confirma de inmediato (el llamador ya decidió).
+        self._undo_pending_t = time.time()
+        res.success, res.message = self.action_undo()
+        return res
+
+    def _srv_cancel(self, _req, res):
+        res.success, res.message = self.action_cancel()
+        return res
+
     def _srv_discard(self, _req, res):
         res.success, res.message = self.action_discard()
         return res
@@ -1043,9 +1177,9 @@ class FreeDriveRecorder(Node):
     def _publish_state(self):
         e = self._entry
         nxt = "#%d" % e["index"] if e is not None else "none"
-        msg = "state=%s episodes=%d next=%s label=%s reason=%s brakes_confirmed=%s" % (
+        msg = "state=%s episodes=%d next=%s label=%s reason=%s brakes_confirmed=%s preview=%d" % (
             self.state, fl.next_episode_index(self.dataset_dir), nxt, (self._label() or "none").replace(" ", "_"),
-            self._stop_reason or "none", self._brakes_confirmed)
+            self._stop_reason or "none", self._brakes_confirmed, self._preview_n)
         self._pub_state.publish(String(data=msg))
 
     def _tick(self):
@@ -1158,11 +1292,19 @@ class FreeDriveRecorder(Node):
             return
         p = self.p
         try:
-            warns = fl.sample_warnings(r["xyz"], r["quat"], r["joints"], self.limits, float(p["joint_warn_margin_rad"]))
+            warns = fl.sample_warnings(r["xyz"], r["quat"], r["joints"], self.limits, float(p["joint_warn_margin_rad"]),
+                                       reach_margin_m=float(p["reach_warn_margin_m"]))
         except Exception:  # noqa: BLE001
             warns = []
+        # Cerca de la pose de inicio (HOME3 está justo sobre la caja) se callan solo los avisos de caja y alcance.
+        with self._lock:
+            x0 = self._r_xyz[0] if self._r_xyz else None
+        if x0 is not None and float(np.linalg.norm(np.asarray(r["xyz"], dtype=np.float64) - x0)) < float(p["start_warn_radius_m"]):
+            warns = [w for w in warns if w not in ("box", "reach")]
         for w in warns:
-            if w in ("box", "reach"):
+            if w == "box":
+                self._voice_warn("box", "Fuera de la caja")
+            elif w == "reach":
                 self._voice_warn("reach", "Fuera del alcance")
             elif w == "pitch":
                 self._voice_warn("pitch", "Inclinación al límite")
@@ -1207,10 +1349,16 @@ class FreeDriveRecorder(Node):
                     self._report(self.action_save(False))
                 elif low == "f":
                     self._report(self.action_save(True))
+                elif low == "c":
+                    self._report(self.action_cancel())
                 elif low == "d":
                     self._report(self.action_discard())
                 elif low == "h":
                     self._report(self.action_home())
+                elif low == "a":
+                    self._report(self.action_repeat())
+                elif low == "u":
+                    self._report(self.action_undo())
                 elif low == "n":
                     self._report(self.action_skip())
                 elif low == "q":
@@ -1220,7 +1368,8 @@ class FreeDriveRecorder(Node):
                     self.get_logger().info(
                         "[B] confirmar frenos | [Espacio/Enter] empezar o parar | [I] empezar sin HOME3 | "
                         "[R] reposicionar a mano sin grabar ([R]/[Espacio] lo suelta) | [S] guardar | [F] forzar | "
-                        "[D] descartar | [H][H] volver a HOME3 | [N] saltar entrada | [Q] salir")
+                        "[D] descartar o, grabando, cancelar | [C] cancelar la grabación | [H][H] volver a HOME3 | [U][U] deshacer la última guardada | [A] repetir anuncio | "
+                        "[N] saltar entrada | [Q] salir")
         except Exception as exc:  # noqa: BLE001
             self.get_logger().error("teclado: %s" % exc)
         finally:

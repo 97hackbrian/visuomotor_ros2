@@ -328,18 +328,21 @@ def load_bridge_limits(yaml_path) -> BridgeLimits:
 
 
 def sample_warnings(xyz, quat, joints, limits: BridgeLimits, joint_warn_margin_rad: float,
-                    angle_margin_rad: float = 0.02) -> List[str]:
+                    angle_margin_rad: float = 0.02, reach_margin_m: float = 0.0) -> List[str]:
     """Advertencias de UNA muestra (TCP en ``link_base``): ``box``, ``reach``, ``pitch``, ``yaw``, ``joint_J<n>``.
 
-    ``pitch`` y ``yaw`` saltan a menos de ``angle_margin_rad`` del límite del puente (o más allá)."""
+    ``pitch`` y ``yaw`` saltan a menos de ``angle_margin_rad`` del límite del puente (o más allá). ``box`` y ``reach``
+    saltan solo si la pose sale por más de ``reach_margin_m`` (0 = como antes: HOME3 está justo sobre dos caras de la
+    caja y con margen 0 daba falsas alarmas)."""
     out = []
     xyz = np.asarray(xyz, dtype=np.float64)
-    _, clamped = limits.workspace.clamp(xyz)
-    if clamped:
+    inside, clamped = limits.workspace.clamp(xyz)
+    if clamped and float(np.linalg.norm(np.asarray(inside, dtype=np.float64) - xyz)) > float(reach_margin_m):
         out.append("box")
     pitch, yaw = arm_plane_params(quat, arm_azimuth(xyz))
     r = limits.reach.reach(xyz, pitch)
-    if r > limits.reach.max_reach or r < limits.reach.min_reach:
+    m = float(reach_margin_m)
+    if r > limits.reach.max_reach + m or r < limits.reach.min_reach - m:
         out.append("reach")
     if pitch > limits.pitch_max - angle_margin_rad or pitch < limits.pitch_min + angle_margin_rad:
         out.append("pitch")
@@ -357,6 +360,19 @@ def sample_warnings(xyz, quat, joints, limits: BridgeLimits, joint_warn_margin_r
 # ---------------------------------------------------------------------------------------------------------------------
 def _max_gap(t: np.ndarray) -> float:
     return float(np.max(np.diff(t))) if len(t) > 1 else 0.0
+
+
+def expected_frames(stamps) -> Tuple[int, int]:
+    """``(esperados, perdidos)`` de un flujo de cuadros según sus sellos: el paso nominal es la mediana de los
+    intervalos y se esperan ``round(duración / paso) + 1`` cuadros. ``(n, 0)`` si hay menos de 3."""
+    t = np.asarray(stamps, dtype=np.float64)
+    if len(t) < 3:
+        return int(len(t)), 0
+    dt = float(np.median(np.diff(t)))
+    if dt <= 0:
+        return int(len(t)), 0
+    exp = int(round(float(t[-1] - t[0]) / dt)) + 1
+    return max(exp, int(len(t))), max(0, exp - int(len(t)))
 
 
 def episode_qc(rec: dict, params: dict, limits: BridgeLimits) -> dict:
@@ -444,7 +460,10 @@ def episode_qc(rec: dict, params: dict, limits: BridgeLimits) -> dict:
     lo, hi = np.asarray(limits.joint_lower[:jg.shape[1]]), np.asarray(limits.joint_upper[:jg.shape[1]])
     jmargin = float(np.min(np.minimum(jg - lo, hi - jg))) if len(jg) else float("nan")
     outside = sum(1 for ws in per_sample if "box" in ws or "reach" in ws)
+    img_exp, img_lost = expected_frames(img_stamp)
+    dep_exp, dep_lost = expected_frames(rec["depth_stamp"]) if n_depth > 2 else (n_depth, 0)
     metrics.update({
+        "img_expected": img_exp, "img_lost": img_lost, "depth_expected": dep_exp, "depth_lost": dep_lost,
         "duration_s": duration, "travel_m": travel, "final_static_s": hold_s, "max_speed_m_s": vmax,
         "pct_frames_outside": 100.0 * outside / max(1, len(per_sample)), "min_joint_margin_rad": jmargin,
         "max_robot_gap_s": robot_gap, "max_camera_gap_s": cam_gap, "max_depth_gap_s": depth_gap,
@@ -563,12 +582,29 @@ def entry_announcement(entry) -> str:
     elif kind == "C":
         text = "Herramienta en la mano, altura %s, %s." % (hc or "media", where)
     elif kind == "D1":
-        text = ("Reaproximación: mueva la herramienta a %s antes de empezar. No mueva el brazo." % where)
+        text = ("Reaproximación: sin mover el brazo, desplace la herramienta un poco, entre cinco y quince centímetros, "
+                "o gírela a %s, sin sacarla de la vista de la cámara." % yaw_spoken(entry["yaw_deg"]))
     elif kind == "D2":
         text = "Corrección: a mitad de camino, mueva la herramienta. Empiece en %s." % where
     else:
         text = "%s, %s." % (kind, where)
     return text + " Espacio para empezar."
+
+
+def entry_short_spoken(entry) -> str:
+    """Etiqueta corta de voz de la entrada (sin «Espacio para empezar»), p. ej. «Mesa, celda dos, ciento ochenta»."""
+    if entry is None:
+        return ""
+    cell = int(entry["cell"])
+    where = "celda %s, %s" % (spanish_number(cell), yaw_spoken(entry["yaw_deg"]))
+    kind = entry_kind(entry)
+    if not kind:
+        return where
+    hc = str(entry.get("height_class") or "")
+    plat = entry.get("platform_cm")
+    head = {"A": "Mesa", "B": "Plataforma" if plat in (None, "") else "Plataforma de %s centímetros" % _cm_words(float(plat)),
+            "C": "Mano, altura %s" % (hc or "media"), "D1": "Reaproximación", "D2": "Corrección"}.get(kind, kind)
+    return "%s, %s" % (head, where)
 
 
 def load_schedule(path) -> List[dict]:
@@ -590,10 +626,65 @@ def load_schedule(path) -> List[dict]:
     return out
 
 
+DISCARD_SUFFIX = ".discard.json"
+_EPISODE_JSON_RE = re.compile(r"^episode_(\d+)\.json$")
+
+
+def episode_jsons(dataset_dir) -> list:
+    """Rutas ``episode_NNNN.json`` (sin los marcadores ``.discard.json``), ordenadas por índice."""
+    d = Path(str(dataset_dir))
+    return sorted(p for p in d.glob("episode_*.json") if _EPISODE_JSON_RE.match(p.name))
+
+
+def discard_marker_path(dataset_dir, stem: str) -> Path:
+    return Path(str(dataset_dir)) / (stem + DISCARD_SUFFIX)
+
+
+def discarded_stems(dataset_dir) -> Set[str]:
+    """Episodios (``episode_NNNN``) con marcador de descarte."""
+    d = Path(str(dataset_dir))
+    return set(p.name[:-len(DISCARD_SUFFIX)] for p in d.glob("episode_*" + DISCARD_SUFFIX))
+
+
+def last_undoable_episode(dataset_dir) -> Optional[Path]:
+    """JSON del último episodio guardado que no tiene marcador de descarte (``None`` si no hay)."""
+    gone = discarded_stems(dataset_dir)
+    for p in reversed(episode_jsons(dataset_dir)):
+        if p.stem not in gone:
+            return p
+    return None
+
+
+def write_discard_marker(dataset_dir, stem: str, reason: str, schedule_index, label: str, recorder_version: int,
+                         git_commit: str, uid: int = -1, gid: int = -1) -> Path:
+    """Escribe ``<stem>.discard.json`` (archivo NUEVO, atómico; nunca toca el npz, el json ni el sha256).
+    Falla si el marcador ya existe."""
+    path = discard_marker_path(dataset_dir, stem)
+    if path.exists():
+        raise FileExistsError(str(path))
+    meta = {"episode": stem, "schedule_index": None if schedule_index is None else int(schedule_index),
+            "label": label, "reason": reason, "decided_by": "operador",
+            "utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "recorder_version": int(recorder_version), "git_commit": git_commit}
+    tmp = path.with_name(path.name + ".tmp")
+    with open(str(tmp), "w") as f:
+        json.dump(meta, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    _finish_file(tmp, uid, gid)
+    os.replace(str(tmp), str(path))
+    return path
+
+
 def done_schedule_indices(dataset_dir) -> Set[int]:
-    """Índices del programa que algún episodio guardado nombra (lee los JSON)."""
+    """Índices del programa que algún episodio guardado nombra (lee los JSON). Los episodios con marcador de
+    descarte (``[U][U]``) no cuentan: su entrada vuelve a quedar pendiente."""
     done = set()
-    for p in sorted(Path(str(dataset_dir)).glob("episode_*.json")):
+    gone = discarded_stems(dataset_dir)
+    for p in episode_jsons(dataset_dir):
+        if p.stem in gone:
+            continue
         try:
             sch = (json.loads(p.read_text()) or {}).get("schedule")
         except (OSError, ValueError):

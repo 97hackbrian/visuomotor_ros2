@@ -97,6 +97,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--domain", type=int, default=76)
     ap.add_argument("--episodes", type=int, default=3)
+    ap.add_argument("--recorder-arg", action="append", default=[], help="parámetro extra del recolector, p. ej. executor_threads:=1")
     ap.add_argument("--keep", action="store_true", help="no borrar /tmp/fd_pipeline_<pid>")
     args = ap.parse_args()
     env = dict(os.environ, ROS_DOMAIN_ID=str(args.domain), ROS_LOCALHOST_ONLY="1")
@@ -166,7 +167,8 @@ def run(args, tmp, raw_root, dataset_dir, procs):
              "-p", "keyboard:=false", "-p", "auto_save:=true", "-p", "require_home3_start:=true",
              "-p", "dataset_name:=%s" % DATASET, "-p", "output_root:=%s" % raw_root,
              "-p", "bridge_params_file:=%s" % bridge_yaml, "-p", "schedule_file:=%s" % schedule_file,
-             "-p", "hands_off_delay_s:=0.5", "-p", "entry_settle_s:=0.5", "-p", "reposition_max_s:=6.0"],
+             "-p", "hands_off_delay_s:=0.5", "-p", "entry_settle_s:=0.5", "-p", "reposition_max_s:=6.0"]
+            + [x for a_ in args.recorder_arg for x in ("-p", a_)],
             str(tmp / ("recorder_%s.log" % tag)))
 
     rclpy.init()
@@ -291,7 +293,7 @@ def run(args, tmp, raw_root, dataset_dir, procs):
         okh, msg = call("/xarm5_bridge/go_home3", 90.0)
         check("B%d. go_home3 del puente (lo que hace [H][H])" % k, okh, msg)
         spin(1.0)
-    jsons = sorted(dataset_dir.glob("episode_*.json"))
+    jsons = sorted(p for p in dataset_dir.glob("episode_*.json") if ".discard" not in p.name)
     check("B. %d episodios en el dataset" % args.episodes, len(jsons) == args.episodes, "hay %d" % len(jsons))
     rec_log = open(str(tmp / "recorder_1.log")).read()
     stamps = {}
@@ -476,6 +478,96 @@ def run(args, tmp, raw_root, dataset_dir, procs):
           "estado=%s mode=%s episodios=%d" % (rec_state(), st["mode"], rec_episodes()))
     okh, msg = call("/xarm5_bridge/go_home3", 90.0)
 
+    # ---------------- P: vista previa publicada por el recolector (solo con suscriptores)
+    print("\nP. Vista previa de la cámara desde el recolector", flush=True)
+    from sensor_msgs.msg import CompressedImage
+    import cv2 as _cv2
+    wait_for(lambda: rec_state() == "IDLE", 10.0)
+    topic = "/camera_preview/image/compressed"
+
+    def preview_n():
+        return int(st["rec"].get("preview", "-1"))
+    n0 = preview_n()
+    spin(1.5)
+    check("P. sin suscriptores no publica ni codifica (contador %d -> %d)" % (n0, preview_n()),
+          n0 >= 0 and preview_n() == n0 and node.count_subscribers(topic) == 0)
+    got = []
+    sub = node.create_subscription(CompressedImage, topic, lambda m: got.append(m), 1)
+    spin(3.0)
+    rate = len(got) / 3.0
+    ok_img = False
+    if got:
+        im = _cv2.imdecode(np.frombuffer(bytes(got[-1].data), np.uint8), _cv2.IMREAD_COLOR)
+        ok_img = im is not None and im.shape[1] == 320
+    check("P. con un suscriptor publica ~5 Hz JPEG de 320 px (%d cuadros, %.1f Hz)" % (len(got), rate),
+          3.0 <= rate <= 6.5 and ok_img)
+    node.destroy_subscription(sub)
+    spin(1.0)
+    n1 = preview_n()
+    spin(1.5)
+    check("P. al irse el suscriptor deja de publicar (contador %d -> %d)" % (n1, preview_n()), preview_n() == n1)
+
+    # ---------------- K: parada manual y cancelar
+    print("\nK. Parada manual (siempre REVIEW) y cancelar durante la grabación", flush=True)
+    wait_for(lambda: rec_state() == "IDLE", 10.0)
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)
+    check("K. go_home3 inicial (el inicio exige HOME3)", okh, msg)
+    spin(1.0)
+    wait_for(lambda: rec_state() == "IDLE", 10.0)
+    n_k = rec_episodes()
+    nxt0 = st["rec"].get("next")
+    okc, msg = call("/xarm5_freedrive_recorder/start", 20.0)
+    check("K. ~/start aceptado (parada manual)", okc, msg)
+    check("K. RECORDING", wait_for(lambda: rec_state() == "RECORDING", 20.0) >= 0, rec_state())
+    spin(2.0)
+    call("/xarm5_freedrive_recorder/stop", 15.0)
+    wait_for(lambda: rec_state() == "REVIEW", 20.0)
+    spin(4.0)
+    check("K. la parada manual queda en REVIEW y no guarda sola", rec_state() == "REVIEW" and rec_episodes() == n_k,
+          "estado=%s episodios=%d" % (rec_state(), rec_episodes()))
+    okd, msg = call("/xarm5_freedrive_recorder/discard", 10.0)
+    check("K. ~/discard desde REVIEW", okd and wait_for(lambda: rec_state() == "IDLE", 10.0) >= 0, msg)
+    wait_for(lambda: st["mode"] == 0 and st["active"] is False, 10.0)
+    okh, msg = call("/xarm5_bridge/go_home3", 90.0)
+    check("K. go_home3 (el inicio exige HOME3)", okh, msg)
+    spin(1.0)
+    okc, msg = call("/xarm5_freedrive_recorder/start", 20.0)
+    check("K. ~/start aceptado (cancelar)", okc, msg)
+    check("K. RECORDING", wait_for(lambda: rec_state() == "RECORDING", 20.0) >= 0, rec_state())
+    spin(2.0)
+    okx, msg = call("/xarm5_freedrive_recorder/cancel", 20.0)
+    check("K. ~/cancel aceptado", okx, msg)
+    check("K. vuelve a IDLE sin pasar por REVIEW", wait_for(lambda: rec_state() == "IDLE", 20.0) >= 0, rec_state())
+    check("K. robot en mode 0 y Free-Drive apagado", wait_for(lambda: st["mode"] == 0 and st["active"] is False, 10.0) >= 0,
+          "mode=%s" % st["mode"])
+    spin(1.0)
+    leftovers = [q.name for q in dataset_dir.iterdir() if q.name.startswith("episode_") and q.name.endswith(".tmp")]
+    check("K. cancelar no deja episodio ni temporales y la misma entrada vuelve (%s)" % nxt0,
+          rec_episodes() == n_k and not leftovers and st["rec"].get("next") == nxt0,
+          "episodios=%d siguiente=%s temporales=%s" % (rec_episodes(), st["rec"].get("next"), leftovers))
+    okx, _ = call("/xarm5_freedrive_recorder/cancel", 10.0)
+    check("K. ~/cancel RECHAZADO sin grabación", not okx)
+
+    # ---------------- U: deshacer la última demostración ([U][U] = ~/undo_last)
+    print("\nU. Deshacer la última demostración guardada", flush=True)
+    wait_for(lambda: rec_state() == "IDLE", 10.0)
+    last = sorted(p for p in dataset_dir.glob("episode_*.json") if ".discard" not in p.name)[-1]
+    last_meta = json.loads(last.read_text())
+    before = {q.name: q.read_bytes() for q in dataset_dir.glob(last.stem + ".*")}
+    oku, msg = call("/xarm5_freedrive_recorder/undo_last", 15.0)
+    marker = dataset_dir / (last.stem + ".discard.json")
+    check("U. ~/undo_last aceptado y marcador %s escrito" % marker.name, oku and marker.exists(), msg)
+    mk = json.loads(marker.read_text()) if marker.exists() else {}
+    check("U. marcador con episodio, entrada del programa, etiqueta, motivo y 0644", mk.get("episode") == last.stem
+          and mk.get("schedule_index") == last_meta["schedule"]["index"] and mk.get("label") == last_meta["label"]
+          and "deshecho" in mk.get("reason", "") and (marker.stat().st_mode & 0o777) == 0o644, str(mk))
+    after = {q.name: q.read_bytes() for q in dataset_dir.glob(last.stem + ".*") if ".discard" not in q.name}
+    check("U. npz, json y sha256 intactos", after == before)
+    spin(1.0)
+    check("U. la misma entrada del programa vuelve a ser la siguiente (#%s)" % last_meta["schedule"]["index"],
+          st["rec"].get("next") == "#%d" % last_meta["schedule"]["index"], str(st["rec"]))
+    check("U. sigue en IDLE", rec_state() == "IDLE", rec_state())
+
     # ---------------- parar la cadena ROS antes de procesar
     rclpy.shutdown()
     procs.stop_all()
@@ -529,8 +621,12 @@ def offline(tmp, dataset_dir, args):
     import zarr
     from fake_d435i_camera import decode_timecode
     z = zarr.open_group(str(dst), mode="r")
+    last_stem = sorted(p for p in dataset_dir.glob("episode_*.json") if ".discard" not in p.name)[-1].stem
     names = sorted(k for k in z.group_keys())
-    check("F. episodios armados (%d)" % args.episodes, len(names) == args.episodes, "hay %d" % len(names))
+    check("F. episodios armados (%d; el deshecho queda fuera)" % (args.episodes - 1), len(names) == args.episodes - 1,
+          "hay %d" % len(names))
+    check("F. el armador excluye el episodio con marcador", all(g_ != last_stem for g_ in (z[n].attrs["raw_episode"] for n in names)),
+          last_stem)
     for name in names:
         g = z[name]
         raw = np.load(str(dataset_dir / (g.attrs["raw_episode"] + ".npz")))

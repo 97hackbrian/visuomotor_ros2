@@ -47,7 +47,7 @@ DEFAULT_OUT_V2 = "experiments/collection_schedules/freedrive_schedule_v2.csv"
 DEFAULT_PLATFORMS_V2 = "5,10,15,20,25"
 DEFAULT_HAND_CLASSES = "baja:5-12,media:12-20,alta:20-30"
 V2_COLUMNS = ["index", "cell", "yaw_deg", "rep", "description", "kind", "height_class", "tool_height_cm", "platform_cm",
-              "start", "tool_motion", "block"]
+              "start", "tool_motion", "block", "tool_shift"]
 
 
 def norm_yaw(y: float) -> int:
@@ -209,6 +209,28 @@ def kind_sequence(n_base: int, n_d1: int, n_d2: int, base_kind: str) -> List[str
     return out
 
 
+def adjacent_x_cells(cell: int, n_cols: int = 3) -> List[int]:
+    """Celdas contiguas en x (misma columna de la rejilla, fila vecina): 1↔4↔7, 2↔5↔8, 3↔6↔9. Nunca adyacentes
+    solo en y ni a dos filas de distancia: la cámara (~28 cm sobre la herramienta, ve ~38 × 21 cm) debe seguir viendo
+    la herramienta tras moverla."""
+    out = [cell - n_cols, cell + n_cols]
+    return [c for c in out if 1 <= c <= 9]
+
+
+def pick_d1_target(prev_cell: int, prev_yaw: float, yaws: Sequence[float], ok: Set[Tuple[int, float]],
+                   rng: random.Random, prefer: str) -> Optional[Tuple[int, float, str]]:
+    """Destino de una D1 (reaproximación) desde la pose final del episodio anterior: ``rotate`` = MISMA celda con otra
+    orientación, ``shift_x`` = celda ADYACENTE en x con la misma orientación. Primero ``prefer``; si no hay candidatos
+    factibles, el otro. ``None`` si ninguno."""
+    pyaw = norm_yaw(prev_yaw)
+    cand = {"rotate": [(prev_cell, float(y), "rotate") for y in yaws if norm_yaw(y) != pyaw and (prev_cell, float(y)) in ok],
+            "shift_x": [(c, float(prev_yaw), "shift_x") for c in adjacent_x_cells(prev_cell) if (c, float(prev_yaw)) in ok]}
+    for mode in (prefer, "shift_x" if prefer == "rotate" else "rotate"):
+        if cand[mode]:
+            return rng.choice(cand[mode])
+    return None
+
+
 def describe_v2(e: dict) -> str:
     """Texto legible del episodio para el operador y el CSV."""
     where = "c%d %s" % (e["cell"], _yaw_str(e["yaw_deg"]))
@@ -221,7 +243,7 @@ def describe_v2(e: dict) -> str:
     if e["kind"] == "C":
         return "C mano %s (%g cm) · %s" % (e["height_class"], e["tool_height_cm"], where)
     if e["kind"] == "D1":
-        return "D1 desde el final anterior → %s (%s)" % (where, ctx)
+        return "D1 desde el final anterior (%s) → %s (%s)" % (e.get("tool_shift", ""), where, ctx)
     return "D2 corrección a mitad de camino · %s (%s)" % (where, ctx)
 
 
@@ -252,7 +274,7 @@ def build_schedule_v2(cells: Sequence[int], yaws: Sequence[float], kinds: Dict[s
             "discarded": sorted((c, norm_yaw(y)) for c, y in set(allowed) - ok)}
         if not ok:
             raise ValueError("bloque %s: ninguna combinación celda × orientación alcanzable a %g cm" % (b.name, b.feas_height_cm))
-        n_total = b.n_base + b.n_d1 + b.n_d2
+        n_total = b.n_base + b.n_d2                      # las D1 no salen del bloque balanceado: derivan del episodio anterior
         pool: List = []
         reps = 1
         while len(pool) < n_total:
@@ -263,11 +285,25 @@ def build_schedule_v2(cells: Sequence[int], yaws: Sequence[float], kinds: Dict[s
                 raise ValueError("no se pudo armar el bloque %s" % b.name)
         dq = deque(pool[:n_total])
         prev = None
+        rng_d1 = random.Random(seed + 101 * bi)
+        n_d1_seen = 0
         for kind in kind_sequence(b.n_base, b.n_d1, b.n_d2, b.kind):
-            pick = next((e for e in dq if prev is None or (e.cell, norm_yaw(e.yaw_deg)) != prev), dq[0])
-            dq.remove(pick)
+            tool_shift = ""
+            if kind == "D1":
+                # misma celda con otra orientación o celda adyacente en x, alternando; sale del final del episodio anterior
+                tgt = pick_d1_target(rows[-1]["cell"], rows[-1]["yaw_deg"], yaws, ok, rng_d1,
+                                     "rotate" if n_d1_seen % 2 == 0 else "shift_x")
+                if tgt is None:
+                    raise ValueError("bloque %s: sin destino D1 factible desde c%d" % (b.name, rows[-1]["cell"]))
+                n_d1_seen += 1
+                pick = ScheduleEntry(index=0, cell=tgt[0], yaw_deg=tgt[1], rep=rows[-1]["rep"])
+                tool_shift = tgt[2]
+            else:
+                pick = next((e for e in dq if prev is None or (e.cell, norm_yaw(e.yaw_deg)) != prev), dq[0])
+                dq.remove(pick)
             prev = (pick.cell, norm_yaw(pick.yaw_deg))
             row = {"index": len(rows), "cell": pick.cell, "yaw_deg": float(pick.yaw_deg), "rep": pick.rep, "kind": kind,
+                   "tool_shift": tool_shift,
                    "height_class": b.height_class, "tool_height_cm": b.tool_height_cm, "platform_cm": b.platform_cm,
                    "start": "previous_end" if kind == "D1" else "home3_near",
                    "tool_motion": {"D1": "before_start", "D2": "mid_approach"}.get(kind, "none"), "block": b.name}
@@ -285,7 +321,7 @@ def save_v2(rows: Sequence[dict], path: Path) -> None:
         for r in rows:
             w.writerow([r["index"], r["cell"], "%g" % r["yaw_deg"], r["rep"], r["description"], r["kind"], r["height_class"],
                         "%g" % r["tool_height_cm"], "" if r["platform_cm"] is None else "%g" % r["platform_cm"],
-                        r["start"], r["tool_motion"], r["block"]])
+                        r["start"], r["tool_motion"], r["block"], r.get("tool_shift", "")])
 
 
 def make_reach_feasibility(cells_config: str, max_tilt_deg: Optional[float] = None, min_fraction: float = 1.0

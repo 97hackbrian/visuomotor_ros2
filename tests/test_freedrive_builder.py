@@ -278,3 +278,37 @@ def test_built_dataset_has_kind_height_and_start_attrs(built):
     summ = built["report"]["summary"]
     assert summ["by_episode_kind"]["A"] == len(built["g"]) and summ["by_height_class"] == {"mesa": len(built["g"])}
     assert "mesa" in summ["tool_height_est_m_by_class"]
+
+
+def test_armador_excluye_episodios_con_marcador_de_descarte(tmp_path):
+    (tmp_path / "discards.json").write_text(json.dumps({"episode_0001": {"reason": "a mano"}}))
+    (tmp_path / "episode_0002.discard.json").write_text(json.dumps({"episode": "episode_0002", "reason": "deshecho"}))
+    (tmp_path / "episode_0001.discard.json").write_text(json.dumps({"reason": "no pisa a discards.json"}))
+    d = B.load_discards(tmp_path)
+    assert set(d) == {"episode_0001", "episode_0002"}
+    assert d["episode_0001"]["reason"] == "a mano" and d["episode_0002"].get("marker") is True
+    assert B.list_raw_episodes(tmp_path) == []          # el marcador no se confunde con un episodio
+
+
+def test_schedule_v2_d1_rotate_or_adjacent_x_cell():
+    rows, _ = _v2()
+    assert "tool_shift" in S.V2_COLUMNS
+    d1 = [(i, r) for i, r in enumerate(rows) if r["kind"] == "D1"]
+    assert d1 and {r["tool_shift"] for _, r in d1} == {"rotate", "shift_x"}
+    for i, r in d1:
+        prev = rows[i - 1]
+        if r["tool_shift"] == "rotate":
+            assert r["cell"] == prev["cell"] and S.norm_yaw(r["yaw_deg"]) != S.norm_yaw(prev["yaw_deg"])
+        else:                                    # fila contigua, misma columna y misma orientación
+            assert abs(r["cell"] - prev["cell"]) == 3 and S.norm_yaw(r["yaw_deg"]) == S.norm_yaw(prev["yaw_deg"])
+        assert _feasible_fake(r["cell"], r["yaw_deg"], {"C-alta": 30.0, "C-media": 20.0, "C-baja": 12.0}.get(r["block"], r["tool_height_cm"]))
+    assert all(r["tool_shift"] == "" for r in rows if r["kind"] != "D1")
+    assert S.adjacent_x_cells(1) == [4] and S.adjacent_x_cells(5) == [2, 8] and S.adjacent_x_cells(9) == [6]
+
+
+def test_voz_d1_nueva():
+    import sys as _s
+    from visuomotor_bringup import freedrive_logic as fl
+    t = fl.entry_announcement({"index": 1, "cell": 5, "yaw_deg": 90.0, "kind": "D1"})
+    assert t.startswith("Reaproximación: sin mover el brazo, desplace la herramienta un poco, entre cinco y quince centímetros, o gírela a")
+    assert t.endswith("sin sacarla de la vista de la cámara. Espacio para empezar.")
