@@ -1,0 +1,137 @@
+{
+  "samples": 13366,
+  "modes_seen": [
+    0,
+    2
+  ],
+  "errors_seen": [
+    0
+  ],
+  "segments": [
+    {
+      "name": "drift",
+      "t_start": 1796483151.6222172,
+      "t_end": 1796483167.4705913,
+      "samples_mode2": 1576,
+      "max_mm": 0.0,
+      "max_deg": 1.2074182697257333e-06,
+      "max_mm_10s": 0.0,
+      "max_deg_10s": 1.2074182697257333e-06,
+      "span_s": 15.840176582336426,
+      "verdict": "P3 APROBADA",
+      "criterion": "< 5 mm y < 1 grado en 10 s"
+    },
+    {
+      "name": "J1",
+      "t_start": 1796483170.2884269,
+      "t_end": 1796483186.1377573,
+      "samples_mode2": 1576,
+      "range_deg": 78.36800593283886,
+      "cross_range_deg": {
+        "J2": 0.00011269812130620949,
+        "J3": 0.00010928302673107737,
+        "J4": 0.0,
+        "J5": 0.0
+      },
+      "speed_deg_s": {
+        "median": 11.18031147444686,
+        "p90": 23.908575065859434,
+        "max": 28.926780596896506,
+        "window_s": 0.05
+      },
+      "transitions": 5,
+      "verdict": "LIBERADA"
+    },
+    {
+      "name": "J2",
+      "t_start": 1796483191.0196671,
+      "t_end": 1796483206.8872564,
+      "samples_mode2": 1578,
+      "range_deg": 69.7161609149541,
+      "cross_range_deg": {
+        "J1": 5.413512313503723,
+        "J3": 0.00032784908015059955,
+        "J4": 0.0,
+        "J5": 0.0
+      },
+      "speed_deg_s": {
+        "median": 8.08310120119927,
+        "p90": 17.204960208310645,
+        "max": 20.264913142182124,
+        "window_s": 0.05
+      },
+      "transitions": 5,
+      "verdict": "LIBERADA"
+    },
+    {
+      "name": "J3",
+      "t_start": 1796483209.9221382,
+      "t_end": 1796483225.7790382,
+      "samples_mode2": 1576,
+      "range_deg": 119.84359542240551,
+      "cross_range_deg": {
+        "J1": 38.520924359813186,
+        "J2": 15.482044433181265,
+        "J4": 0.0,
+        "J5": 0.0
+      },
+      "speed_deg_s": {
+        "median": 11.342164862159478,
+        "p90": 27.368765113824196,
+        "max": 57.57914552466886,
+        "window_s": 0.05
+      },
+      "transitions": 7,
+      "verdict": "LIBERADA"
+    },
+    {
+      "name": "J4",
+      "t_start": 1796483229.8723674,
+      "t_end": 1796483245.7406893,
+      "samples_mode2": 1578,
+      "range_deg": 127.35087405144633,
+      "cross_range_deg": {
+        "J1": 0.5749145247997216,
+        "J2": 0.6024909866868242,
+        "J3": 7.888841170608046,
+        "J5": 0.0
+      },
+      "speed_deg_s": {
+        "median": 16.3189926525763,
+        "p90": 35.10463652048551,
+        "max": 51.12171002026486,
+        "window_s": 0.05
+      },
+      "transitions": 9,
+      "verdict": "LIBERADA"
+    },
+    {
+      "name": "J5",
+      "t_start": 1796483248.9783635,
+      "t_end": 1796483264.8262813,
+      "samples_mode2": 1575,
+      "range_deg": 153.03636818475405,
+      "cross_range_deg": {
+        "J1": 0.014281925554496588,
+        "J2": 0.0036268304492708126,
+        "J3": 0.0035243776117255265,
+        "J4": 0.0
+      },
+      "speed_deg_s": {
+        "median": 0.8836516179390941,
+        "p90": 51.46450533099028,
+        "max": 65.71824886250134,
+        "window_s": 0.05
+      },
+      "transitions": 9,
+      "verdict": "LIBERADA"
+    }
+  ],
+  "params": {
+    "window_s": 0.05,
+    "move_dps": 2.0,
+    "still_dps": 1.0
+  },
+  "csv": "/home/hackbrian/Documents/gits/visuomotor_ros2/experiments/freedrive_sessions/2026-12-05/probe/fd_joint_120526.csv",
+  "marks": "/home/hackbrian/Documents/gits/visuomotor_ros2/experiments/freedrive_sessions/2026-12-05/probe/fd_joint_marks_120526.json"
+}

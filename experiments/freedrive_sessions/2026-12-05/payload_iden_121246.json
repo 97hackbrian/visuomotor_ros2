@@ -1,0 +1,15 @@
+{
+  "stamp": "2026-12-05T12:15:58-0300",
+  "service": "/xarm/iden_tcp_load",
+  "estimated_mass_request": 0.0,
+  "ret": 0,
+  "message": "datas=[ 0.111156, -27.398195, 347.177521, 45.299103 ]",
+  "datas": [
+    0.111156,
+    -27.398195,
+    347.177521,
+    45.299103
+  ],
+  "units": "datas = [mass kg, x mm, y mm, z mm] (IdenLoad.srv)",
+  "raw": "requester: making request: xarm_msgs.srv.IdenLoad_Request(estimated_mass=0.0)\n\nresponse:\nxarm_msgs.srv.IdenLoad_Response(ret=0, message='datas=[ 0.111156, -27.398195, 347.177521, 45.299103 ]', datas=[0.1111563965678215, -27.398195266723633, 347.1775207519531, 45.299102783203125])"
+}

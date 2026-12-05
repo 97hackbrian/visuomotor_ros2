@@ -200,7 +200,10 @@ xarm5_bridge:
     # prueba de deriva P3 (< 5 mm y < 1° en 10 s sin tocar); si deriva, medir con balanza y corregir.
     free_drive_payload_measured: true
     free_drive_set_tcp_load: true
-    free_drive_tcp_load_kg: 0.15                      # 0 .. 3.0 kg
+    # 2026-12-05: masa IDENTIFICADA con /xarm/iden_tcp_load (fd_iden_payload.sh): 0,111 kg, coherente con D435i ~72 g +
+    # soporte + cable. El centro de masa identificado ([-27,4, 347,2, 45,3] mm) es físicamente imposible (el soporte
+    # mide < 10 cm; con 5 GDL y una carga tan liviana la identificación no lo resuelve): se conserva la estimación.
+    free_drive_tcp_load_kg: 0.111                     # 0 .. 3.0 kg
     free_drive_tcp_load_cog_mm: [40.0, -10.0, 20.0]   # |v| <= 300 mm
     # 2026-12-03 (fd_j5_test.sh, 2 rondas): con 3 la J5 queda sostenida (0°); con 5 gira (65° y 84°). 5 = el máximo del
     # controlador (menos fuerza para arrastrar). Firmware v2.5.1.
