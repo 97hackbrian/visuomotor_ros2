@@ -2,14 +2,14 @@
   "episodes": 469,
   "foreground_by_third": {
     "fg_cand_mean_by_third": [
-      954.4394455559761,
-      1768.781478737055,
-      2680.4211680684457
+      1056.24796769949,
+      1941.3561294753392,
+      2866.8664624419953
     ],
     "fg_n_mean_by_third": [
-      464.33246814109845,
-      496.8169742097558,
-      497.57580481438515
+      476.8803150741722,
+      509.5549691854476,
+      510.7577037412993
     ]
   },
   "normalization_check": [
@@ -18,12 +18,12 @@
       "full": {
         "count_equal": true,
         "max_rel_diff_sum": 0.0,
-        "max_rel_diff_sumsq": 1.4945023298380284e-13
+        "max_rel_diff_sumsq": 1.0947309674506135e-13
       },
       "fg": {
         "count_equal": true,
         "max_rel_diff_sum": 0.0,
-        "max_rel_diff_sumsq": 1.8926249578458097e-13
+        "max_rel_diff_sumsq": 1.8878975866025197e-13
       }
     },
     {
@@ -31,12 +31,12 @@
       "full": {
         "count_equal": true,
         "max_rel_diff_sum": 0.0,
-        "max_rel_diff_sumsq": 5.622628858594272e-13
+        "max_rel_diff_sumsq": 5.627249348171154e-13
       },
       "fg": {
         "count_equal": true,
         "max_rel_diff_sum": 0.0,
-        "max_rel_diff_sumsq": 1.2236756172484401e-13
+        "max_rel_diff_sumsq": 1.229411325040354e-13
       }
     }
   ],
@@ -50,29 +50,29 @@
     "frac_ge_min_full_valid": 0.9999337261564786
   },
   "fg_n": {
-    "p5": 301.0,
+    "p5": 400.0,
     "p50": 512.0,
     "p95": 512.0
   },
   "fg_usable_fraction": {
-    "all": 0.9923905577847667,
+    "all": 0.9988432201858077,
     "by_third": [
-      0.9900322644604265,
-      0.9943612080027471,
-      0.9927856728538283
+      0.9980172677950215,
+      0.9993312971028899,
+      0.9991843097447796
     ]
   },
   "assoc_dt_max_ms": null,
   "physical": {
     "height_err_m": {
-      "median": 0.028352200464248654,
-      "p90_abs": 0.13489174790763855,
+      "median": 0.0315155083694458,
+      "p90_abs": 0.13539718933486938,
       "episodes_with_plane": 469,
       "episodes": 469
     },
     "normal_angle_deg": {
-      "median": 1.0846669624685097,
-      "p90": 1.4840993185852518
+      "median": 1.0842025269110072,
+      "p90": 1.4840827022075485
     },
     "physical_ok": true,
     "by_pose_source": {
@@ -82,10 +82,10 @@
         "normal_tolerance_deg": 5.0,
         "episodes": 434,
         "episodes_with_plane": 434,
-        "height_err_m_median": 0.029033585862159726,
-        "height_err_m_p90_abs": 0.13507374472999573,
-        "normal_angle_deg_median": 1.0852426453783228,
-        "normal_angle_deg_p90": 1.4460545441812607,
+        "height_err_m_median": 0.03297175414943695,
+        "height_err_m_p90_abs": 0.13567223496818542,
+        "normal_angle_deg_median": 1.084973812894102,
+        "normal_angle_deg_p90": 1.4434056336985452,
         "within_tolerance": false
       },
       "xarm5_encoders": {
@@ -94,10 +94,10 @@
         "normal_tolerance_deg": 5.0,
         "episodes": 35,
         "episodes_with_plane": 35,
-        "height_err_m_median": 0.013577132896423337,
-        "height_err_m_p90_abs": 0.11629447288894654,
-        "normal_angle_deg_median": 1.0422513651982577,
-        "normal_angle_deg_p90": 1.689687248470452,
+        "height_err_m_median": 0.01357606001281738,
+        "height_err_m_p90_abs": 0.11629421062850953,
+        "normal_angle_deg_median": 1.042246449458574,
+        "normal_angle_deg_p90": 1.6841720242695815,
         "within_tolerance": true
       }
     }

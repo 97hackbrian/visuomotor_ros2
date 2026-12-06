@@ -26,9 +26,9 @@
 - **T1 = R1, detenido el 2026-12-06 10:12 en la época 80** por la regla del usuario. A las 10:00, en la última hora,
   ADE +0,20 % y FDE +0,15 % frente a un umbral de 1 %: ESTANCADO. En la época 75: ADE 9,26 mm, FDE 16,04, F1 0,80; la
   pérdida de validación sube desde la época 10. Reanudable: `tools/train_with_monitor.sh train_real_v8v9fd_R1_relative_ee_e150 --resume`.
-- **Rearmado del dataset único** (`make_combined_training_set.sh --skip-fd-build`, `SUPPORT_LABELS` = toda v9 elevada;
-  registro `experiments/combined_builds/final_v8v9fd_v9elev.log`). El lote de nubes va en CPU (4 procesos, porque la
-  GPU entrena) y termina ~15:00; después reemplaza el derivado y su `_geom`, con la caja z ampliada a 0,70 m sobre la mesa.
+- **Dataset único rearmado (2026-12-06 13:00, toda v9 elevada):** veredicto LISTO; reemplazó el derivado y su `_geom`
+  (469 demos, caja z 0,70 m sobre la mesa; cuadros utilizables 99,2 % → 99,9 %). El derivado es IDÉNTICO a `06b`
+  (árbol, bytes y sha256 verificados), así que su `_geom` vale para `06b`: para T2 se congela junto a ella.
 - **Archivo al disco WD (2026-12-06, terminado y verificado):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`. El PC
   pasó de 25 GB libres a 211 GB. Registro: `experiments/dataset_archive/2026-12-06/README.md`. `demonstrations_v7_done_fixed.zarr`
   quedó solo en `/mnt/wdc/backup_bc/respaldo/`.

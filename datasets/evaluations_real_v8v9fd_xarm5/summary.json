@@ -1,6 +1,6 @@
 {
- "dataset": "datasets/demonstrations_real_v8v9fd_xarm5_2026-12-06b.zarr",
- "name": "demonstrations_real_v8v9fd_xarm5_2026-12-06b",
+ "dataset": "datasets/_work_demonstrations_real_v8v9fd_xarm5/demonstrations_real_v8v9fd_xarm5.zarr",
+ "name": "demonstrations_real_v8v9fd_xarm5",
  "episodes": 469,
  "frames": 165978,
  "limits": {
@@ -25742,5 +25742,5 @@
    "frames_elbow": 0
   }
  ],
- "seconds": 48.863723039627075
+ "seconds": 19.663939237594604
 }
