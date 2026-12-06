@@ -80,6 +80,15 @@
     detector del borde amarillo + mayoría de 9). Las z de v9 se corrigen +0,104 m en las elevadas.
   - **Pendiente:** el usuario revisa a ojo `v9_start_views_all.jpg`. Hay un desfase común de ~1,5 cm (profundidad/extrínseca/mesa), documentado.
   - **Crudos de Free-Drive** en el PC (`datasets/raw_freedrive/`): ya copiados.
+- **COLA DE ENTRENAMIENTOS (lanzada el 2026-12-06 08:50, usuario):** `tools/run_training_queue.sh experiments/training_queues/queue_2026-12-06_T1_T3_T6.txt`
+  (proceso del host; registro en `visuomotor_core/outputs/training_queue.log`).
+  - **Secuencia:** espera T1 → T3 = R2 (`train_real_v8v9fd_R2_relative_ee_e150`) → prueba corta R2 + 5b a lote 64 → T6 = R2 + 5b (`train_real_v8v9fd_R2_5b_relative_ee_e150`), ~20 h cada uno.
+  - **Para cancelar lo que falta:** `touch visuomotor_core/outputs/QUEUE_STOP`.
+  - **Hecho mientras entrenaba T1, con la VRAM controlada:**
+    - `colcon build --symlink-install`;
+    - prueba de humo con tope de VRAM (25 %), lote 16: R2 1,43 GB y R2 + 5b 1,72 GB (+0,29 GB; ~+1,1 GB a lote 64);
+    - lazo cerrado simulado de R1 época 65 (`experiments/closed_loop_sim/`): episodios 7, 256 y 468, con 0 rechazos, 0 errores, auto-stop y 20 Hz.
+  - **Pendiente:** latencia en la Jetson (PC fuera de la red del laboratorio).
 - **5b implementado (2026-12-06, `25a5ce0`):** la nube de puntos como ENTRADA (`--point_cloud_input`). Diseño en `docs/plans/diseno_5b_nube_entrada.md`, con §11 sobre la implementación.
   - **Cómo es:** nube egocéntrica sin pose; `geometry/pointcloud.py` compartido entre el dataset y `policy_node`; codificador tipo DP3. La condición de T6 (R2 + 5b) es de 276 D.
   - **Abandono de la nube:** por muestra 0,15 y por cuadro 0,05.
