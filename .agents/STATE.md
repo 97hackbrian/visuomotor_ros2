@@ -80,6 +80,15 @@
     detector del borde amarillo + mayoría de 9). Las z de v9 se corrigen +0,104 m en las elevadas.
   - **Pendiente:** el usuario revisa a ojo `v9_start_views_all.jpg`. Hay un desfase común de ~1,5 cm (profundidad/extrínseca/mesa), documentado.
   - **Crudos de Free-Drive** en el PC (`datasets/raw_freedrive/`): ya copiados.
+- **5b implementado (2026-12-06, `25a5ce0`):** la nube de puntos como ENTRADA (`--point_cloud_input`). Diseño en `docs/plans/diseno_5b_nube_entrada.md`, con §11 sobre la implementación.
+  - **Cómo es:** nube egocéntrica sin pose; `geometry/pointcloud.py` compartido entre el dataset y `policy_node`; codificador tipo DP3. La condición de T6 (R2 + 5b) es de 276 D.
+  - **Abandono de la nube:** por muestra 0,15 y por cuadro 0,05.
+  - **Compatibilidad:** e125 y v7 dan idéntico; pytest 386 passed.
+  - **Pendiente:**
+    - prueba de humo en GPU, cuando termine T1;
+    - `colcon build` antes de `check_policy_closed_loop_sim` con un modelo 5b;
+    - latencia en la Jetson con `benchmark_jetson.py`.
+  - **Orden de los entrenamientos:** T1 → T3 (R2) → T6 (R2 + 5b), cada uno con el OK del usuario.
 - **ENTRENANDO (2026-12-06 00:28):** `visuomotor_core/outputs/train_real_v8v9fd_R1_relative_ee_e150` (tmux `train_v8v9fd`).
   - Receta: R1 sin estado (`--state_conditioning none`), `relative_ee`, EMA, color jitter y 150 épocas, con evaluación cada 5.
   - 2303 pasos por época; fin estimado el 2026-12-06 entre ~17 y 22 h.
