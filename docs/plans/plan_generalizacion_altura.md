@@ -259,7 +259,16 @@ así que 150 épocas son ~19 h. Con 5a, +15–25 %.
 | T3 | R2 | Dropout de z: con la z y sin ella. |
 | T4 | R0 | ¿Cuánto arreglan los datos solos? (para el paper) |
 | T5 | R1 + 5b | Solo si 5a no pasa la puerta. |
-| T6 (opcional) | R0 + 5a | El montaje original de LEAP, para el paper. |
+| **T6** | **R2 + 5b** (dropout de z + nube como entrada) | El candidato «completo», pedido por el usuario el 2026-12-06. Diseño en `docs/plans/diseno_5b_nube_entrada.md`. |
+| T7 (opcional) | R0 + 5a | El montaje original de LEAP, para el paper. |
+
+**Orden vigente (usuario, 2026-12-06):**
+1. **T1** (R1, entrenándose desde el 2026-12-06 00:28);
+2. **T3** (R2);
+3. **T6** (R2 + 5b), con 5b implementado mientras T1 y T3 entrenan.
+
+T2 (R1 + 5a) queda como alternativa, y antes exige ampliar la caja del lote `_geom` (diseño 5b §8). T6 se compara con T1
+y T3 para separar el aporte de la profundidad del del dropout de z.
 
 **Opciones a decidir tras T1:**
 - pesos de muestreo por tipo, si B y C quedan atrás (el combinado tiene ~63 % de cuadros a la altura de la mesa);
