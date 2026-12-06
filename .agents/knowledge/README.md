@@ -26,6 +26,7 @@ Esta carpeta (`.agents/knowledge/`) conforma la **memoria a largo plazo persiste
 | **[`18_vio_estimator_selection_droid_slam.md`](./18_vio_estimator_selection_droid_slam.md)** | Elección del estimador de pose (VIO) | DROID-SLAM RGB-D offline elegido contra el xArm5 (8 corridas, 6 frameworks): protocolo, resultados, argumento práctico y teórico, límites y archivos para el paper. |
 | **[`22_depth_input_evaluation.md`](./22_depth_input_evaluation.md)** | La profundidad como entrada (cámara en la muñeca) | DP3 leído completo, SOTA para cámara en la muñeca (iDP3, huecos frente a ruido, Point Cloud Matters, PointMapPolicy, DIPOLE), huecos y ruido medidos en v8, impacto en el código (CBM), matriz de 15 opciones y plan de ablación (sin implementar). |
 | **[`21_xarm5_free_drive_demonstrations.md`](./21_xarm5_free_drive_demonstrations.md)** | Demostraciones con el xArm5 en Free-Drive | Recolección moviendo el brazo a mano (modo 2) con la D435i en la brida y la pose de los encoders: decisiones, seguridad del puente, formato crudo v1, armado del dataset, scripts de sesión y piloto pendiente (sin hardware todavía). |
+| **[`23_combined_dataset_v8v9fd_and_archive.md`](./23_combined_dataset_v8v9fd_and_archive.md)** | Dataset único v8 + v9 + Free-Drive y archivo | Copias congeladas (T1 / T3-T6), corrección de la mesa elevada +10,4 cm validada por fuente de pose (encoders frente a DROID), partición de validación fija, fig9, cambio condicionado de entrenamientos y archivo verificado al disco WD. |
 
 ---
 

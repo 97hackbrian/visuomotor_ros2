@@ -1,0 +1,2 @@
+# Los manifiestos SHA-256 pesan ~21 MB: quedan en el PC y junto a cada copia en el disco WD, fuera de git.
+*.SHA256SUMS
