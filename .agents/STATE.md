@@ -65,20 +65,25 @@
     completa (una prueba distinta en cada corrida; solas pasan 3/3; el archivo no cambió): carrera de tiempo previa.
     El reprocesado real de RTAB-Map va a 0,5x (`vio_measurement.yaml`): con la PC cargada pierde cuadros (141/255
     medidos); revisar `pairs` antes de usar un resultado.
-- **Free-Drive, sesión del 2026-12-05 (recolección oficial iniciada):** 39 episodios crudos (`episode_0000`–`0038`) en `demonstrations_freedrive_v1`, **SOLO EN LA JETSON**.
-  - **Pendiente traerlos** con `tools/xarm5/freedrive/fd_session.sh pull demonstrations_freedrive_v1` (PC en la red del laboratorio, 172.16.x), más el piloto `demonstrations_freedrive_pilot` (3 episodios inválidos por J5).
-  - **Descartados por marcador:** 0, 3 y 6 (`episode_NNNN.discard.json`), más los que el usuario haya deshecho con [U][U].
-  - **Programas:**
-    - `freedrive_schedule_v2_2026-12-05.csv`: 80 demos, índices 0–79; se hicieron ~14;
-    - `freedrive_schedule_C_oficial_2026-12-05.csv`: herramienta en la mano, celdas 1–6, ±45/0, baja 5–15 / media 15–30 / alta 30–45 cm, índices 200–253. Quedó en #225 (baja completa y 7 de media).
-  - **Calibración del día:**
-    - sensibilidad 5;
-    - masa identificada de 0,111 kg; el centro de masa identificado se rechazó por imposible;
-    - prueba por junta: las 5 se liberan, deriva 0;
-    - J4/J5 siguen «duras» (fricción).
-  - **Recolector** `85360f7`, copiado en caliente a la Jetson (la imagen no está reconstruida): [U][U], cancelar con [D] durante la grabación, parada robusta (0,5 cm/s, 1°/s, 4 s), cola de imagen de 30, vista previa propia (`tools/xarm5/view_camera_remote.sh`) y D1 que mantiene la herramienta a la vista.
-  - **Hueco de cámara de 0,2–0,3 s** en varias demos, forzadas con [F]; revisar al armar.
-  - **Máximo alcanzable:** a 50 cm sobre la mesa no llega; hasta ~45 cm sí.
+- **DATASET ÚNICO (2026-12-06): `datasets/demonstrations_real_v8v9fd_xarm5.zarr`** (derivado; lo rehace
+  `tools/xarm5/make_combined_training_set.sh`).
+  - **Contenido:** 469 demos y 165 978 cuadros: v8 230 (copia congelada 11-27), v9 204 y Free-Drive 35.
+  - **Arrays:** los de siempre más `depth` (256², mm) y `cam_pose_base`; lote de nubes `_geom.zarr`.
+  - **Validación:** 48 demos (23 de v8 + 20 de v9 + 5 de Free-Drive) en `_val_episodes.json`.
+  - **Congelado:** `_2026-12-06` (+ `_geom`).
+  - **Evaluación:** `datasets/evaluations_real_v8v9fd_xarm5/`, con alturas de la herramienta de 0 a ~47 cm sobre la mesa base.
+  - **Decisiones:**
+    - Free-Drive con `--image-tolerance-s 0.05 --max-camera-gap-s 0.35`, desfase −0,0447 s (usuario);
+    - v9 con `V8_REPORT_ARGS="--min-start-end-m 0.10"`: las demos altas recorren 16–25 cm;
+    - alcance relajado solo para la auditoría (`xarm5_dataset_audit_relaxed.yaml`).
+  - **Mesa elevada (+10,4 cm):** Free-Drive 0028–0038 y v9 en 7 bloques (`experiments/support_raise/v9_labels_final.json`,
+    detector del borde amarillo + mayoría de 9). Las z de v9 se corrigen +0,104 m en las elevadas.
+  - **Pendiente:** el usuario revisa a ojo `v9_start_views_all.jpg`. Hay un desfase común de ~1,5 cm (profundidad/extrínseca/mesa), documentado.
+  - **Crudos de Free-Drive** en el PC (`datasets/raw_freedrive/`): ya copiados.
+- **ENTRENANDO (2026-12-06 00:28):** `visuomotor_core/outputs/train_real_v8v9fd_R1_relative_ee_e150` (tmux `train_v8v9fd`).
+  - Receta: R1 sin estado (`--state_conditioning none`), `relative_ee`, EMA, color jitter y 150 épocas, con evaluación cada 5.
+  - 2303 pasos por época; fin estimado el 2026-12-06 entre ~17 y 22 h.
+  - **Después:** elegir la época por conducta, compararla con e125 en las 23 de v8 + v9 / Free-Drive y, si pasa, ensayo en el robot. Luego T2 = R1 + 5a con `--aux_geometry_root` (bajar λ a ~0,1–0,2).
 - **Siguiente (2026-12-03): herramienta a otras alturas y seguimiento.** Plan: `docs/plans/plan_generalizacion_altura.md`
   (Free-Drive + v8; R1 sin estado / R1+5a / R2 dropout de z / R0). Profundidad: 5a elegida (LEAP); 5b de respaldo.
   - **Hallazgo:** e125 ya se entrenó con `proprio_dropout 0.15` (todo el estado crudo en 0, sin indicador). R0 «como hoy» lo incluye; R2 = R0 + dropout de z.
