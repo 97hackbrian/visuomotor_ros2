@@ -1,0 +1,191 @@
+# Límites de alcance RELAJADOS para AUDITAR datasets. NO es el del puente (ese se ajusta en xarm5_real_params.yaml) y
+# NUNCA se usa en el robot. A pedido del usuario (2026-12-05): alcance hasta el codo recto (100 % de 0.6406 m, el puente
+# usa 97 %) y caja ampliada (x 0.10-0.80, |y| <= 0.45, z 0.05-0.85, radio XY <= 0.80; radio mínimo 0: sin la
+# exclusión de la singularidad sobre J1). Es una copia del esquema completo del puente (``xarm5_bridge.ros__parameters``)
+# para que los armadores de datasets (build_freedrive_dataset.py, --bridge-params) y las evaluaciones lo lean igual;
+# solo cambian las claves workspace_* y se agrega straight_elbow_m. Resto de claves: copia de xarm5_real_params.yaml
+# del 2026-12-05 (si cambian allí las juntas o la orientación, regenerar).
+ufactory_driver:
+  ros__parameters:
+    robot_ip: 192.168.1.228
+    dof: 5
+    robot_type: xarm
+    hw_ns: xarm
+    prefix: ''
+    report_type: dev
+    baud_checkset: true
+    default_gripper_baud: 2000000
+    services:
+      clean_error: true
+      motion_enable: true
+      set_mode: true
+      set_state: true
+      set_servo_angle: true
+      set_servo_cartesian: true
+      set_gripper_enable: true
+      set_gripper_mode: true
+      set_gripper_speed: true
+      set_gripper_position: true
+      set_vacuum_gripper: true
+      set_tcp_load: true
+      set_teach_sensitivity: true
+      iden_tcp_load: true
+xarm5_bridge:
+  ros__parameters:
+    hw_ns: xarm
+    dry_run: true
+    simulate_robot_state: false
+    service_timeout_s: 3.0
+    servo_response_timeout_s: 0.5
+    robot_state_timeout_s: 1.0
+    max_consecutive_failures: 5
+    control_rate_hz: 30.0
+    state_publish_rate_hz: 30.0
+    status_rate_hz: 1.0
+    target_topic: /target_frame
+    target_timeout_s: 0.5
+    robot_states_topic: /xarm/robot_states
+    robot_joint_states_topic: /xarm/joint_states
+    base_frame: link_base
+    tcp_frame: xarm_tcp
+    publish_tcp_tf: true
+    orientation_mode: arm_plane
+    arm_plane_pitch_min: -1.48
+    arm_plane_pitch_max: 1.48
+    arm_plane_warn_deviation_rad: 0.15
+    top_down_roll: 3.14159265
+    top_down_pitch: 0.0
+    fixed_yaw: 0.0
+    yaw_offset: 0.0
+    yaw_min: -3.0892
+    yaw_max: 3.0892
+    workspace_x_min: 0.1
+    workspace_x_max: 0.8
+    workspace_y_min: -0.45
+    workspace_y_max: 0.45
+    workspace_z_min: 0.05
+    workspace_z_max: 0.85
+    workspace_min_radius_xy: 0.0
+    workspace_max_radius_xy: 0.8
+    workspace_shoulder_xyz_m:
+    - 0.0
+    - 0.0
+    - 0.267
+    workspace_wrist_offset_m:
+    - -0.076
+    - 0.0
+    - -0.097
+    workspace_max_reach_m: 0.6406
+    workspace_min_reach_m: 0.12
+    max_linear_speed_m_s: 0.05
+    max_angular_speed_rad_s: 0.5
+    max_target_distance_m: 0.25
+    servo_speed: 0.0
+    servo_acc: 0.0
+    gripper_type: xarm_gripper
+    gripper_command_topic: /position_controller/commands
+    gripper_state_topic: /visuomotor/gripper_joint_states
+    gripper_state_joint_name: gripper
+    gripper_close_threshold: -0.001
+    gripper_hysteresis: 0.0005
+    gripper_policy_open_pos: 0.0
+    gripper_policy_closed_pos: -0.01
+    gripper_min_command_interval_s: 0.5
+    xarm_gripper_action_name: /xarm_gripper/gripper_action
+    xarm_gripper_speed: 1500.0
+    xarm_gripper_joint_name: drive_joint
+    xarm_gripper_joint_open: 0.0
+    xarm_gripper_joint_closed: 0.85
+    home1_joints_rad:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    home2_joints_rad:
+    - 0.0
+    - 0.0
+    - 0.0
+    - -1.5707963
+    - 0.0
+    home3_joints_rad:
+    - -0.03414
+    - -0.73289
+    - -1.61376
+    - 1.91852
+    - -0.00825
+    home_speed_rad_s: 0.35
+    home_acc_rad_s2: 10.0
+    home_timeout_s: 30.0
+    free_drive_enabled: false
+    free_drive_payload_measured: true
+    free_drive_set_tcp_load: true
+    free_drive_tcp_load_kg: 0.111
+    free_drive_tcp_load_cog_mm:
+    - 40.0
+    - -10.0
+    - 20.0
+    free_drive_teach_sensitivity: 5
+    free_drive_heartbeat_topic: /xarm5_freedrive/heartbeat
+    free_drive_heartbeat_timeout_s: 1.0
+    free_drive_max_duration_s: 180.0
+    free_drive_confirm_timeout_s: 3.0
+    free_drive_settle_s: 0.5
+    sim_initial_xyz:
+    - 0.2516
+    - 0.0035
+    - 0.237
+    sim_initial_rpy:
+    - 3.1246
+    - 0.2508
+    - 0.0171
+    dof: 5
+    brake_check_enabled: true
+    brake_check_timeout_s: 2.0
+    brake_release_retries: 3
+    brake_retry_wait_s: 1.5
+    brake_retry_disable_cycle: false
+    brake_retry_pause_s: 0.3
+    brake_state_settle_s: 0.15
+    joint_lower_limits_rad:
+    - -6.283185
+    - -2.042035
+    - -3.822271
+    - -1.692969
+    - -6.283185
+    joint_upper_limits_rad:
+    - 6.283185
+    - 2.024582
+    - 0.174533
+    - 3.141593
+    - 6.283185
+    joint_limit_margin_rad: 0.1
+    max_home_joint_delta_rad:
+    - 1.2
+    - 3.2
+    - 3.2
+    - 3.2
+    - 3.2
+    unwind_speed_rad_s: 0.3
+    brakes_on_min_idle_s: 1.0
+    brakes_on_settle_s: 1.0
+    straight_elbow_m: 0.6406
+xarm5_teleop_marker:
+  ros__parameters:
+    base_frame: link_base
+    tcp_frame: xarm_tcp
+    target_topic: /target_frame
+    bridge_namespace: /xarm5_bridge
+    marker_server_name: xarm5_teleop
+    publish_rate_hz: 20.0
+    marker_scale: 0.25
+    tf_timeout_s: 0.2
+    init_retry_s: 1.0
+    confirm_window_s: 15.0
+xarm5_robot_description:
+  ros__parameters:
+    dof: '5'
+    robot_type: xarm
+    hw_ns: xarm
+    attach_to: world
+    joint_states_topic: /xarm/joint_states

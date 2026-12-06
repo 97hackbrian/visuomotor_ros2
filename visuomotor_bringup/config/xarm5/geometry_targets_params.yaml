@@ -57,6 +57,57 @@ geometry_targets:
     tail_fraction: 0.20
     height_tolerance_m: 0.015   # |altura del plano - table_z| (mediana global y por episodio)
     normal_tolerance_deg: 5.0   # ángulo entre la normal del plano y gravity_base
+    # Solo con --from-dataset (dataset único v8+v9+Free-Drive): el plano de la mesa se mide en los PRIMEROS
+    # ``head_frames`` cuadros (los que ven la mesa desde lejos), no en el 20 % final (con la herramienta elevada y plana
+    # el RANSAC del final puede elegir la herramienta). Política por origen de las poses: "report" = solo se informa (sesgo
+    # de altura conocido de +22 mm en las poses de DROID, aceptado por el usuario el 2026-12-05); "enforce" = la mediana
+    # del origen debe quedar dentro de SUS tolerancias o la verificación falla. xarm5_encoders: las demos de mesa de
+    # Free-Drive dan +16 mm de mediana con la pose EXACTA de los encoders: un desfase común de profundidad, de extrínseca o
+    # de table_z, documentado y pendiente de medir; por eso la tolerancia de altura es de 0,025 m.
+    head_frames: 20
+    by_pose_source:
+      droid_rgbd: {mode: report, height_tolerance_m: 0.015, normal_tolerance_deg: 5.0}
+      xarm5_encoders: {mode: enforce, height_tolerance_m: 0.025, normal_tolerance_deg: 5.0}
   verification:
     min_full_valid: 512         # puntos válidos mínimos en la nube completa...
     min_full_valid_fraction: 0.95   # ...en al menos esta fracción de los cuadros
+  # Altura de la herramienta medida con la PROFUNDIDAD (no depende de la pose; tools/xarm5/build_combined_training_set.py).
+  # En los últimos ``n_frames`` cuadros con profundidad válida (dentro de los últimos ``final_window_frames``): plano
+  # dominante por RANSAC en el marco de la cámara (la mesa), puntos a más de h_fg(z) sobre el plano (mismos parámetros
+  # fg_* de arriba, con su filtro de aislados) y altura = mediana de su distancia al plano; mediana entre cuadros.
+  tool_height:
+    n_frames: 10
+    final_window_frames: 80
+    min_valid_pixel_fraction: 0.5     # cuadro con profundidad "válida": al menos esta fracción de píxeles > 0
+    min_frames: 3                     # cuadros útiles mínimos para dar una altura
+    ransac_iterations: 200
+    max_ransac_points: 12000          # submuestreo determinista para el plano
+    min_plane_inlier_fraction: 0.20   # el plano dominante debe cubrir al menos esta fracción de los puntos
+    min_fg_points: 64
+    # Método DIFERENCIAL (primario), en link_base: z_mesa del RANSAC en los primeros ``table_start_frames`` cuadros
+    # (la cámara mira la mesa desde ~0,7 m y la mesa domina) y z_herramienta de los puntos de una ventana central
+    # (window_fraction x window_fraction alrededor del punto principal) a más de tool_min_above_table_m sobre la mesa
+    # (si hay pocos, con el umbral de ruido: herramienta apoyada en la mesa). El método de plano relativo de arriba
+    # queda como secundario (tool_height_plane_m): falla si la herramienta plana y la mano ganan al RANSAC.
+    table_start_frames: 20
+    window_fraction: 0.40
+    tool_min_above_table_m: 0.02
+
+  # Mesa ELEVADA con una plataforma (~10 cm) en parte de las demos de Free-Drive y de v9 (confirmado por el usuario el
+  # 2026-12-05; los ArUco suben con la mesa sin moverse en x ni y). En v9/v8 la pose de inicio se ancla con PnP sobre los
+  # ArUco a su altura calibrada: con la mesa elevada TODA la trayectoria queda ~delta_z más baja que la real.
+  # Detector SIN pose: el frente amarillo de la base (fija al robot; no sube) se ve abajo en los cuadros de inicio; la
+  # altura de su borde superior respecto del plano de la mesa visible baja de ~-3 cm a ~-13 cm con la mesa elevada.
+  support_raise:
+    hsv_lower: [15, 140, 45]          # HSV de OpenCV (H 0-179); V bajo porque algunos episodios empiezan oscuros
+    hsv_upper: [35, 255, 255]
+    bottom_fraction: 0.35             # franja inferior donde se busca el amarillo; el plano se ajusta con el resto
+    n_frames: 10                      # primeros cuadros con profundidad
+    min_frames: 3
+    min_yellow_fraction: 0.003        # de los píxeles de la imagen, con profundidad
+    edge_percentile: 90               # borde superior = percentil de las alturas de los puntos amarillos
+    edge_threshold_m: -0.12           # borde < umbral => elevada. Calibrado: Free-Drive sin elevar -0,071..-0,087, elevada -0,16..-0,19 (n = 24 y 11); v8 ver README
+    edge_valid_range_m: [-0.30, -0.035]   # fuera de este rango (plano mal ajustado, amarillo mal visto): sin decidir -> vecinos
+    edge_undecided_band_m: [-0.13, -0.11] # banda ambigua entre las dos poblaciones: sin decidir -> vecinos
+    encoders_threshold_m: 0.07        # Free-Drive: z de la mesa al inicio (encoders) sobre la de las no elevadas
+    delta_z_m: 0.104                  # elevación medida en Free-Drive con encoders (0,137 - 0,033 m); corrige v9

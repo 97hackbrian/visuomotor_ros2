@@ -36,6 +36,9 @@ V=experiments/v8_validation/$RAW
 # Llegada mínima aceptada (frames): desde la versión 3 del armado el done se recorta a 3 cm de la pose final, y algunas
 # demos quedan con 1-2 s de llegada (el piso de 40 frames venía de la simulación). V8_MIN_DONE_FRAMES=<n> lo cambia.
 MIN_DONE=${V8_MIN_DONE_FRAMES:-15}
+# Argumentos extra del informe de validación, p. ej. V8_REPORT_ARGS="--min-start-end-m 0.10" para demos con la herramienta
+# ELEVADA (v9, 2026-12-05): la cámara recorre solo 16-25 cm desde HOME3 y el criterio de 0,25 m (pensado para el fallo de
+# guardado en HOME3, inicio-fin de 6 mm) las rechazaba.
 WORK=datasets/_work_$RAW
 [ -d "datasets/$RAW.zarr" ] || { echo "ERROR: no existe datasets/$RAW.zarr"; exit 1; }
 [ -d "datasets/$REF.zarr" ] || { echo "ERROR: no existe la referencia datasets/$REF.zarr"; exit 1; }
@@ -83,7 +86,7 @@ tools/xarm5/validate_v8_batch.sh 0 100000 "$RAW" | { grep -E "DROID en|ERROR|TER
 echo "== 2/7 Poses reales de inicio"
 run "python3 tools/xarm5/estimate_start_poses.py --zarr datasets/$RAW.zarr --out $V/start_poses.json" | tail -1
 echo "== 3/7 Informe de validación"
-run "python3 tools/xarm5/validate_v8_episodes.py report --dataset datasets/$RAW.zarr --start-poses $V/start_poses.json" \
+run "python3 tools/xarm5/validate_v8_episodes.py report --dataset datasets/$RAW.zarr --start-poses $V/start_poses.json ${V8_REPORT_ARGS:-}" \
   | { grep -vE " OK $" || true; } | tail -30
 echo "== 4/7 Armado con las poses de DROID"
 run "python3 tools/xarm5/build_dataset_from_bags.py --src datasets/$RAW.zarr --dst $WORK/${RAW}_droid.zarr" \

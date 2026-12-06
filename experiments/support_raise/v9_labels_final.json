@@ -1,0 +1,1569 @@
+{
+ "method": "detector (borde amarillo de la base Husky) + mayor\u00eda temporal, ventana 9 episodios en orden de hora",
+ "source": "experiments/support_raise/v9_full.json",
+ "delta_z_m": 0.104,
+ "date": "2026-12-06",
+ "episodes": {
+  "episode_0": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18521259496151662,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 17:59:05 UTC"
+  },
+  "episode_1": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18821437071298447,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 17:59:58 UTC"
+  },
+  "episode_2": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20109324698700837,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:00:20 UTC"
+  },
+  "episode_3": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": null,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:00:45 UTC"
+  },
+  "episode_4": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18813436933249228,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:01:09 UTC"
+  },
+  "episode_5": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18085895056282997,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:01:32 UTC"
+  },
+  "episode_6": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1882592829891344,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:02:03 UTC"
+  },
+  "episode_7": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18006952375023197,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:02:27 UTC"
+  },
+  "episode_8": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18069648636234714,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:02:50 UTC"
+  },
+  "episode_9": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1778643424318216,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:03:11 UTC"
+  },
+  "episode_10": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16758802450282734,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:03:35 UTC"
+  },
+  "episode_11": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17530797204547957,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:04:09 UTC"
+  },
+  "episode_12": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18293522453563676,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:04:38 UTC"
+  },
+  "episode_13": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17964725380092428,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:05:11 UTC"
+  },
+  "episode_14": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16318526173835585,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:05:34 UTC"
+  },
+  "episode_15": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16427261152269462,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:05:56 UTC"
+  },
+  "episode_16": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18088283155468246,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:06:18 UTC"
+  },
+  "episode_17": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.0730536584245679,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 18:07:06 UTC"
+  },
+  "episode_18": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.06719852861113981,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 18:07:30 UTC"
+  },
+  "episode_19": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19010138661610065,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:08:03 UTC"
+  },
+  "episode_20": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18310763674271063,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:08:46 UTC"
+  },
+  "episode_22": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.2158659047764791,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:09:41 UTC"
+  },
+  "episode_23": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.21377370783517824,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:10:12 UTC"
+  },
+  "episode_24": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17881689919305543,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:11:09 UTC"
+  },
+  "episode_25": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1790377463057068,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:11:35 UTC"
+  },
+  "episode_26": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20329956102522956,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:11:59 UTC"
+  },
+  "episode_27": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1783697709958374,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:12:22 UTC"
+  },
+  "episode_28": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17878526835249992,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:12:47 UTC"
+  },
+  "episode_29": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16652320450412544,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:13:18 UTC"
+  },
+  "episode_30": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17394595471327354,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:13:39 UTC"
+  },
+  "episode_31": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20318862816695205,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:14:11 UTC"
+  },
+  "episode_32": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1740138224239836,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:23:22 UTC"
+  },
+  "episode_33": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17703949765299037,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:23:58 UTC"
+  },
+  "episode_34": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17251659854008874,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:24:29 UTC"
+  },
+  "episode_35": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17167991598489046,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:25:06 UTC"
+  },
+  "episode_36": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.07293897883889716,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 18:25:28 UTC"
+  },
+  "episode_37": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.0019327760988616105,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 18:26:01 UTC"
+  },
+  "episode_38": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.007024015189198452,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 18:26:37 UTC"
+  },
+  "episode_39": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19438377350962854,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:27:06 UTC"
+  },
+  "episode_40": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18413747538369832,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:27:42 UTC"
+  },
+  "episode_41": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.001259962158457828,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:28:23 UTC"
+  },
+  "episode_42": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17350427541241026,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:29:00 UTC"
+  },
+  "episode_43": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17674322891432015,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:29:22 UTC"
+  },
+  "episode_44": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17873430285934555,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:29:40 UTC"
+  },
+  "episode_45": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17399228579543113,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:29:56 UTC"
+  },
+  "episode_46": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1748845942036392,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:38:34 UTC"
+  },
+  "episode_47": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1677401190394175,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:38:50 UTC"
+  },
+  "episode_48": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17140055188273245,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:39:06 UTC"
+  },
+  "episode_49": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18934485021811878,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:39:33 UTC"
+  },
+  "episode_50": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17128230255533738,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:40:05 UTC"
+  },
+  "episode_51": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17390322578683118,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:40:41 UTC"
+  },
+  "episode_52": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17222275013760574,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:41:38 UTC"
+  },
+  "episode_53": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.171657816950293,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:42:00 UTC"
+  },
+  "episode_54": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19788009152521846,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:42:28 UTC"
+  },
+  "episode_55": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18536147370959094,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:42:53 UTC"
+  },
+  "episode_56": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17843352385426314,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:43:21 UTC"
+  },
+  "episode_57": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16977599473788585,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:43:54 UTC"
+  },
+  "episode_58": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17778649900467408,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:44:18 UTC"
+  },
+  "episode_59": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16852598972686966,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:44:44 UTC"
+  },
+  "episode_60": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16640058126344343,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:45:10 UTC"
+  },
+  "episode_61": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17060375916739046,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:45:35 UTC"
+  },
+  "episode_62": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17263160329201369,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:46:11 UTC"
+  },
+  "episode_63": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17592054733411994,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:46:44 UTC"
+  },
+  "episode_64": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18010445283990478,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:47:17 UTC"
+  },
+  "episode_65": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.07486401806039142,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 18:47:43 UTC"
+  },
+  "episode_66": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1782830263827893,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:48:27 UTC"
+  },
+  "episode_67": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.07606215852607938,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:49:29 UTC"
+  },
+  "episode_68": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.1841779826962712,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 18:50:53 UTC"
+  },
+  "episode_69": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.06374641839448875,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:51:31 UTC"
+  },
+  "episode_70": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.08609304483972569,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:52:44 UTC"
+  },
+  "episode_71": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.07655676579288223,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:53:11 UTC"
+  },
+  "episode_72": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.059247195161555424,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:53:40 UTC"
+  },
+  "episode_73": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05355711100005575,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:54:09 UTC"
+  },
+  "episode_74": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17873848711951082,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:54:46 UTC"
+  },
+  "episode_75": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19195528526090055,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:55:10 UTC"
+  },
+  "episode_76": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19024868467453446,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:55:33 UTC"
+  },
+  "episode_77": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16868882117191308,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:58:06 UTC"
+  },
+  "episode_78": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17292694851672094,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:58:26 UTC"
+  },
+  "episode_79": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17513843831329734,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:58:43 UTC"
+  },
+  "episode_80": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16454399934473157,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:59:09 UTC"
+  },
+  "episode_81": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18069805518049586,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 18:59:41 UTC"
+  },
+  "episode_82": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1877445545198777,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:01:01 UTC"
+  },
+  "episode_83": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17379314493261877,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:01:29 UTC"
+  },
+  "episode_84": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18997061130942716,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:02:51 UTC"
+  },
+  "episode_85": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19615084193091514,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:03:30 UTC"
+  },
+  "episode_86": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17558814165292425,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:03:59 UTC"
+  },
+  "episode_87": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1799007203009947,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:04:24 UTC"
+  },
+  "episode_88": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19388485651428558,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:04:49 UTC"
+  },
+  "episode_89": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.2048159922233025,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:05:46 UTC"
+  },
+  "episode_90": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17295958537936718,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:06:15 UTC"
+  },
+  "episode_91": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16807749915301334,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:06:38 UTC"
+  },
+  "episode_92": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1821991660788676,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:07:18 UTC"
+  },
+  "episode_93": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1972003011796199,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:07:52 UTC"
+  },
+  "episode_94": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19583503191996215,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:08:24 UTC"
+  },
+  "episode_95": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.21108780524144966,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:08:49 UTC"
+  },
+  "episode_96": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18285810434260352,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:09:11 UTC"
+  },
+  "episode_97": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19615390622115045,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:09:45 UTC"
+  },
+  "episode_98": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1461588161257048,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:10:23 UTC"
+  },
+  "episode_99": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20815852437375,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:10:49 UTC"
+  },
+  "episode_100": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19628019766581215,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:13:25 UTC"
+  },
+  "episode_101": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17954015967281817,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:13:49 UTC"
+  },
+  "episode_102": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18763505699973715,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:15:17 UTC"
+  },
+  "episode_103": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18117566475843014,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:16:48 UTC"
+  },
+  "episode_104": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1926217759780495,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:17:15 UTC"
+  },
+  "episode_105": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18166996084385117,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:17:38 UTC"
+  },
+  "episode_106": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.10604343753128201,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:20:40 UTC"
+  },
+  "episode_107": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20460489518117936,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:21:03 UTC"
+  },
+  "episode_108": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19099894938976786,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:21:28 UTC"
+  },
+  "episode_109": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.053214492848163784,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:21:53 UTC"
+  },
+  "episode_110": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18859258006823892,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:22:39 UTC"
+  },
+  "episode_111": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17420661681732152,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:23:24 UTC"
+  },
+  "episode_112": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.12540465849026933,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:23:49 UTC"
+  },
+  "episode_113": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1663631560730371,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:28:18 UTC"
+  },
+  "episode_114": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1706210275420296,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:28:44 UTC"
+  },
+  "episode_115": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18521600913017733,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:29:04 UTC"
+  },
+  "episode_116": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": null,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:29:40 UTC"
+  },
+  "episode_117": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.14336632501318566,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:30:07 UTC"
+  },
+  "episode_118": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.05902214935525902,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:30:39 UTC"
+  },
+  "episode_119": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17480284642292676,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:30:58 UTC"
+  },
+  "episode_120": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19915698926544012,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:31:16 UTC"
+  },
+  "episode_121": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.13164456138712766,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:31:44 UTC"
+  },
+  "episode_122": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18181714814973743,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:34:42 UTC"
+  },
+  "episode_123": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18095950105702585,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:35:07 UTC"
+  },
+  "episode_124": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.08318126203658935,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:35:29 UTC"
+  },
+  "episode_125": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17616504717211212,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:36:32 UTC"
+  },
+  "episode_126": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19804876379097536,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:36:54 UTC"
+  },
+  "episode_127": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18579097857458782,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:37:13 UTC"
+  },
+  "episode_128": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16081144923088117,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:37:33 UTC"
+  },
+  "episode_129": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17854277586042916,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:37:52 UTC"
+  },
+  "episode_130": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1772600474478307,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:38:18 UTC"
+  },
+  "episode_131": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20366902752016572,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:38:39 UTC"
+  },
+  "episode_132": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.16422656037608885,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:39:03 UTC"
+  },
+  "episode_133": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17544909631558664,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:39:28 UTC"
+  },
+  "episode_134": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19504211438772312,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:39:49 UTC"
+  },
+  "episode_135": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1682913126144866,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:40:47 UTC"
+  },
+  "episode_136": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20113886759257316,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:41:13 UTC"
+  },
+  "episode_137": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.08493532207665869,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:41:37 UTC"
+  },
+  "episode_138": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1479591982220587,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:42:10 UTC"
+  },
+  "episode_139": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1628750957178846,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:42:30 UTC"
+  },
+  "episode_141": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.03721480823797469,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:43:43 UTC"
+  },
+  "episode_142": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.061024145312796194,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:44:30 UTC"
+  },
+  "episode_143": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.15457858351609885,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:44:57 UTC"
+  },
+  "episode_144": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": null,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:45:20 UTC"
+  },
+  "episode_145": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19249634578476654,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:45:46 UTC"
+  },
+  "episode_146": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19584628905136958,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:46:12 UTC"
+  },
+  "episode_147": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20218848524752553,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:49:06 UTC"
+  },
+  "episode_148": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19906433573678334,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:49:32 UTC"
+  },
+  "episode_149": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20027251118268052,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:49:51 UTC"
+  },
+  "episode_150": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1925018780760993,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:50:17 UTC"
+  },
+  "episode_151": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1947578661126838,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:50:37 UTC"
+  },
+  "episode_152": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18292716238625564,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:51:00 UTC"
+  },
+  "episode_153": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19311227959277374,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:51:55 UTC"
+  },
+  "episode_154": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.2026922851968025,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:52:21 UTC"
+  },
+  "episode_155": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18521812208792277,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:52:45 UTC"
+  },
+  "episode_156": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.06694775838954566,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:53:16 UTC"
+  },
+  "episode_157": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18745467345800276,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:53:41 UTC"
+  },
+  "episode_158": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18888756092070227,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:54:06 UTC"
+  },
+  "episode_159": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.2187483495184031,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:54:38 UTC"
+  },
+  "episode_160": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18440746324280205,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:54:58 UTC"
+  },
+  "episode_161": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20553665943277713,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:55:27 UTC"
+  },
+  "episode_162": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19025231321175137,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:55:46 UTC"
+  },
+  "episode_163": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20162731885785995,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:56:14 UTC"
+  },
+  "episode_164": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.06668550499740211,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:56:32 UTC"
+  },
+  "episode_165": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.21140876905970632,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:56:58 UTC"
+  },
+  "episode_166": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19901465073802765,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:57:22 UTC"
+  },
+  "episode_167": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.06794236921405335,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:57:47 UTC"
+  },
+  "episode_168": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.17254608043679853,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 19:58:31 UTC"
+  },
+  "episode_169": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.039825783644652835,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:59:04 UTC"
+  },
+  "episode_170": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.065679282923573,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:59:36 UTC"
+  },
+  "episode_171": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": null,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 19:59:58 UTC"
+  },
+  "episode_172": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.03426835666413251,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:00:27 UTC"
+  },
+  "episode_173": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": 0.2552056051030609,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:00:54 UTC"
+  },
+  "episode_174": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.04698182337633637,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:01:22 UTC"
+  },
+  "episode_175": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.07154769700298474,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:01:52 UTC"
+  },
+  "episode_176": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.14869474888725276,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:06:17 UTC"
+  },
+  "episode_177": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": null,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:06:38 UTC"
+  },
+  "episode_178": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.022119197629637363,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:07:19 UTC"
+  },
+  "episode_180": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.0313766248349508,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:08:44 UTC"
+  },
+  "episode_181": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.03833568843688314,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:09:16 UTC"
+  },
+  "episode_182": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.0579890966984275,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:09:46 UTC"
+  },
+  "episode_183": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.1471981731559404,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:10:14 UTC"
+  },
+  "episode_184": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.17055265847336232,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:10:38 UTC"
+  },
+  "episode_185": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.03631953652727553,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:11:00 UTC"
+  },
+  "episode_186": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05842170251078976,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:11:28 UTC"
+  },
+  "episode_187": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.059280734106256075,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:11:52 UTC"
+  },
+  "episode_188": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.06536980339616805,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:12:20 UTC"
+  },
+  "episode_189": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.04546251485718619,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:12:45 UTC"
+  },
+  "episode_190": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.03705072656893918,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:13:17 UTC"
+  },
+  "episode_191": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05637837365003296,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:13:46 UTC"
+  },
+  "episode_192": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.04753915618163214,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:14:13 UTC"
+  },
+  "episode_193": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.051585229230227354,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:14:38 UTC"
+  },
+  "episode_194": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.16133423672164265,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:15:11 UTC"
+  },
+  "episode_195": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.022074882610906406,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:15:36 UTC"
+  },
+  "episode_196": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05796478657548093,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:16:01 UTC"
+  },
+  "episode_197": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.060767390557889635,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:16:28 UTC"
+  },
+  "episode_198": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.1615299984076795,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:17:02 UTC"
+  },
+  "episode_199": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.040683958553839994,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:17:31 UTC"
+  },
+  "episode_200": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.04361777797594788,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:18:12 UTC"
+  },
+  "episode_201": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.026622690887230384,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:18:39 UTC"
+  },
+  "episode_202": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05508111429276456,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:20:32 UTC"
+  },
+  "episode_203": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05540943238445717,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:20:56 UTC"
+  },
+  "episode_204": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05531985653150456,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:21:24 UTC"
+  },
+  "episode_205": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.06246955620865581,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:21:48 UTC"
+  },
+  "episode_206": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.01896043450656647,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:22:11 UTC"
+  },
+  "episode_207": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.04378912859823797,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:22:39 UTC"
+  },
+  "episode_208": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.05074632283175543,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:23:01 UTC"
+  },
+  "episode_209": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.04496881301721779,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:23:24 UTC"
+  },
+  "episode_210": {
+   "raised": false,
+   "raised_detector": true,
+   "edge_height_m": -0.17114579644187444,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:23:50 UTC"
+  },
+  "episode_211": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.03726157745026773,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:24:15 UTC"
+  },
+  "episode_212": {
+   "raised": false,
+   "raised_detector": false,
+   "edge_height_m": -0.045672962146379295,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:24:47 UTC"
+  },
+  "episode_213": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.13837084846200134,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:25:22 UTC"
+  },
+  "episode_214": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17498368513241574,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:25:57 UTC"
+  },
+  "episode_215": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17604156616860708,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:26:23 UTC"
+  },
+  "episode_216": {
+   "raised": true,
+   "raised_detector": false,
+   "edge_height_m": -0.08314052191156127,
+   "changed_by_smoothing": true,
+   "time_utc": "2026-12-05 20:26:47 UTC"
+  },
+  "episode_217": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1933592549856321,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:27:21 UTC"
+  },
+  "episode_218": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.17869268694302914,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:29:00 UTC"
+  },
+  "episode_219": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.1825281889338432,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:29:17 UTC"
+  },
+  "episode_220": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19457896487142584,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:29:32 UTC"
+  },
+  "episode_221": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19189532633488765,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:30:37 UTC"
+  },
+  "episode_222": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.18337726665983234,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:30:56 UTC"
+  },
+  "episode_223": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.20909123331341004,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:31:27 UTC"
+  },
+  "episode_224": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19798716552289725,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:31:49 UTC"
+  },
+  "episode_225": {
+   "raised": true,
+   "raised_detector": true,
+   "edge_height_m": -0.19771542358398442,
+   "changed_by_smoothing": false,
+   "time_utc": "2026-12-05 20:32:12 UTC"
+  }
+ }
+}

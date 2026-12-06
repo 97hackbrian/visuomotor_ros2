@@ -293,9 +293,9 @@ repite el paso.
 |---|---|---|---|
 | `free_drive_tcp_load_kg` | 0,15 (ESTIMADA, sin balanza) | 2026-12-03 | Sin manos, 19 s en modo 2 sin deriva en HOME3 y en pose baja; 63 s moviendo sin C37. Pesar cuando se pueda |
 | `free_drive_tcp_load_cog_mm` | [40, −10, 20] (ESTIMADO) | 2026-12-03 | Hacia la cámara (`camera_link` a [62,9, −16,3, 18,5] mm del TCP) |
-| `free_drive_teach_sensitivity` | **ABIERTO** | 2026-12-03 | Con 0 (sin cambiar) la J5 no se libera: probar con `fd_j5_test.sh` |
+| `free_drive_teach_sensitivity` | **5** | 2026-12-03/05 | Con 3 la J5 queda sostenida y con 5 gira (`fd_j5_test.sh`, 2 de 2 rondas). Fijado en el puente (`8fb0db5`) |
 | `free_drive_max_duration_s` | | | |
-| `FD_ROBOT_TIME_OFFSET_S` (mediana, p90-p10) | | | |
+| `FD_ROBOT_TIME_OFFSET_S` (mediana, p90-p10) | **−0,0447 s** (−0,051 / −0,026) | 2026-12-05 | `estimate_time_offset.py` sobre `demonstrations_freedrive_v1`, con n = 5 episodios de pico ≥ 0,5; salida en `experiments/freedrive_sessions/2026-12-05/time_offset/`. Ojo: sin `--out-dir`, el estimador escribe en la carpeta CRUDA; pasarlo siempre |
 | `auto_stop_hold_s` / `min_hold_s` | | | |
 | Tiempo de guardado, CPU de la Jetson | | | |
 | Frecuencia real de color en la Jetson (Hz) | 29,9 (profundidad alineada ~29) | 2026-12-03 | Con el puente corriendo |
@@ -431,6 +431,14 @@ Tipos (la voz anuncia el tipo y la altura, además de celda y orientación):
 
 Opciones del armado (`make_freedrive_training_set.sh`): `FD_ROBOT_TIME_OFFSET_S` (desfase del piloto), `FD_WITH_DEPTH=1`
 (parte 2), `FD_MIN_DONE_FRAMES` (15), `FD_REFERENCE` (dataset de referencia v8) y `FD_EXTRA_ARGS`.
+
+**Umbrales de sincronización imagen–pose (decisión del usuario, 2026-12-05):** `--image-tolerance-s 0.05` (un período de
+la rejilla de 20 Hz) y `--max-camera-gap-s 0.35`. Pasarlos con `FD_EXTRA_ARGS`.
+- **Por qué:** los valores por defecto del armador (20 ms y 0,20 s) excluían 30 de las 36 demos válidas del 2026-12-05.
+  La cámara entregó ~26,5 Hz con huecos de 0,20–0,33 s, perdidos en la FUENTE: siguieron con el recolector corregido,
+  así que no es el recolector.
+- **Costo:** con 50 ms entran 35 de 36. Una imagen 50 ms desfasada equivale a 2,5–5 mm de pose a 0,05–0,1 m/s, menos
+  que el error de DROID en v8 y v9 (~10 mm), y solo ocurre dentro de los huecos.
 
 ---
 

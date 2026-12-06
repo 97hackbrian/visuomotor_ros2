@@ -1,0 +1,118 @@
+{
+  "episodes": 469,
+  "foreground_by_third": {
+    "fg_cand_mean_by_third": [
+      954.4394455559761,
+      1768.781478737055,
+      2680.4211680684457
+    ],
+    "fg_n_mean_by_third": [
+      464.33246814109845,
+      496.8169742097558,
+      497.57580481438515
+    ]
+  },
+  "normalization_check": [
+    {
+      "episode": "episode_0",
+      "full": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 1.4945023298380284e-13
+      },
+      "fg": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 1.8926249578458097e-13
+      }
+    },
+    {
+      "episode": "episode_1",
+      "full": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 5.622628858594272e-13
+      },
+      "fg": {
+        "count_equal": true,
+        "max_rel_diff_sum": 0.0,
+        "max_rel_diff_sumsq": 1.2236756172484401e-13
+      }
+    }
+  ],
+  "frames": 165978,
+  "frames_without_depth": 11,
+  "n_valid": {
+    "p5": 1024.0,
+    "p50": 1024.0,
+    "p95": 1024.0,
+    "min": 0,
+    "frac_ge_min_full_valid": 0.9999337261564786
+  },
+  "fg_n": {
+    "p5": 301.0,
+    "p50": 512.0,
+    "p95": 512.0
+  },
+  "fg_usable_fraction": {
+    "all": 0.9923905577847667,
+    "by_third": [
+      0.9900322644604265,
+      0.9943612080027471,
+      0.9927856728538283
+    ]
+  },
+  "assoc_dt_max_ms": null,
+  "physical": {
+    "height_err_m": {
+      "median": 0.028352200464248654,
+      "p90_abs": 0.13489174790763855,
+      "episodes_with_plane": 469,
+      "episodes": 469
+    },
+    "normal_angle_deg": {
+      "median": 1.0846669624685097,
+      "p90": 1.4840993185852518
+    },
+    "physical_ok": true,
+    "by_pose_source": {
+      "droid_rgbd": {
+        "mode": "report",
+        "height_tolerance_m": 0.015,
+        "normal_tolerance_deg": 5.0,
+        "episodes": 434,
+        "episodes_with_plane": 434,
+        "height_err_m_median": 0.029033585862159726,
+        "height_err_m_p90_abs": 0.13507374472999573,
+        "normal_angle_deg_median": 1.0852426453783228,
+        "normal_angle_deg_p90": 1.4460545441812607,
+        "within_tolerance": false
+      },
+      "xarm5_encoders": {
+        "mode": "enforce",
+        "height_tolerance_m": 0.025,
+        "normal_tolerance_deg": 5.0,
+        "episodes": 35,
+        "episodes_with_plane": 35,
+        "height_err_m_median": 0.013577132896423337,
+        "height_err_m_p90_abs": 0.11629447288894654,
+        "normal_angle_deg_median": 1.0422513651982577,
+        "normal_angle_deg_p90": 1.689687248470452,
+        "within_tolerance": true
+      }
+    }
+  },
+  "pose_reconstruction": {
+    "max_err_pos_mm": null,
+    "max_err_quat": null,
+    "sources": [
+      "dataset_cam_pose_base"
+    ]
+  },
+  "verification": {
+    "physical_ok": true,
+    "min_full_valid_ok": true,
+    "normalization_ok": true,
+    "passed": true
+  }
+}

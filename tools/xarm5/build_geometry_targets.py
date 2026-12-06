@@ -26,6 +26,11 @@ Cadena de marcos: ``T_base_opt = T_base_tcp · T_tcp_link · T_link_opt``.
   ``convert_vio_dataset_to_xarm5.py:111,311`` (la usa como pose de ``camera_link`` de la odometría).
 * ``T_link_opt`` (color óptico en ``camera_link``) sale de ``calib.json`` de cada episodio de la caché.
 
+Modo ``--from-dataset`` (dataset único v8+v9+Free-Drive, ``build_combined_training_set.py``): la profundidad
+(``depth``, (T, 256, 256) uint16 mm, de SENSOR) y la pose real de la cámara (``cam_pose_base``) salen del PROPIO dataset,
+sin caché de cuadros ni DROID; la K (256x256) de los atributos del episodio y el factor de profundidad del YAML de los
+ArUco al pasar a metros. La comprobación física de la mesa se rige por ``physical_check.by_pose_source`` (YAML).
+
 La salida es un derivado de nombre fijo: se escribe en ``<out>.tmp``, se verifica y solo entonces reemplaza a
 ``<out>``. Con la verificación fallida deja ``<out>.tmp`` y no toca ``<out>``.
 
@@ -320,6 +325,8 @@ class Context:
         self.start_poses = str(a.start_poses)
         self.raw_dataset = str(a.raw_dataset) if a.raw_dataset else ""
         self.droid_dir = str(a.droid_dir)
+        self.from_dataset = bool(getattr(a, "from_dataset", False))
+        self.source_name = str(getattr(a, "source_name", "") or "")
 
 
 def load_home_params(path: Path) -> dict:
@@ -392,36 +399,25 @@ def _converter(ctx: Context):
 
 def _start_poses(ctx: Context) -> dict:
     """Misma lectura que ``convert_vio_dataset_to_xarm5.main`` de ``--start-poses`` (solo las usables)."""
-    if "starts" not in _CONV_CACHE:
+    key = ("starts", ctx.start_poses)                  # una por fuente (el dataset único mezcla v8 y v9)
+    if key not in _CONV_CACHE:
         d = json.loads(Path(ctx.start_poses).read_text())["episodes"] if ctx.start_poses else {}
-        _CONV_CACHE["starts"] = {k: np.asarray(v["T_base_camera_link"], dtype=np.float64) for k, v in d.items()
-                                 if v.get("T_base_camera_link") is not None and v.get("usable", False)}
-    return _CONV_CACHE["starts"]
+        _CONV_CACHE[key] = {k: np.asarray(v["T_base_camera_link"], dtype=np.float64) for k, v in d.items()
+                            if v.get("T_base_camera_link") is not None and v.get("usable", False)}
+    return _CONV_CACHE[key]
 
 
-def process_episode(ctx: Context, key: str) -> dict:
-    """Procesa un episodio completo y escribe su grupo en el sidecar. Devuelve un resumen."""
-    import cv2
-    import torch
-    import zarr
-    g = ctx.g
-    size = int(g["image_size"])
-    src = zarr.open_group(ctx.dataset, mode="r")[key]
-    state = np.asarray(src["state"], dtype=np.float64)
-    stamps = np.asarray(src["image_stamp"], dtype=np.float64)
-    t_len = state.shape[0]
-    raw = src.attrs["raw_episode"]
-    folder = Path(ctx.cache) / raw
-    calib = json.loads((folder / "calib.json").read_text())
-    t_link_opt = np.asarray(calib["T_link_opt"], dtype=np.float64)
-    intr = scaled_intrinsics(calib["K"], int(calib["width"]), int(calib["height"]), size)
-    scale = float(calib["depth_scale"])
+def match_cache_depth(folder: Path, stamps: np.ndarray, g: dict, key: str, raw: str):
+    """Empareja cada cuadro del dataset (por ``image_stamp``) con su profundidad en la caché de cuadros ``folder``.
+
+    Devuelve (rgb, assoc, k, no_depth, dts, err): ``assoc[k[i]][3]`` es el PNG de profundidad del cuadro i;
+    ``no_depth[i]`` marca los cuadros sin profundidad en la caché (el bag la perdió); ``dts`` = |t_rgb - t_depth|
+    (NaN sin profundidad); ``err`` = error del emparejamiento con ``rgb.txt``. Falla si supera las tolerancias.
+    """
     rgb = read_list(folder / "rgb.txt")
     rgb_t = np.array([float(r[0]) for r in rgb])
     assoc = read_list(folder / "associations.txt")
     assoc_t = np.array([float(r[0]) for r in assoc])
-    ep_idx = int(key.split("_")[1])
-
     # emparejado cuadro -> rgb.txt -> associations.txt
     j = np.clip(np.searchsorted(rgb_t, stamps), 1, len(rgb_t) - 1)
     j = np.where(np.abs(rgb_t[j - 1] - stamps) <= np.abs(rgb_t[j] - stamps), j - 1, j)
@@ -436,22 +432,67 @@ def process_episode(ctx: Context, key: str) -> dict:
     dts = np.where(no_depth, np.nan, dts)
     if np.nanmax(dts) > g["depth_assoc_tolerance_s"]:
         raise RuntimeError(f"{key}: |t_rgb - t_depth| máx {np.nanmax(dts):.4f} s > tolerancia")
+    return rgb, assoc, k, no_depth, dts, err
 
-    # pose de la cámara en link_base según la fuente de las poses del episodio
+
+def _nan_stat(fn, x) -> float | None:
+    """Estadístico de ``x`` ignorando NaN, o None si todo es NaN (JSON sin NaN)."""
+    return float(fn(x)) if np.isfinite(x).any() else None
+
+
+def process_episode(ctx: Context, key: str) -> dict:
+    """Procesa un episodio completo y escribe su grupo en el sidecar. Devuelve un resumen."""
+    import cv2
+    import torch
+    import zarr
+    g = ctx.g
+    size = int(g["image_size"])
+    src = zarr.open_group(ctx.dataset, mode="r")[key]
+    state = np.asarray(src["state"], dtype=np.float64)
+    stamps = np.asarray(src["image_stamp"], dtype=np.float64)
+    t_len = state.shape[0]
+    raw = src.attrs["raw_episode"]
+    ep_idx = int(key.split("_")[1])
     pose_source = str(src.attrs.get("pose_source", ""))
-    if pose_source == "droid_rgbd":
-        cam_poses, err_p, err_q = droid_camera_poses(ctx, dict(src.attrs), raw, np.asarray(src["state"], np.float64),
-                                                      t_link_opt)
-        if err_p > ctx.pr["max_err_pos_mm"] or err_q > ctx.pr["max_err_quat"]:
-            raise RuntimeError(f"{key}: la pose reconstruida no reproduce el state (pos {err_p:.5f} mm, "
-                               f"quat {err_q:.2e})")
-        cam_src = "droid_rgbd_unprojected"
-    elif pose_source == "xarm5_encoders":
-        cam_poses = np.stack([camera_pose_base(state[i], ctx.home, ctx.t_tcp_link, t_link_opt) for i in range(t_len)])
+    if ctx.from_dataset:
+        # profundidad y pose real de la cámara del propio dataset único (sin caché ni DROID)
+        k256 = list(src.attrs["camera_K_256"])
+        intr = (float(k256[0]), float(k256[4]), float(k256[2]), float(k256[5]))
+        scale = 1.0 / float(src.attrs.get("depth_unit_m", 0.001))
+        cam_poses = np.asarray(src["cam_pose_base"], dtype=np.float64)
+        if cam_poses.shape != (t_len, 4, 4) or not np.isfinite(cam_poses).all():
+            raise RuntimeError(f"{key}: cam_pose_base inválida {cam_poses.shape}")
+        depth_all = src["depth"]
+        if depth_all.shape != (t_len, size, size):
+            raise RuntimeError(f"{key}: depth {depth_all.shape} != {(t_len, size, size)}")
+        t_link_opt = np.asarray(src.attrs["T_link_opt"], dtype=np.float64)
+        no_depth = np.asarray([not np.asarray(depth_all[i]).any() for i in range(t_len)])
+        dts = np.full(t_len, np.nan)
+        err = np.zeros(1)
         err_p = err_q = float("nan")
-        cam_src = "state_xarm5_encoders"
+        cam_src = "dataset_cam_pose_base"
     else:
-        raise RuntimeError(f"{key}: pose_source {pose_source!r} desconocido")
+        folder = Path(ctx.cache) / raw
+        calib = json.loads((folder / "calib.json").read_text())
+        t_link_opt = np.asarray(calib["T_link_opt"], dtype=np.float64)
+        intr = scaled_intrinsics(calib["K"], int(calib["width"]), int(calib["height"]), size)
+        scale = float(calib["depth_scale"])
+        rgb, assoc, k, no_depth, dts, err = match_cache_depth(folder, stamps, g, key, raw)
+
+        # pose de la cámara en link_base según la fuente de las poses del episodio
+        if pose_source == "droid_rgbd":
+            cam_poses, err_p, err_q = droid_camera_poses(ctx, dict(src.attrs), raw, np.asarray(src["state"], np.float64),
+                                                          t_link_opt)
+            if err_p > ctx.pr["max_err_pos_mm"] or err_q > ctx.pr["max_err_quat"]:
+                raise RuntimeError(f"{key}: la pose reconstruida no reproduce el state (pos {err_p:.5f} mm, "
+                                   f"quat {err_q:.2e})")
+            cam_src = "droid_rgbd_unprojected"
+        elif pose_source == "xarm5_encoders":
+            cam_poses = np.stack([camera_pose_base(state[i], ctx.home, ctx.t_tcp_link, t_link_opt) for i in range(t_len)])
+            err_p = err_q = float("nan")
+            cam_src = "state_xarm5_encoders"
+        else:
+            raise RuntimeError(f"{key}: pose_source {pose_source!r} desconocido")
 
     out = zarr.open_group(ctx.tmp, mode="r+").create_group(key)
     shapes = {"points": ((t_len, g["n_points"], 3), "f4"), "points_uv": ((t_len, g["n_points"], 2), "u1"),
@@ -469,9 +510,12 @@ def process_episode(ctx: Context, key: str) -> dict:
     sums = {"full": [np.zeros(3), np.zeros(3), 0], "fg": [np.zeros(3), np.zeros(3), 0]}
     for s0 in range(0, t_len, bs):
         s1 = min(t_len, s0 + bs)
-        depth = np.stack([np.zeros((size, size), np.uint16) if no_depth[i] else
-                          depth_to_grid(cv2.imread(str(folder / assoc[k[i]][3]), cv2.IMREAD_UNCHANGED), size)
-                          for i in range(s0, s1)]).astype(np.float32)
+        if ctx.from_dataset:
+            depth = np.asarray(depth_all[s0:s1]).astype(np.float32)
+        else:
+            depth = np.stack([np.zeros((size, size), np.uint16) if no_depth[i] else
+                              depth_to_grid(cv2.imread(str(folder / assoc[k[i]][3]), cv2.IMREAD_UNCHANGED), size)
+                              for i in range(s0, s1)]).astype(np.float32)
         depth_m = torch.as_tensor(depth, device=ctx.device) * (ctx.depth_corr / scale)
         poses = cam_poses[s0:s1]
         r = compute_targets(depth_m, poses, intr, g, ctx.box, ep_idx, s0, ctx.device)
@@ -485,7 +529,11 @@ def process_episode(ctx: Context, key: str) -> dict:
             sums[nm][1] += (p ** 2).sum(0)
             sums[nm][2] += len(p)
     # comprobación física: el último tramo del episodio (la cámara mira la mesa)
-    tail = np.arange(int(math.floor((1.0 - g["physical_check"]["tail_fraction"]) * t_len)), t_len)
+    if ctx.from_dataset and g["physical_check"].get("head_frames"):
+        # dataset único: los PRIMEROS cuadros (ven la mesa desde lejos); el final puede tener la herramienta elevada
+        tail = np.arange(min(int(g["physical_check"]["head_frames"]), t_len))
+    else:
+        tail = np.arange(int(math.floor((1.0 - g["physical_check"]["tail_fraction"]) * t_len)), t_len)
     tail = tail[found[tail]]
     if len(tail):
         height_err = float(np.median(c_all[tail, 2] - ctx.table_z))
@@ -495,9 +543,9 @@ def process_episode(ctx: Context, key: str) -> dict:
     nv, fn = np.asarray(out["n_valid"]), np.asarray(out["fg_n"])
     attrs = {
         "raw_episode": raw, "T": int(t_len),
-        "assoc_dt_median_s": float(np.nanmedian(dts)), "assoc_dt_p95_s": float(np.nanpercentile(dts, 95)),
-        "assoc_dt_max_s": float(np.nanmax(dts)), "frames_without_depth": np.flatnonzero(no_depth).tolist(),
-        "camera_pose_source": cam_src, "pose_recon_max_err_pos_mm": err_p, "pose_recon_max_err_quat": err_q, "stamp_err_max_s": float(err.max()),
+        "assoc_dt_median_s": _nan_stat(np.nanmedian, dts), "assoc_dt_p95_s": _nan_stat(lambda x: np.nanpercentile(x, 95), dts),
+        "assoc_dt_max_s": _nan_stat(np.nanmax, dts), "frames_without_depth": np.flatnonzero(no_depth).tolist(),
+        "camera_pose_source": cam_src, "pose_source": pose_source, "pose_recon_max_err_pos_mm": err_p, "pose_recon_max_err_quat": err_q, "stamp_err_max_s": float(np.max(err)),
         "n_valid_p5": float(np.percentile(nv, 5)), "n_valid_p50": float(np.percentile(nv, 50)),
         "n_valid_p95": float(np.percentile(nv, 95)),
         "fg_usable_fraction": float((fn >= g["fg_min_points"]).mean()),
@@ -549,6 +597,29 @@ def verify(summaries: list[dict], ctx: Context) -> dict:
                                 "p90": float(np.percentile(a_ok, 90)) if len(a_ok) else None}}
     out["physical_ok"] = bool(len(h_ok) and abs(out["height_err_m"]["median"]) <= ph["height_tolerance_m"]
                               and out["normal_angle_deg"]["median"] <= ph["normal_tolerance_deg"])
+    if ctx.from_dataset and ph.get("by_pose_source"):
+        # dataset único: política por origen de las poses (``enforce`` decide; ``report`` solo informa)
+        by = {}
+        for src_name, pol in ph["by_pose_source"].items():
+            mode = pol["mode"]
+            tol_h = float(pol.get("height_tolerance_m", ph["height_tolerance_m"]))
+            tol_a = float(pol.get("normal_tolerance_deg", ph["normal_tolerance_deg"]))
+            sel = [s_ for s_ in summaries if s_.get("pose_source") == src_name]
+            hh = np.array([s_["table_height_err_m"] for s_ in sel], dtype=float)
+            aa = np.array([s_["table_normal_angle_deg"] for s_ in sel], dtype=float)
+            hh, aa = hh[np.isfinite(hh)], aa[np.isfinite(aa)]
+            med_h = float(np.median(hh)) if len(hh) else None
+            med_a = float(np.median(aa)) if len(aa) else None
+            within = bool(len(hh) and abs(med_h) <= tol_h and med_a <= tol_a)
+            by[src_name] = {"mode": mode, "height_tolerance_m": tol_h, "normal_tolerance_deg": tol_a,
+                            "episodes": len(sel), "episodes_with_plane": int(len(hh)),
+                            "height_err_m_median": med_h,
+                            "height_err_m_p90_abs": float(np.percentile(np.abs(hh), 90)) if len(hh) else None,
+                            "normal_angle_deg_median": med_a,
+                            "normal_angle_deg_p90": float(np.percentile(aa, 90)) if len(aa) else None,
+                            "within_tolerance": within}
+        out["by_pose_source"] = by
+        out["physical_ok"] = all(v["within_tolerance"] for v in by.values() if v["mode"] == "enforce" and v["episodes"])
     return out
 
 
@@ -624,7 +695,8 @@ def qc_figures(ctx: Context, a, keys: list[str], summaries: list[dict], qc_dir: 
                             for k in keys])
     hh = np.array([s["table_height_err_m"] for s in summaries]) * 1000
     aa = np.array([s["table_normal_angle_deg"] for s in summaries])
-    dtm = np.array([s["assoc_dt_max_s"] for s in summaries]) * 1000
+    dtm = np.array([np.nan if s["assoc_dt_max_s"] is None else s["assoc_dt_max_s"] for s in summaries]) * 1000
+    dtm = dtm[np.isfinite(dtm)]
     fig, axs = plt.subplots(2, 3, figsize=(16, 8.5))
     axs[0, 0].hist(nv, bins=40); axs[0, 0].set(title="valid points per frame (full)", xlabel="points", ylabel="frames")
     axs[0, 1].hist(fn, bins=40); axs[0, 1].set(title="foreground points per frame", xlabel="points", ylabel="frames")
@@ -635,7 +707,7 @@ def qc_figures(ctx: Context, a, keys: list[str], summaries: list[dict], qc_dir: 
     axs[1, 0].set(title="table plane height error per episode", xlabel="mm", ylabel="episodes")
     axs[1, 1].hist(aa[np.isfinite(aa)], bins=30)
     axs[1, 1].set(title="table normal vs gravity_base per episode", xlabel="deg", ylabel="episodes")
-    axs[1, 2].hist(dtm, bins=30); axs[1, 2].set(title="max |t_rgb - t_depth| per episode", xlabel="ms", ylabel="episodes")
+    axs[1, 2].hist(dtm if len(dtm) else [0.0], bins=30); axs[1, 2].set(title="max |t_rgb - t_depth| per episode", xlabel="ms", ylabel="episodes")
     fig.suptitle(f"{stem}: geometry-target quality ({len(keys)} episodes)")
     save(fig, "qc_histograms")
     fgc = np.concatenate([np.asarray(sc[k]["fg_cand"]) for k in keys])
@@ -664,7 +736,7 @@ def qc_figures(ctx: Context, a, keys: list[str], summaries: list[dict], qc_dir: 
                     "p95": float(np.percentile(fn, 95))},
            "fg_usable_fraction": {"all": float((fn >= g["fg_min_points"]).mean()),
                                   "by_third": [float(x) for x in fr]},
-           "assoc_dt_max_ms": {"median": float(np.median(dtm)), "max": float(dtm.max())},
+           "assoc_dt_max_ms": ({"median": float(np.median(dtm)), "max": float(dtm.max())} if len(dtm) else None),
            "physical": ver}
     return rep
 
@@ -687,6 +759,11 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--qc-dir", default=str(DEFAULT_QC))
+    ap.add_argument("--from-dataset", action="store_true",
+                    help="dataset único: profundidad (depth) y pose de la cámara (cam_pose_base) del propio dataset, "
+                         "sin caché ni DROID")
+    ap.add_argument("--source-name", default="", help="ruta que se registra como source_dataset (si el armado se hace "
+                                                       "en una carpeta de trabajo y luego se mueve)")
     a = ap.parse_args(argv)
 
     import zarr
@@ -725,8 +802,8 @@ def main(argv=None) -> int:
     norm_ok = all(v["count_equal"] and v["max_rel_diff_sum"] < 1e-9 and v["max_rel_diff_sumsq"] < 1e-9
                   for n_ in rep["normalization_check"] for v in (n_["full"], n_["fg"]))
     rep["pose_reconstruction"] = {
-        "max_err_pos_mm": float(np.nanmax([s_["pose_recon_max_err_pos_mm"] for s_ in summaries])),
-        "max_err_quat": float(np.nanmax([s_["pose_recon_max_err_quat"] for s_ in summaries])),
+        "max_err_pos_mm": _nan_stat(np.nanmax, np.array([np.nan if s_["pose_recon_max_err_pos_mm"] is None else s_["pose_recon_max_err_pos_mm"] for s_ in summaries], dtype=float)),
+        "max_err_quat": _nan_stat(np.nanmax, np.array([np.nan if s_["pose_recon_max_err_quat"] is None else s_["pose_recon_max_err_quat"] for s_ in summaries], dtype=float)),
         "sources": sorted({s_["camera_pose_source"] for s_ in summaries})}
     passed = bool(ver["physical_ok"] and frac_ok and norm_ok)
     rep["verification"] = {"physical_ok": ver["physical_ok"], "min_full_valid_ok": bool(frac_ok),
@@ -737,14 +814,17 @@ def main(argv=None) -> int:
     for f_ in foot:
         f_["first_last_image_stamp"] = stamps[f_["episode"]]
     sc_root.attrs.update({
-        "sidecar_version": SIDECAR_VERSION, "source_dataset": str(Path(a.dataset)), "n_episodes": len(keys),
+        "sidecar_version": SIDECAR_VERSION, "source_dataset": a.source_name or str(Path(a.dataset)),
+        "mode": "from_dataset" if ctx.from_dataset else "frames_cache", "n_episodes": len(keys),
         "fingerprint": foot, "params_yaml": g, "extrinsic_tcp_to_camera_link": {
             "xyz_m": ctx.alignment["tcp_to_camera_xyz_m"], "rpy_rad": ctx.alignment["tcp_to_camera_rpy_rad"]},
         "camera_frame_of_points": "camera_color_optical_frame (x right, y down, z forward)",
-        "pose_chain": "T_base_opt = T_base_tcp(state + home) @ T_tcp_camera_link @ T_link_opt(calib.json)",
+        "pose_chain": ("cam_pose_base of the dataset (real camera pose in link_base)" if ctx.from_dataset else
+                       "T_base_opt = T_base_tcp(state + home) @ T_tcp_camera_link @ T_link_opt(calib.json)"),
         "home_xyz_m": ctx.home, "table_z_m": ctx.table_z, "gravity_base": ctx.gravity.tolist(),
         "depth_scale_correction": ctx.depth_corr, "image_resize_method": "cv2.INTER_AREA (RGB 640x480 -> 256x256)",
-        "depth_resize": "nearest at pixel centers",
+        "depth_resize": ("cv2.INTER_NEAREST (640x480 -> 256x256, done when building the dataset)" if ctx.from_dataset
+                         else "nearest at pixel centers"),
         "fps_order": "greedy", "workspace_box_base_m": [list(b) for b in ctx.box],
         "created": dt.datetime.now().isoformat(timespec="seconds"), "command": " ".join(sys.argv),
         "verification": rep["verification"], "build_seconds": elapsed})
