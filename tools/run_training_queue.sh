@@ -12,7 +12,8 @@
 #   smoke <nombre> :: <argumentos de train.py sin --out_dir>   corrida corta en primer plano; si falla, la cola SALTA la
 #                                                              siguiente entrada «train» (la que depende de ella)
 #
-# Una entrada «train» se considera exitosa si, al terminar el proceso, existe <run>/checkpoints/epoch_<N> con N = --epoch.
+# Una entrada «train» se considera exitosa si, al terminar el proceso, existe <run>/checkpoints/epoch_<N> con N = --epoch,
+# o si se detuvo limpio por plazo (marca <run>/DEADLINE_STOP de tools/training_switch.sh y training_state.pt guardado).
 # Si una entrada «train» o «wait» falla, la cola se DETIENE (no se encadenan entrenamientos sobre un fallo).
 # Para cancelar lo que falta: touch visuomotor_core/outputs/QUEUE_STOP (se revisa entre entradas; la corrida en curso
 # sigue: se para con su propio archivo STOP).
@@ -82,6 +83,9 @@ while IFS= read -r line || [ -n "$line" ]; do
       running "$name" || { log "ERROR: $name no arrancó (ver $OUT/$name.stdout)"; exit 1; }
       wait_run "$name"
       if final_epoch_ok "$name" "$ep"; then log "$name terminó OK (epoch_$ep)"
+      elif [ -f "$OUT/$name/DEADLINE_STOP" ] && [ -f "$OUT/$name/training_state.pt" ]; then
+        # parada limpia por plazo (tools/training_switch.sh --next-deadline): fin válido, la cola sigue
+        log "$name detenido por plazo ($(cat "$OUT/$name/DEADLINE_STOP")): se considera terminado"
       else log "ERROR: $name terminó sin checkpoints/epoch_$ep (¿parada o falla?): la cola se detiene"; exit 1; fi
       ;;
     *) log "ERROR: entrada desconocida: $line"; exit 1 ;;
