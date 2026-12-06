@@ -561,6 +561,9 @@ def main(argv=None):
             g = root[e]
             cache[e] = {"image": np.asarray(g["image"]), "state": np.asarray(g["state"], dtype=np.float32),
                         "action": np.asarray(g["action"], dtype=np.float32)}
+            if policy.config.point_cloud_input:      # 5b: la nube se arma desde la profundidad del episodio
+                cache[e]["depth"] = np.asarray(g["depth"])
+                cache[e]["camera_K_256"] = list(g.attrs["camera_K_256"])
         return cache[e]
 
     counter = StepCounter(policy)
@@ -568,7 +571,8 @@ def main(argv=None):
     def run_real(e, n, k, seed):
         configure(policy, n, k)
         counter.new_episode()
-        cmds, _, stop_t = rp.replay_episode(policy, arrays(e), params, device, seed=seed)
+        cmds, _, stop_t = rp.replay_episode(policy, arrays(e), params, device, seed=seed,
+                                            camera_k256=arrays(e).get("camera_K_256"))
         return cmds, stop_t
 
     def record(e, n, seed):
@@ -576,7 +580,8 @@ def main(argv=None):
         counter.new_episode()
         rec = Recorder(policy, counter)
         try:
-            cmds, _, stop_t = rp.replay_episode(policy, arrays(e), params, device, seed=seed)
+            cmds, _, stop_t = rp.replay_episode(policy, arrays(e), params, device, seed=seed,
+                                                camera_k256=arrays(e).get("camera_K_256"))
         finally:
             rec.close()
         if not all(rec.flags):
@@ -588,7 +593,8 @@ def main(argv=None):
         counter.new_episode()
         pl = Player(policy, counter, rec.calls, rec.raw, n, ensemble=k is not None)
         try:
-            cmds, _, stop_t = rp.replay_episode(policy, arrays(e), params, device, seed=seed)
+            cmds, _, stop_t = rp.replay_episode(policy, arrays(e), params, device, seed=seed,
+                                                camera_k256=arrays(e).get("camera_K_256"))
         finally:
             pl.close()
         return cmds, stop_t

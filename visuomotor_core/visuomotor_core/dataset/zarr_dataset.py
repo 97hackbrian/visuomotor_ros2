@@ -4,6 +4,10 @@ import torch
 from torch.utils.data import Dataset
 import numpy as np
 
+import zlib
+
+from visuomotor_core.geometry.pointcloud import (PointCloudAugment, PointCloudParams, build_cloud_frame, empty_cloud, frame_rng,
+                                                 sample_without_cloud)
 from visuomotor_core.utils.rotations import relative_pose
 
 
@@ -12,6 +16,12 @@ def episode_sort_key(name: str):
     if len(parts) >= 2 and parts[-1].isdigit():
         return int(parts[-1])
     return name
+
+
+def _episode_seed_id(name: str) -> int:
+    """Identificador numérico estable de un episodio (su número; para nombres atípicos, un CRC32): semilla de su nube."""
+    key = episode_sort_key(name)
+    return key if isinstance(key, int) else zlib.crc32(name.encode("utf-8"))
 
 
 def list_episodes(root) -> list:
@@ -104,11 +114,21 @@ class ZarrDataset(Dataset):
             (n, P) bool y lo mismo ``aux.fg_*`` para los cuadros de observación. La huella (T y sellos de tiempo de cada
             episodio) debe coincidir con la fuente; exige ``image_size == 256`` (la grilla de los (u, v)).
         aux_points, aux_fg_points: cuántos puntos leer (primeros K del orden FPS); None = todos.
+        point_cloud: nube de puntos de ENTRADA (5b) o None (apagada: la muestra no cambia). ``PointCloudParams`` o dict
+            con sus campos; requiere por episodio el array ``depth`` (T, 256, 256) uint16 mm y el atributo
+            ``camera_K_256`` (error claro si faltan: p. ej. la copia de v8 sola no trae profundidad). Cada muestra agrega
+            ``observation.points`` (n_obs, N, 3) f32 en m (marco óptico de la cámara) y ``observation.points_valid``
+            (n_obs, N) bool, calculadas al vuelo con ``geometry.pointcloud.build_cloud_frame``.
+        point_cloud_augment: aumentos de la nube (``PointCloudAugment`` o dict) SOLO para entrenamiento; con ellos el
+            muestreo es aleatorio en cada acceso (incluye el abandono por muestra y por cuadro). Sin ellos (evaluación), la nube de cada cuadro es determinista
+            según ``point_cloud_seed`` y el cuadro.
+        point_cloud_seed: semilla de la nube determinista de evaluación.
     """
 
     def __init__(self, root, n_obs_steps=2, h_act=16, max_episodes=0, episodes=None,
                  action_representation="absolute", stats=None, image_size=256, proprio_dropout_prob=0.15,
-                 color_jitter=None, std_floor=1e-6, aux_root=None, aux_points=None, aux_fg_points=None):
+                 color_jitter=None, std_floor=1e-6, aux_root=None, aux_points=None, aux_fg_points=None,
+                 point_cloud=None, point_cloud_augment=None, point_cloud_seed=0):
         self.root_path = root
         self.root = zarr.open_group(root, mode='r')
 
@@ -142,6 +162,13 @@ class ZarrDataset(Dataset):
             self.aux = zarr.open_group(aux_root, mode='r')
             _check_sidecar_fingerprint(self.aux, self.root, [n for n, _ in self.episodes], str(aux_root), str(root))
 
+        self.point_cloud = None
+        self.point_cloud_augment = None
+        self.point_cloud_seed = int(point_cloud_seed)
+        self._cloud_k = {}
+        if point_cloud is not None:
+            self._init_point_cloud(point_cloud, point_cloud_augment)
+
         self.frames = []
         for ep_name, ep_group in self.episodes:
             num_frames = ep_group['image'].shape[0]
@@ -152,6 +179,39 @@ class ZarrDataset(Dataset):
         self.stats = stats if stats is not None else self._compute_stats()
 
     # ------------------------------------------------------------------------------------------
+    def _init_point_cloud(self, point_cloud, augment) -> None:
+        """Valida que cada episodio traiga ``depth`` 256 x 256 uint16 y ``camera_K_256``; guarda sus K."""
+        if self.image_size != 256:
+            raise ValueError(f"point_cloud exige image_size == 256 (profundidad de 256 x 256); got {self.image_size}")
+        self.point_cloud = point_cloud if isinstance(point_cloud, PointCloudParams) else PointCloudParams(**point_cloud)
+        if augment is not None and not isinstance(augment, PointCloudAugment):
+            augment = PointCloudAugment(**{k: (tuple(v) if k == "hole_size_px" else v) for k, v in augment.items()})
+        self.point_cloud_augment = augment
+        for ep_name, ep_group in self.episodes:
+            if "depth" not in ep_group or "camera_K_256" not in ep_group.attrs:
+                raise ValueError(f"point_cloud exige 'depth' y el atributo 'camera_K_256' en cada episodio; "
+                                 f"{self.root_path}/{ep_name} no los trae (usar el dataset único con profundidad).")
+            depth = ep_group["depth"]
+            if tuple(depth.shape[1:]) != (256, 256) or depth.dtype != np.uint16 or depth.shape[0] != ep_group["image"].shape[0]:
+                raise ValueError(f"{ep_name}/depth debe ser (T, 256, 256) uint16 con T = cuadros de imagen; "
+                                 f"got {depth.shape} {depth.dtype}")
+            self._cloud_k[ep_name] = [float(v) for v in ep_group.attrs["camera_K_256"]]
+
+    def _point_cloud_window(self, ep_name: str, group, start: int, stop: int):
+        """Nubes de los cuadros ``[start, stop)``: (``points`` (n, N, 3) f32, ``valid`` (n, N) bool)."""
+        depths = np.asarray(group["depth"][start:stop])
+        train_mode = self.point_cloud_augment is not None
+        if train_mode and sample_without_cloud(np.random.default_rng(), self.point_cloud_augment):
+            clouds = [empty_cloud(self.point_cloud.n_points) for _ in depths]
+            return (torch.from_numpy(np.stack([c[0] for c in clouds])), torch.from_numpy(np.stack([c[1] for c in clouds])))
+        clouds = []
+        for offset, depth in enumerate(depths):
+            rng = np.random.default_rng() if train_mode else frame_rng(
+                self.point_cloud_seed, _episode_seed_id(ep_name), start + offset)
+            clouds.append(build_cloud_frame(depth, self._cloud_k[ep_name], self.point_cloud, rng,
+                                            self.point_cloud_augment))
+        return (torch.from_numpy(np.stack([c[0] for c in clouds])), torch.from_numpy(np.stack([c[1] for c in clouds])))
+
     def window_indices(self, num_frames: int, frame_idx):
         """Índices del horizonte de acción con copy-padding (repite el último frame del episodio)."""
         frame_idx = np.asarray(frame_idx)
@@ -257,6 +317,9 @@ class ZarrDataset(Dataset):
             "action": actions,
             "action_is_pad": action_is_pad
         }
+        if self.point_cloud is not None:
+            pts, pts_valid = self._point_cloud_window(ep_name, group, frame_idx - self.n_obs_steps + 1, frame_idx + 1)
+            item["observation.points"], item["observation.points_valid"] = pts, pts_valid
         if self.aux is not None:
             ag = self.aux[ep_name]
             a, b = frame_idx - self.n_obs_steps + 1, frame_idx + 1

@@ -46,6 +46,15 @@ policy_node:
     # --- Configuración de Preprocesamiento de Imagen ---
     # Resolución cuadrada (ancho y alto en píxeles) a la que se escala la imagen de entrada para la red
     image_size: 256
+
+    # --- Nube de puntos de entrada (5b) ---
+    # Solo se usa si el checkpoint la declara (point_cloud_input en su config.json); con los modelos actuales no se suscribe
+    # a nada de esto. La geometría (puntos, rango z, escala) sale del checkpoint.
+    depth_topic: "/camera/camera/aligned_depth_to_color/image_raw"
+    depth_info_topic: "/camera/camera/aligned_depth_to_color/camera_info"
+    depth_match_tolerance_s: 0.02
+    depth_buffer_size: 10
+    point_cloud_seed: -1
     
     # --- Configuración del Gripper ---
     # Comando de posición cuando el gripper debe estar abierto

@@ -20,6 +20,10 @@ from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 from visuomotor_core.models.config import DiffusionConfig
 from visuomotor_core.dataset.normalize import Normalize, Unnormalize
 from visuomotor_core.models.utils import populate_queues, get_device_from_parameters, get_dtype_from_parameters
+from visuomotor_core.models.point_cloud_encoder import PointCloudEncoder, points_indicator
+
+# Claves de la nube de puntos de entrada (5b) en el lote: puntos (.., N, 3) en m y su máscara de validez (.., N)
+POINTS_KEY, POINTS_VALID_KEY = "observation.points", "observation.points_valid"
 
 
 
@@ -116,6 +120,9 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
             "observation.state": deque(maxlen=self.config.n_obs_steps),
             "action": deque(maxlen=self.config.n_action_steps),
         }
+        if self.config.point_cloud_input:
+            self._queues[POINTS_KEY] = deque(maxlen=self.config.n_obs_steps)
+            self._queues[POINTS_VALID_KEY] = deque(maxlen=self.config.n_obs_steps)
         # Ensemble temporal: descartar chunks del episodio anterior (si no, se promedian con el nuevo episodio)
         if hasattr(self, "active_chunks"):
             self.active_chunks = []
@@ -153,6 +160,7 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
         """
         # Estado crudo (sin normalizar) del instante actual: ancla de las acciones "relative_ee".
         raw_state = batch["observation.state"]
+        self._require_point_cloud(batch)
         batch = self.normalize_inputs(batch)
         batch["observation.image"] = batch[self.input_image_key]
 
@@ -271,13 +279,25 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
         que lo recibiría ``policy_node`` (sin colas ni ensemble temporal).
         """
         raw_state = batch["observation.state"][:, -1]
+        self._require_point_cloud(batch)
         nb = self.normalize_inputs(dict(batch))
         nb["observation.image"] = nb[self.input_image_key]
-        actions = self.diffusion.generate_actions(
-            {"observation.image": nb["observation.image"], "observation.state": nb["observation.state"]},
-            return_full_horizon=True)
+        model_in = {"observation.image": nb["observation.image"], "observation.state": nb["observation.state"]}
+        if self.config.point_cloud_input:
+            model_in.update({k: nb[k] for k in (POINTS_KEY, POINTS_VALID_KEY)})
+        actions = self.diffusion.generate_actions(model_in, return_full_horizon=True)
         actions = self.unnormalize_outputs({"action": actions})["action"]
         return self.actions_to_absolute(actions, raw_state)
+
+    def _require_point_cloud(self, batch: dict[str, Tensor]) -> None:
+        """Con ``point_cloud_input`` el lote DEBE traer la nube (``observation.points`` y ``observation.points_valid``).
+
+        Para un cuadro sin profundidad se pasa una nube vacía (ceros y máscara False), nunca se omite la clave.
+        """
+        if self.config.point_cloud_input:
+            missing = [k for k in (POINTS_KEY, POINTS_VALID_KEY) if k not in batch]
+            if missing:
+                raise KeyError(f"El checkpoint usa nube de puntos (point_cloud_input) y al lote le faltan {missing}.")
 
     def forward(self, batch: dict[str, Tensor]) -> dict[str, Tensor]:
         """Run the batch through the model and compute the loss for training or validation."""
@@ -319,7 +339,11 @@ class DiffusionModel(nn.Module):
         state_dim = config.input_shapes["observation.state"][0]
         # Dimensión del estado dentro de la condición global (por cuadro): estado completo, nada, o estado + indicador
         state_cond_dim = {"full": state_dim, "none": 0, "dropout": state_dim + 1}[config.state_conditioning]
-        self.global_cond_dim = (self.rgb_encoder.feature_dim + state_cond_dim) * config.n_obs_steps
+        # Nube de puntos de entrada (5b): por cuadro, Zp (point_cloud_feature_dim) + 1 indicador de nube; al FINAL de la condición
+        self.point_encoder = PointCloudEncoder(config.point_cloud_hidden_dims, config.point_cloud_feature_dim,
+                                               config.point_cloud_min_points) if config.point_cloud_input else None
+        points_cond_dim = (config.point_cloud_feature_dim + 1) if config.point_cloud_input else 0
+        self.global_cond_dim = (self.rgb_encoder.feature_dim + state_cond_dim + points_cond_dim) * config.n_obs_steps
         self.unet = DiffusionConditionalUnet1d(config, global_cond_dim=self.global_cond_dim)
 
         # Dropout/enmascarado del estado: 1 donde la dimensión se conserva, 0 donde se enmascara (no persistente: no
@@ -401,7 +425,7 @@ class DiffusionModel(nn.Module):
         state["_cuda_graph_lock"] = None
         return state
 
-    def _capture_cuda_graph(self, batch_size: int) -> None:
+    def _capture_cuda_graph(self, batch_size: int, n_points: int | None = None) -> None:
         cfg = self.config
         device = get_device_from_parameters(self)
         dtype = get_dtype_from_parameters(self)
@@ -412,13 +436,19 @@ class DiffusionModel(nn.Module):
             "state": torch.zeros((b, n, cfg.input_shapes["observation.state"][0]), dtype=dtype, device=device),
             "noise": torch.zeros((b, cfg.horizon, cfg.output_shapes["action"][0]), dtype=dtype, device=device),
         }
+        if self.point_encoder is not None:   # búferes estáticos de la nube (5b); solo existen con point_cloud_input
+            n_pts = int(n_points) if n_points else cfg.point_cloud_n_points
+            static["points"] = torch.zeros((b, n, n_pts, 3), dtype=dtype, device=device)
+            static["points_valid"] = torch.zeros((b, n, n_pts), dtype=torch.bool, device=device)
         self.noise_scheduler.set_timesteps(self.num_inference_steps)
         timesteps = [int(t) for t in self.noise_scheduler.timesteps]
 
         def run() -> Tensor:
             # Mismo cálculo que generate_actions + conditional_sample (sin la generación del ruido)
             feats = self.rgb_encoder(static["image"]).reshape(b, n, -1)
-            global_cond = self.build_global_cond(feats, static["state"])
+            pts_feats, pts_ind = self.encode_points(static["points"], static["points_valid"]) \
+                if self.point_encoder is not None else (None, None)
+            global_cond = self.build_global_cond(feats, static["state"], pts_feats, pts_ind)
             x = static["noise"]
             for t in timesteps:
                 out = self.unet(x, torch.full((b,), t, dtype=torch.long, device=device), global_cond=global_cond)
@@ -436,7 +466,8 @@ class DiffusionModel(nn.Module):
             with torch.cuda.graph(graph):
                 out = run()
         self._cuda_graph = {"graph": graph, "static": static, "out": out, "steps": self.num_inference_steps,
-                            "batch": b, "device": device, "mask": self.state_mask_at_inference}
+                            "batch": b, "device": device, "mask": self.state_mask_at_inference,
+                            "n_points": static["points"].shape[2] if "points" in static else None}
 
     def _sample_with_cuda_graph(self, batch: dict[str, Tensor]) -> Tensor | None:
         """Muestra con el grafo; None si no aplica (desactivado, en entrenamiento, otro dispositivo)."""
@@ -445,15 +476,20 @@ class DiffusionModel(nn.Module):
         state = batch["observation.state"]
         if state.device.type != "cuda":
             return None
+        n_points = batch[POINTS_KEY].shape[2] if self.point_encoder is not None else None
         with self._cuda_graph_lock:
             g = self._cuda_graph
             if g is None or g["steps"] != self.num_inference_steps or g["batch"] != state.shape[0] \
-                    or g["device"] != state.device or g["mask"] != self.state_mask_at_inference:
-                self._capture_cuda_graph(state.shape[0])
+                    or g["device"] != state.device or g["mask"] != self.state_mask_at_inference \
+                    or g["n_points"] != n_points:
+                self._capture_cuda_graph(state.shape[0], n_points)
                 g = self._cuda_graph
             st = g["static"]
             st["image"].copy_(einops.rearrange(batch["observation.image"], "b n ... -> (b n) ..."))
             st["state"].copy_(state)
+            if n_points is not None:
+                st["points"].copy_(batch[POINTS_KEY])
+                st["points_valid"].copy_(batch[POINTS_VALID_KEY])
             st["noise"].copy_(torch.randn(st["noise"].shape, dtype=st["noise"].dtype, device=st["noise"].device))
             g["graph"].replay()
             return g["out"].clone()
@@ -494,6 +530,8 @@ class DiffusionModel(nn.Module):
             "observation.state": (B, n_obs_steps, state_dim)
             "observation.image": (B, n_obs_steps, C, H, W)
         }
+        y, con point_cloud_input, además "observation.points" (B, n_obs_steps, N, 3) en m y
+        "observation.points_valid" (B, n_obs_steps, N) bool.
         """
         batch_size, n_obs_steps = batch["observation.state"].shape[:2]
         assert n_obs_steps == self.config.n_obs_steps
@@ -508,7 +546,9 @@ class DiffusionModel(nn.Module):
             img_features = einops.rearrange(img_features, "(b n) ... -> b n ...", b=batch_size)
 
             # Condición global (imagen + estado según config.state_conditioning), la misma que en entrenamiento
-            global_cond = self.build_global_cond(img_features, batch["observation.state"])
+            pts_feats, pts_ind = self.encode_points(batch[POINTS_KEY], batch[POINTS_VALID_KEY]) \
+                if self.point_encoder is not None else (None, None)
+            global_cond = self.build_global_cond(img_features, batch["observation.state"], pts_feats, pts_ind)
 
             # run sampling
             sample = self.conditional_sample(batch_size, global_cond=global_cond)
@@ -535,9 +575,13 @@ class DiffusionModel(nn.Module):
             "action": (B, horizon, action_dim)
             "action_is_pad": (B, horizon)
         }
+        y, con point_cloud_input, "observation.points" (B, n, N, 3) y "observation.points_valid" (B, n, N).
         """
         # Input validation.
-        assert set(batch).issuperset({"observation.state", "observation.image", "action", "action_is_pad"})
+        required = {"observation.state", "observation.image", "action", "action_is_pad"}
+        if self.point_encoder is not None:
+            required |= {POINTS_KEY, POINTS_VALID_KEY}
+        assert set(batch).issuperset(required)
 
         batch_size, n_obs_steps = batch["observation.state"].shape[:2]
         horizon = batch["action"].shape[1]
@@ -552,7 +596,9 @@ class DiffusionModel(nn.Module):
         img_features = einops.rearrange(img_features, "(b n) ... -> b n ...", b=batch_size)
 
         # Condición global (imagen + estado según config.state_conditioning)
-        global_cond = self.build_global_cond(img_features, batch["observation.state"])
+        pts_feats, pts_ind = self.encode_points(batch[POINTS_KEY], batch[POINTS_VALID_KEY]) \
+            if self.point_encoder is not None else (None, None)
+        global_cond = self.build_global_cond(img_features, batch["observation.state"], pts_feats, pts_ind)
 
         trajectory = batch["action"]
 
@@ -606,7 +652,19 @@ class DiffusionModel(nn.Module):
         return loss
 
     # ========= condición global =========
-    def build_global_cond(self, img_features: Tensor, state: Tensor) -> Tensor:
+    def encode_points(self, points: Tensor, valid: Tensor) -> tuple[Tensor, Tensor]:
+        """Codifica la nube de entrada: ``points [B, n, N, 3]`` (m), ``valid [B, n, N]`` -> (``Zp [B, n, F]``, indicador ``[B, n]``).
+
+        El indicador (1.0 si el cuadro tiene al menos ``point_cloud_min_points`` puntos válidos) tiene el dtype de ``Zp``;
+        sin nube, ``Zp`` es 0. Solo existe con ``point_cloud_input``.
+        """
+        b, n = points.shape[:2]
+        feats = self.point_encoder(points.reshape(b * n, *points.shape[2:]), valid.reshape(b * n, -1)).reshape(b, n, -1)
+        indicator = points_indicator(valid, self.config.point_cloud_min_points).to(feats.dtype)
+        return feats, indicator
+
+    def build_global_cond(self, img_features: Tensor, state: Tensor, points_features: Tensor | None = None,
+                          points_present: Tensor | None = None) -> Tensor:
         """Condición global de la U-Net. ``img_features [B, n, F]``, ``state [B, n, S]`` (estado NORMALIZADO) -> ``[B, D]``.
 
         Única definición de la condición: la usan ``generate_actions``, ``compute_loss``, el CUDA Graph y
@@ -618,7 +676,19 @@ class DiffusionModel(nn.Module):
                     estado normalizado) y el indicador (B, n) a 0; si no, el indicador vale 1. En evaluación no se
                     modifica nada (indicador 1), salvo con ``state_mask_at_inference``: entonces TODAS las muestras
                     quedan enmascaradas (indicador 0).
+        Con ``point_cloud_input`` (5b), AL FINAL de cualquiera de los modos se agregan ``points_features [B, n, Pf]``
+        aplanados (Zp de :meth:`encode_points`) y el indicador de nube ``[B, n]``: ``n * (Pf + 1)`` dimensiones más. Con
+        la nube apagada la condición es exactamente la de siempre.
         """
+        cond = self._image_state_cond(img_features, state)
+        if self.point_encoder is None:
+            return cond
+        if points_features is None or points_present is None:
+            raise ValueError("point_cloud_input exige points_features y el indicador de nube en build_global_cond.")
+        return torch.cat([cond, points_features.flatten(start_dim=1), points_present.to(cond.dtype)], dim=-1)
+
+    def _image_state_cond(self, img_features: Tensor, state: Tensor) -> Tensor:
+        """Parte imagen + estado de la condición (modos ``full`` / ``none`` / ``dropout``; ver :meth:`build_global_cond`)."""
         img = img_features.flatten(start_dim=1)
         mode = self.config.state_conditioning
         if mode == "none":

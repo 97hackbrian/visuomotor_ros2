@@ -220,6 +220,7 @@ def compute_windows(ckpts, dataset, episodes, train_eps, steps, args):
     import torch
     from torch.utils.data import DataLoader, Subset
     from visuomotor_core.dataset.zarr_dataset import ZarrDataset
+    from visuomotor_core.geometry.pointcloud import PointCloudParams
     from visuomotor_core.models.diffusion_policy import DiffusionPolicy
     from visuomotor_core.training.evaluation import constant_velocity_prediction, estimate_action_offset
 
@@ -235,7 +236,8 @@ def compute_windows(ckpts, dataset, episodes, train_eps, steps, args):
     offset = estimate_action_offset(group, train_eps)
     md, n_md = onset_mean_direction(group, train_eps, cfg.horizon, FS, args.onset_speed, args.min_disp)
     ds = ZarrDataset(dataset, n_obs_steps=cfg.n_obs_steps, h_act=cfg.horizon, episodes=episodes,
-                     action_representation="absolute", stats={}, proprio_dropout_prob=0.0, color_jitter=None)
+                     action_representation="absolute", stats={}, proprio_dropout_prob=0.0, color_jitter=None,
+                     point_cloud=PointCloudParams.from_config(cfg) if cfg.point_cloud_input else None)
     order = np.random.default_rng(args.seed).permutation(len(ds))
     frames = [ds.frames[i] for i in order]
     loader = DataLoader(Subset(ds, order.tolist()), batch_size=args.batch_size, shuffle=False,
@@ -250,6 +252,7 @@ def compute_windows(ckpts, dataset, episodes, train_eps, steps, args):
         for b, batch in enumerate(loader):
             img = batch["observation.image"].to(dev)
             st = batch["observation.state"].to(dev)
+            cloud = {k: batch[k].to(dev) for k in ("observation.points", "observation.points_valid") if k in batch}  # 5b
             act = batch["action"].to(dev).float()
             gt = act[:, 1:, :3]
             n = st.shape[0]
@@ -257,9 +260,11 @@ def compute_windows(ckpts, dataset, episodes, train_eps, steps, args):
             cur = st[:, -1, :3].float()
             h = gt.shape[1]
             for name, pol, swap in pols:
-                for tag, im in (("", img),) + ((("swap_", img.roll(shift, dims=0)),) if swap else ()):
+                for tag, im, cl in (("", img, cloud),) + (
+                        (("swap_", img.roll(shift, dims=0), {k: v.roll(shift, dims=0) for k, v in cloud.items()}),)
+                        if swap else ()):
                     torch.manual_seed(args.seed + b)
-                    pred = pol.predict_chunk({"observation.image": im, "observation.state": st}).float()
+                    pred = pol.predict_chunk({"observation.image": im, "observation.state": st, **cl}).float()
                     h = min(h, pred.shape[1])
                     err = (pred[:, :h, :3] - gt[:, :h]).norm(dim=-1) * 1000.0
                     acc[f"{name}__{tag}fde"].append(err[:, h - 1].cpu().numpy())

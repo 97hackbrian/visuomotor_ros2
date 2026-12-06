@@ -49,6 +49,14 @@ policy_node:
     image_size: 256
     # Igual que vo_collector_node (cv2.INTER_AREA 640x480 -> 256x256): paridad exacta con el dataset real.
     image_resize_method: "cv2_area"
+
+    # Nube de puntos de entrada (5b): solo se usa si el checkpoint la declara (point_cloud_input en su config.json); con los
+    # modelos actuales no se suscribe a nada de esto. La geometría sale del checkpoint.
+    depth_topic: "/camera/camera/aligned_depth_to_color/image_raw"
+    depth_info_topic: "/camera/camera/aligned_depth_to_color/camera_info"
+    depth_match_tolerance_s: 0.02     # máx. diferencia de sello entre la imagen y su profundidad
+    depth_buffer_size: 10
+    point_cloud_seed: -1              # -1 = muestreo aleatorio
     
     # Posición Home segura de inicio / reposo (metros y radianes)
     # = HOME3 del xArm5 real (pose de trabajo con el efector alineado, home3_joints_rad en xarm5_real_params.yaml;

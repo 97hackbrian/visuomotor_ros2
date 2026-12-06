@@ -91,7 +91,7 @@ def main(argv=None):
     try:
         import rclpy
         from rclpy.node import Node
-        from sensor_msgs.msg import Image
+        from sensor_msgs.msg import CameraInfo, Image
         from geometry_msgs.msg import PoseStamped
         from std_srvs.srv import Trigger
         import tf2_ros
@@ -119,9 +119,32 @@ def main(argv=None):
         images = np.asarray(root[args.episode]["image"])
         demo = np.asarray(root[args.episode]["action"])
 
-        def publish(frame):
+        # 5b: si el checkpoint usa nube de puntos, también se publica la profundidad (256 x 256 uint16 mm, la del dataset)
+        # y su camera_info con la K de 256 del episodio, con el MISMO sello que la imagen
+        ckpt_cfg = json.loads((Path(args.checkpoint) / "config.json").read_text())
+        depths = np.asarray(root[args.episode]["depth"]) if ckpt_cfg.get("point_cloud_input") else None
+        if depths is not None:
+            depth_pub = node.create_publisher(Image, pol["depth_topic"], 10)
+            info_pub = node.create_publisher(CameraInfo, pol["depth_info_topic"], 10)
+            k256 = [float(v) for v in root[args.episode].attrs["camera_K_256"]]
+
+        def publish_depth(index, stamp):
+            d = depths[index]
+            info = CameraInfo()
+            info.header.stamp, info.header.frame_id = stamp, "camera_color_optical_frame"
+            info.height, info.width, info.k = d.shape[0], d.shape[1], k256
+            info_pub.publish(info)
+            msg = Image()
+            msg.header.stamp, msg.header.frame_id = stamp, "camera_color_optical_frame"
+            msg.height, msg.width, msg.encoding, msg.step = d.shape[0], d.shape[1], "16UC1", d.shape[1] * 2
+            msg.data = d.tobytes()
+            depth_pub.publish(msg)
+
+        def publish(frame, index=0):
             msg = Image()
             msg.header.stamp = node.get_clock().now().to_msg()
+            if depths is not None:
+                publish_depth(index, msg.header.stamp)
             msg.header.frame_id = "camera_color_optical_frame"
             msg.height, msg.width = frame.shape[:2]
             msg.encoding = "rgb8"
@@ -168,7 +191,7 @@ def main(argv=None):
             while True:
                 k = int((time.time() - t_start) * 20.0)
                 frame = images[min(k, n - 1)]
-                publish(frame)
+                publish(frame, min(k, n - 1))
                 rclpy.spin_once(node, timeout_sec=0.01)
                 try:
                     tr = tf_buf.lookup_transform("link_base", "xarm_tcp", rclpy.time.Time())

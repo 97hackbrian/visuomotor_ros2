@@ -188,6 +188,16 @@ class DiffusionConfig:
     aux_points_mean: list[float] | None = None  # media por eje (m) de los objetivos; train.py la fija desde el sidecar
     aux_points_std: list[float] | None = None
 
+    # Nube de puntos como ENTRADA (5b; diseño en docs/plans/diseno_5b_nube_entrada.md). Apagada por defecto: la condición, los
+    # pesos y las salidas son entonces idénticos a los de antes. La geometría de la nube vive en geometry/pointcloud.py.
+    point_cloud_input: bool = False
+    point_cloud_n_points: int = 1024          # puntos por cuadro
+    point_cloud_min_points: int = 64          # válidos mínimos para que el cuadro cuente como «con nube» (indicador 1)
+    point_cloud_z_range_m: list[float] = field(default_factory=lambda: [0.12, 1.0])  # recorte por z de cámara (m)
+    point_cloud_depth_scale: float = 0.986    # corrección de la escala de la profundidad del sensor
+    point_cloud_feature_dim: int = 64         # salida del codificador por cuadro (Zp)
+    point_cloud_hidden_dims: list[int] = field(default_factory=lambda: [64, 128, 256])  # MLP PointNet por punto
+
     def __post_init__(self):
         """Input validation (not exhaustive)."""
         if self.use_gripper:
@@ -257,6 +267,19 @@ class DiffusionConfig:
                 if len(v) != 3:
                     raise ValueError(f"`{name}` debe tener 3 valores (x, y, z) o ser None. Got {v}.")
                 setattr(self, name, [float(x) for x in v])
+        self.point_cloud_z_range_m = [float(v) for v in self.point_cloud_z_range_m]
+        self.point_cloud_hidden_dims = [int(v) for v in self.point_cloud_hidden_dims]
+        if self.point_cloud_input:
+            z_range = self.point_cloud_z_range_m
+            if len(z_range) != 2 or not 0.0 < z_range[0] < z_range[1]:
+                raise ValueError(f"`point_cloud_z_range_m` debe ser [z_min, z_max] con 0 < z_min < z_max. Got {z_range}.")
+            if self.point_cloud_n_points <= 0 or not 1 <= self.point_cloud_min_points <= self.point_cloud_n_points:
+                raise ValueError("point_cloud_input requiere n_points > 0 y 1 <= min_points <= n_points. "
+                                 f"Got n_points={self.point_cloud_n_points}, min_points={self.point_cloud_min_points}.")
+            if self.point_cloud_depth_scale <= 0 or self.point_cloud_feature_dim <= 0:
+                raise ValueError("point_cloud_input requiere depth_scale > 0 y feature_dim > 0.")
+            if not self.point_cloud_hidden_dims or min(self.point_cloud_hidden_dims) <= 0:
+                raise ValueError(f"`point_cloud_hidden_dims` debe tener dimensiones > 0. Got {self.point_cloud_hidden_dims}.")
         supported_prediction_types = ["epsilon", "sample"]
         if self.prediction_type not in supported_prediction_types:
             raise ValueError(

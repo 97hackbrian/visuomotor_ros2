@@ -93,6 +93,9 @@ def evaluate_sampling(policy, dataset, indices: Sequence[int], device: torch.dev
         for batch in loader:
             obs = {"observation.image": batch["observation.image"].to(device, non_blocking=True),
                    "observation.state": batch["observation.state"].to(device, non_blocking=True)}
+            for key in ("observation.points", "observation.points_valid"):   # nube de entrada (5b), si el dataset la trae
+                if key in batch:
+                    obs[key] = batch[key].to(device, non_blocking=True)
             gt = batch["action"].to(device)[:, 1:]                       # pasos ejecutables t+1 .. t+H-1
             pred = policy.predict_chunk(obs).float()                      # [B, H-1, A]
             h = min(pred.shape[1], gt.shape[1])

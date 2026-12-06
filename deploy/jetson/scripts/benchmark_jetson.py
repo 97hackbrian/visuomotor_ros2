@@ -16,7 +16,24 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from visuomotor_core.geometry.pointcloud import PointCloudParams, build_cloud_frame, resize_depth, scale_intrinsics
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy
+
+
+def benchmark_cloud_preprocess(params: PointCloudParams, iterations: int):
+    """Mide el preproceso de la nube (5b) en la CPU del robot: reducción 640 x 480 -> 256 y muestreo + retroproyección.
+
+    Devuelve (mediana en ms, nube de un cuadro (points, valid)) con una profundidad sintética de 0,3 a 0,9 m.
+    """
+    rng = np.random.default_rng(0)
+    depth = rng.integers(300, 900, (480, 640)).astype(np.uint16)
+    k256 = scale_intrinsics([606.0, 0.0, 322.0, 0.0, 606.0, 255.0, 0.0, 0.0, 1.0], 640, 480, 256)
+    times = []
+    for _ in range(iterations):
+        t0 = time.perf_counter()
+        cloud = build_cloud_frame(resize_depth(depth), k256, params, rng)
+        times.append((time.perf_counter() - t0) * 1000.0)
+    return float(np.median(times)), cloud
 
 
 def run_benchmark(model_path: str, num_steps: int = 10, iterations: int = 30):
@@ -57,6 +74,14 @@ def run_benchmark(model_path: str, num_steps: int = 10, iterations: int = 30):
         "observation.image": torch.rand((1, 2, 3, 256, 256), dtype=torch.float32, device=device),
         "observation.state": state,
     }
+
+    # 3b. Nube de puntos de entrada (5b), solo si el checkpoint la usa: se agrega al lote y se mide su preproceso aparte
+    if policy.config.point_cloud_input:
+        params = PointCloudParams.from_config(policy.config)
+        t_pre, (pts, valid) = benchmark_cloud_preprocess(params, iterations)
+        print(f"Preproceso de la nube (CPU, {params.n_points} puntos): {t_pre:.2f} ms por cuadro (se suma a la latencia)")
+        dummy_batch["observation.points"] = torch.from_numpy(pts)[None, None].repeat(1, 2, 1, 1).to(device)
+        dummy_batch["observation.points_valid"] = torch.from_numpy(valid)[None, None].repeat(1, 2, 1).to(device)
 
     # 4. Calentamiento (Warm-up)
     print("\nEjecutando pases de calentamiento (Warm-up)...")

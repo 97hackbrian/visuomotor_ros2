@@ -6,7 +6,8 @@ _T0 = time.monotonic()
 import rclpy
 from rclpy.node import Node
 from rclpy.callback_groups import ReentrantCallbackGroup
-from sensor_msgs.msg import Image, JointState
+from collections import deque
+from sensor_msgs.msg import CameraInfo, Image, JointState
 from visuomotor_msgs.msg import ActionChunk
 from visuomotor_ros2.action_executors import ActionExecutor
 import torch
@@ -21,6 +22,8 @@ import tf2_ros
 from tf2_ros import TransformException
 
 # Import real policy
+from visuomotor_core.geometry.pointcloud import (PointCloudParams, build_cloud_frame, empty_cloud, resize_depth,
+                                                 scale_intrinsics)
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy
 from pathlib import Path
 
@@ -100,6 +103,14 @@ class PolicyNode(Node):
         # Redimensionado de la imagen: 'torchvision' (histórico: bilineal con antialias) o 'cv2_area'
         # (cv2.INTER_AREA, idéntico a vo_collector_node para datasets reales).
         self.declare_parameter('image_resize_method', 'torchvision')
+
+        # --- Nube de puntos de entrada (5b): SOLO se usa si el checkpoint la declara (config.json: point_cloud_input) ---
+        # La geometría (puntos, rango z, escala) sale del checkpoint; aquí solo los tópicos y el emparejamiento por sello.
+        self.declare_parameter('depth_topic', '/camera/camera/aligned_depth_to_color/image_raw')
+        self.declare_parameter('depth_info_topic', '/camera/camera/aligned_depth_to_color/camera_info')
+        self.declare_parameter('depth_match_tolerance_s', 0.02)   # máx. |sello color - sello profundidad|
+        self.declare_parameter('depth_buffer_size', 10)           # profundidades recientes guardadas para emparejar
+        self.declare_parameter('point_cloud_seed', -1)            # semilla del muestreo; -1 = aleatoria
         
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         
@@ -149,6 +160,7 @@ class PolicyNode(Node):
             self.policy = None
             self.get_logger().warn("No checkpoint_path provided. Running in dummy mode.")
 
+        self._setup_point_cloud()
         self.q_mode, self.q_ref = self._resolve_quaternion_convention()
         self.last_valid_cmd_quat = None
         rep_mode = getattr(self.policy.config, 'action_representation', 'absolute') if self.policy is not None else '-'
@@ -219,6 +231,62 @@ class PolicyNode(Node):
         if self.episode_mode == 'service':
             self.get_logger().info("Servidor de política listo (episode_mode=service): esperando ~/start_episode")
 
+    def _setup_point_cloud(self):
+        """Prepara la nube de entrada (5b) si el checkpoint la usa; si no, no se suscribe a nada nuevo."""
+        self.use_point_cloud = self.policy is not None and bool(self.policy.config.point_cloud_input)
+        self._depth_buffer = deque(maxlen=int(self.get_parameter('depth_buffer_size').value))
+        self._cloud_k256 = None
+        self.latest_img_stamp = None
+        if not self.use_point_cloud:
+            return
+        size = int(self.get_parameter('image_size').value)
+        if size != 256:
+            raise ValueError(f"La nube de puntos exige image_size = 256 (la profundidad se reduce a 256 x 256); got {size}")
+        self.cloud_params = PointCloudParams.from_config(self.policy.config)
+        seed = int(self.get_parameter('point_cloud_seed').value)
+        self._cloud_rng = np.random.default_rng(seed if seed >= 0 else None)
+        self.create_subscription(Image, self.get_parameter('depth_topic').value, self._depth_cb, 10,
+                                 callback_group=self.cbg)
+        self.create_subscription(CameraInfo, self.get_parameter('depth_info_topic').value, self._depth_info_cb, 10,
+                                 callback_group=self.cbg)
+        self.get_logger().info(f"Nube de puntos de entrada activa: {self.cloud_params} | "
+                               f"{self.get_parameter('depth_topic').value}")
+
+    def _depth_info_cb(self, msg):
+        """K de la profundidad alineada llevada a la imagen de 256 x 256 (misma convención que el dataset)."""
+        if self._cloud_k256 is None:
+            self._cloud_k256 = scale_intrinsics(msg.k, msg.width, msg.height, int(self.get_parameter('image_size').value))
+
+    def _depth_cb(self, msg):
+        """Guarda la profundidad (uint16 mm) reducida a 256 x 256 con la función del armado del dataset."""
+        depth = self.bridge.imgmsg_to_cv2(msg, desired_encoding='passthrough')
+        if depth.dtype != np.uint16:
+            self.get_logger().warn(f"Profundidad con tipo {depth.dtype}, se esperaba uint16 (16UC1, mm).",
+                                   throttle_duration_sec=2.0)
+            return
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        self._depth_buffer.append((stamp, resize_depth(depth, int(self.get_parameter('image_size').value))))
+
+    def _matched_depth(self):
+        """Profundidad cuyo sello está a <= ``depth_match_tolerance_s`` del de la imagen actual, o None."""
+        if self.latest_img_stamp is None or not self._depth_buffer:
+            return None
+        stamp, depth = min(list(self._depth_buffer), key=lambda e: abs(e[0] - self.latest_img_stamp))
+        if abs(stamp - self.latest_img_stamp) > float(self.get_parameter('depth_match_tolerance_s').value):
+            return None
+        return depth
+
+    def _cloud_observation(self):
+        """Nube del cuadro actual como tensores ``([1, N, 3], [1, N])``. Sin profundidad o sin K: nube vacía (indicador 0)."""
+        depth = self._matched_depth()
+        if depth is None or self._cloud_k256 is None:
+            self.get_logger().warn("Sin profundidad emparejada con la imagen o sin camera_info: la política sigue "
+                                   "sin nube (indicador 0).", throttle_duration_sec=1.0)
+            points, valid = empty_cloud(self.cloud_params.n_points)
+        else:
+            points, valid = build_cloud_frame(depth, self._cloud_k256, self.cloud_params, self._cloud_rng)
+        return (torch.from_numpy(points)[None].to(self.device), torch.from_numpy(valid)[None].to(self.device))
+
     def _publish_episode_state(self):
         self.episode_state_pub.publish(String(data=f"{self.state} {self.episode_id}"))
 
@@ -243,6 +311,8 @@ class PolicyNode(Node):
         self.last_ee_pos = None
         self.last_pose_time = time.time()
         self.latest_img = None           # el episodio espera una imagen y un TF nuevos: nunca usa datos del anterior
+        self.latest_img_stamp = None
+        self._depth_buffer.clear()
         self.latest_state = None
         self.episode_id += 1
         self.reset_start = None
@@ -371,6 +441,7 @@ class PolicyNode(Node):
             
             
             self.latest_img = cv_img
+            self.latest_img_stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
             self.latest_state = ee_pose
                 
             self._tf_ok = True
@@ -487,6 +558,9 @@ class PolicyNode(Node):
                 "observation.image": img_tensor,
             }
             
+            if self.use_point_cloud:
+                observation["observation.points"], observation["observation.points_valid"] = self._cloud_observation()
+
             with torch.inference_mode():
                 action_output = self.policy.select_action(observation)
                 action_np = action_output.squeeze().cpu().numpy()

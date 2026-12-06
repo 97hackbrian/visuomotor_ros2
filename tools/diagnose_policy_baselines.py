@@ -44,6 +44,9 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "visuomotor_core"))
 
 from visuomotor_core.dataset.zarr_dataset import ZarrDataset, list_episodes  # noqa: E402
+from visuomotor_core.geometry.pointcloud import PointCloudParams  # noqa: E402
+
+POINT_KEYS = ("observation.points", "observation.points_valid")   # nube de entrada (5b) en el lote
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy  # noqa: E402
 from visuomotor_core.training.evaluation import (constant_velocity_prediction,  # noqa: E402
                                                  estimate_action_offset)
@@ -148,7 +151,8 @@ def run(args) -> dict:
     mean_dir, n_dir = onset_mean_direction(group, train_eps, cfg.horizon, fs, args.onset_speed, args.min_disp)
 
     ds = ZarrDataset(dataset, n_obs_steps=cfg.n_obs_steps, h_act=cfg.horizon, episodes=episodes,
-                     action_representation="absolute", stats={}, proprio_dropout_prob=0.0, color_jitter=None)
+                     action_representation="absolute", stats={}, proprio_dropout_prob=0.0, color_jitter=None,
+                     point_cloud=PointCloudParams.from_config(cfg) if cfg.point_cloud_input else None)
     order = np.random.default_rng(args.seed).permutation(len(ds))       # mezcla episodios: el "roll" cruza imágenes
     if args.max_windows > 0:
         order = order[:args.max_windows]
@@ -162,17 +166,20 @@ def run(args) -> dict:
         for b, batch in enumerate(loader):
             img = batch["observation.image"].to(dev, non_blocking=True)
             st = batch["observation.state"].to(dev)
+            cloud = {k: batch[k].to(dev) for k in POINT_KEYS if k in batch}     # 5b: nube de entrada, si el modelo la usa
             gt = batch["action"].to(dev)[:, 1:, :3].float()                # pasos ejecutables t+1 .. t+H-1
             n = st.shape[0]
             shift = n // 2 if n > 1 else 0
             cur = st[:, -1, :3].float()
             h = gt.shape[1]
             for lab, _, pol in policies:
-                modes = (("err", "pd", img),) + ((("err_swap", "pd_swap", img.roll(shift, dims=0)),)
-                                                  if not args.no_swap else ())
-                for ek, pk, im in modes:
+                # el cambio de visión mueve imagen y nube juntas (otro episodio)
+                modes = (("err", "pd", img, cloud),) + (
+                    (("err_swap", "pd_swap", img.roll(shift, dims=0), {k: v.roll(shift, dims=0) for k, v in cloud.items()}),)
+                    if not args.no_swap else ())
+                for ek, pk, im, cl in modes:
                     torch.manual_seed(args.seed + b)
-                    pred = pol.predict_chunk({"observation.image": im, "observation.state": st}).float()[..., :3]
+                    pred = pol.predict_chunk({"observation.image": im, "observation.state": st, **cl}).float()[..., :3]
                     h = min(h, pred.shape[1])
                     acc[lab][ek].append(((pred[:, :h] - gt[:, :h]).norm(dim=-1) * 1000.0).cpu().numpy())
                     acc[lab][pk].append((pred[:, h - 1] - cur).cpu().numpy())

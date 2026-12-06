@@ -33,6 +33,7 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+from visuomotor_core.geometry.pointcloud import PointCloudParams, cloud_sequence  # noqa: E402
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy  # noqa: E402
 
 C1, C2, C3, GRAY, INK = "#2a78d6", "#eb6834", "#1baf7a", "#8a8984", "#52514e"
@@ -53,8 +54,12 @@ def load_policy(ckpt: Path, params: dict, device):
 
 
 @torch.no_grad()
-def replay_episode(policy, group, params, device, seed=0):
-    """Devuelve comandos [T, A] (marco base - home) y la verdad terreno siguiente [T, A]."""
+def replay_episode(policy, group, params, device, seed=0, camera_k256=None):
+    """Devuelve comandos [T, A] (marco base - home) y la verdad terreno siguiente [T, A].
+
+    Si el checkpoint usa nube de puntos de entrada (5b), la arma desde ``group["depth"]`` con la misma función que el
+    entrenamiento y ``policy_node``; ``camera_k256`` (9 valores) por defecto sale de ``group.attrs["camera_K_256"]``.
+    """
     torch.manual_seed(seed)
     policy.reset()
     if hasattr(policy, "active_chunks"):
@@ -62,12 +67,19 @@ def replay_episode(policy, group, params, device, seed=0):
     images = np.asarray(group["image"])
     states = np.asarray(group["state"], dtype=np.float32)
     actions = np.asarray(group["action"], dtype=np.float32)
+    clouds = None
+    if policy.config.point_cloud_input:
+        k256 = camera_k256 if camera_k256 is not None else group.attrs["camera_K_256"]
+        clouds = cloud_sequence(np.asarray(group["depth"]), k256, PointCloudParams.from_config(policy.config), seed=seed)
     thr = float(params["neural_auto_stop_threshold"])
     patience = max(1, int(params.get("neural_auto_stop_patience_steps", 1)))
     cmds, stop_t, streak = [], None, 0
     for t in range(len(states)):
         img = torch.from_numpy(images[t]).to(torch.float32).permute(2, 0, 1)[None] / 255.0
         obs = {"observation.image": img.to(device), "observation.state": torch.from_numpy(states[t])[None].to(device)}
+        if clouds is not None:
+            obs["observation.points"] = torch.from_numpy(clouds[0][t])[None].to(device)
+            obs["observation.points_valid"] = torch.from_numpy(clouds[1][t])[None].to(device)
         a = policy.select_action(obs).squeeze(0).float().cpu().numpy()
         cmds.append(a)
         if a.shape[-1] >= 9:

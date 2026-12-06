@@ -60,7 +60,8 @@ Se apoyan en Rasool et al. 2026: los huecos al desplegar dañan más que el ruid
 | Huecos por bloques en la profundidad, antes de retroproyectar: 0–`hole_blocks_max` rectángulos de 8–32 px | 3 | Superficies negras, brillantes o muy cercanas de la D435i |
 | Ruido gaussiano en z con σ(z) = `sigma_ref` · (z / 0,8)² | 0,0021 m | Ruido medido, que crece con z² |
 | Escala global ± `scale_jitter` | 0,01 | Incertidumbre de la escala de la profundidad (desfase de ~1,5 cm documentado) |
-| Abandono de la modalidad: con p = `modality_dropout_p`, todo el cuadro sin nube (indicador 0) | 0,2 | Que la política siga funcionando con RGB (+ estado) si la profundidad falla en el robot |
+| Abandono de la modalidad POR MUESTRA (`--pc_modality_dropout_p`): con esa probabilidad los 2 cuadros de observación quedan sin nube a la vez (indicador 0) | 0,15 | La falla principal en el robot es que el stream de profundidad se corta y faltan los 2 cuadros; la política debe seguir con RGB (+ estado) |
+| Abandono POR CUADRO (`--pc_frame_dropout_p`), independiente en cada cuadro | 0,05 | Desincronizaciones sueltas de un solo cuadro |
 
 En evaluación y en el robot no hay aumentos. El muestreo al azar es determinista por semilla en la evaluación offline.
 
@@ -165,3 +166,64 @@ Antes de T2:
 5. **T6 = R2 + 5b** (~20 h), con la receta común y el mismo `_val_episodes.json`.
 6. **Evaluación:** el criterio de adopción del plan §11, con cada fuente y franja de altura por separado, y la latencia en
    la Jetson. T6 se compara con T1 y T3 para separar el aporte de la profundidad del dropout de z.
+
+## 11. Implementación
+
+### Nube de puntos como entrada (5b)
+
+**Estado (2026-12-06):** implementados los puntos 1–6 del §7 y las pruebas 1–9 del §9. Falta la prueba 10 (humo de 300 pasos
+de R2 + 5b en la GPU, cuando T1 termine) y el ensayo en la Jetson.
+
+**Archivos**
+
+| Archivo | Qué hace |
+|---|---|
+| `visuomotor_core/visuomotor_core/geometry/pointcloud.py` (+ `__init__.py`) | Geometría compartida sin ROS ni torch: `PointCloudParams`, `PointCloudAugment`, `resize_depth` (`cv2.INTER_NEAREST`), `scale_intrinsics` (misma convención que `k256_from_k640`), `build_cloud_frame` (rango z → muestreo → aumentos → retroproyección), `frame_rng`, `cloud_sequence`, `has_cloud` |
+| `visuomotor_core/visuomotor_core/models/point_cloud_encoder.py` | `PointCloudEncoder` (PointNet con LayerNorm, max-pool con máscara, 58 944 parámetros por defecto) y `points_indicator` |
+| `visuomotor_core/visuomotor_core/models/config.py` | Siete campos `point_cloud_*` (apagado por defecto) y su validación |
+| `visuomotor_core/visuomotor_core/models/diffusion_policy.py` | `encode_points`; `build_global_cond(img, state, points_features=None, points_present=None)` agrega el bloque AL FINAL (la parte imagen + estado pasó a `_image_state_cond`, sin cambios); colas de la política, `select_action`, `predict_chunk`, `generate_actions`, `compute_loss` y CUDA Graph (búferes estáticos de la nube; se recaptura si cambia el número de puntos) |
+| `visuomotor_core/visuomotor_core/dataset/zarr_dataset.py` | Opciones `point_cloud`, `point_cloud_augment`, `point_cloud_seed`; agrega `observation.points` y `observation.points_valid`; error claro sin `depth`/`camera_K_256` |
+| `visuomotor_core/visuomotor_core/training/evaluation.py` | `evaluate_sampling` pasa la nube al modelo si el dataset la trae |
+| `visuomotor_core/train.py` | `--point_cloud_input`, `--pc_*`; `training_meta.json` suma `point_cloud_input` y `point_cloud`; `--resume` exige coherencia |
+| `visuomotor_ros2/visuomotor_ros2/policy_node.py` | Con un checkpoint con nube: suscripción a la profundidad y su `camera_info`, emparejamiento por sello y nube vacía con aviso a 1 Hz si falta |
+| `visuomotor_ros2/config/policy_params.yaml`, `deploy/jetson/config/jetson_policy_params.yaml` | `depth_topic`, `depth_info_topic`, `depth_match_tolerance_s`, `depth_buffer_size`, `point_cloud_seed` |
+| `tools/xarm5/replay_policy_offline.py`, `sweep_temporal_ensemble.py`, `tools/diagnose_policy_baselines.py`, `tools/xarm5/analyze_policy_results.py` | Pasan la nube (desde `depth`) si el checkpoint la usa |
+| `tools/xarm5/check_policy_closed_loop_sim.py` | Publica también la profundidad (256 × 256) y su `camera_info` si el checkpoint usa nube |
+| `deploy/jetson/scripts/benchmark_jetson.py` | Agrega la nube al lote y mide el preproceso aparte |
+| `tests/test_point_cloud_input.py`, `tests/test_point_cloud_policy_node.py` | Pruebas 1–9 |
+
+**Cómo se activa (entrenamiento)**
+
+```bash
+python3 visuomotor_core/train.py --root /ros/datasets/demonstrations_real_v8v9fd_xarm5_<fecha>.zarr \
+  --state_conditioning dropout --state_dropout_dims 2 --point_cloud_input [--pc_n_points 1024 ...] <receta común>
+```
+
+- El dataset debe traer `depth` y `camera_K_256` (el dataset único los trae; la copia de v8 sola, no).
+- Los parámetros de la geometría (`pc_n_points`, `pc_min_points`, `pc_z_range`, `pc_depth_scale`, `pc_feature_dim`,
+  `pc_hidden_dims`) quedan en `config.json` del checkpoint; los aumentos (`pc_hole_blocks_max`, `pc_hole_size_px`,
+  `pc_noise_sigma_ref`, `pc_scale_jitter`, `pc_modality_dropout_p`, `pc_frame_dropout_p`) solo en `training_meta.json`.
+- La validación y la evaluación offline usan la nube SIN aumentos y determinista (semilla `--seed`, por episodio y cuadro).
+- La condición mide 274 (R0), 258 (R1) o 276 (R2 = T6) dimensiones; el modelo agrega 58 944 parámetros.
+
+**Cómo se despliega**
+
+1. El checkpoint lleva `point_cloud_input: true` en su `config.json`; `policy_node` lo detecta solo (nada que activar).
+   Con los checkpoints actuales no se suscribe a nada nuevo.
+2. La cámara debe publicar `aligned_depth_to_color` (hoy `/camera/camera/aligned_depth_to_color/image_raw` y su
+   `camera_info`; ya es el tópico de `d435i_camera.launch.py`). Los tópicos y la tolerancia de sello (20 ms) van en el YAML.
+3. La profundidad (16UC1, mm) se reduce a 256 × 256 con `resize_depth` (la misma función y el mismo `INTER_NEAREST` del
+   armado del dataset) y la K sale de `camera_info` con `scale_intrinsics`.
+4. Si falta la profundidad, la K o el emparejamiento, la política sigue con nube vacía (indicador 0) y avisa a 1 Hz.
+5. Reconstruir la imagen de la Jetson (solo con el OK del usuario) y medir con `benchmark_jetson.py` (preproceso y
+   latencia; presupuesto del §7.6, con N = 512 como plan B).
+
+**Notas de diseño**
+
+- Los aumentos de nube corren en los workers del DataLoader (CPU), no en la GPU.
+- Abandono de la nube, dos parámetros solo de entrenamiento (en `training_meta.json`): `--pc_modality_dropout_p` (por
+  muestra, los 2 cuadros juntos; 0,15) y `--pc_frame_dropout_p` (por cuadro, independiente; 0,05). Un cuadro sin nube
+  tiene probabilidad ~0,15 + 0,85 · 0,05 ≈ 0,19 y los 2 juntos ~0,15.
+- `DPPOPolicyAdapter` no soporta modelos con nube: `build_global_cond` lanza `ValueError`.
+- Las herramientas de comparación entre varios modelos arman la nube según el primer checkpoint; un modelo sin nube
+  ignora las claves extra, pero uno con nube no puede ir detrás de uno sin ella.
