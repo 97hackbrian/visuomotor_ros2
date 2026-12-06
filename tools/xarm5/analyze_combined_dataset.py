@@ -10,7 +10,9 @@ backend Agg, PNG a 300 DPI y PDF):
 4. altura final de la cámara frente a ``tool_height_m`` (consistencia de la distancia de parada);
 5. perfiles de velocidad y duraciones;
 6. hojas de contacto con la vista final por fuente y altura, y con la profundidad superpuesta;
-7. cuadros fuera de alcance por fuente (límites del puente y relajados).
+7. cuadros fuera de alcance por fuente (límites del puente y relajados);
+8. detección de mesa elevada (plataforma);
+9. trayectorias del TCP en ``link_base`` (X–Z, Y–Z, X–Y) por fuente, con los planos de la mesa y la plataforma.
 
 Los límites de alcance salen de YAML (``--bridge-params`` = puente; ``--relaxed-limits`` = auditoría relajada, que NO es el
 del puente). Compara con ``datasets/evaluations_real_v8_xarm5/`` (v8 solo).
@@ -32,6 +34,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 import zarr  # noqa: E402
+from matplotlib.collections import LineCollection  # noqa: E402
 from matplotlib.patches import Circle, Rectangle  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -88,6 +91,9 @@ def episode_metrics(root, key: str, lim_bridge: L.AuditLimits, lim_relaxed: L.Au
         "nominal_cm": (a.get("schedule") or {}).get("tool_height_cm"),
         "support_raised": a.get("support_raised"), "support_raise_m": a.get("support_raise_m"),
         "tool_height_above_base_m": a.get("tool_height_above_base_table_m"), "edge_m": a.get("support_raise_edge_m"),
+        "z_table_start_m": a.get("z_table_start_m"),
+        "z_table_start_corrected_m": (None if a.get("z_table_start_m") is None
+                                      else a["z_table_start_m"] + (a.get("pose_z_correction_m") or 0.0)),
         "edge_z_base_m": a.get("support_edge_z_base_m"), "edge_z_base_corrected_m": a.get("support_edge_z_base_corrected_m"),
         "pose_z_correction_m": a.get("pose_z_correction_m"), "support_method": a.get("support_raise_method"),
         "frac_box_bridge": float(oc_b["box"].mean()), "frac_reach_bridge": float(oc_b["reach"].mean()),
@@ -347,6 +353,86 @@ def fig_reach(ms, out, name, lim_b, lim_r):
     save(fig, out / "fig7_reach_by_source")
 
 
+def table_planes(ms) -> dict:
+    """Planos de la mesa en ``link_base`` (m).
+
+    ``z_table_start_m`` es el plano de la mesa VISIBLE medido por episodio (método diferencial) ANTES de corregir la z de
+    los v9 elevados (``apply_support_correction`` sube +dz ``state``, ``action`` y ``cam_pose_base`` pero no actualiza ese
+    atributo). Por eso se usa ``z_table_start_corrected_m`` = ``z_table_start_m + pose_z_correction_m``, que queda en el
+    mismo marco que las trayectorias. Mesa base = mediana sobre los episodios NO elevados; la elevación sale de
+    ``support_raise_m`` (mediana sobre los elevados), no del código; la mediana medida (corregida) en los elevados queda
+    como control, también por fuente (Free-Drive usa encoders, ``pose_z_correction_m`` = 0: control independiente)."""
+    zt = lambda sel: [m["z_table_start_corrected_m"] for m in sel if m["z_table_start_corrected_m"] is not None]  # noqa: E731
+    flat = [m for m in ms if not m["support_raised"]]
+    up = [m for m in ms if m["support_raised"]]
+    zb = float(np.median(zt(flat))) if zt(flat) else None
+    rs = [m["support_raise_m"] for m in up if m["support_raise_m"] is not None]
+    raise_m = float(np.median(rs)) if rs else None
+    srcs = sorted({m["source"] for m in up})
+    return {"base_table_z_m": zb, "platform_raise_m": raise_m,
+            "platform_z_m": None if zb is None or raise_m is None else zb + raise_m,
+            "platform_measured_z_m": float(np.median(zt(up))) if zt(up) else None,
+            "platform_measured_z_by_source_m": {k: float(np.median(zt([m for m in up if m["source"] == k])))
+                                                for k in srcs if zt([m for m in up if m["source"] == k])},
+            "n_base": len(zt(flat)), "n_raised": len(zt(up)),
+            "n_raised_by_source": {k: len(zt([m for m in up if m["source"] == k])) for k in srcs}}
+
+
+def fig_trajectories(root, ms, out, name, planes):
+    """TCP en ``link_base`` (``state[:, :3]`` + ``home_xyz_m`` cuando el dataset es relativo, como en las métricas).
+
+    Tres paneles: costado X-Z, costado Y-Z y vista superior X-Y. Una ``LineCollection`` por fuente (v8, v9 y Free-Drive
+    encima), el último cuadro como marcador y los planos de la mesa base y de la plataforma como líneas en X-Z e Y-Z.
+    """
+    fig, axs = plt.subplots(1, 3, figsize=(19, 6.2))
+    views = ((0, 2, "x in link_base (m)", "z in link_base (m)", "(a) Side view X-Z"),
+             (1, 2, "y in link_base (m)", "z in link_base (m)", "(b) Side view Y-Z"),
+             (0, 1, "x in link_base (m)", "y in link_base (m)", "(c) Top view X-Y"))
+    trajs = {}
+    for m in ms:
+        e = root[m["name"]]
+        home = np.asarray(dict(e.attrs).get("home_xyz_m", [0, 0, 0]), dtype=np.float64)
+        rel = dict(e.attrs).get("relative_coordinates", True)
+        trajs.setdefault(m["source"], []).append(np.asarray(e["state"][:, :3], dtype=np.float64) + (home if rel else 0.0))
+    srcs = [s for s in ("v8", "v9", "fd") if s in trajs] + sorted(set(trajs) - {"v8", "v9", "fd"})
+    for ax, (i, j, xl, yl, ttl) in zip(axs, views):
+        for s in srcs:
+            col = SRC_COLOR.get(s, GRAY)
+            ax.add_collection(LineCollection([t[:, [i, j]] for t in trajs[s]], colors=col, linewidths=0.6, alpha=0.25))
+        for s in srcs:
+            col = SRC_COLOR.get(s, GRAY)
+            end = np.array([t[-1] for t in trajs[s]])
+            ax.scatter(end[:, i], end[:, j], s=16, color=col, edgecolor="k", linewidth=0.5, zorder=4)
+        ax.set(xlabel=xl, ylabel=yl, title=ttl)
+        ax.grid()
+        ax.autoscale_view()
+    plane_defs = ((planes["base_table_z_m"], INK, "--", "base table"), (planes["platform_z_m"], "#b3261e", "-.", "platform"))
+    for ax in axs[:2]:
+        for z, c, ls, lab in plane_defs:
+            if z is not None:
+                ax.axhline(z, color=c, ls=ls, lw=1.2)
+    zs = [z for z, *_ in plane_defs if z is not None]
+    zlo = min([t[:, 2].min() for v in trajs.values() for t in v] + zs) - 0.02
+    zhi = max(t[:, 2].max() for v in trajs.values() for t in v) + 0.02
+    for ax in axs[:2]:
+        ax.set_ylim(zlo, zhi)
+    for ax in axs:
+        ax.set_aspect("equal", adjustable="datalim")
+    for z, c, ls, lab in plane_defs:
+        if z is not None:
+            axs[0].plot([], [], color=c, ls=ls, label=f"{lab} z = {z:.3f} m")
+    mz = planes["platform_measured_z_by_source_m"]
+    if mz:
+        axs[0].plot([], [], color="none", label="platform measured (corrected): " + ", ".join(f"{k} {v:.3f} m" for k, v in mz.items()))
+    for s in srcs:
+        axs[0].plot([], [], color=SRC_COLOR.get(s, GRAY), lw=1.5, marker="o", mec="k", ms=5,
+                    label=f"{SRC_LABEL.get(s, s)}, n={len(trajs[s])} (marker: last frame)")
+    fig.legend(*axs[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=8)
+    fig.suptitle(f"{name}: TCP trajectories in the link_base frame ({len(ms)} episodes)")
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    save(fig, out / "fig9_tcp_trajectories_base_frame")
+
+
 # --------------------------------------------------------------------------- README
 def md_table(rows: list[list], header: list[str]) -> str:
     s = "| " + " | ".join(header) + " |\n|" + "---|" * len(header) + "\n"
@@ -404,6 +490,8 @@ def main(argv=None) -> int:
     fig_contact(root, ms, out_fig, name, a.sample_per_group, overlay=True)
     fig_reach(ms, out_fig, name, lim_b, lim_r)
     fig_support(ms, out_fig, name)
+    planes = table_planes(ms)
+    fig_trajectories(root, ms, out_fig, name, planes)
 
     # comparación con v8 solo (cifras de referencia ya publicadas)
     ref = {}
@@ -434,7 +522,7 @@ def main(argv=None) -> int:
              f"{100 * v8['frames_beyond_elbow_frac']:.2f} %"]]
     summary = {"dataset": a.dataset, "name": name, "episodes": len(ms), "frames": int(sum(m["T"] for m in ms)),
                "limits": {"bridge": lim_b.as_dict(), "relaxed": lim_r.as_dict(), "tolerance_m": a.tolerance_m},
-               "all": allm, "by_source": by_src, "by_source_kind_height_class": by_grp, "v8_reference": ref,
+               "planes": planes, "all": allm, "by_source": by_src, "by_source_kind_height_class": by_grp, "v8_reference": ref,
                "combined_dataset_attrs": {k: cdata.get(k) for k in ("composition", "sizes", "val_split", "check", "support_raise")},
                "episodes_table": [{k: v for k, v in m.items() if k not in ("speed_profile",)} for m in ms],
                "seconds": time.time() - t0}
@@ -524,6 +612,7 @@ The recomputed v8 figures must reproduce the published ones (same TCP positions 
 6. `fig6a_final_views_contact_sheet`, `fig6b_final_views_depth_overlay`: final view of a sample per source and height class.
 7. `fig7_reach_by_source`: frames beyond the limits and demonstrations with more than half of the frames outside.
 8. `fig8_support_raise`: raised-table detection (yellow panel edge) and the yellow-edge z in `link_base` before and after the correction; episode blocks in `support_raise_report.md`.
+9. `fig9_tcp_trajectories_base_frame`: TCP trajectories in `link_base` (`state[0:3]` plus `home_xyz_m`; X-Z, Y-Z and X-Y), one colour per source, last frame marked; base-table plane z = {fmt(planes['base_table_z_m'], 4)} m (median of `z_table_start_m` + `pose_z_correction_m`, non-raised episodes) and platform z = {fmt(planes['platform_z_m'], 4)} m (table + `support_raise_m` median {fmt(planes['platform_raise_m'], 3)} m; measured (corrected) median in raised episodes {fmt(planes['platform_measured_z_m'], 4)} m, by source {planes['platform_measured_z_by_source_m']}; Free-Drive, from encoders, is the independent control).
 """
     (out / "README.md").write_text(md)
     print(f"OK: {out} ({len(ms)} episodios, {time.time() - t0:.0f} s)")
