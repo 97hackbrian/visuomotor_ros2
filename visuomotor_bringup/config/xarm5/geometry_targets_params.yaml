@@ -14,7 +14,7 @@ geometry_targets:
     x: [0.38, 1.0]       # el borde de la mesa del lado de la base está en x = 0.39-0.40: deja fuera el techo de la base
     y: [-0.45, 0.45]
     z_below_table_m: 0.02      # z_min = table_z - este valor
-    z_above_table_m: 0.45      # z_max = table_z + este valor
+    z_above_table_m: 0.70      # z_max = table_z + este valor. Era 0.45: recortaba la herramienta en las demos altas de v9 (hasta ~47 cm sobre la mesa base; 2026-12-06)
   camera_range_m: [0.12, 1.0]  # profundidad válida (m) en el marco de la cámara
 
   # Nube completa
