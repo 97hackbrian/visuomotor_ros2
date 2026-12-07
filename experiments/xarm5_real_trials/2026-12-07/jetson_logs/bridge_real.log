@@ -1,0 +1,149 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/1970-01-01-00-18-44-547972-ubuntu-2404
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [xarm5_real] modo=REAL (el brazo SE MOVERÁ tras ~/arm) | estado=driver -> 192.168.1.228 | gripper=none
+[INFO] [xarm_driver_node-1]: process started with pid [2419]
+[INFO] [xarm5_bridge.py-3]: process started with pid [2423]
+[INFO] [pose_smoother.py-2]: process started with pid [2421]
+[INFO] [robot_state_publisher-4]: process started with pid [2425]
+[INFO] [xarm5_teleop_marker.py-5]: process started with pid [2427]
+[xarm_driver_node-1] [0m[INFO] [0000001125.464065312] [ufactory_driver]: namespace: /[0m
+[xarm_driver_node-1] [0m[INFO] [0000001125.466337152] [ufactory_driver]: xarm_driver_node start[0m
+[xarm_driver_node-1] [0m[INFO] [0000001125.467546880] [ufactory_driver]: robot_ip=192.168.1.228, report_type=dev, dof=5[0m
+[xarm_driver_node-1] [0m[INFO] [0000001125.468465952] [ufactory_driver]: baud_checkset: 1, default_gripper_baud: 2000000[0m
+[robot_state_publisher-4] [INFO] [0000001125.471256640] [xarm5_robot_state_publisher]: got segment link1
+[robot_state_publisher-4] [INFO] [0000001125.472473376] [xarm5_robot_state_publisher]: got segment link2
+[robot_state_publisher-4] [INFO] [0000001125.473285984] [xarm5_robot_state_publisher]: got segment link3
+[robot_state_publisher-4] [INFO] [0000001125.473920416] [xarm5_robot_state_publisher]: got segment link4
+[robot_state_publisher-4] [INFO] [0000001125.474530336] [xarm5_robot_state_publisher]: got segment link5
+[xarm_driver_node-1] [I] SDK_VERSION: 1.18.2
+[robot_state_publisher-4] [INFO] [0000001125.475623584] [xarm5_robot_state_publisher]: got segment link_base
+[robot_state_publisher-4] [INFO] [0000001125.475659840] [xarm5_robot_state_publisher]: got segment link_eef
+[robot_state_publisher-4] [INFO] [0000001125.478504768] [xarm5_robot_state_publisher]: got segment world
+[xarm_driver_node-1] [I] Tcp Report Rich connection successful
+[xarm_driver_node-1] [I] Tcp Report develop connection successful
+[xarm_driver_node-1] [I] Tcp control connection successful
+[xarm_driver_node-1] [I] report_data_size: 574, size_is_not_confirm: 0
+[xarm_driver_node-1] [I] report_data_size: 135, size_is_not_confirm: 0
+[xarm_driver_node-1] [I] ROBOT_IP: 192.168.1.228, VERSION: v2.5.1, PROTOCOL: V1, DETAIL: 5,5,XF1305,DC1305,v2.5.1, TYPE1300: [1, 1]
+[xarm_driver_node-1] [0m[INFO] [0000001125.788677504] [ufactory_driver]: [TCP STATUS] CONTROL: 1, REPORT: 1[0m
+[xarm_driver_node-1] [I] change protocol identifier to 3
+[xarm_driver_node-1] [0m[INFO] [0000001125.805846016] [ufactory_driver]: gripper_speed: 2000, gripper_max_pos: 850, gripper_frequency : 10, gripper_threshold: 3, gripper_threshold_times: 10[0m
+[xarm_driver_node-1] [0m[INFO] [0000001125.815244640] [ufactory_driver]: bio_gripper_speed: 2000, bio_gripper_max_pos: 150, bio_gripper_min_pos: 71, bio_gripper_frequency : 10, bio_gripper_threshold: 3, bio_gripper_threshold_times: 10[0m
+[xarm5_teleop_marker.py-5] [INFO] [0000001126.072314560] [xarm5_teleop_marker]: RViz2 teleop waiting for TF link_base->xarm_tcp. Marker server: 'xarm5_teleop'. Publishes nothing until 'Follow marker' with the bridge ARMED.
+[xarm5_bridge.py-3] [0m[INFO] [0000001126.205406464] [xarm5_bridge]: xarm5_bridge ready | mode=REAL | state=robot (/xarm/robot_states) | gripper=none | orientation=arm_plane | DISARMED: call ~/arm to enable motion.[0m
+[xarm5_teleop_marker.py-5] [INFO] [0000001127.030682304] [xarm5_teleop_marker]: Marker created on the TCP (0.150, -0.000, 0.750).
+[xarm5_teleop_marker.py-5] [INFO] [0000001127.159677152] [xarm5_teleop_marker]: Bridge orientation_mode=arm_plane: green ring = tilt in the arm plane, limits [-1.48, 1.48] rad.
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001224.537672544] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001224.538788608] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001224.570725536] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001226.592453920] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000001226.753192576] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000001245.020037344] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001295.410002080] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001349.076920928] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001349.078479008] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001349.097996576] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001351.127162656] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000001351.266192384] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000001351.898887008] [xarm5_bridge]: Target [0.151, -0.000, 0.750] outside the workspace/reach: clamped to [0.151, -0.000, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001377.018973216] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001419.399545472] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001460.518782144] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001460.520439168] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001460.539137920] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001462.561988128] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000001462.715629888] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000001463.360488896] [xarm5_bridge]: Target [0.151, -0.000, 0.750] outside the workspace/reach: clamped to [0.151, -0.000, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001465.365077600] [xarm5_bridge]: Target [0.204, -0.003, 0.751] outside the workspace/reach: clamped to [0.204, -0.003, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001478.520005856] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001524.400708352] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001565.185582272] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001565.186701248] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001565.200875968] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001567.228390400] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000001567.365376256] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000001574.019690880] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001665.412955232] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001716.812092096] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001716.816453280] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001716.826845152] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001718.831854048] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000001718.997621952] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000001747.037754944] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001793.406375712] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001838.510890400] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001838.512950560] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001838.540684736] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001840.563872288] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000001840.647719680] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000001841.399715456] [xarm5_bridge]: Target [0.152, 0.000, 0.750] outside the workspace/reach: clamped to [0.152, 0.000, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001843.433113568] [xarm5_bridge]: Target [0.198, 0.002, 0.751] outside the workspace/reach: clamped to [0.198, 0.002, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001860.524235072] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001907.416328288] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000001949.466784128] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001949.473921472] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001949.496250464] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001951.528630912] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000001951.647517568] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000001965.514203488] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000002004.417683648] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000002045.986630240] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000002045.996502944] [xarm5_bridge]: ARMED (servo mode, sending commands)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000002045.998003232] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000002048.029824736] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000002048.147047808] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000002071.526631648] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_teleop_marker.py-5] [INFO] [0000002278.407364928] [xarm5_teleop_marker]: Calling disarm...
+[xarm5_teleop_marker.py-5] [INFO] [0000002278.413299584] [xarm5_teleop_marker]: disarm: DISARMED
+[xarm5_teleop_marker.py-5] [ERROR] [0000002282.579676032] [xarm5_teleop_marker]: WARNING: the arm will move to HOME3 (work pose high above the base, end effector tilted ~25 deg). Select the same option again within 15 s to confirm.
+[xarm5_teleop_marker.py-5] [INFO] [0000002288.297123200] [xarm5_teleop_marker]: Calling go_home3...
+[xarm_driver_node-1] [I] [set_state], xArm is not ready to move
+[xarm_driver_node-1] [I] [set_state], xArm is ready to move
+[xarm5_bridge.py-3] [0m[INFO] [0000002288.538954624] [xarm5_bridge]: Brakes OK: all brakes released and motors enabled (J1..J5)[0m
+[xarm5_teleop_marker.py-5] [INFO] [0000002291.629266464] [xarm5_teleop_marker]: go_home3: HOME3 reached.

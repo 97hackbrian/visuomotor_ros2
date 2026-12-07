@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-07 10:00.
+> **Última actualización:** 2026-12-07 12:15.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -22,22 +22,20 @@
   - **T3 = R2 terminó completo:** 180 épocas el 2026-12-07 08:07. Mejor ADE/FDE en la época 130 (9,05 / 15,75 mm);
     F1 del término máximo en la 35 (0,804).
   - **T1 = R1:** detenido en la época 80 por la regla del 2026-12-06 (estancado). Reanudable con `--resume`.
-- **Épocas elegidas para el robot: T1 e35 y T3 e35.** Reproducción offline con la ruta de la Jetson sobre las 48 demos
-  de prueba, 3 semillas, y lazo cerrado simulado: 0 rechazos y auto-stop 8 de 8. Detalle en
-  `experiments/replay_v8v9fd_T1_T3/README.md`.
-  - Carpetas: `visuomotor_core/outputs/train_real_v8v9fd_R1_relative_ee_e150/replay_e35` y
-    `.../train_real_v8v9fd_R2_relative_ee_e180/replay_e35` (más `_s1` y `_s2`).
-  - Checkpoints: `.../checkpoints/epoch_35` de cada corrida.
-  - Resultado: corrigen el fallo de e125 a otras alturas. En las 20 demos v9, e125 no para en 7; T1 para en las 20 y
-    T3 en 19. Auto-stop 0,60 × 5 sin cambios.
+- **Épocas elegidas para el robot: T1 e35 y T3 e35** (reproducción de la ruta de la Jetson en las 48 demos de prueba,
+  3 semillas y lazo cerrado simulado; `experiments/replay_v8v9fd_T1_T3/README.md`). Checkpoints: `.../checkpoints/epoch_35`
+  de `train_real_v8v9fd_R1_relative_ee_e150` y `train_real_v8v9fd_R2_relative_ee_e180`; en las 20 demos v9, e125 no
+  para en 7, T1 para en las 20 y T3 en 19. Probadas en el robot el 2026-12-07 (§3).
 - **Dataset único rearmado (2026-12-06 13:00, toda v9 elevada):** veredicto LISTO; reemplazó el derivado y su `_geom`
   (469 demos, caja z 0,70 m sobre la mesa; cuadros utilizables 99,2 % → 99,9 %). El derivado es IDÉNTICO a `06b`
   (árbol, bytes y sha256 verificados), así que su `_geom` vale para `06b`: para T2 se congela junto a ella.
 - **Archivo al disco WD (2026-12-06, terminado y verificado):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`. El PC
   pasó de 25 GB libres a 211 GB. Registro: `experiments/dataset_archive/2026-12-06/README.md`. `demonstrations_v7_done_fixed.zarr`
   quedó solo en `/mnt/wdc/backup_bc/respaldo/`.
-- **Jetson:** tiene el código del 2026-11-30. Para cargar T1 y T3 necesita el del 2026-12-05 o posterior (modos del
-  estado, commit `d194abf`): actualizarla y subir los modelos con la skill `xarm5-real-robot-trials` (`lab.sh model-push`).
+- **Jetson (2026-12-07):** código `cdd255c` e imagen reconstruida (respaldo `realsense-pre-2026-12-07`). T1 e35 y T3
+  e35 subidos con `lab.sh model-push` a `/tmp/vtrials/models/T1_e35` y `T3_e35`: se pierden si se recrea el contenedor.
+  Cámara y puente lanzados por el agente (`gripper_type:=none`), puente desarmado; el brazo quedó en el final del
+  intento 8, no en HOME3.
 
 ## 2. Datasets (niveles de AGENTS §2.3)
 
@@ -67,19 +65,23 @@
   = v7 época 200. Ensayo del 2026-11-30: v8 8/8 estándar (8/10 con todos), v7 6/7; detalle en
   `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
 - **v8 época 125:** elegida por comportamiento (F1 del done 0,761); conocimiento 20.
+- **T1 e35 y T3 e35 en el robot (2026-12-07, resultado preliminar):** 8/8 paradas automáticas sobre la herramienta
+  (4/4 cada uno, IC 95 % 51–100 %), en modo libre: mesa, herramienta en la mano y movida durante la aproximación.
+  Pararon a la altura de la herramienta (TCP final 0,43–0,69 m); corrigen xy y orientación, pero lento. Latencia
+  71–72 ms. Sin comparación entre T1 y T3 en una misma posición. `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
 - **Archivados al disco (2026-12-06):** las corridas de simulación (`train_*` viejos, `train_500_dataV7_fixed`,
   `dppo_v7_rl_finetuned`, `train_v8_*`) y los pilotos v7 de 40 épocas. `policy_params.yaml` (simulación) y
   `rl_training_params.yaml` apuntan a ellas: restaurarlas con rsync antes de usar la simulación.
 
 ## 4. Pendientes, en orden
 
-1. **Ensayos de T1 e35 y T3 e35 en el robot (hoy, los decide y opera el usuario):**
-   - actualizar la Jetson y subir los dos modelos;
-   - medir la latencia en la Jetson (`benchmark_jetson.py`);
-   - mantener el piso del vigilante;
-   - ensayar con la herramienta a otras alturas (lo que falla e125);
-   - cada movimiento, solo con un pedido explícito.
-   Después: revisar la etiqueta del final de `episode_432/434/454/468` (paran antes en todos los modelos) y reanudar T6.
+1. **Reactividad y modo libre en la inferencia (pedido del usuario, 2026-12-07):**
+   - ajustar el suavizador de pose y la ventana de acciones ejecutadas por inferencia DDIM (y revisar el tope de 5 cm/s
+     del puente), porque T1/T3 siguen la herramienta pero lento;
+   - parámetro en `policy_node`: el done detiene el episodio (como hoy) o bucle libre que sigue infiriendo y publica el
+     done sin detenerse.
+   Después: comparar T1 y T3 en las mismas posiciones fijas; revisar la etiqueta del final de
+   `episode_432/434/454/468`; reanudar T6 cuando el usuario lo pida.
 2. **T2 = R1 + 5a**, con el `_geom` nuevo (caja z 0,70 m) congelado junto al dataset; λ ~0,1–0,2. Otro entrenamiento
    requiere el OK del usuario.
 3. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°), con la skill `xarm5-real-robot-trials`.

@@ -1,0 +1,54 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/1970-01-01-00-10-37-925431-ubuntu-148
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [realsense2_camera_node-1]: process started with pid [165]
+[realsense2_camera_node-1] [INFO] [0000000638.273069056] [camera.camera]: RealSense ROS v4.59.1
+[realsense2_camera_node-1] [INFO] [0000000638.273243552] [camera.camera]: Built with LibRealSense v2.59.1
+[realsense2_camera_node-1] [INFO] [0000000638.273272128] [camera.camera]: Running with LibRealSense v2.59.1
+[realsense2_camera_node-1]  01/01 00:10:38,276 WARNING [281473060587936] (context.cpp:42) No valid configuration file found at : /root/.realsense-config.json loading defaults
+[realsense2_camera_node-1] [INFO] [0000000638.682924480] [camera.camera]: Device with serial number 347622074027 was found.
+[realsense2_camera_node-1] 
+[realsense2_camera_node-1] [INFO] [0000000638.683114080] [camera.camera]: Device with physical ID 2-1.2-3 was found.
+[realsense2_camera_node-1] [INFO] [0000000638.683140000] [camera.camera]: Device with name RealSense D435I was found.
+[realsense2_camera_node-1] [INFO] [0000000638.683679968] [camera.camera]: Device with port number 2-1.2 was found.
+[realsense2_camera_node-1] [INFO] [0000000638.683713632] [camera.camera]: Device USB type: 3.2
+[realsense2_camera_node-1] [INFO] [0000000638.683762624] [camera.camera]: Starting device RealSense D435I (Product ID: 0x0B3A)
+[realsense2_camera_node-1] [INFO] [0000000638.683872608] [camera.camera]: getParameters...
+[realsense2_camera_node-1] [WARN] [0000000638.684442528] [camera.camera]: For the 'unite_imu_method' param update to take effect, re-enable either gyro or accel stream.
+[realsense2_camera_node-1] [INFO] [0000000638.686730048] [camera.camera]: JSON file is not provided
+[realsense2_camera_node-1] [INFO] [0000000638.686790240] [camera.camera]: Device Name: RealSense D435I
+[realsense2_camera_node-1] [INFO] [0000000638.686811456] [camera.camera]: Device Serial No: 347622074027
+[realsense2_camera_node-1] [INFO] [0000000638.686826240] [camera.camera]: Device physical port: 2-1.2-3
+[realsense2_camera_node-1] [INFO] [0000000638.686839040] [camera.camera]: Device FW version: 5.17.3.10
+[realsense2_camera_node-1] [INFO] [0000000638.686851712] [camera.camera]: Device Product ID: 0x0B3A
+[realsense2_camera_node-1] [INFO] [0000000638.686862848] [camera.camera]: Sync Mode: On
+[realsense2_camera_node-1] [WARN] [0000000642.994555648] [camera.camera]: re-enable the stream for the change to take effect.
+[realsense2_camera_node-1] [WARN] [0000000643.880987264] [camera.camera]: re-enable the stream for the change to take effect.
+[realsense2_camera_node-1] [WARN] [0000000643.889671328] [camera.camera]: re-enable the stream for the change to take effect.
+[realsense2_camera_node-1] [INFO] [0000000643.916102976] [camera.camera]: Stopping Sensor: Depth Module
+[realsense2_camera_node-1] [INFO] [0000000643.917975968] [camera.camera]: Stopping Sensor: RGB Camera
+[realsense2_camera_node-1] [INFO] [0000000644.050320832] [camera.camera]: Starting Sensor: Depth Module
+[realsense2_camera_node-1] [INFO] [0000000644.133855136] [camera.camera]: Open profile: stream_type: Depth(0), Format: Z16, Width: 640, Height: 480, FPS: 30
+[realsense2_camera_node-1]  01/01 00:10:44,135 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:10:44,146 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1] [INFO] [0000000644.159657280] [camera.camera]: Starting Sensor: RGB Camera
+[realsense2_camera_node-1] [INFO] [0000000644.176384896] [camera.camera]: Open profile: stream_type: Color(0), Format: RGB8, Width: 640, Height: 480, FPS: 30
+[realsense2_camera_node-1] [INFO] [0000000644.186871872] [camera.camera]: RealSense Node Is Up!
+[realsense2_camera_node-1] [WARN] [0000000644.263447072] [camera.camera]: frame's time domain is HARDWARE_CLOCK. Timestamps may reset periodically.
+[realsense2_camera_node-1]  01/01 00:10:44,486 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:10:44,496 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:10:44,507 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:10:44,822 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:23:52,238 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:23:52,249 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:23:52,260 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:23:52,271 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:26:24,544 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:26:24,556 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:26:24,567 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:26:24,578 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:30:47,054 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:31:59,198 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:31:59,209 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:32:58,324 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:32:58,335 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11
+[realsense2_camera_node-1]  01/01 00:32:58,347 WARNING [281472544000416] (messenger-libusb.cpp:42) control_transfer returned error, index: 768, error: Resource temporarily unavailable, number: 11

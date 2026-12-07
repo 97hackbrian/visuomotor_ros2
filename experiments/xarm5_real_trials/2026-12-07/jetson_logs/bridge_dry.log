@@ -1,0 +1,87 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/1970-01-01-00-15-20-297099-ubuntu-1303
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [xarm5_real] modo=DRY-RUN | estado=driver -> 192.168.1.228 | gripper=none
+[INFO] [xarm_driver_node-1]: process started with pid [1318]
+[INFO] [xarm5_bridge.py-3]: process started with pid [1322]
+[INFO] [pose_smoother.py-2]: process started with pid [1320]
+[INFO] [robot_state_publisher-4]: process started with pid [1324]
+[INFO] [xarm5_teleop_marker.py-5]: process started with pid [1326]
+[xarm_driver_node-1] [0m[INFO] [0000000921.184498176] [ufactory_driver]: namespace: /[0m
+[xarm_driver_node-1] [0m[INFO] [0000000921.185380256] [ufactory_driver]: xarm_driver_node start[0m
+[xarm_driver_node-1] [0m[INFO] [0000000921.185996000] [ufactory_driver]: robot_ip=192.168.1.228, report_type=dev, dof=5[0m
+[xarm_driver_node-1] [0m[INFO] [0000000921.186077088] [ufactory_driver]: baud_checkset: 1, default_gripper_baud: 2000000[0m
+[robot_state_publisher-4] [INFO] [0000000921.192394944] [xarm5_robot_state_publisher]: got segment link1
+[robot_state_publisher-4] [INFO] [0000000921.195463200] [xarm5_robot_state_publisher]: got segment link2
+[robot_state_publisher-4] [INFO] [0000000921.196154048] [xarm5_robot_state_publisher]: got segment link3
+[robot_state_publisher-4] [INFO] [0000000921.196178336] [xarm5_robot_state_publisher]: got segment link4
+[robot_state_publisher-4] [INFO] [0000000921.196192768] [xarm5_robot_state_publisher]: got segment link5
+[robot_state_publisher-4] [INFO] [0000000921.196210176] [xarm5_robot_state_publisher]: got segment link_base
+[robot_state_publisher-4] [INFO] [0000000921.196222656] [xarm5_robot_state_publisher]: got segment link_eef
+[robot_state_publisher-4] [INFO] [0000000921.196234464] [xarm5_robot_state_publisher]: got segment world
+[xarm_driver_node-1] [I] SDK_VERSION: 1.18.2
+[xarm_driver_node-1] [I] Tcp Report Rich connection successful
+[xarm_driver_node-1] [I] Tcp Report develop connection successful
+[xarm_driver_node-1] [I] Tcp control connection successful
+[xarm_driver_node-1] [I] report_data_size: 574, size_is_not_confirm: 0
+[xarm_driver_node-1] [I] report_data_size: 135, size_is_not_confirm: 0
+[xarm_driver_node-1] [I] ROBOT_IP: 192.168.1.228, VERSION: v2.5.1, PROTOCOL: V1, DETAIL: 5,5,XF1305,DC1305,v2.5.1, TYPE1300: [1, 1]
+[xarm_driver_node-1] [0m[INFO] [0000000921.508682208] [ufactory_driver]: [TCP STATUS] CONTROL: 1, REPORT: 1[0m
+[xarm_driver_node-1] [I] change protocol identifier to 3
+[xarm_driver_node-1] [0m[INFO] [0000000921.536279520] [ufactory_driver]: gripper_speed: 2000, gripper_max_pos: 850, gripper_frequency : 10, gripper_threshold: 3, gripper_threshold_times: 10[0m
+[xarm_driver_node-1] [0m[INFO] [0000000921.546196928] [ufactory_driver]: bio_gripper_speed: 2000, bio_gripper_max_pos: 150, bio_gripper_min_pos: 71, bio_gripper_frequency : 10, bio_gripper_threshold: 3, bio_gripper_threshold_times: 10[0m
+[xarm5_teleop_marker.py-5] [INFO] [0000000921.895488128] [xarm5_teleop_marker]: RViz2 teleop waiting for TF link_base->xarm_tcp. Marker server: 'xarm5_teleop'. Publishes nothing until 'Follow marker' with the bridge ARMED.
+[xarm5_bridge.py-3] [0m[INFO] [0000000921.912060064] [xarm5_bridge]: xarm5_bridge ready | mode=DRY-RUN (no commands to the robot) | state=robot (/xarm/robot_states) | gripper=none | orientation=arm_plane | DISARMED: call ~/arm to enable motion.[0m
+[xarm5_teleop_marker.py-5] [INFO] [0000000922.806370080] [xarm5_teleop_marker]: Marker created on the TCP (0.150, -0.000, 0.750).
+[xarm5_teleop_marker.py-5] [INFO] [0000000922.865619008] [xarm5_teleop_marker]: Bridge orientation_mode=arm_plane: green ring = tilt in the arm plane, limits [-1.48, 1.48] rad.
+[xarm5_teleop_marker.py-5] [WARN] [0000000922.870191904] [xarm5_teleop_marker]: Bridge in DRY-RUN: commands are computed but NOT sent to the arm.
+[xarm5_bridge.py-3] [33m[WARN] [0000000934.123800224] [xarm5_bridge]: ARMED (dry-run: no commands are sent)[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000000934.139809056] [xarm5_bridge]: No recent target: holding position.[0m
+[pose_smoother.py-2] [INFO] [0000000935.454582560] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [33m[WARN] [0000000936.096182848] [xarm5_bridge]: Target [0.152, -0.000, 0.750] outside the workspace/reach: clamped to [0.152, -0.000, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000938.835605856] [xarm5_bridge]: Target [0.177, -0.004, 0.750] outside the workspace/reach: clamped to [0.177, -0.004, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000941.529995104] [xarm5_bridge]: Target [0.176, -0.005, 0.751] outside the workspace/reach: clamped to [0.176, -0.005, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000943.537081376] [xarm5_bridge]: Target [0.176, -0.005, 0.751] outside the workspace/reach: clamped to [0.176, -0.005, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000945.568479136] [xarm5_bridge]: Target [0.170, -0.003, 0.750] outside the workspace/reach: clamped to [0.170, -0.003, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000947.569200416] [xarm5_bridge]: Target [0.177, -0.005, 0.750] outside the workspace/reach: clamped to [0.177, -0.005, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000949.569661824] [xarm5_bridge]: Target [0.177, -0.003, 0.750] outside the workspace/reach: clamped to [0.177, -0.003, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000951.602081728] [xarm5_bridge]: Target [0.179, -0.005, 0.751] outside the workspace/reach: clamped to [0.179, -0.005, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000953.633133120] [xarm5_bridge]: Target [0.178, -0.005, 0.751] outside the workspace/reach: clamped to [0.178, -0.005, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000955.795914528] [xarm5_bridge]: Target [0.177, -0.004, 0.750] outside the workspace/reach: clamped to [0.177, -0.004, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000957.798626080] [xarm5_bridge]: Target [0.175, -0.003, 0.750] outside the workspace/reach: clamped to [0.175, -0.003, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000959.804762944] [xarm5_bridge]: Target [0.178, -0.004, 0.750] outside the workspace/reach: clamped to [0.178, -0.004, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000961.835046816] [xarm5_bridge]: Target [0.172, -0.004, 0.750] outside the workspace/reach: clamped to [0.172, -0.004, 0.750].[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000963.835564864] [xarm5_bridge]: Target [0.179, -0.005, 0.750] outside the workspace/reach: clamped to [0.179, -0.005, 0.750].[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000000963.967501504] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000000965.223687136] [xarm5_bridge]: DISARMED: requested via service[0m
+[xarm5_bridge.py-3] [0m[INFO] [0000001064.161368448] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001064.162771264] [xarm5_bridge]: ARMED (dry-run: no commands are sent)[0m
+[pose_smoother.py-2] [INFO] [0000001065.366319936] [pose_smoother]: Filtro 1Euro reseteado (Timeout)
+[xarm5_bridge.py-3] [0m[INFO] [0000001094.000671200] [xarm5_bridge]: No recent target: holding position.[0m
+[xarm5_bridge.py-3] [33m[WARN] [0000001095.206104448] [xarm5_bridge]: DISARMED: requested via service[0m
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [xarm5_teleop_marker.py-5]: sending signal 'SIGINT' to process[xarm5_teleop_marker.py-5]
+[INFO] [robot_state_publisher-4]: sending signal 'SIGINT' to process[robot_state_publisher-4]
+[INFO] [xarm5_bridge.py-3]: sending signal 'SIGINT' to process[xarm5_bridge.py-3]
+[INFO] [pose_smoother.py-2]: sending signal 'SIGINT' to process[pose_smoother.py-2]
+[INFO] [xarm_driver_node-1]: sending signal 'SIGINT' to process[xarm_driver_node-1]
+[robot_state_publisher-4] [INFO] [0000001116.456778624] [rclcpp]: signal_handler(signum=2)
+[pose_smoother.py-2] Traceback (most recent call last):
+[pose_smoother.py-2]   File "/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py", line 164, in <module>
+[pose_smoother.py-2]     main()
+[pose_smoother.py-2]   File "/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py", line 160, in main
+[pose_smoother.py-2]     rclpy.spin(node)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/__init__.py", line 222, in spin
+[pose_smoother.py-2]     executor.spin_once()
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 705, in spin_once
+[pose_smoother.py-2]     handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 691, in wait_for_ready_callbacks
+[pose_smoother.py-2]     return next(self._cb_iter)
+[pose_smoother.py-2]   File "/opt/ros/humble/install/lib/python3.8/site-packages/rclpy/executors.py", line 588, in _wait_for_ready_callbacks
+[pose_smoother.py-2]     wait_set.wait(timeout_nsec)
+[pose_smoother.py-2] KeyboardInterrupt
+[xarm_driver_node-1] [xarm_driver_node] Ctrl-C caught, exit process...
+[ERROR] [xarm_driver_node-1]: process has died [pid 1318, exit code 255, cmd '/opt/xarm_ws/install/xarm_api/lib/xarm_api/xarm_driver_node --ros-args -r __node:=ufactory_driver --params-file /opt/xarm_ws/install/xarm_api/share/xarm_api/config/xarm_params.yaml --params-file /ros_ws/install/visuomotor_bringup/share/visuomotor_bringup/config/xarm5/xarm5_real_params.yaml --params-file /tmp/launch_params_50tq8hpt'].
+[ERROR] [pose_smoother.py-2]: process has died [pid 1320, exit code -2, cmd '/ros_ws/install/visuomotor_bringup/lib/visuomotor_bringup/pose_smoother.py --ros-args -r __node:=pose_smoother --params-file /ros_ws/install/visuomotor_bringup/share/visuomotor_bringup/config/xarm5/xarm5_pose_smoother_params.yaml'].
+[INFO] [xarm5_teleop_marker.py-5]: process has finished cleanly [pid 1326]
+[INFO] [robot_state_publisher-4]: process has finished cleanly [pid 1324]
+[INFO] [xarm5_bridge.py-3]: process has finished cleanly [pid 1322]

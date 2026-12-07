@@ -1,0 +1,237 @@
+#0 building with "default" instance using docker driver
+
+#1 [inference internal] load build definition from Dockerfile.jetson
+#1 transferring dockerfile: 5.78kB done
+#1 DONE 0.0s
+
+#2 [inference internal] load metadata for docker.io/library/visuomotor_jetson_base:realsense-2.59.1
+#2 DONE 0.0s
+
+#3 [inference internal] load .dockerignore
+#3 transferring context: 664B done
+#3 DONE 0.0s
+
+#4 [inference  1/14] FROM docker.io/library/visuomotor_jetson_base:realsense-2.59.1
+#4 DONE 0.0s
+
+#5 [inference internal] load build context
+#5 transferring context: 407.36kB 0.0s done
+#5 DONE 0.0s
+
+#6 [inference  2/14] RUN pip3 install --no-cache-dir --no-deps "torchvision==0.15.1" &&     pip3 install --no-cache-dir         "safetensors>=0.4.0"         "huggingface_hub>=0.19.0"         "coloredlogs>=15.0"         "humanize>=4.6.0"         "einops"         "diffusers==0.30.3"         "transforms3d==0.4.2"
+#6 CACHED
+
+#7 [inference  3/14] RUN mkdir -p /opt/xarm_ws/src && cd /opt/xarm_ws/src &&     git init -q xarm_ros2 && cd xarm_ros2 &&     git remote add origin https://github.com/xArm-Developer/xarm_ros2.git &&     git fetch -q --depth 1 origin ac736c92b02de7ca7e0be6f737d77d46707464d8 && git checkout -q FETCH_HEAD &&     git submodule update -q --init --depth 1 xarm_sdk/cxx &&     cd /opt/xarm_ws/src && git init -q control_msgs && cd control_msgs &&     git remote add origin https://github.com/ros-controls/control_msgs.git &&     git fetch -q --depth 1 origin 4418bbf3efda12828795e4bb011742133c67a6e2 && git checkout -q FETCH_HEAD &&     cd /opt/xarm_ws/src && git init -q xacro && cd xacro &&     git remote add origin https://github.com/ros/xacro.git &&     git fetch -q --depth 1 origin 344e25b49f3a01a2389f0f30304ed667d68a82bd && git checkout -q FETCH_HEAD &&     cd /opt/xarm_ws && /bin/bash -c "source /opt/ros/humble/install/setup.bash &&         colcon build --packages-select control_msgs xacro xarm_msgs xarm_sdk xarm_description xarm_api             --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF" &&     rm -rf /opt/xarm_ws/build /opt/xarm_ws/log /opt/xarm_ws/src
+#7 CACHED
+
+#8 [inference  4/14] WORKDIR /ros_ws
+#8 CACHED
+
+#9 [inference  5/14] COPY visuomotor_msgs /ros_ws/src/visuomotor_msgs
+#9 CACHED
+
+#10 [inference  6/14] COPY visuomotor_core /ros_ws/src/visuomotor_core
+#10 DONE 0.1s
+
+#11 [inference  7/14] COPY visuomotor_ros2 /ros_ws/src/visuomotor_ros2
+#11 DONE 0.1s
+
+#12 [inference  8/14] COPY visuomotor_bringup /ros_ws/src/visuomotor_bringup
+#12 DONE 0.1s
+
+#13 [inference  9/14] RUN pip3 install --no-cache-dir --no-deps --no-build-isolation -e /ros_ws/src/visuomotor_core
+#13 1.330 Obtaining file:///ros_ws/src/visuomotor_core
+#13 1.334   Checking if build backend supports build_editable: started
+#13 1.625   Checking if build backend supports build_editable: finished with status 'done'
+#13 1.628   Preparing editable metadata (pyproject.toml): started
+#13 2.819   Preparing editable metadata (pyproject.toml): finished with status 'done'
+#13 2.902 Building wheels for collected packages: visuomotor-core
+#13 2.904   Building editable for visuomotor-core (pyproject.toml): started
+#13 4.193   Building editable for visuomotor-core (pyproject.toml): finished with status 'done'
+#13 4.195   Created wheel for visuomotor-core: filename=visuomotor_core-0.1.0-0.editable-py3-none-any.whl size=2558 sha256=e2b27622d755c1beecb73d3e63d9c7267e666e6d3ac63e7de83a20ad19925929
+#13 4.195   Stored in directory: /tmp/pip-ephem-wheel-cache-j8vssog2/wheels/38/21/e2/f5e44abd235216a81486d41fb9f7f611c8bfc49081805e8e26
+#13 4.203 Successfully built visuomotor-core
+#13 4.203 Installing collected packages: visuomotor-core
+#13 4.248 Successfully installed visuomotor-core-0.1.0
+#13 4.249 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#13 DONE 16.2s
+
+#14 [inference 10/14] RUN /bin/bash -c "source /opt/ros/humble/install/setup.bash && source /opt/xarm_ws/install/setup.bash &&     colcon build --symlink-install --packages-select visuomotor_msgs visuomotor_ros2 visuomotor_bringup"
+#14 7.956 /usr/local/lib/python3.8/dist-packages/setuptools/config/_apply_pyprojecttoml.py:69: SetuptoolsWarning: `install_requires` overwritten in `pyproject.toml` (dependencies)
+#14 7.956   corresp(dist, value, root_dir)
+#14 8.962 Starting >>> visuomotor_msgs
+#14 38.96 [Processing: visuomotor_msgs]
+#14 41.70 --- stderr: visuomotor_msgs
+#14 41.70 CMake Warning (dev) at /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:20 (find_package):
+#14 41.70   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 41.70   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 41.70   the cmake_policy command to set the policy and suppress this warning.
+#14 41.70 
+#14 41.70 Call Stack (most recent call first):
+#14 41.70   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 41.70   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 41.70   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 41.70 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 41.70 
+#14 41.70 CMake Warning (dev) at /opt/ros/humble/install/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:52 (find_package):
+#14 41.70   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 41.70   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 41.70   the cmake_policy command to set the policy and suppress this warning.
+#14 41.70 
+#14 41.70 Call Stack (most recent call first):
+#14 41.70   /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+#14 41.70   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 41.70   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 41.70   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 41.70 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 41.70 
+#14 41.70 CMake Warning (dev) at /opt/ros/humble/install/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:140 (find_package):
+#14 41.70   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 41.70   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 41.70   the cmake_policy command to set the policy and suppress this warning.
+#14 41.70 
+#14 41.70 Call Stack (most recent call first):
+#14 41.70   /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+#14 41.70   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 41.70   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 41.70   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 41.70 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 41.70 
+#14 41.70 CMake Warning (dev) at /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:20 (find_package):
+#14 41.70   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 41.70   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 41.70   the cmake_policy command to set the policy and suppress this warning.
+#14 41.70 
+#14 41.70 Call Stack (most recent call first):
+#14 41.70   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 41.70   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 41.70   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 41.70 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 41.70 
+#14 41.70 CMake Warning (dev) at /opt/ros/humble/install/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:52 (find_package):
+#14 41.70   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 41.70   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 41.70   the cmake_policy command to set the policy and suppress this warning.
+#14 41.70 
+#14 41.70 Call Stack (most recent call first):
+#14 41.70   /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+#14 41.70   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 41.70   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 41.70   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 41.70 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 41.70 
+#14 41.70 CMake Warning (dev) at /opt/ros/humble/install/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:140 (find_package):
+#14 41.70   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+#14 41.70   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+#14 41.70   the cmake_policy command to set the policy and suppress this warning.
+#14 41.70 
+#14 41.70 Call Stack (most recent call first):
+#14 41.70   /opt/ros/humble/install/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+#14 41.70   /opt/ros/humble/install/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+#14 41.70   /opt/ros/humble/install/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+#14 41.70   CMakeLists.txt:14 (rosidl_generate_interfaces)
+#14 41.70 This warning is for project developers.  Use -Wno-dev to suppress it.
+#14 41.70 
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914592 s in the future
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914592 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914591 s in the future
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914591 s in the future
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914591 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914591 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914590 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914590 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914590 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914590 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914589 s in the future
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914588 s in the future
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914588 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914587 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914587 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/ros_ws/src/visuomotor_msgs/msg/ActionChunk.msg' has modification time 1794870821 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/opt/ros/humble/install/share/geometry_msgs/msg/WrenchStamped.idl' has modification time 1699914585 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/usr/lib/aarch64-linux-gnu/libpython3.8.so' has modification time 1685109463 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: Warning: File '/usr/lib/aarch64-linux-gnu/libpython3.8.so' has modification time 1685109463 s in the future
+#14 41.70 make[2]: Warning: File '/usr/lib/aarch64-linux-gnu/libpython3.8.so' has modification time 1685109463 s in the future
+#14 41.70 make[2]: Warning: File '/usr/lib/aarch64-linux-gnu/libpython3.8.so' has modification time 1685109463 s in the future
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 make[2]: warning:  Clock skew detected.  Your build may be incomplete.
+#14 41.70 ---
+#14 41.71 Finished <<< visuomotor_msgs [32.7s]
+#14 41.71 Starting >>> visuomotor_ros2
+#14 45.83 --- stderr: visuomotor_ros2
+#14 45.83 /usr/local/lib/python3.8/dist-packages/setuptools/command/develop.py:40: EasyInstallDeprecationWarning: easy_install command is deprecated.
+#14 45.83 !!
+#14 45.83 
+#14 45.83         ********************************************************************************
+#14 45.83         Please avoid running ``setup.py`` and ``easy_install``.
+#14 45.83         Instead, use pypa/build, pypa/installer or other
+#14 45.83         standards-based tools.
+#14 45.83 
+#14 45.83         See https://github.com/pypa/setuptools/issues/917 for details.
+#14 45.83         ********************************************************************************
+#14 45.83 
+#14 45.83 !!
+#14 45.83   easy_install.initialize_options(self)
+#14 45.83 /usr/local/lib/python3.8/dist-packages/setuptools/_distutils/cmd.py:66: SetuptoolsDeprecationWarning: setup.py install is deprecated.
+#14 45.83 !!
+#14 45.83 
+#14 45.83         ********************************************************************************
+#14 45.83         Please avoid running ``setup.py`` directly.
+#14 45.83         Instead, use pypa/build, pypa/installer or other
+#14 45.83         standards-based tools.
+#14 45.83 
+#14 45.83         See https://blog.ganssle.io/articles/2021/10/setup-py-deprecated.html for details.
+#14 45.83         ********************************************************************************
+#14 45.83 
+#14 45.83 !!
+#14 45.83   self.initialize_options()
+#14 45.83 ---
+#14 45.83 Finished <<< visuomotor_ros2 [4.13s]
+#14 45.84 Starting >>> visuomotor_bringup
+#14 54.15 Finished <<< visuomotor_bringup [8.32s]
+#14 54.15 
+#14 54.15 Summary: 3 packages finished [50.5s]
+#14 54.15   2 packages had stderr output: visuomotor_msgs visuomotor_ros2
+#14 DONE 54.6s
+
+#15 [inference 11/14] COPY deploy/jetson/entrypoint.sh /ros_ws/entrypoint.sh
+#15 DONE 0.1s
+
+#16 [inference 12/14] RUN chmod +x /ros_ws/entrypoint.sh
+#16 DONE 0.3s
+
+#17 [inference 13/14] RUN mkdir -p /ros_ws/model
+#17 DONE 0.4s
+
+#18 [inference 14/14] WORKDIR /ros_ws
+#18 DONE 0.1s
+
+#19 [inference] exporting to image
+#19 exporting layers
+#19 exporting layers 0.3s done
+#19 writing image sha256:8da8e40a91f1f38149bb5ca1664578a48316dc98da26daf0df85d1c8d4dc7a90 done
+#19 naming to docker.io/library/visuomotor_jetson:realsense 0.0s done
+#19 DONE 0.3s
+
+real	1m12.845s
+user	0m0.207s
+sys	0m0.155s

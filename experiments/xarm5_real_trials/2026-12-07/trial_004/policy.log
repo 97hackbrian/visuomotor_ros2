@@ -1,0 +1,13 @@
+[INFO] [0000001567.321481504] [policy_node]: Episodio 5 iniciado
+[INFO] [0000001567.362538144] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [0000001567.864533632] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 5, 0.50 s, motivo: en HOME)
+[INFO] [0000001567.968206336] [policy_node]: Primera acción del episodio 5 a 0.65 s de su inicio
+[INFO] [0000001567.970557248] [policy_node]: [IA] Accion: X=0.152 Y=-0.001 Z=0.749 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0012 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001569.047737184] [policy_node]: [IA] Accion: X=0.178 Y=-0.011 Z=0.733 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001570.091661920] [policy_node]: [IA] Accion: X=0.203 Y=-0.017 Z=0.715 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001571.143116096] [policy_node]: [IA] Accion: X=0.225 Y=-0.020 Z=0.692 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0053 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001571.910760736] [policy_node]: ¡Auto-Stop Neuronal Activado! La red predijo FIN DE TAREA (Valor de 9na dimensión: 0.9978 >= umbral: 0.60) (episodio 5).
+[INFO] [0000001571.916038176] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9978 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001573.963226048] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9978 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001576.012908928] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9978 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001577.003140160] [policy_node]: Episodio 5 detenido

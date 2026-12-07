@@ -1,0 +1,117 @@
+/usr/local/lib/python3.8/dist-packages/torchvision/io/image.py:13: UserWarning: Failed to load image Python extension: '/usr/local/lib/python3.8/dist-packages/torchvision/image.so: undefined symbol: _ZN5torch3jit17parseSchemaOrNameERKSs'If you don't plan on using image functionality from `torchvision.io`, you can ignore this warning. Otherwise, there might be something wrong with your environment. Did you have `libjpeg` or `libpng` installed before building `torchvision` from source?
+  warn(
+Loading weights from local directory
+[INFO] [0000001626.548892736] [policy_node]: Loaded diffusion model from /tmp/vtrials/models/T1_e35
+[INFO] [0000001632.371614848] [policy_node]: CUDA Graph capturado (5 pasos DDIM, 5821 ms)
+[INFO] [0000001632.373267296] [policy_node]: Acción del checkpoint: relative_ee | cuaternión: home ref=[0.9768, -0.0098, 0.213, 0.0207]
+[INFO] [0000001632.394380672] [policy_node]: Arranque: imports 6.2 s | modelo 2.0 s | GPU 2.9 s | CUDA Graph 5.8 s | total 17.3 s
+[INFO] [0000001632.395204832] [policy_node]: Servidor de política listo (episode_mode=service): esperando ~/start_episode
+[INFO] [0000001632.400656960] [policy_node]: Esperando TF base→ee...
+[INFO] [0000001718.963633952] [policy_node]: Episodio 1 iniciado
+[INFO] [0000001718.994668768] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [0000001719.497080320] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 1, 0.50 s, motivo: en HOME)
+[INFO] [0000001719.608072672] [policy_node]: Primera acción del episodio 1 a 0.64 s de su inicio
+[INFO] [0000001719.610318016] [policy_node]: [IA] Accion: X=0.151 Y=0.001 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0018 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001720.674344608] [policy_node]: [IA] Accion: X=0.175 Y=0.010 Z=0.743 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0009 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001721.723495392] [policy_node]: [IA] Accion: X=0.195 Y=0.019 Z=0.739 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0027 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001722.775511584] [policy_node]: [IA] Accion: X=0.212 Y=0.028 Z=0.737 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0029 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001723.823065760] [policy_node]: [IA] Accion: X=0.235 Y=0.039 Z=0.732 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0012 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001724.874160736] [policy_node]: [IA] Accion: X=0.260 Y=0.050 Z=0.727 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0012 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001725.923109632] [policy_node]: [IA] Accion: X=0.285 Y=0.060 Z=0.722 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0013 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001726.977737184] [policy_node]: [IA] Accion: X=0.323 Y=0.075 Z=0.720 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0021 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001728.025756960] [policy_node]: [IA] Accion: X=0.358 Y=0.097 Z=0.722 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0019 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001729.076280224] [policy_node]: [IA] Accion: X=0.383 Y=0.115 Z=0.716 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0020 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001730.127539616] [policy_node]: [IA] Accion: X=0.405 Y=0.133 Z=0.708 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0011 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001731.174221280] [policy_node]: [IA] Accion: X=0.422 Y=0.148 Z=0.693 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0023 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001732.224230944] [policy_node]: [IA] Accion: X=0.437 Y=0.160 Z=0.677 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0007 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001733.275150208] [policy_node]: [IA] Accion: X=0.453 Y=0.172 Z=0.659 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0006 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001734.325845760] [policy_node]: [IA] Accion: X=0.471 Y=0.181 Z=0.640 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0016 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001735.372289472] [policy_node]: [IA] Accion: X=0.487 Y=0.187 Z=0.617 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0007 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001736.425763200] [policy_node]: [IA] Accion: X=0.501 Y=0.192 Z=0.593 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001737.474865568] [policy_node]: [IA] Accion: X=0.512 Y=0.198 Z=0.569 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001738.525080000] [policy_node]: [IA] Accion: X=0.520 Y=0.201 Z=0.549 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0005 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001739.574173600] [policy_node]: [IA] Accion: X=0.528 Y=0.205 Z=0.530 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0025 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001740.623756704] [policy_node]: [IA] Accion: X=0.534 Y=0.210 Z=0.513 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0008 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001741.675315904] [policy_node]: [IA] Accion: X=0.540 Y=0.212 Z=0.497 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001742.725134336] [policy_node]: [IA] Accion: X=0.547 Y=0.216 Z=0.483 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001743.774650080] [policy_node]: [IA] Accion: X=0.554 Y=0.219 Z=0.471 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.1557 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001744.557435136] [policy_node]: ¡Auto-Stop Neuronal Activado! La red predijo FIN DE TAREA (Valor de 9na dimensión: 0.9884 >= umbral: 0.60) (episodio 1).
+[INFO] [0000001744.594584192] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9884 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001746.644774432] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9884 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001748.696658304] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9884 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001749.988246144] [policy_node]: Episodio 1 detenido
+[INFO] [0000001840.595957568] [policy_node]: Episodio 2 iniciado
+[INFO] [0000001840.644308384] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [0000001841.196271872] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 2, 0.55 s, motivo: en HOME)
+[INFO] [0000001841.293333248] [policy_node]: Primera acción del episodio 2 a 0.70 s de su inicio
+[INFO] [0000001841.295461824] [policy_node]: [IA] Accion: X=0.152 Y=0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0000 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001842.373864192] [policy_node]: [IA] Accion: X=0.182 Y=0.001 Z=0.749 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0013 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001843.427891616] [policy_node]: [IA] Accion: X=0.202 Y=0.003 Z=0.751 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0028 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001844.474222176] [policy_node]: [IA] Accion: X=0.236 Y=0.003 Z=0.745 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0016 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001845.523383744] [policy_node]: [IA] Accion: X=0.274 Y=-0.001 Z=0.742 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0019 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001846.576509952] [policy_node]: [IA] Accion: X=0.302 Y=-0.007 Z=0.738 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0024 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001847.625536160] [policy_node]: [IA] Accion: X=0.333 Y=-0.015 Z=0.731 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0021 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001848.678032576] [policy_node]: [IA] Accion: X=0.364 Y=-0.021 Z=0.722 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0023 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001849.722929824] [policy_node]: [IA] Accion: X=0.390 Y=-0.024 Z=0.707 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0024 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001850.774532864] [policy_node]: [IA] Accion: X=0.408 Y=-0.028 Z=0.689 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0007 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001851.826816352] [policy_node]: [IA] Accion: X=0.421 Y=-0.033 Z=0.672 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0016 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001852.875511840] [policy_node]: [IA] Accion: X=0.437 Y=-0.039 Z=0.648 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0011 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001853.923748384] [policy_node]: [IA] Accion: X=0.457 Y=-0.040 Z=0.625 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0014 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001854.975999136] [policy_node]: [IA] Accion: X=0.474 Y=-0.043 Z=0.605 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0009 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001856.023072320] [policy_node]: [IA] Accion: X=0.489 Y=-0.043 Z=0.589 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0005 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001857.074594144] [policy_node]: [IA] Accion: X=0.501 Y=-0.041 Z=0.578 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.3879 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001858.123484192] [policy_node]: [IA] Accion: X=0.511 Y=-0.033 Z=0.568 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.8021 [Umbral: 0.60 -> ALCANZADO]
+[INFO] [0000001858.274228992] [policy_node]: ¡Auto-Stop Neuronal Activado! La red predijo FIN DE TAREA (Valor de 9na dimensión: 0.9981 >= umbral: 0.60) (episodio 2).
+[INFO] [0000001858.280007840] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9981 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001860.295171200] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9981 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001862.344444640] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9981 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001863.450521984] [policy_node]: Episodio 2 detenido
+[INFO] [0000001951.596749920] [policy_node]: Episodio 3 iniciado
+[INFO] [0000001951.644359968] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [0000001952.144563168] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 3, 0.50 s, motivo: en HOME)
+[INFO] [0000001952.248724512] [policy_node]: Primera acción del episodio 3 a 0.65 s de su inicio
+[INFO] [0000001952.250592448] [policy_node]: [IA] Accion: X=0.151 Y=0.001 Z=0.749 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0029 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001953.324180160] [policy_node]: [IA] Accion: X=0.171 Y=0.014 Z=0.743 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001954.379428608] [policy_node]: [IA] Accion: X=0.192 Y=0.031 Z=0.733 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0013 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001955.422795936] [policy_node]: [IA] Accion: X=0.216 Y=0.061 Z=0.723 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0012 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001956.477193344] [policy_node]: [IA] Accion: X=0.240 Y=0.085 Z=0.711 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0017 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001957.523401120] [policy_node]: [IA] Accion: X=0.258 Y=0.106 Z=0.699 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0042 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001958.575669792] [policy_node]: [IA] Accion: X=0.268 Y=0.118 Z=0.690 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0163 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001959.623380320] [policy_node]: [IA] Accion: X=0.278 Y=0.126 Z=0.670 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0015 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001960.672761120] [policy_node]: [IA] Accion: X=0.290 Y=0.134 Z=0.649 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0013 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001961.723401760] [policy_node]: [IA] Accion: X=0.297 Y=0.140 Z=0.633 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0008 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001962.774003200] [policy_node]: [IA] Accion: X=0.302 Y=0.144 Z=0.618 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0008 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000001963.238673376] [policy_node]: ¡Auto-Stop Neuronal Activado! La red predijo FIN DE TAREA (Valor de 9na dimensión: 0.9979 >= umbral: 0.60) (episodio 3).
+[INFO] [0000001963.244765344] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9979 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001965.247030432] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9979 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001967.294553952] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.9979 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000001968.504116576] [policy_node]: Episodio 3 detenido
+[INFO] [0000002048.131577536] [policy_node]: Episodio 4 iniciado
+[INFO] [0000002048.144060960] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [0000002048.644195776] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 4, 0.50 s, motivo: en HOME)
+[INFO] [0000002048.755756640] [policy_node]: Primera acción del episodio 4 a 0.62 s de su inicio
+[INFO] [0000002048.758006656] [policy_node]: [IA] Accion: X=0.153 Y=0.000 Z=0.749 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0009 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002049.822297056] [policy_node]: [IA] Accion: X=0.181 Y=0.007 Z=0.743 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0016 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002050.874487840] [policy_node]: [IA] Accion: X=0.200 Y=0.015 Z=0.735 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0028 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002051.922972384] [policy_node]: [IA] Accion: X=0.227 Y=0.028 Z=0.724 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0022 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002052.973988512] [policy_node]: [IA] Accion: X=0.250 Y=0.046 Z=0.713 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0012 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002054.022999904] [policy_node]: [IA] Accion: X=0.282 Y=0.066 Z=0.695 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0009 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002055.075636768] [policy_node]: [IA] Accion: X=0.310 Y=0.081 Z=0.670 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0011 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002056.121546432] [policy_node]: [IA] Accion: X=0.328 Y=0.104 Z=0.643 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002057.173788640] [policy_node]: [IA] Accion: X=0.342 Y=0.119 Z=0.618 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0021 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002058.222579840] [policy_node]: [IA] Accion: X=0.353 Y=0.121 Z=0.608 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.2003 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002059.279582688] [policy_node]: [IA] Accion: X=0.371 Y=0.126 Z=0.593 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0014 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002060.324469216] [policy_node]: [IA] Accion: X=0.384 Y=0.132 Z=0.574 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0017 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002061.373543520] [policy_node]: [IA] Accion: X=0.401 Y=0.135 Z=0.553 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0017 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002062.422947392] [policy_node]: [IA] Accion: X=0.421 Y=0.138 Z=0.538 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0013 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002063.474481088] [policy_node]: [IA] Accion: X=0.444 Y=0.141 Z=0.522 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0024 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002064.522966720] [policy_node]: [IA] Accion: X=0.462 Y=0.146 Z=0.506 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0022 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002065.574262752] [policy_node]: [IA] Accion: X=0.474 Y=0.152 Z=0.492 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0024 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002066.624932736] [policy_node]: [IA] Accion: X=0.480 Y=0.161 Z=0.479 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0012 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002067.673401760] [policy_node]: [IA] Accion: X=0.486 Y=0.171 Z=0.465 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0019 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002068.724433760] [policy_node]: [IA] Accion: X=0.489 Y=0.179 Z=0.450 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.4534 [Umbral: 0.60 -> No alcanzado]
+[INFO] [0000002069.339234272] [policy_node]: ¡Auto-Stop Neuronal Activado! La red predijo FIN DE TAREA (Valor de 9na dimensión: 0.8155 >= umbral: 0.60) (episodio 4).
+[INFO] [0000002069.344815168] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.8155 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000002071.344977056] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.8155 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000002073.345307520] [policy_node]: Tarea completada (Auto-Stop) (Neuronal: 9na dim = 0.8155 >= umbral 0.60). Manteniendo posición fija.
+[INFO] [0000002074.512710752] [policy_node]: Episodio 4 detenido

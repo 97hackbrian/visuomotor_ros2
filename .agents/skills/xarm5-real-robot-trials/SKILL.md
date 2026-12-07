@@ -285,3 +285,16 @@ las demos (encuadre y distancia).
   - Por mejorar: ~24 s de chequeo previo y copia de scripts, y ~7 s para armar y arrancar el vigilante. Además,
     `bridge-start` no detecta un puente que el usuario lanza después, y la vista final da falsos negativos.
   - Registro: `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
+- **2026-12-07, segunda sesión:** T1 e35 y T3 e35 (dataset v8 + v9 + Free-Drive), 8 intentos en modo libre: 8/8 paradas
+  automáticas sobre la herramienta, a su altura. Despliegue por bundle (`85360f7` → `cdd255c`), imagen en 73 s y
+  modelos con `lab.sh model-push`.
+  - Lecciones:
+    - `lab.sh` y `run_trial_fast.sh` guardan en `$SESSION`: con `SESSION=<fecha>` relativa quedan en la raíz del
+      repo. Hay que omitirla o darla completa (`experiments/xarm5_real_trials/<fecha>`).
+    - Recrear el contenedor corta el puente que lanzó el usuario. Hay que preguntar quién lo relanza y usar los
+      mismos archivos compose: hoy, `+ docker-compose.freedrive.yml`.
+    - `pgrep -af` dentro de `bash -c` se cuenta a sí mismo. Para contar puentes, usar `ps -eo args | grep '[x]arm5_bridge.py --ros'`.
+    - La referencia de la vista final de `real_trial_metrics.py` es v7: no sirve como criterio para los modelos nuevos.
+      Pasar `--model` y el juicio con `--set-user`.
+  - Pedido del usuario para después: más reactividad (suavizador y ventana de acciones) y un modo que no se detiene
+    con el done. Registro: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
