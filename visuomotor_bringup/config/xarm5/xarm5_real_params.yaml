@@ -133,6 +133,10 @@ xarm5_bridge:
     # --- Límites de velocidad -------------------------------------------------
     max_linear_speed_m_s: 0.05          # 5 cm/s para la primera puesta en marcha
     max_angular_speed_rad_s: 0.5
+    # Techo duro validado al arrancar: el puente no inicia si las velocidades de arriba lo pasan; ningún override
+    # (argumentos del launch, ros2 run -p) puede superarlo. Subirlo exige editar este archivo y recompilar.
+    max_linear_speed_limit_m_s: 0.20
+    max_angular_speed_limit_rad_s: 1.5
     max_target_distance_m: 0.25         # objetivos más lejanos del TCP medido se rechazan
     servo_speed: 0.0                    # argumentos speed/acc de set_servo_cartesian (0 = valor del firmware)
     servo_acc: 0.0

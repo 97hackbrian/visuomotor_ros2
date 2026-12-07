@@ -6,7 +6,9 @@ Cada intento deja una carpeta ``trial_NNN/`` con:
 - ``final.png``: vista tras la parada;
 - ``monitor.json``: resumen del vigilante;
 - ``tcp.npy``: traza del TCP en link_base;
-- ``policy.log``.
+- ``policy.log``;
+- opcional ``run_config.json``: parámetros reales de los nodos en ese intento (política, puente, filtro); si existe, la
+  fila y el resumen agregan ``v_lin``, ``te_k``, ``n_act``, ``auto_stop`` y ``smoother`` (y ``done_cross_s`` del vigilante).
 
 Este script calcula sus métricas y actualiza el resumen acumulado de la sesión: ``trials.jsonl``, ``trials.csv`` y
 ``summary.md``.
@@ -152,6 +154,25 @@ def trial_model(row: dict) -> str:
     return "?"
 
 
+def trial_config(trial_dir: Path) -> dict:
+    """Columnas cortas de ``run_config.json`` ({} si el intento no lo tiene o no se puede leer)."""
+    path = trial_dir / "run_config.json"
+    if not path.exists():
+        return {}
+    try:
+        rc = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    pol, brg, smo = rc.get("policy_node") or {}, rc.get("xarm5_bridge") or {}, rc.get("pose_smoother") or {}
+    te = pol.get("temporal_ensemble_k") if pol.get("use_temporal_ensemble") is not False else "off"
+    stop = pol.get("enable_neural_auto_stop")
+    sm = f"{smo.get('min_cutoff'):g}/{smo.get('beta'):g}" if all(
+        isinstance(smo.get(k), (int, float)) for k in ("min_cutoff", "beta")) else None
+    return {"v_lin": brg.get("max_linear_speed_m_s"), "te_k": te, "n_act": pol.get("n_action_steps"),
+            "auto_stop": None if stop is None else ("on" if stop else "off"), "smoother": sm,
+            "num_inference_steps": pol.get("num_inference_steps"), "use_cuda_graph": pol.get("use_cuda_graph")}
+
+
 def evaluate(trial_dir: Path, ref: dict, max_z: float, label: str, model: str = "") -> dict:
     mon = json.loads((trial_dir / "monitor.json").read_text())
     out = {"trial": trial_dir.name, "label": label, **{k: mon.get(k) for k in (
@@ -159,6 +180,11 @@ def evaluate(trial_dir: Path, ref: dict, max_z: float, label: str, model: str = 
         "speed_p95_mm_s", "done_max", "warnings")}}
     if model:
         out["model"] = model
+    cfg = trial_config(trial_dir)
+    if cfg:
+        out["config"] = cfg
+    if mon.get("done_cross_s") is not None or "done_cross_s" in mon:
+        out["done_cross_s"] = mon.get("done_cross_s")
     out["autostop"] = mon.get("autostop_s") is not None and "parada automática" in str(mon.get("reason"))
     pre = cv2.imread(str(trial_dir / "pre.png")) if (trial_dir / "pre.png").exists() else None
     fin = cv2.imread(str(trial_dir / "final.png")) if (trial_dir / "final.png").exists() else None
@@ -191,8 +217,30 @@ def evaluate(trial_dir: Path, ref: dict, max_z: float, label: str, model: str = 
     out["success_over_tool"] = bool(out["autostop"] and bool(over)
                                     and not any("ERROR" in w for w in (out["warnings"] or [])))
     out["success_auto"] = bool(out["autostop"] and view_ok and not any("ERROR" in w for w in (out["warnings"] or [])))
+    if "parada pedida por el usuario" in str(mon.get("reason")):
+        # Terminado a mano con `run_trial_fast.sh stop`: nunca cuenta como éxito automático
+        out["autostop"] = out["success_over_tool"] = out["success_auto"] = False
     out["success_user"] = None
     return out
+
+
+def config_text(rows: list) -> str:
+    """Descripción de la configuración de la sesión: la de hoy (sin run_config) o los valores reales."""
+    base = "5 pasos DDIM + CUDA Graph, puente a 5 cm/s."
+    cfgs = [r.get("config") for r in rows]
+    if not any(cfgs):
+        return base
+    if not all(cfgs):
+        return "Configuración variable por intento (algunos sin run_config.json)."
+    keys = ("v_lin", "te_k", "n_act", "auto_stop", "smoother", "num_inference_steps", "use_cuda_graph")
+    if len({tuple(str(c.get(k)) for k in keys) for c in cfgs}) > 1:
+        return "Configuración variable por intento (ver columnas de la tabla)."
+    c = cfgs[0]
+    v = c.get("v_lin")
+    return (f"{c.get('num_inference_steps')} pasos DDIM{' + CUDA Graph' if c.get('use_cuda_graph') else ''}, "
+            f"puente a {'?' if v is None else format(100 * v, 'g')} cm/s, n_action_steps={c.get('n_act')}, "
+            f"temporal_ensemble_k={c.get('te_k')}, auto-stop {c.get('auto_stop')}, filtro (min_cutoff/beta) "
+            f"{c.get('smoother')}.")
 
 
 def write_summary(session: Path, rows: list, ref: dict):
@@ -200,11 +248,15 @@ def write_summary(session: Path, rows: list, ref: dict):
                  "camera_over_tool", "demo_height_range_m", "approach_height_ref_m", "reason", "final_view_ok",
                  "final_view_z", "final_scale_vs_demo_median", "tcp_end", "path_mm", "z_min", "speed_p95_mm_s",
                  "done_max"]
+    has_cfg = any(r.get("config") for r in rows)
+    if has_cfg:
+        flat_keys = flat_keys + ["v_lin", "te_k", "n_act", "auto_stop", "smoother", "done_cross_s"]
     with open(session / "trials.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(flat_keys)
         for r in rows:
-            w.writerow([json.dumps(r.get(k)) if isinstance(r.get(k), (list, dict)) else r.get(k) for k in flat_keys])
+            w.writerow([json.dumps(r.get(k)) if isinstance(r.get(k), (list, dict)) else
+                        (r.get("config") or {}).get(k, r.get(k)) for k in flat_keys])
     n = len(rows)
     k_auto = sum(bool(r["success_auto"]) for r in rows)
     judged = [r for r in rows if r.get("success_user") is not None]
@@ -235,7 +287,7 @@ def write_summary(session: Path, rows: list, ref: dict):
 
     md = ["# Ensayos de la política en el xArm5 real", "",
           "Modelos en la sesión: " + ", ".join("sin indicar" if m == "?" else f"`{m}`" for m in models)
-          + ". 5 pasos DDIM + CUDA Graph, puente a 5 cm/s.",
+          + ". " + config_text(rows),
           f"Referencia de la vista final: últimos frames de {ref['n_episodes']} demos de `{DATASET.name}`.", ""]
     if len(models) > 1:
         md += ["**Aviso:** la referencia de la vista final sale de ese mismo dataset para todos los modelos; no es un "
@@ -254,8 +306,9 @@ def write_summary(session: Path, rows: list, ref: dict):
            f"{np.median(times):.1f} s (demos: {ref['duration_s_median']:.1f} s de grabación)." if times else
            "* Sin paradas automáticas.", "",
            "| Intento | Modelo | Posición | Sobre la herramienta | Como en las demos | Usuario | Parada (s) | "
-           "Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) |",
-           "|---|---|---|---|---|---|---|---|---|---|"]
+           "Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) |"
+           + (" v_lin (m/s) | te_k | n_act | auto_stop | smoother | done_cross (s) |" if has_cfg else ""),
+           "|---|---|---|---|---|---|---|---|---|---|" + ("---|" * 6 if has_cfg else "")]
     for r in rows:
         user = {True: "sí", False: "no"}.get(r.get("success_user"), "—")
         rng = r.get("demo_height_range_m")
@@ -264,7 +317,10 @@ def write_summary(session: Path, rows: list, ref: dict):
                   f"{'sí' if r.get('success_over_tool') else 'no'} | "
                   f"{'sí' if r['success_auto'] else 'no'} | {user} | "
                   f"{r['autostop_s'] if r['autostop_s'] is None else round(r['autostop_s'], 1)} | "
-                  f"{zf} / {rng} | {r.get('final_view_z')}; {r.get('final_scale_vs_demo_median')} | {r.get('tcp_end')} |")
+                  f"{zf} / {rng} | {r.get('final_view_z')}; {r.get('final_scale_vs_demo_median')} | {r.get('tcp_end')} |"
+                  + (" " + " | ".join(str(({**(r.get("config") or {}), "done_cross_s": r.get("done_cross_s")}).get(k))
+                                      for k in ("v_lin", "te_k", "n_act", "auto_stop", "smoother", "done_cross_s"))
+                     + " |" if has_cfg else ""))
     (session / "summary.md").write_text("\n".join(md) + "\n")
     return k_auto, n, lo, hi
 

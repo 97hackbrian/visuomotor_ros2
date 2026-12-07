@@ -2,16 +2,19 @@
 # Un intento de la política en el xArm5 real, FLUJO RÁPIDO: el servidor de política se lanza una vez por sesión y cada
 # ensayo inicia su episodio con un servicio (sin relanzar policy_node: ahorra ~11 s o más por ensayo).
 # ADVERTENCIA: flujo rápido: SIN PROBAR en la Jetson (2026-11-29); respaldo: run_trial.sh
-#   tools/xarm5/real_trials/run_trial_fast.sh server-start            # una vez por sesión (MODEL_DIR, RESET_MAX_S)
+#   tools/xarm5/real_trials/run_trial_fast.sh server-start            # una vez por sesión (MODEL_DIR, RESET_MAX_S, TE_K, N_ACTION_STEPS, DONE_MODE, POLICY_EXTRA_ARGS)
 #   tools/xarm5/real_trials/run_trial_fast.sh server-status | server-stop
 #   tools/xarm5/real_trials/run_trial_fast.sh home   # vuelve a HOME3 con go_home3 (puente desarmado; sirve también para run_trial.sh)
 #   tools/xarm5/real_trials/run_trial_fast.sh --dry-run               # etapa B (puente en dry-run, no mueve)
 #   tools/xarm5/real_trials/run_trial_fast.sh trial ["c5 +90"]     # siguiente número automático; etiqueta opcional (recomendado: celda y orientación como en las demos v8)
 #   tools/xarm5/real_trials/run_trial_fast.sh next                  # qué número toca (también para run_trial.sh)
 #   tools/xarm5/real_trials/run_trial_fast.sh N ["label"]           # número explícito (como antes)
+#   tools/xarm5/real_trials/run_trial_fast.sh stop                  # termina SUAVEMENTE el intento en curso (otra terminal; desarma, no mueve)
 # Requisitos: iguales a run_trial.sh (brazo en HOME3, puente lanzado por el usuario, cámara, parada de emergencia).
 # Variables: JETSON, CONTAINER, SESSION, MAX_S, Z_MIN (como run_trial.sh) y MODEL_DIR (/ros_ws/model), RESET_MAX_S (5.0),
-# SERVER_TIMEOUT (180).
+# SERVER_TIMEOUT (180). Solo en server-start (parámetros de policy_node; sin ellas queda el YAML):
+#   TE_K=0.1 (temporal_ensemble_k), N_ACTION_STEPS=2 (n_action_steps), DONE_MODE=stop|free (free = el done no detiene:
+#   enable_neural_auto_stop:=false), POLICY_EXTRA_ARGS="-p nombre:=valor ..." (genérica). Cada intento guarda run_config.json.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 JETSON=${JETSON:-jetson@172.16.35.107}; CONTAINER=${CONTAINER:-visuomotor_orin_inference}
@@ -27,12 +30,12 @@ next_trial() {
   done
   echo $((m + 1))
 }
-usage() { sed -n '2,12p' "$0" | grep -E '^#   tools' >&2; }
+usage() { sed -n '2,20p' "$0" | grep -E '^#   tools' >&2; }
 # Argumentos: se resuelven antes de tocar la Jetson (la etiqueta va siempre después de 'trial' o de N)
 N=""; LABEL=""
 case "${1:-}" in
   next) echo "siguiente intento: $(next_trial) (sesión: ${SESSION#$REPO/})"; exit 0 ;;
-  server-start|server-stop|server-status|home|--dry-run) ;;
+  server-start|server-stop|server-status|home|--dry-run|stop) ;;
   trial) N=$(next_trial); shift; LABEL="$*" ;;
   ''|*[!0-9]*) usage; exit 2 ;;
   *) N=$((10#$1)); shift; LABEL="$*"
@@ -41,13 +44,30 @@ case "${1:-}" in
 esac
 LABEL=${LABEL:-unlabeled}
 J="ssh -o BatchMode=yes $JETSON"
+# Parada suave: un solo ssh, sin copiar scripts (se puede correr mientras 'trial' está en curso)
+if [ "${1:-}" = stop ]; then
+  $J "docker exec $CONTAINER touch /tmp/vtrials/STOP_TRIAL" && echo "parada suave pedida (el vigilante desarma y termina el intento)" \
+    || { echo "no se pudo pedir la parada"; exit 1; }
+  exit 0
+fi
+# Parámetros extra de policy_node (solo server-start): se combinan en POLICY_EXTRA_ARGS
+PEA=""
+if [ -n "${TE_K:-}" ]; then PEA="$PEA -p temporal_ensemble_k:=$TE_K"; fi
+if [ -n "${N_ACTION_STEPS:-}" ]; then PEA="$PEA -p n_action_steps:=$N_ACTION_STEPS"; fi
+case "${DONE_MODE:-stop}" in
+  stop) ;;
+  free) PEA="$PEA -p enable_neural_auto_stop:=false" ;;
+  *) echo "DONE_MODE inválido: ${DONE_MODE} (stop|free)"; exit 2 ;;
+esac
+if [ -n "${POLICY_EXTRA_ARGS:-}" ]; then PEA="$PEA $POLICY_EXTRA_ARGS"; fi
+PEA=${PEA# }
 BEEP=$HERE/.beeps; [ -f "$BEEP/inicio.wav" ] || python3 "$HERE/make_beeps.py" "$BEEP"
 play() { paplay "$1" 2>/dev/null || aplay -q "$1" 2>/dev/null || printf '\a'; }
 # Todos los scripts de jetson/ al contenedor (sin reconstruir la imagen)
 $J "rm -rf /tmp/vtrials_src && mkdir -p /tmp/vtrials_src" || { echo "sin conexión con $JETSON"; exit 1; }
 scp -q -o BatchMode=yes "$HERE"/jetson/*.py "$HERE"/jetson/*.sh "$JETSON":/tmp/vtrials_src/ || { echo "sin conexión con $JETSON"; exit 1; }
 $J "docker exec $CONTAINER mkdir -p /tmp/vtrials && docker cp /tmp/vtrials_src/. $CONTAINER:/tmp/vtrials/"
-DX="docker exec -e MAX_S=${MAX_S:-45} -e Z_MIN=${Z_MIN:-0.15} -e MODEL_DIR=$MODEL_DIR -e RESET_MAX_S=$RESET_MAX_S -e SERVER_TIMEOUT=$SERVER_TIMEOUT $CONTAINER /ros_ws/entrypoint.sh"
+DX="docker exec -e MAX_S=${MAX_S:-45} -e Z_MIN=${Z_MIN:-0.15} -e MODEL_DIR=$MODEL_DIR -e RESET_MAX_S=$RESET_MAX_S -e SERVER_TIMEOUT=$SERVER_TIMEOUT -e 'POLICY_EXTRA_ARGS=$PEA' $CONTAINER /ros_ws/entrypoint.sh"
 case "${1:-}" in
   server-start)
     timeout $((SERVER_TIMEOUT + 60)) $J "$DX bash /tmp/vtrials/policy_server.sh start" 2>&1 | grep -vE "UserWarning|warn\(|^$"
@@ -75,8 +95,14 @@ if [ "$RC" -ne 0 ]; then
   echo "ABORTO: el chequeo previo falló (código $RC): no se arma nada"; rmdir "$T" 2>/dev/null; play "$BEEP/fin.wav"; exit 1; fi
 timeout 60 $J "$DX python3 /tmp/vtrials/grab_home3.py >/dev/null 2>&1; docker cp $CONTAINER:/tmp/vtrials/pre.png /tmp/vtrials_pre.png" \
   && scp -q -o BatchMode=yes "$JETSON":/tmp/vtrials_pre.png "$T/pre.png"
+# Configuración REAL de los nodos de este intento (si falla, se avisa y se sigue)
+if RC_JSON=$(timeout 30 $J "$DX python3 /tmp/vtrials/run_config.py" 2>/dev/null | grep -E '^\{') && [ -n "$RC_JSON" ]; then
+  echo "$RC_JSON" > "$T/run_config.json"
+else
+  echo "AVISO: no se pudo guardar run_config.json (sigue el intento)"
+fi
 play "$BEEP/inicio.wav"; date "+INICIO intento $N %H:%M:%S"
-timeout 240 $J "$DX bash /tmp/vtrials/run_attempt_fast.sh" 2>&1 | grep -E "arm:|vigilante|ABORTO|forzando|episode_state|stop_episode|servidor|armed=|Auto-Stop|ERROR" | cut -c1-180
+timeout $((${MAX_S:-45} + 120)) $J "$DX bash /tmp/vtrials/run_attempt_fast.sh" 2>&1 | grep -E "arm:|vigilante|ABORTO|forzando|episode_state|stop_episode|servidor|armed=|Auto-Stop|ERROR" | cut -c1-180
 date "+FIN intento $N %H:%M:%S"; play "$BEEP/fin.wav"
 for f in final.png tcp.npy policy.log monitor.json timeseries.npz; do
   $J "docker cp $CONTAINER:/tmp/vtrials/$f /tmp/vtrials_$f" && scp -q -o BatchMode=yes "$JETSON:/tmp/vtrials_$f" "$T/$f"; done

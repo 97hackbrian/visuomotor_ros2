@@ -47,6 +47,17 @@ def _resolve(arg_value: str, yaml_value):
     return yaml_value if str(arg_value).strip() == "" else arg_value
 
 
+def _opt_float(context, name: str):
+    """Argumento numérico opcional: '' -> None (se usa el YAML); si no es número, error claro."""
+    text = LaunchConfiguration(name).perform(context).strip()
+    if text == "":
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        raise ValueError(f"{name}={text!r} no es un número") from None
+
+
 def launch_setup(context, *args, **kwargs):
     share = get_package_share_directory("visuomotor_bringup")
     params_file = LaunchConfiguration("params_file").perform(context)
@@ -64,6 +75,13 @@ def launch_setup(context, *args, **kwargs):
                                    brg.get("free_drive_enabled", False)))
     start_driver = _as_bool(LaunchConfiguration("start_driver").perform(context)) and not simulate
     start_smoother = _as_bool(LaunchConfiguration("start_smoother").perform(context))
+
+    overrides = {"dry_run": dry_run, "simulate_robot_state": simulate, "gripper_type": gripper_type,
+                 "free_drive_enabled": free_drive}
+    for speed_arg in ("max_linear_speed_m_s", "max_angular_speed_rad_s"):
+        speed = _opt_float(context, speed_arg)
+        if speed is not None:
+            overrides[speed_arg] = speed     # el puente valida el techo max_*_limit_* al arrancar
 
     if gripper_type not in GRIPPER_TYPES:
         raise ValueError(f"gripper_type={gripper_type!r} inválido. Opciones: {GRIPPER_TYPES}")
@@ -107,8 +125,7 @@ def launch_setup(context, *args, **kwargs):
         emulate_tty=True,
         parameters=[
             params_file,
-            {"dry_run": dry_run, "simulate_robot_state": simulate, "gripper_type": gripper_type,
-             "free_drive_enabled": free_drive},
+            overrides,
         ],
     ))
 
@@ -165,6 +182,10 @@ def generate_launch_description():
                               description="true = sin driver, robot simulado ('' = YAML)"),
         DeclareLaunchArgument("free_drive_enabled", default_value="",
                               description="true = habilita ~/free_drive_on/off ('' = YAML)"),
+        DeclareLaunchArgument("max_linear_speed_m_s", default_value="",
+                              description="Velocidad lineal máxima del puente en m/s ('' = YAML; techo max_linear_speed_limit_m_s)"),
+        DeclareLaunchArgument("max_angular_speed_rad_s", default_value="",
+                              description="Velocidad angular máxima del puente en rad/s ('' = YAML; techo max_angular_speed_limit_rad_s)"),
         DeclareLaunchArgument("start_driver", default_value="true",
                               description="Lanzar el driver xarm_api (false si ya corre aparte)"),
         DeclareLaunchArgument("start_smoother", default_value="true",

@@ -4,6 +4,7 @@
 #   tools/xarm5/real_trials/lab.sh stack camera-start|camera-stop|bridge-start dry|bridge-start real|bridge-stop|status
 #   tools/xarm5/real_trials/lab.sh view                        # foto de la cámara a $SESSION/views/home3_<HHMMSS>.png
 #   tools/xarm5/real_trials/lab.sh model-push <carpeta_checkpoint> [nombre]   # copia el modelo al contenedor de la Jetson
+#   tools/xarm5/real_trials/lab.sh smoother [<min_cutoff> <beta> [d_cutoff]]  # muestra o cambia el filtro /pose_smoother (vuelve al YAML si se relanza el puente)
 # Variables: JETSON, CONTAINER, SESSION (como run_trial_fast.sh) y JETSON_REPO (ruta del repo en la Jetson, sin valor
 # por defecto; si falta, 'check' se salta la comparación del HEAD y los SHA256SUMS).
 # 'bridge-start real' solo lanza el puente en modo real DESARMADO; armar es siempre una acción aparte del usuario.
@@ -15,7 +16,7 @@ JETSON_REPO=${JETSON_REPO:-}
 SSHO="-o BatchMode=yes -o ConnectTimeout=5"
 J="ssh $SSHO $JETSON"
 DX="docker exec $CONTAINER /ros_ws/entrypoint.sh"
-usage() { sed -n '2,6p' "$0" | grep -E '^#   tools' >&2; }
+usage() { sed -n '2,7p' "$0" | grep -E '^#   tools' >&2; }
 
 # Copia jetson/* al contenedor (mismo patrón que run_trial_fast.sh)
 push_scripts() {
@@ -99,5 +100,26 @@ case "${1:-}" in
     echo "sha256 verificado: $SHA_PC"
     echo "MODEL_DIR=/tmp/vtrials/models/$NAME"
     echo "AVISO: el modelo vive en /tmp del contenedor y se pierde si se recrea el contenedor." ;;
+  smoother)
+    # Sin argumentos: muestra los valores actuales; con valores: los fija (el nodo los relee cada 1 s) y los muestra
+    show_smoother() {
+      for p in min_cutoff beta d_cutoff; do
+        echo "pose_smoother $p: $(timeout 20 $J "$DX ros2 param get /pose_smoother $p" 2>&1 | filt | tr -d '\r')"; done
+    }
+    if [ $# -gt 1 ]; then
+      [ $# -ge 3 ] && [ $# -le 4 ] || { usage; exit 2; }
+      for v in "${@:2}"; do
+        [[ $v =~ ^[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$ ]] && awk -v x="$v" 'BEGIN{exit !(x > 0)}' \
+          || { echo "valor inválido (debe ser un número > 0): $v"; exit 2; }
+      done
+      # Los parámetros son double: un entero se escribe con ".0" (ros2 param set rechaza int en un double)
+      fl() { case "$1" in *[.eE]*) echo "$1" ;; *) echo "$1.0" ;; esac; }
+      MINC=$(fl "$2"); BETA=$(fl "$3"); DC=${4:+$(fl "$4")}
+      timeout 20 $J "$DX ros2 param set /pose_smoother min_cutoff $MINC" 2>&1 | filt
+      timeout 20 $J "$DX ros2 param set /pose_smoother beta $BETA" 2>&1 | filt
+      [ -n "$DC" ] && { timeout 20 $J "$DX ros2 param set /pose_smoother d_cutoff $DC" 2>&1 | filt; }
+      echo "(vuelven al YAML si se relanza el puente)"
+    fi
+    show_smoother; exit 0 ;;
   *) usage; exit 2 ;;
 esac

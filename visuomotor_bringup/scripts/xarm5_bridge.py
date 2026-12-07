@@ -211,6 +211,9 @@ class XArm5Bridge(Node):
             f"xarm5_bridge ready | mode={mode} | state={state} | gripper={self.gripper_type} | "
             f"orientation={self.orientation_mode} | DISARMED: call ~/arm to enable motion."
         )
+        self.get_logger().info(
+            f"Speed limits: linear {self.max_linear_speed:.3f} m/s (ceiling {self.max_linear_speed_limit:.3f}) | "
+            f"angular {self.max_angular_speed:.3f} rad/s (ceiling {self.max_angular_speed_limit:.3f})")
 
     # ------------------------------------------------------------------------------------------
     # Parámetros
@@ -258,6 +261,8 @@ class XArm5Bridge(Node):
         d("workspace_min_reach_m", 0.12)
         d("max_linear_speed_m_s", 0.05)
         d("max_angular_speed_rad_s", 0.5)
+        d("max_linear_speed_limit_m_s", 0.20)    # techo duro: ningún override de velocidad puede pasarlo
+        d("max_angular_speed_limit_rad_s", 1.5)
         d("max_target_distance_m", 0.25)
         d("servo_speed", 0.0)
         d("servo_acc", 0.0)
@@ -352,6 +357,8 @@ class XArm5Bridge(Node):
                                 float(g("workspace_min_reach_m")))
         self.max_linear_speed = float(g("max_linear_speed_m_s"))
         self.max_angular_speed = float(g("max_angular_speed_rad_s"))
+        self.max_linear_speed_limit = float(g("max_linear_speed_limit_m_s"))
+        self.max_angular_speed_limit = float(g("max_angular_speed_limit_rad_s"))
         self.max_target_distance = float(g("max_target_distance_m"))
         self.servo_speed = float(g("servo_speed"))
         self.servo_acc = float(g("servo_acc"))
@@ -443,6 +450,13 @@ class XArm5Bridge(Node):
                           ("servo_response_timeout_s", self.servo_response_timeout_s)):
             if val <= 0.0:
                 raise ValueError(f"{name} must be > 0 (got {val})")
+        # Techo duro de velocidad: un override (launch, CLI) no puede pasarlo
+        if self.max_linear_speed > self.max_linear_speed_limit:
+            raise ValueError(f"max_linear_speed_m_s={self.max_linear_speed} exceeds the hard limit "
+                             f"max_linear_speed_limit_m_s={self.max_linear_speed_limit}")
+        if self.max_angular_speed > self.max_angular_speed_limit:
+            raise ValueError(f"max_angular_speed_rad_s={self.max_angular_speed} exceeds the hard limit "
+                             f"max_angular_speed_limit_rad_s={self.max_angular_speed_limit}")
 
     # ------------------------------------------------------------------------------------------
     # Utilidades de servicios

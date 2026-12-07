@@ -1,7 +1,7 @@
 """Etapa C, vigilante: espera a que la política termine el RESET, registra el TCP y desarma el puente si la brida baja
 de --z-min, si el puente o el driver reportan un error, al pasar --max-s segundos de inferencia o 2 s después de la
 parada automática. Al final SIEMPRE desarma (sin frenos: el brazo queda sostenido en modo posición) y guarda un frame."""
-import argparse, json, time
+import argparse, json, os, time
 import numpy as np, rclpy, cv2
 from rclpy.node import Node
 from std_msgs.msg import Float32
@@ -9,6 +9,8 @@ from geometry_msgs.msg import PoseStamped
 from sensor_msgs.msg import Image
 from rcl_interfaces.msg import Log
 from std_srvs.srv import Trigger
+from rcl_interfaces.srv import GetParameters
+from rcl_interfaces.msg import ParameterType
 import tf2_ros
 ap = argparse.ArgumentParser()
 ap.add_argument("--log", default="/tmp/vtrials/policy.log")
@@ -18,6 +20,11 @@ ap.add_argument("--z-min", type=float, default=0.15)
 # este vigilante con /policy_node/start_episode. Sin estas opciones el comportamiento es el de siempre.
 ap.add_argument("--log-offset", type=int, default=0)
 ap.add_argument("--start-episode", action="store_true")
+# Parada suave pedida por el usuario (run_trial_fast.sh stop crea este archivo); se borra al empezar
+ap.add_argument("--stop-file", default="/tmp/vtrials/STOP_TRIAL")
+# Valores de respaldo del seguimiento del done si /policy_node no responde al servicio de parámetros
+ap.add_argument("--done-threshold", type=float, default=0.60)
+ap.add_argument("--done-patience", type=int, default=5)
 a = ap.parse_args()
 rclpy.init(); n = Node("stageC_monitor")
 buf = tf2_ros.Buffer(); tf2_ros.TransformListener(buf, n)
@@ -34,6 +41,25 @@ def log_cb(m):
 n.create_subscription(Log, "/rosout", log_cb, 100)
 n.create_subscription(Image, "/camera/camera/color/image_raw", lambda m: imgs.__setitem__("last", m), 2)
 cli = n.create_client(Trigger, "/xarm5_bridge/disarm")
+def policy_params(names, timeout=2.0):
+    """Lee parámetros de /policy_node con el servicio GetParameters; {} si no responde (nunca lanza)."""
+    try:
+        gc = n.create_client(GetParameters, "/policy_node/get_parameters")
+        if not gc.wait_for_service(timeout_sec=timeout):
+            return {}
+        req = GetParameters.Request(); req.names = list(names)
+        fut = gc.call_async(req); rclpy.spin_until_future_complete(n, fut, timeout_sec=timeout)
+        out = {}
+        for name, v in zip(names, fut.result().values if fut.result() else []):
+            if v.type == ParameterType.PARAMETER_BOOL:
+                out[name] = bool(v.bool_value)
+            elif v.type == ParameterType.PARAMETER_INTEGER:
+                out[name] = int(v.integer_value)
+            elif v.type == ParameterType.PARAMETER_DOUBLE:
+                out[name] = float(v.double_value)
+        return out
+    except Exception:
+        return {}
 def logtxt():
     try:
         if a.log_offset:
@@ -68,10 +94,21 @@ if a.start_episode:
     if not fs.result() or not fs.result().success:
         abort_start("start_episode falló: " + (fs.result().message if fs.result() else "SIN RESPUESTA"))
     print(f"[vigilante] episodio iniciado: {fs.result().message}", flush=True)
+# Archivo de parada: un resto de un intento anterior no debe terminar este
+try:
+    os.remove(a.stop_file)
+except OSError:
+    pass
+# Umbral y paciencia REALES del auto-stop (del nodo); si no responde, los argumentos
+pp = policy_params(("neural_auto_stop_threshold", "neural_auto_stop_patience_steps", "enable_neural_auto_stop"))
+done_thr = float(pp.get("neural_auto_stop_threshold", a.done_threshold))
+done_pat = int(pp.get("neural_auto_stop_patience_steps", a.done_patience))
+auto_stop_enabled = pp.get("enable_neural_auto_stop")
+done_cross_s, done_run, n_done_seen = None, 0, 0
 t_wait = time.time()
 while "RESET finalizado" not in logtxt():
     rclpy.spin_once(n, timeout_sec=0.1)
-    if time.time() - t_wait > 120:
+    if time.time() - t_wait > 120 or os.path.exists(a.stop_file):   # la parada también vale durante el RESET
         break
 t0 = time.time(); print(f"[vigilante] inferencia iniciada", flush=True)
 tcp, reason, t_auto = [], None, None
@@ -86,6 +123,22 @@ while True:
             tcp.append((now - t0,) + p)
     except Exception:
         pass
+    # Seguimiento del done: primera vez que queda >= umbral durante done_pat muestras seguidas
+    while n_done_seen < len(done):
+        t_d, v_d = done[n_done_seen]; n_done_seen += 1
+        if t_d < t0:
+            continue
+        done_run = done_run + 1 if v_d >= done_thr else 0
+        if done_cross_s is None and done_run >= done_pat:
+            done_cross_s = t_d - t0
+            print(f"[vigilante] done >= {done_thr:g} x {done_pat} a los {done_cross_s:.1f} s", flush=True)
+    if os.path.exists(a.stop_file):
+        reason = "parada pedida por el usuario"
+        try:
+            os.remove(a.stop_file)
+        except OSError:
+            pass
+        break
     if tcp and tcp[-1][3] < a.z_min:
         reason = f"VIGILANTE: brida a z={tcp[-1][3]:.3f} m < {a.z_min} m"; break
     if any(w[1] >= 40 and w[2] in ("xarm5_bridge", "ufactory_driver") and w[0] >= t0 for w in warns):
@@ -98,7 +151,8 @@ while True:
         reason = f"tiempo máximo ({a.max_s:.0f} s)"; break
     if now - last_print > 3 and tcp:
         last_print = now
-        print(f"[vigilante] t={now - t0:5.1f}s TCP=({tcp[-1][1]:.3f}, {tcp[-1][2]:.3f}, {tcp[-1][3]:.3f})", flush=True)
+        print(f"[vigilante] t={now - t0:5.1f}s TCP=({tcp[-1][1]:.3f}, {tcp[-1][2]:.3f}, {tcp[-1][3]:.3f}) "
+              f"done={'-' if not done else format(done[-1][1], '.2f')}", flush=True)
 # Desarmar SIEMPRE (no frena ni deshabilita motores: el puente vuelve a modo posición y el brazo queda sostenido)
 cli.wait_for_service(timeout_sec=3.0)
 f = cli.call_async(Trigger.Request()); rclpy.spin_until_future_complete(n, f, timeout_sec=5.0)
@@ -112,7 +166,8 @@ if "last" in imgs:
     im = np.frombuffer(bytes(m.data), np.uint8).reshape(m.height, m.width, -1)
     cv2.imwrite("/tmp/vtrials/final.png", cv2.cvtColor(im, cv2.COLOR_RGB2BGR))
 T = np.array(tcp)
-res = {"reason": reason, "disarm": disarm_msg, "inference_s": round(time.time() - t0, 1), "autostop_s": t_auto}
+res = {"reason": reason, "disarm": disarm_msg, "inference_s": round(time.time() - t0, 1), "autostop_s": t_auto,
+       "done_cross_s": None if done_cross_s is None else round(done_cross_s, 2), "auto_stop_enabled": auto_stop_enabled}
 if len(T) > 1:
     v = np.linalg.norm(np.diff(T[:, 1:], axis=0), axis=1) / np.maximum(np.diff(T[:, 0]), 1e-3)
     res.update({"tcp_start": np.round(T[0, 1:], 4).tolist(), "tcp_end": np.round(T[-1, 1:], 4).tolist(),

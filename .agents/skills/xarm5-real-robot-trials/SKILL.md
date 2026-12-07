@@ -74,10 +74,14 @@ Valores de `model`:
 | `run_trial_fast.sh --dry-run` | ensayo en seco (puente en dry-run). Trae el registro a `<session>/dry_run_*` | no |
 | `run_trial_fast.sh trial ["etiqueta"]` | un intento real, con número automático | **sí** |
 | `run_trial_fast.sh next` | qué número de intento toca | no |
+| `run_trial_fast.sh stop` | termina SUAVEMENTE el intento en curso (otra terminal): el vigilante desarma; motivo «parada pedida por el usuario» (no cuenta como éxito) | no |
+| `lab.sh smoother [<min_cutoff> <beta> [d_cutoff]]` | muestra o cambia el filtro `/pose_smoother` en caliente (vuelve al YAML si se relanza el puente) | no |
 | `tools/xarm5/real_trials/run_trial.sh --dry-run` / `run_trial.sh N "etiqueta"` | flujo normal (respaldo) | `N`: **sí** |
 
 Variables de entorno de los scripts: `JETSON`, `CONTAINER`, `SESSION`, `MAX_S`, `Z_MIN`, `MODEL_DIR`, `RESET_MAX_S` y
-`JETSON_REPO`.
+`JETSON_REPO`. Solo en `run_trial_fast.sh server-start` (parámetros de `policy_node`; sin ellas queda el YAML):
+`TE_K` (`temporal_ensemble_k`), `N_ACTION_STEPS` (`n_action_steps`), `DONE_MODE=stop|free` (`free`: el done no detiene el
+episodio) y `POLICY_EXTRA_ARGS="-p nombre:=valor ..."`. Cada intento guarda `run_config.json` con la configuración real.
 
 En el PC tiene que estar corriendo el contenedor `visuomotor_ros2` (`docker start visuomotor_ros2`): calcula las
 métricas y la gráfica de cada intento.
@@ -131,6 +135,11 @@ JETSON_REPO=<ruta> tools/xarm5/real_trials/lab.sh check
   tools/xarm5/real_trials/lab.sh stack camera-start
   BRIDGE_EXTRA_ARGS="gripper_type:=none" tools/xarm5/real_trials/lab.sh stack bridge-start real   # desarmado: no mueve
   tools/xarm5/real_trials/lab.sh stack status
+  ```
+- Otra velocidad del puente (techo duro `max_linear_speed_limit_m_s` 0,20 m/s y `max_angular_speed_limit_rad_s` 1,5
+  rad/s en el YAML; si se pasan, el puente no arranca):
+  ```bash
+  BRIDGE_EXTRA_ARGS="gripper_type:=none max_linear_speed_m_s:=0.08 max_angular_speed_rad_s:=0.8" tools/xarm5/real_trials/lab.sh stack bridge-start real
   ```
 - `stack=manual`: pedir al usuario las dos terminales del README («Flujo de prueba: los dos modos», paso 1) y
   comprobar con `lab.sh stack status`.

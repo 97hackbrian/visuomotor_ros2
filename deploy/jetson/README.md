@@ -404,6 +404,12 @@ Parámetros relevantes ya fijados en `config/jetson_policy_params.yaml`: `quater
 - **Resultados:** v8 6/6 y v7 6/7 (falló c7). Detalle en `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
 - **Flujo rápido:** funciona en la Jetson. La primera acción llega a 0,64–0,73 s del inicio del episodio, y cada
   intento tarda ~31 s menos.
+- **Reactividad por pasos (2026-12-07):** el puente acepta otra velocidad al lanzarlo
+  (`BRIDGE_EXTRA_ARGS="gripper_type:=none max_linear_speed_m_s:=0.08 max_angular_speed_rad_s:=0.8" tools/xarm5/real_trials/lab.sh stack bridge-start real`;
+  techo duro 0,20 m/s y 1,5 rad/s en `xarm5_real_params.yaml`, el puente no arranca si se pasa). El servidor acepta
+  `TE_K`, `N_ACTION_STEPS`, `DONE_MODE=free` (el done no detiene el episodio) y `POLICY_EXTRA_ARGS` en
+  `run_trial_fast.sh server-start`; `lab.sh smoother <min_cutoff> <beta>` cambia el filtro en caliente y
+  `run_trial_fast.sh stop` termina el intento en curso. Cada intento guarda `run_config.json` con lo real.
 - **Respaldo:** el flujo normal (`run_trial.sh`) también se probó con la imagen nueva.
 - **Sin pinza:** lanzar el puente con `gripper_type:=none`. Con `xarm_gripper`, el controlador da C19 y el puente
   no arma.
