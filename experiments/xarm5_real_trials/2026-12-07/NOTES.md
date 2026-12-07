@@ -62,9 +62,68 @@ intentos fueron exitosos y buenos.
 - `real_trial_metrics.py` usa como referencia de la vista final las demos de v7: no sirve como criterio estricto para
   estos modelos. Vale el juicio manual sobre `final.png`.
 
-## Siguiente (pedido del usuario)
+## Pedido del usuario tras los intentos 1–8
 
 1. Más reactividad: ajustar el suavizador de pose y la ventana de acciones ejecutadas por inferencia DDIM (y revisar el
    tope de velocidad del puente).
 2. Parámetro en `policy_node`: que el done detenga el episodio (como hoy) o un bucle libre que siga infiriendo y
    publique el done sin detenerse.
+
+Implementado en `951c115` (velocidad del puente por argumento con techo duro, `TE_K`, `N_ACTION_STEPS`, `DONE_MODE`,
+parada suave y `run_config.json` por intento) y desplegado en la Jetson (imagen reconstruida). Todo lo que sigue es T3 e35.
+
+## Reactividad (intentos 9–11, parada por el done)
+
+| Intento | Puente | `te_k` / `n_action_steps` | Parada (s) | p95 (mm/s) | Lectura |
+|---|---|---|---|---|---|
+| 9 | 5 cm/s | 0,1 / 2 | 40,5 | 45 | más lento que 1–8 |
+| 10 | 8 cm/s | 0,1 / 2 | 34,8 | 37 | sigue lento: no lo limita el puente |
+| 11 | 8 cm/s | 0 / 3 (YAML) | 28,1 | 75 | el usuario lo notó más reactivo |
+
+- `te_k` > 0 o `n_action_steps` 2 reducen el adelanto del comando sobre la pose medida (~2 mm): el brazo va más lento.
+- La política imita el ritmo de las demos (mediana 42 mm/s en movimiento, IQR 36–47, p90 68). A 8 cm/s el puente ya
+  no limita, y el filtro One-Euro (1,5 / 0,007) no es el cuello de botella.
+- Queda: política original (`te_k` 0, `n` 3) con el puente a 8 cm/s.
+
+## Modo libre (intentos 12–21: `DONE_MODE=free`, puente a 8 cm/s)
+
+- `policy_node` con `enable_neural_auto_stop: false`: sigue infiriendo y publica el done; el vigilante registra cuándo
+  superó 0,60 × 5 (`done_cross_s`). Cada intento lo terminó el usuario con la tecla S de una sesión tmux.
+- Herramienta libre, en la mesa o en la mano (las etiquetas quedaron todas iguales: «P4 … modo libre»).
+
+| Intento | Duración (s) | Cruce del done (s) | z mínima (m) | Recorrido (mm) | Recortes del puente |
+|---|---|---|---|---|---|
+| 12 | 60,7 | 6,9 | 0,335 | 902 | 0 |
+| 13 | 62,0 | 24,9 | 0,339 | 785 | 0 |
+| 14 | 77,8 | 31,8 | 0,224 | 981 | 2 |
+| 15 | 37,0 | 15,3 | 0,643 | 480 | 0 |
+| 16 | 47,0 | 26,8 | 0,242 | 833 | 1 |
+| 17 | 41,4 | 23,4 | 0,229 | 797 | 1 |
+| 18 | 39,5 | 19,8 | 0,292 | 856 | 8 |
+| 19 | 28,7 | — | 0,255 | 824 | 8 |
+| 20 | 29,5 | 23,7 | 0,282 | 604 | 0 |
+| 21 | 37,3 | 37,2 | 0,270 | 768 | 1 |
+
+- El done cruzó 0,60 × 5 en **9/10** (IC de Wilson al 95 %: 60–98 %), con mediana de 23,7 s. Lejos de la herramienta
+  queda en 0 (0–10 % de las inferencias con el TCP > 15 cm por encima de su altura final).
+- **El 19 no cruzó** (máximo 0,006). La herramienta estaba al fondo de la mesa, en el borde del alcance (x = 0,69 m), y
+  el puente recortó 8 comandos: el brazo no llegó a la distancia de las demos.
+- **Después del done, la política sigue bajando despacio.** En 16, 17, 19 y 21 terminó 3–6 cm por debajo de donde el done
+  se encendió, y el done se apagó al quedar la cámara más cerca que en las demos (16: 58 % a z ≈ 0,33 m, 0 % a 0,28 m).
+  El done responde a «a la distancia de las demos», no a «ya llegó». En modo libre, el usuario tiene que detenerlo; la
+  parada por el done es lo que sostiene la pose.
+- Los recortes del puente son clamps, no rechazos: el primer comando pide z = 0,750 (HOME3, en el techo de la caja), y los
+  de 18 y 19 son el borde del alcance (y = −0,31 m; x = 0,69 m).
+- 0 paradas por el piso (z mínima 0,224 m) y 0 por tiempo.
+
+## Herramientas que salieron de esta sesión
+
+- `tools/xarm5/real_trials/trial_tmux.sh` (`up`/`run`/`wait`/`status`/`down`) y `stop_key.sh`. Todos los intentos se
+  lanzan en una sesión tmux visible, con la tecla S para la parada suave. Pedido del usuario.
+- `real_trial_metrics.py`:
+  - cuenta aparte los intentos de modo libre (`free_mode`, `done_reached`);
+  - toma el modelo de `run_config.json`;
+  - sesiones viejas: salida idéntica byte a byte.
+- `plot_real_trial.py`: el límite del puente en la gráfica sale de `run_config.json` (antes decía siempre 5 cm/s).
+- Skill `xarm5-real-robot-trials` v0.3, con los argumentos `placement=grid|free`, `done_mode=stop|free`, `speed`,
+  `te_k`, `n_action_steps` y `smoother`.

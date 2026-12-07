@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-07 12:15.
+> **Última actualización:** 2026-12-07 13:40.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -32,10 +32,9 @@
 - **Archivo al disco WD (2026-12-06, terminado y verificado):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`. El PC
   pasó de 25 GB libres a 211 GB. Registro: `experiments/dataset_archive/2026-12-06/README.md`. `demonstrations_v7_done_fixed.zarr`
   quedó solo en `/mnt/wdc/backup_bc/respaldo/`.
-- **Jetson (2026-12-07):** código `cdd255c` e imagen reconstruida (respaldo `realsense-pre-2026-12-07`). T1 e35 y T3
-  e35 subidos con `lab.sh model-push` a `/tmp/vtrials/models/T1_e35` y `T3_e35`: se pierden si se recrea el contenedor.
-  Cámara y puente lanzados por el agente (`gripper_type:=none`), puente desarmado; el brazo quedó en el final del
-  intento 8, no en HOME3.
+- **Jetson (2026-12-07 13:40):** código `951c115` e imagen reconstruida. T1 e35 y T3 e35 en `/tmp/vtrials/models/`
+  (se pierden si se recrea el contenedor). Cámara y puente del agente (`gripper_type:=none`, 8 cm/s), puente
+  DESARMADO; servidor de política detenido. El brazo quedó en el final del intento 21 (z ≈ 0,27 m), no en HOME3.
 
 ## 2. Datasets (niveles de AGENTS §2.3)
 
@@ -69,19 +68,24 @@
   (4/4 cada uno, IC 95 % 51–100 %), en modo libre: mesa, herramienta en la mano y movida durante la aproximación.
   Pararon a la altura de la herramienta (TCP final 0,43–0,69 m); corrigen xy y orientación, pero lento. Latencia
   71–72 ms. Sin comparación entre T1 y T3 en una misma posición. `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
+- **T3 e35, tarde (intentos 9–21):**
+  - Reactividad: `te_k` 0,1 / `n` 2 fue más lento. Queda la política original (`te_k` 0, `n` 3) con el puente a 8 cm/s,
+    que el usuario notó más reactiva. La política imita el ritmo de las demos (42 mm/s).
+  - Modo libre (10 intentos, el usuario los termina con S): el done cruzó 0,60 × 5 en 9/10. Falló en el borde del
+    alcance. Pasado el done, la política sigue bajando 3–6 cm y el done se apaga.
 - **Archivados al disco (2026-12-06):** las corridas de simulación (`train_*` viejos, `train_500_dataV7_fixed`,
   `dppo_v7_rl_finetuned`, `train_v8_*`) y los pilotos v7 de 40 épocas. `policy_params.yaml` (simulación) y
   `rl_training_params.yaml` apuntan a ellas: restaurarlas con rsync antes de usar la simulación.
 
 ## 4. Pendientes, en orden
 
-1. **Reactividad y modo libre en la inferencia (pedido del usuario, 2026-12-07):**
-   - ajustar el suavizador de pose y la ventana de acciones ejecutadas por inferencia DDIM (y revisar el tope de 5 cm/s
-     del puente), porque T1/T3 siguen la herramienta pero lento;
-   - parámetro en `policy_node`: el done detiene el episodio (como hoy) o bucle libre que sigue infiriendo y publica el
-     done sin detenerse.
-   Después: comparar T1 y T3 en las mismas posiciones fijas; revisar la etiqueta del final de
-   `episode_432/434/454/468`; reanudar T6 cuando el usuario lo pida.
+1. **Ensayos con la skill `xarm5-real-robot-trials` v0.3** (2026-12-07): `placement=grid|free`, `done_mode=stop|free`,
+   `speed`, `te_k`, `n_action_steps` y `smoother`; siempre en tmux (`trial_tmux.sh`, tecla S = parada suave).
+   Reactividad y modo libre: hechos (`951c115`). Sin commit todavía: trials 9–21, NOTES, skill v0.3, `trial_tmux.sh`,
+   `stop_key.sh` y los arreglos de `real_trial_metrics.py` / `plot_real_trial.py`.
+   Siguiente: comparar T1 y T3 en las mismas posiciones fijas; si hace falta más velocidad, un factor de velocidad de
+   ejecución (código nuevo; requiere el OK del usuario). Revisar la etiqueta del final de `episode_432/434/454/468`;
+   reanudar T6 cuando el usuario lo pida.
 2. **T2 = R1 + 5a**, con el `_geom` nuevo (caja z 0,70 m) congelado junto al dataset; λ ~0,1–0,2. Otro entrenamiento
    requiere el OK del usuario.
 3. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°), con la skill `xarm5-real-robot-trials`.

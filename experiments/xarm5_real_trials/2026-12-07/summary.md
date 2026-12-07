@@ -1,30 +1,46 @@
 # Ensayos de la política en el xArm5 real
 
-Modelos en la sesión: `T1_e35`, `T3_e35`. 5 pasos DDIM + CUDA Graph, puente a 5 cm/s.
+Modelos en la sesión: `T1_e35`, `T3_e35`. Configuración variable por intento (algunos sin run_config.json).
 Referencia de la vista final: últimos frames de 76 demos de `demonstrations_real_v7_xarm5_v2.zarr`.
 
 **Aviso:** la referencia de la vista final sale de ese mismo dataset para todos los modelos; no es un criterio estricto para los modelos entrenados con otros datos.
 
-* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras), todos los modelos: 7/8 = 88 %** (IC Wilson 95 %: 53–98 %).
-* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia), todos los modelos: 3/8 = 38 %** (IC 95 %: 14–69 %).
+Las tasas de parada automática se calculan solo sobre los 11 intentos con auto-stop (modo normal); los 10 de modo libre van aparte.
+
+* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras), todos los modelos: 10/11 = 91 %** (IC Wilson 95 %: 62–98 %).
+* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia), todos los modelos: 4/11 = 36 %** (IC 95 %: 15–65 %).
 * **Juicio manual (criterio de referencia; revisa `final.png`), todos los modelos: 8/8 = 100 %** (IC 95 %: 68–100 %).
 * **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras), modelo T1_e35: 3/4 = 75 %** (IC Wilson 95 %: 30–95 %).
 * **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia), modelo T1_e35: 2/4 = 50 %** (IC 95 %: 15–85 %).
 * **Juicio manual (criterio de referencia; revisa `final.png`), modelo T1_e35: 4/4 = 100 %** (IC 95 %: 51–100 %).
-* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras), modelo T3_e35: 4/4 = 100 %** (IC Wilson 95 %: 51–100 %).
-* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia), modelo T3_e35: 1/4 = 25 %** (IC 95 %: 5–70 %).
+* **Llegó y se detuvo sobre la herramienta (parada automática + cámara sobre las tijeras), modelo T3_e35: 7/7 = 100 %** (IC Wilson 95 %: 65–100 %).
+* **Terminó como en las demos (criterio estricto de vista final: encuadre y distancia), modelo T3_e35: 2/7 = 29 %** (IC 95 %: 8–64 %).
 * **Juicio manual (criterio de referencia; revisa `final.png`), modelo T3_e35: 4/4 = 100 %** (IC 95 %: 51–100 %).
+* **Modo libre (el done no detiene; termina el usuario): el done superó umbral × paciencia en 9/10** (IC Wilson 95 %: 60–98 %); tiempo hasta ese cruce: mediana 23.7 s.
 * La altura frente a las demos del mismo lugar es solo informativa: en las demos la altura de parada sobre un mismo lugar varía ±7 cm.
 * «Sobre la herramienta» puede dar falsos negativos (si una franja oscura del borde de la vista final es la mayor componente oscura) y «como en las demos» es más estricta que el criterio de éxito; cuando hay juicio manual, ese es el resultado.
-* Parada automática: 8/8; tiempo hasta la parada: mediana 16.5 s (demos: 15.3 s de grabación).
+* Parada automática: 11/11; tiempo hasta la parada: mediana 20.9 s (demos: 15.3 s de grabación).
 
-| Intento | Modelo | Posición | Sobre la herramienta | Como en las demos | Usuario | Parada (s) | Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) |
-|---|---|---|---|---|---|---|---|---|---|
-| trial_001 | T3_e35 | mesa c5 0 (centro) | sí | sí | sí | 15.7 | 0.4256 / [0.188, 0.29] | [2.11, -0.16]; 0.96 | [0.5067, -0.0558, 0.4256] |
-| trial_002 | T3_e35 | en la mano, en alto | sí | no | sí | 23.2 | 0.5615 / [0.21, 0.442] | [5.49, 1.04]; 2.18 | [0.465, -0.0485, 0.5615] |
-| trial_003 | T3_e35 | en la mano, arriba a la izquierda | sí | no | sí | 13.3 | 0.6815 / [0.158, 0.49] | [-7.42, -0.18]; 1.41 | [0.3301, -0.0305, 0.6815] |
-| trial_004 | T3_e35 | en la mano, llevada hasta la cámara | sí | no | sí | 4.1 | 0.6925 / [0.158, 0.404] | [4.82, 1.63]; 2.82 | [0.2293, -0.0196, 0.6925] |
-| trial_005 | T1_e35 | mesa, izquierda lejos | no | sí | sí | 25.5 | 0.463 / [0.24, 0.345] | [-1.15, 1.36]; 0.82 | [0.5566, 0.2216, 0.463] |
-| trial_006 | T1_e35 | en la mano, lejos y en alto | sí | no | sí | 17.3 | 0.5691 / [0.188, 0.286] | [3.51, -4.34]; 3.76 | [0.5104, -0.0348, 0.5691] |
-| trial_007 | T1_e35 | sin herramienta al inicio, presentada por la izquierda | sí | no | sí | 11.4 | 0.6149 / [0.24, 0.404] | [-4.42, -3.55]; 4.05 | [0.303, 0.1449, 0.6149] |
-| trial_008 | T1_e35 | mesa, borde izquierdo (casi fuera de la imagen) | sí | sí | sí | 20.9 | 0.4415 / [0.24, 0.345] | [-0.42, -0.74]; 0.97 | [0.4887, 0.1829, 0.4415] |
+| Intento | Modelo | Posición | Sobre la herramienta | Como en las demos | Usuario | Parada (s) | Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) | v_lin (m/s) | te_k | n_act | auto_stop | smoother | done_cross (s) | done_reached |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| trial_001 | T3_e35 | mesa c5 0 (centro) | sí | sí | sí | 15.7 | 0.4256 / [0.188, 0.29] | [2.11, -0.16]; 0.96 | [0.5067, -0.0558, 0.4256] | None | None | None | None | None | None | None |
+| trial_002 | T3_e35 | en la mano, en alto | sí | no | sí | 23.2 | 0.5615 / [0.21, 0.442] | [5.49, 1.04]; 2.18 | [0.465, -0.0485, 0.5615] | None | None | None | None | None | None | None |
+| trial_003 | T3_e35 | en la mano, arriba a la izquierda | sí | no | sí | 13.3 | 0.6815 / [0.158, 0.49] | [-7.42, -0.18]; 1.41 | [0.3301, -0.0305, 0.6815] | None | None | None | None | None | None | None |
+| trial_004 | T3_e35 | en la mano, llevada hasta la cámara | sí | no | sí | 4.1 | 0.6925 / [0.158, 0.404] | [4.82, 1.63]; 2.82 | [0.2293, -0.0196, 0.6925] | None | None | None | None | None | None | None |
+| trial_005 | T1_e35 | mesa, izquierda lejos | no | sí | sí | 25.5 | 0.463 / [0.24, 0.345] | [-1.15, 1.36]; 0.82 | [0.5566, 0.2216, 0.463] | None | None | None | None | None | None | None |
+| trial_006 | T1_e35 | en la mano, lejos y en alto | sí | no | sí | 17.3 | 0.5691 / [0.188, 0.286] | [3.51, -4.34]; 3.76 | [0.5104, -0.0348, 0.5691] | None | None | None | None | None | None | None |
+| trial_007 | T1_e35 | sin herramienta al inicio, presentada por la izquierda | sí | no | sí | 11.4 | 0.6149 / [0.24, 0.404] | [-4.42, -3.55]; 4.05 | [0.303, 0.1449, 0.6149] | None | None | None | None | None | None | None |
+| trial_008 | T1_e35 | mesa, borde izquierdo (casi fuera de la imagen) | sí | sí | sí | 20.9 | 0.4415 / [0.24, 0.345] | [-0.42, -0.74]; 0.97 | [0.4887, 0.1829, 0.4415] | None | None | None | None | None | None | None |
+| trial_009 | T3_e35 | P1 T3e35 v5 k0.1 n2 libre | sí | sí | — | 40.5 | 0.4337 / [0.277, 0.474] | [1.18, -0.52]; 1.06 | [0.4379, 0.0246, 0.4337] | 0.05 | 0.1 | 2 | on | 1.5/0.007 | 40.46 | True |
+| trial_010 | T3_e35 | P2 T3e35 v8 k0.1 n2 libre | sí | no | — | 34.8 | 0.4425 / [0.277, 0.474] | [-1.61, 3.69]; 0.87 | [0.4838, 0.0668, 0.4425] | 0.08 | 0.1 | 2 | on | 1.5/0.007 | 34.29 | True |
+| trial_011 | T3_e35 | P2b T3e35 v8 k0 n3 libre | sí | no | — | 28.1 | 0.3937 / [0.24, 0.404] | [-0.07, 3.96]; 1.2 | [0.453, 0.1052, 0.3937] | 0.08 | 0.0 | 3 | on | 1.5/0.007 | 27.9 | True |
+| trial_012 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.3347 / [0.188, 0.296] | [4.47, 5.71]; 1.73 | [0.524, -0.0953, 0.3347] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 6.9 | True |
+| trial_013 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.3439 / [0.188, 0.296] | [1.59, 3.92]; 1.56 | [0.509, -0.0615, 0.3439] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 24.91 | True |
+| trial_014 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.2246 / [0.188, 0.296] | [0.84, 3.62]; 2.0 | [0.514, -0.0628, 0.2246] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 31.82 | True |
+| trial_015 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.6445 / [0.248, 0.49] | [-0.64, -2.76]; 0.51 | [0.4129, 0.0017, 0.6445] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 15.3 | True |
+| trial_016 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.2421 / [0.16, 0.335] | [4.76, 8.32]; 1.33 | [0.6258, 0.0022, 0.2421] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 26.78 | True |
+| trial_017 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.2306 / [0.16, 0.335] | [-0.06, 0.95]; 2.21 | [0.6139, -0.0307, 0.2306] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 23.38 | True |
+| trial_018 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.2951 / [0.171, 0.321] | [-1.76, -6.46]; 1.22 | [0.6241, -0.3132, 0.2951] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 19.78 | True |
+| trial_019 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.2549 / [0.16, 0.335] | [1.35, -5.53]; 1.22 | [0.6973, 0.0144, 0.2549] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | None | False |
+| trial_020 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.282 / [0.277, 0.49] | [-0.06, 4.09]; 0.89 | [0.4419, -0.0093, 0.282] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 23.74 | True |
+| trial_021 | T3_e35 | P4 T3e35 v8 k0 n3 modo libre | — | — | — | None | 0.2704 / [0.16, 0.296] | [3.76, -0.16]; 1.05 | [0.5732, -0.1164, 0.2704] | 0.08 | 0.0 | 3 | off | 1.5/0.007 | 37.2 | True |

@@ -124,7 +124,15 @@ def plot(trial: Path, session_ref: dict | None) -> Path:
         k = max(1, int(round(0.25 / np.median(dt))))                  # media móvil de 0,25 s
         vs = np.convolve(v, np.ones(k) / k, mode="same")
         ax.plot(tcp[1:, 0], vs * 100, color=C1, lw=1.6, label="Measured TCP speed (0.25 s mean)")
-    ax.axhline(5.0, color=GRAY, ls="--", lw=1.2, label="Bridge limit (5 cm/s)")
+    # Límite del puente: el de run_config.json si existe y es numérico; si no, 5 cm/s (sesiones antiguas)
+    lim_cm_s = 5.0
+    try:
+        v_cfg = json.loads((trial / "run_config.json").read_text())["xarm5_bridge"]["max_linear_speed_m_s"]
+        if isinstance(v_cfg, (int, float)) and not isinstance(v_cfg, bool) and v_cfg > 0:
+            lim_cm_s = float(v_cfg) * 100.0
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    ax.axhline(lim_cm_s, color=GRAY, ls="--", lw=1.2, label=f"Bridge limit ({lim_cm_s:g} cm/s)")
     ax.set_title("D) TCP speed", fontweight="bold")
     ax.set_xlabel("Time since policy start (s)")
     ax.set_ylabel("Speed (cm/s)")

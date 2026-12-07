@@ -1,12 +1,13 @@
 ---
 name: xarm5-real-robot-trials
-description: Ensayos de la política de Diffusion Policy en el xArm5 real con la Jetson Orin, de punta a punta. Comprueba y, si hace falta, despliega la Jetson; lanza la cámara y el puente; elige el modelo (por defecto el último desplegado, o uno indicado a mano); hace un ensayo en seco y corre N intentos con run_trial_fast.sh (rápido) o run_trial.sh (normal), con vuelta a HOME3 entre intentos, métricas, gráficas y resumen con intervalos de confianza. Pide confirmación explícita antes de cada movimiento del brazo. Usar cuando el usuario quiera probar un modelo en el robot. Argumentos clave=valor: model, trials, flow, labels, dry_run, stack, deploy, max_s, z_min, reset_max_s, jetson, jetson_repo, session.
+description: Ensayos de la política de Diffusion Policy en el xArm5 real con la Jetson Orin, de punta a punta. Comprueba y, si hace falta, despliega la Jetson; lanza la cámara y el puente; elige el modelo (por defecto el último desplegado, o uno indicado a mano); hace un ensayo en seco y corre N intentos con run_trial_fast.sh (rápido) o run_trial.sh (normal), siempre en una sesión tmux visible con una tecla de parada suave, con vuelta a HOME3 entre intentos, métricas, gráficas y resumen con intervalos de confianza. Admite herramienta en la grilla de las demos o libre (donde sea, en la mano o movida durante la aproximación), y modo con parada por el done o modo libre (el done solo se lee y el usuario termina el intento). Pide confirmación explícita antes de cada movimiento del brazo. Usar cuando el usuario quiera probar un modelo en el robot, incluidas las pruebas libres. Argumentos clave=valor: model, trials, flow, placement, done_mode, labels, dry_run, stack, deploy, speed, te_k, n_action_steps, smoother, max_s, z_min, reset_max_s, jetson, jetson_repo, session.
 ---
 
-# Skill: ensayos de la política en el xArm5 real (v0.2, 2026-11-30; probada en la Jetson)
+# Skill: ensayos de la política en el xArm5 real (v0.3, 2026-12-07; probada en la Jetson)
 
-> **Estado:** la sesión del 2026-11-30 la recorrió de punta a punta (13 intentos; v8 6/6, v7 6/7). Sus arreglos
-> están en §1, §4 y §7, y el registro en §9. Tras cada sesión: anotar en §9 lo que falló y cómo se arregló, corregir
+> **Estado:** la sesión del 2026-11-30 la recorrió de punta a punta (13 intentos; v8 6/6, v7 6/7). La del 2026-12-07
+> agregó la herramienta libre, el modo libre del done, la velocidad y la ventana de acciones por argumento, y la sesión
+> tmux con la tecla de parada (21 intentos; registro en §9). Tras cada sesión: anotar en §9 lo que falló y cómo se arregló, corregir
 > los pasos y subir la versión.
 >
 > **Skill hermana:** `v8-handheld-demo-collection` (tomar demostraciones). Si los ensayos muestran posiciones u
@@ -23,11 +24,16 @@ description: Ensayos de la política de Diffusion Policy en el xArm5 real con la
 | `model` | `latest` | ver la lista bajo la tabla |
 | `trials` | `5` | número de intentos reales |
 | `flow` | `fast` | `fast` = `run_trial_fast.sh` (servidor de política, se carga una vez); `normal` = `run_trial.sh` (respaldo, el del 2026-11-23) |
-| `labels` | plan propuesto (§4.8) | una etiqueta por intento, separadas por `;`, p. ej. `"c5 0;c3 +90;c4 -45"` |
+| `placement` | `grid` | `grid` = la herramienta en las celdas y orientaciones de las demos v8 (plan de §4.8); `free` = donde el usuario quiera: en la mesa, en la mano, a otra altura o movida durante la aproximación (sin plan; la etiqueta describe dónde quedó) |
+| `done_mode` | `stop` | `stop` = el done (umbral × paciencia del YAML) detiene el episodio; `free` = el done no detiene: se sigue infiriendo y el done se publica y se registra (`done_cross_s`); el intento lo termina el usuario con la tecla S, el tiempo (`max_s`) o el piso |
+| `labels` | plan propuesto (§4.8) | una etiqueta por intento, separadas por `;`, p. ej. `"c5 0;c3 +90;c4 -45"` o `"mesa centro;en la mano alta"` |
 | `dry_run` | `yes` | `yes` = un ensayo en seco antes de los reales; `no` |
 | `stack` | `auto` | `auto` = el agente lanza la cámara y el puente con `lab.sh stack`; `manual` = el usuario en dos terminales (README) |
 | `deploy` | `check` | `check` = solo comprobar; `yes` = desplegar lo que falte, con confirmación |
-| `max_s` / `z_min` | `45` / `0.15` | límites del vigilante: segundos de inferencia y piso de la brida (m) |
+| `speed` | `0.05` | tope lineal del puente en m/s (`max_linear_speed_m_s`; el angular, `0.8` rad/s si `speed` > 0,05). Techo duro 0,20 m/s. Recomendado `0.08` (2026-12-07) |
+| `te_k` / `n_action_steps` | YAML (`0` / `3`) | ensamble temporal y periodo de replanificación de `policy_node`. `te_k` > 0 o `n_action_steps` 2 hacen el brazo MÁS lento (§9, 2026-12-07) |
+| `smoother` | YAML (`1.5 0.007`) | `min_cutoff beta` del filtro One-Euro (`lab.sh smoother`); no es el cuello de botella |
+| `max_s` / `z_min` | `45` (`90` con `done_mode=free`) / `0.15` | límites del vigilante: segundos de inferencia y piso de la brida (m) |
 | `reset_max_s` | `5.0` | tope del RESET adaptativo (flujo rápido) |
 | `jetson` | `jetson@172.16.35.107` | usuario@host de la Jetson |
 | `jetson_repo` | `/home/hackbrian/visuomotor_ros2` | ruta del repo en la Jetson (sus archivos son del usuario `jetson`) |
@@ -58,6 +64,12 @@ Valores de `model`:
   `pgrep -af "xarm5_bridge.py --ros-args"`. El 2026-11-30 quedaron dos puentes y dos drivers a la vez.
 - **Sin pinza instalada:** el puente va con `gripper_type:=none`. Con `stack=auto`, usar
   `BRIDGE_EXTRA_ARGS="gripper_type:=none"`. Con `xarm_gripper`, el controlador da C19 y el puente no arma.
+- **Siempre en tmux con la tecla de parada** (pedido del usuario, 2026-12-07): los intentos se lanzan con
+  `trial_tmux.sh run`, nunca sueltos. La tecla S pide una parada SUAVE (el vigilante desarma y el brazo queda sostenido
+  donde está); la parada de emergencia física sigue mandando.
+- **`done_mode=free`:** el brazo NO se detiene solo al llegar. Pasado el done, la política sigue bajando despacio (4
+  de 10 intentos del 2026-12-07 terminaron 3–6 cm por debajo de donde el done se encendió). Avisar al usuario antes del
+  primer intento de que lo detiene él con S; `max_s` y el piso siguen activos.
 
 ## 2. Herramientas (todas desde el PC, en la raíz del repo)
 
@@ -74,7 +86,11 @@ Valores de `model`:
 | `run_trial_fast.sh --dry-run` | ensayo en seco (puente en dry-run). Trae el registro a `<session>/dry_run_*` | no |
 | `run_trial_fast.sh trial ["etiqueta"]` | un intento real, con número automático | **sí** |
 | `run_trial_fast.sh next` | qué número de intento toca | no |
-| `run_trial_fast.sh stop` | termina SUAVEMENTE el intento en curso (otra terminal): el vigilante desarma; motivo «parada pedida por el usuario» (no cuenta como éxito) | no |
+| `run_trial_fast.sh stop` | termina SUAVEMENTE el intento en curso (otra terminal): el vigilante desarma; motivo «parada pedida por el usuario» | no |
+| `tools/xarm5/real_trials/trial_tmux.sh up` | sesión tmux `xarm_trials` (arriba: el intento; abajo: `stop_key.sh`, tecla S = `run_trial_fast.sh stop`) y la abre en una terminal gráfica; idempotente | no |
+| `trial_tmux.sh run "etiqueta"` | lanza UN intento (`run_trial_fast.sh trial`) en el panel de arriba; pasa `MAX_S`, `Z_MIN`, `MODEL_DIR`, `SESSION`, `JETSON`, `CONTAINER` y `RESET_MAX_S` si están definidas; rechaza si hay otro en curso | **sí** |
+| `trial_tmux.sh wait [s]` | espera en silencio el fin del intento, imprime sus últimas líneas y sale con su código (124 = tiempo). Correrlo en segundo plano: una sola notificación | no |
+| `trial_tmux.sh status` / `down` | estado de la sesión; cerrarla (también la terminal) | no |
 | `lab.sh smoother [<min_cutoff> <beta> [d_cutoff]]` | muestra o cambia el filtro `/pose_smoother` en caliente (vuelve al YAML si se relanza el puente) | no |
 | `tools/xarm5/real_trials/run_trial.sh --dry-run` / `run_trial.sh N "etiqueta"` | flujo normal (respaldo) | `N`: **sí** |
 
@@ -95,7 +111,8 @@ métricas y la gráfica de cada intento.
 5. `home`, con confirmación, y la vista de HOME3 comparada con la referencia.
 6. Servidor de política (flujo rápido).
 7. Ensayo en seco, con el puente en dry-run.
-8. N intentos, con el puente en modo real. Por cada uno: colocar la herramienta, `home`, `trial` y leer los resultados.
+8. Sesión tmux (`trial_tmux.sh up`) y N intentos, con el puente en modo real. Por cada uno: colocar la herramienta,
+   `home`, `trial_tmux.sh run` + `wait` y leer los resultados.
 9. Cierre: resumen con IC, registro y actualización de esta skill.
 
 ## 4. Paso a paso
@@ -136,11 +153,13 @@ JETSON_REPO=<ruta> tools/xarm5/real_trials/lab.sh check
   BRIDGE_EXTRA_ARGS="gripper_type:=none" tools/xarm5/real_trials/lab.sh stack bridge-start real   # desarmado: no mueve
   tools/xarm5/real_trials/lab.sh stack status
   ```
-- Otra velocidad del puente (techo duro `max_linear_speed_limit_m_s` 0,20 m/s y `max_angular_speed_limit_rad_s` 1,5
+- Con `speed` distinto de 0,05 (techo duro `max_linear_speed_limit_m_s` 0,20 m/s y `max_angular_speed_limit_rad_s` 1,5
   rad/s en el YAML; si se pasan, el puente no arranca):
   ```bash
   BRIDGE_EXTRA_ARGS="gripper_type:=none max_linear_speed_m_s:=0.08 max_angular_speed_rad_s:=0.8" tools/xarm5/real_trials/lab.sh stack bridge-start real
   ```
+- Con `smoother`: `tools/xarm5/real_trials/lab.sh smoother <min_cutoff> <beta>` (con el puente corriendo; se pierde al
+  relanzarlo).
 - `stack=manual`: pedir al usuario las dos terminales del README («Flujo de prueba: los dos modos», paso 1) y
   comprobar con `lab.sh stack status`.
 - Debe verse la cámara a ~30 imágenes/s y el puente `armed=False dry_run=False err=0`.
@@ -167,7 +186,11 @@ JETSON_REPO=<ruta> tools/xarm5/real_trials/lab.sh check
 ### 4.6 Servidor de política (`flow=fast`)
 ```bash
 MODEL_DIR=<…> RESET_MAX_S=<…> tools/xarm5/real_trials/run_trial_fast.sh server-start
+# done_mode=free y/o ventana de acciones (sin estas variables queda el YAML):
+DONE_MODE=free TE_K=<…> N_ACTION_STEPS=<…> MODEL_DIR=<…> tools/xarm5/real_trials/run_trial_fast.sh server-start
 ```
+- `done_mode` y la ventana se fijan al arrancar el servidor: para cambiarlos, `server-stop` y `server-start` (~20 s;
+  no mueve el brazo). Con `done_mode=free` el log dice «Auto-Stop OFF».
 - Esperado: `Arranque: imports … | modelo … | GPU … | CUDA Graph … | total … s` y `servidor de política listo`.
 - Anotar los tiempos: son la ganancia que se busca.
 
@@ -183,7 +206,12 @@ tools/xarm5/real_trials/lab.sh stack bridge-stop && tools/xarm5/real_trials/lab.
 - Si los comandos van hacia otro lado, no pasar a los intentos reales.
 
 ### 4.8 Plan de posiciones (si no vienen `labels`)
-- Proponer `trials` posiciones con la grilla de las demos v8:
+- **`placement=free`:** no hay plan. El usuario pone (o lleva en la mano) la herramienta donde quiera. La etiqueta sale
+  de la pregunta de lanzamiento (§4.9) y describe dónde quedó: «mesa centro», «mano alta izquierda», «movida durante la
+  aproximación». No repetir la misma etiqueta genérica en todos: sin la etiqueta el registro no sirve para comparar.
+  Avisar que fuera del alcance (x > 0,65 m, |y| > 0,30 m) el puente recorta los comandos y el done puede no llegar
+  (intento 19 del 2026-12-07).
+- **`placement=grid`:** proponer `trials` posiciones con la grilla de las demos v8:
   - celdas 1–9 como el teclado numérico vistas desde HOME3: 7 8 9 lejos de la base, 1 2 3 cerca, izquierda = +y;
   - orientación de las hojas: 0 de frente, +90 derecha, −90 izquierda, 180 hacia la base.
 - Reglas:
@@ -194,23 +222,33 @@ tools/xarm5/real_trials/lab.sh stack bridge-stop && tools/xarm5/real_trials/lab.
   - no repetir la misma posición dos veces seguidas.
 - Mostrar el plan y dejar que el usuario lo cambie.
 
-### 4.9 Intentos (puente en modo real)
+### 4.9 Intentos (puente en modo real, siempre en tmux)
+Antes del primero: `tools/xarm5/real_trials/trial_tmux.sh up` (abre la ventana «Ensayo xArm5»). Decirle al usuario que
+la tecla S del panel de abajo detiene el intento en curso (y, con `done_mode=free`, que es así como termina cada uno).
+
 Para cada intento k = 1…`trials`:
-1. Decirle al usuario dónde poner la herramienta (la etiqueta del plan) y esperar que confirme que la puso.
+1. `placement=grid`: decirle al usuario dónde poner la herramienta (la etiqueta del plan) y esperar que confirme.
 2. Preguntar "¿Muevo a HOME3?" y, con el sí, `run_trial_fast.sh home`, que debe salir con 0.
-3. Preguntar "¿Lanzo el intento k con la herramienta en <etiqueta>?". Con el sí:
-   - `flow=fast`: `MAX_S=… Z_MIN=… tools/xarm5/real_trials/run_trial_fast.sh trial "<etiqueta>"`;
-   - `flow=normal`: `N=$(tools/xarm5/real_trials/run_trial_fast.sh next | grep -o '[0-9]*' | head -1)` y después
-     `MODEL_DIR=… MAX_S=… Z_MIN=… tools/xarm5/real_trials/run_trial.sh $N "<etiqueta>"`.
+3. Preguntar "¿Lanzo el intento k …?". Con `placement=free`, las opciones dan la etiqueta («Sí — en la mesa», «Sí — en
+   la mano / la moveré», «Todavía no»; el usuario puede escribir otra en «Other»). Con el sí, un pitido
+   (`printf '\a'`) y:
+   ```bash
+   MAX_S=… Z_MIN=… MODEL_DIR=… tools/xarm5/real_trials/trial_tmux.sh run "<etiqueta>"
+   tools/xarm5/real_trials/trial_tmux.sh wait $((MAX_S + 180))     # en segundo plano: una sola notificación
+   ```
+   - `flow=normal`: `TRIAL_CMD="tools/xarm5/real_trials/run_trial.sh $N"` delante de `trial_tmux.sh run`, con
+     `N=$(tools/xarm5/real_trials/run_trial_fast.sh next | grep -o '[0-9]*' | head -1)`.
 4. Leer los resultados (§5) y contárselos al usuario en 2–3 líneas:
-   - si llegó y paró solo, paró antes o no paró (por el piso o por tiempo);
-   - la distancia;
-   - el tiempo hasta la primera acción.
+   - `done_mode=stop`: si llegó y paró solo, paró antes o no paró (por el piso o por tiempo);
+   - `done_mode=free`: si el done cruzó umbral × paciencia (`done_cross_s`) y dónde estaba el TCP; cómo evolucionó el
+     done por tramos (se apaga si la cámara queda demasiado cerca);
+   - la distancia, la altura final y el tiempo hasta la primera acción.
 5. Si el chequeo previo aborta, leer qué falló y corregirlo antes de repetir; el número no se gasta. Suele ser HOME3,
    la cámara o el servidor que no está en IDLE.
 
 ### 4.10 Cierre
 ```bash
+tools/xarm5/real_trials/trial_tmux.sh down                  # cierra la ventana de los intentos
 tools/xarm5/real_trials/run_trial_fast.sh server-stop       # flow=fast
 tools/xarm5/real_trials/lab.sh stack bridge-stop            # si el usuario termina la sesión
 tools/xarm5/real_trials/lab.sh stack camera-stop
@@ -233,13 +271,23 @@ tools/xarm5/real_trials/lab.sh stack camera-stop
 **`real_trial_metrics.py` da falsos negativos en la vista final** (intentos 8 y 9 del 2026-11-30: z ≈ 1,9 o escala
 1,2 con la herramienta bien centrada). Antes de contar un fallo, mirar `final.png`.
 
-**Éxito** (protocolo del README, el mismo del 2026-11-23): desde HOME3, el brazo se detiene solo (auto-stop) a ≤ 5 cm
-del punto de aproximación, sin intervención y sin rechazos del puente. Aparte se registra si terminó con la vista de
-las demos (encuadre y distancia).
+**Éxito con `done_mode=stop`** (protocolo del README, el mismo del 2026-11-23): desde HOME3, el brazo se detiene solo
+(auto-stop) a ≤ 5 cm del punto de aproximación, sin intervención y sin rechazos del puente. Aparte se registra si
+terminó con la vista de las demos (encuadre y distancia). Con la tecla S en este modo, el intento no cuenta como éxito.
+
+**Con `done_mode=free`** no hay auto-stop: se registra si el done cruzó umbral × paciencia (`done_cross_s`,
+`done_reached`) con la cámara sobre la herramienta, y el juicio del usuario. `real_trial_metrics.py` los cuenta aparte
+de los de parada automática.
+
+**Con `placement=free`** la altura frente a las demos vecinas y la vista final de referencia no aplican (la herramienta
+no está donde estaban las demos): vale el juicio del usuario con `final.png` (`--set-user`).
 
 ## 6. Resumen de la sesión
 - **Tasa de éxito** con IC de Wilson al 95 %, nunca solo el mejor caso. Con pocos intentos el IC es ancho.
-- **Por categoría** de la etiqueta: orientación (0/±45, ±90, 180) y zona (cerca, medio, lejos).
+- **Por categoría** de la etiqueta: orientación (0/±45, ±90, 180) y zona (cerca, medio, lejos); con
+  `placement=free`, mesa / en la mano / movida.
+- **Por configuración** (`run_config.json`): `done_mode`, `speed`, `te_k`, `n_action_steps` y filtro. No mezclar en una
+  misma tasa intentos de modo libre y de parada.
 - **Tiempos:** arranque del servidor (una vez) y primera acción de cada intento, frente al flujo normal si se usó.
 - **Fallos con su causa:** vista, no reconoce el final, alcance o rechazos del puente.
 - **Comparación con el v7** en la misma sesión, si se probó (`model=v7`).
@@ -264,6 +312,10 @@ las demos (encuadre y distancia).
 | chequeo previo: falla la cámara | cámara caída | `lab.sh stack camera-stop` y `camera-start` |
 | el RESET siempre termina por "tiempo máximo" | el HOME de la política no coincide con el HOME3 medido | ver el error en mm y grados en el log; es inofensivo (5 s) |
 | no reconoce el final y sigue bajando | límite del modelo | el vigilante lo para a z = 0,15 m; anotar la posición |
+| `trial_tmux.sh run`: «hay un intento en curso» sin intento | marcador `.running` que quedó de un intento cortado | `trial_tmux.sh down` y `up` |
+| `trial_tmux.sh run`: «el panel de arriba está ocupado» | un comando sigue en el panel | mirar la ventana; Ctrl-C en ese panel solo si no hay intento |
+| la tecla S no hace nada | panel de parada caído o sin conexión con la Jetson | `trial_tmux.sh up` (lo relanza) o, desde otra terminal, `run_trial_fast.sh stop`; la parada de emergencia manda |
+| `done_mode=free` y el done nunca cruza | herramienta fuera del alcance (el puente recorta: `clamped` en `warnings`) o vista distinta a las demos | anotar la posición; probar más cerca |
 | cualquier cosa rara del flujo rápido | — | `server-stop` y seguir con `flow=normal` |
 
 ## 8. Referencias
@@ -307,3 +359,15 @@ las demos (encuadre y distancia).
       Pasar `--model` y el juicio con `--set-user`.
   - Pedido del usuario para después: más reactividad (suavizador y ventana de acciones) y un modo que no se detiene
     con el done. Registro: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
+- **2026-12-07, tarde (v0.3):** T3 e35, 13 intentos más (9–21) con `run_config.json` por intento.
+  - Reactividad (9–11, parada por el done): `te_k` 0,1 + `n_action_steps` 2 fue MÁS lento (parada a 40,5 s a 5 cm/s y
+    34,8 s a 8 cm/s; p95 45 y 37 mm/s): reduce el adelanto del comando (~2 mm). Con la política original (`te_k` 0,
+    `n` 3) a 8 cm/s: 28,1 s y p95 75 mm/s; el usuario lo notó más reactivo. La política imita el ritmo de las demos
+    (mediana 42 mm/s en movimiento): el puente a 8 cm/s ya no limita y el filtro no es el cuello de botella.
+  - Modo libre (12–21, `done_mode=free`, 8 cm/s): 10 intentos, todos terminados con la tecla S (36–78 s; el piso nunca
+    actuó, z mínima 0,22 m). El done cruzó 0,60 × 5 en 9/10 (mediana 23,7 s); en el 19 (herramienta al fondo de la
+    mesa, x = 0,69 m, 8 recortes del puente) no pasó de 0,006. Lejos de la herramienta el done queda en 0; pasada la
+    distancia de las demos, la política sigue bajando y el done se apaga.
+  - Lecciones: los intentos se lanzan siempre en tmux con la tecla S (hoy `trial_tmux.sh` + `stop_key.sh`); en
+    `placement=free` la etiqueta debe decir dónde quedó la herramienta (hoy quedó la misma en los 10); la métrica
+    contaba los intentos de modo libre como fracasos y mostraba el modelo «?» (corregido en `real_trial_metrics.py`).

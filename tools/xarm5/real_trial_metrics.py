@@ -151,7 +151,16 @@ def trial_model(row: dict) -> str:
         return parts[0]
     if row.get("model"):
         return str(row["model"])
+    # Sin etiqueta ni --model: carpeta del modelo que cargó el policy_node (run_config.json)
+    mdir = (row.get("config") or {}).get("model_dir")
+    if mdir:
+        return str(mdir)
     return "?"
+
+
+def is_free(row: dict) -> bool:
+    """True si el intento fue en modo libre (el done no detiene la política: ``enable_neural_auto_stop`` falso)."""
+    return bool(row.get("free_mode")) or (row.get("config") or {}).get("auto_stop") == "off"
 
 
 def trial_config(trial_dir: Path) -> dict:
@@ -168,7 +177,9 @@ def trial_config(trial_dir: Path) -> dict:
     stop = pol.get("enable_neural_auto_stop")
     sm = f"{smo.get('min_cutoff'):g}/{smo.get('beta'):g}" if all(
         isinstance(smo.get(k), (int, float)) for k in ("min_cutoff", "beta")) else None
-    return {"v_lin": brg.get("max_linear_speed_m_s"), "te_k": te, "n_act": pol.get("n_action_steps"),
+    ckpt = pol.get("checkpoint_path")
+    mdir = Path(str(ckpt).rstrip("/")).name if ckpt else None
+    return {"model_dir": mdir or None, "v_lin": brg.get("max_linear_speed_m_s"), "te_k": te, "n_act": pol.get("n_action_steps"),
             "auto_stop": None if stop is None else ("on" if stop else "off"), "smoother": sm,
             "num_inference_steps": pol.get("num_inference_steps"), "use_cuda_graph": pol.get("use_cuda_graph")}
 
@@ -185,6 +196,10 @@ def evaluate(trial_dir: Path, ref: dict, max_z: float, label: str, model: str = 
         out["config"] = cfg
     if mon.get("done_cross_s") is not None or "done_cross_s" in mon:
         out["done_cross_s"] = mon.get("done_cross_s")
+    if cfg or "done_cross_s" in mon:
+        out["done_reached"] = mon.get("done_cross_s") is not None
+    if cfg:
+        out["free_mode"] = cfg.get("auto_stop") == "off"
     out["autostop"] = mon.get("autostop_s") is not None and "parada automática" in str(mon.get("reason"))
     pre = cv2.imread(str(trial_dir / "pre.png")) if (trial_dir / "pre.png").exists() else None
     fin = cv2.imread(str(trial_dir / "final.png")) if (trial_dir / "final.png").exists() else None
@@ -220,6 +235,9 @@ def evaluate(trial_dir: Path, ref: dict, max_z: float, label: str, model: str = 
     if "parada pedida por el usuario" in str(mon.get("reason")):
         # Terminado a mano con `run_trial_fast.sh stop`: nunca cuenta como éxito automático
         out["autostop"] = out["success_over_tool"] = out["success_auto"] = False
+    if out.get("free_mode"):
+        # Modo libre: no hay auto-stop, así que esas medidas no aplican (no son fracasos)
+        out["autostop"] = out["success_over_tool"] = out["success_auto"] = None
     out["success_user"] = None
     return out
 
@@ -250,19 +268,22 @@ def write_summary(session: Path, rows: list, ref: dict):
                  "done_max"]
     has_cfg = any(r.get("config") for r in rows)
     if has_cfg:
-        flat_keys = flat_keys + ["v_lin", "te_k", "n_act", "auto_stop", "smoother", "done_cross_s"]
+        flat_keys = flat_keys + ["v_lin", "te_k", "n_act", "auto_stop", "smoother", "done_cross_s", "done_reached",
+                                     "free_mode"]
     with open(session / "trials.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(flat_keys)
         for r in rows:
             w.writerow([json.dumps(r.get(k)) if isinstance(r.get(k), (list, dict)) else
                         (r.get("config") or {}).get(k, r.get(k)) for k in flat_keys])
+    free = [r for r in rows if is_free(r)]
+    rows_all, rows = rows, [r for r in rows if not is_free(r)]     # tasas de auto-stop: solo modo normal
     n = len(rows)
     k_auto = sum(bool(r["success_auto"]) for r in rows)
     judged = [r for r in rows if r.get("success_user") is not None]
     lo, hi = wilson(k_auto, n)
     times = [r["autostop_s"] for r in rows if r.get("autostop_s") is not None]
-    models = sorted({trial_model(r) for r in rows})
+    models = sorted({trial_model(r) for r in rows_all})
 
     def rates(rs: list, who: str) -> list:
         m = len(rs)
@@ -287,15 +308,28 @@ def write_summary(session: Path, rows: list, ref: dict):
 
     md = ["# Ensayos de la política en el xArm5 real", "",
           "Modelos en la sesión: " + ", ".join("sin indicar" if m == "?" else f"`{m}`" for m in models)
-          + ". " + config_text(rows),
+          + ". " + config_text(rows_all),
           f"Referencia de la vista final: últimos frames de {ref['n_episodes']} demos de `{DATASET.name}`.", ""]
     if len(models) > 1:
         md += ["**Aviso:** la referencia de la vista final sale de ese mismo dataset para todos los modelos; no es un "
                "criterio estricto para los modelos entrenados con otros datos.", ""]
+    if free:
+        md += [f"Las tasas de parada automática se calculan solo sobre los {n} intentos con auto-stop (modo normal); "
+               f"los {len(free)} de modo libre van aparte.", ""]
     md += rates(rows, "todos los modelos")
     if len(models) > 1:
         for m in models:
-            md += rates([r for r in rows if trial_model(r) == m], f"modelo {m}")
+            sub = [r for r in rows if trial_model(r) == m]
+            if sub:
+                md += rates(sub, f"modelo {m}")
+    if free:
+        kd = sum(bool(r.get("done_reached")) for r in free)
+        ld, hd = wilson(kd, len(free))
+        tc = [r["done_cross_s"] for r in free if r.get("done_cross_s") is not None]
+        md.append(f"* **Modo libre (el done no detiene; termina el usuario): el done superó umbral × paciencia en "
+                  f"{kd}/{len(free)}** (IC Wilson 95 %: {100 * ld:.0f}–{100 * hd:.0f} %); tiempo hasta ese cruce: "
+                  + (f"mediana {np.median(tc):.1f} s." if tc else "sin cruces."))
+        md += user_rate(free, "modo libre")
     md += ["* La altura frente a las demos del mismo lugar es solo informativa: en las demos la altura de parada "
            "sobre un mismo lugar varía ±7 cm.",
            "* «Sobre la herramienta» puede dar falsos negativos (si una franja oscura del borde de la vista final "
@@ -307,20 +341,23 @@ def write_summary(session: Path, rows: list, ref: dict):
            "* Sin paradas automáticas.", "",
            "| Intento | Modelo | Posición | Sobre la herramienta | Como en las demos | Usuario | Parada (s) | "
            "Altura final / rango de las demos vecinas (m) | Vista final (z u, z v; escala) | Final TCP (m) |"
-           + (" v_lin (m/s) | te_k | n_act | auto_stop | smoother | done_cross (s) |" if has_cfg else ""),
-           "|---|---|---|---|---|---|---|---|---|---|" + ("---|" * 6 if has_cfg else "")]
-    for r in rows:
+           + (" v_lin (m/s) | te_k | n_act | auto_stop | smoother | done_cross (s) | done_reached |" if has_cfg else ""),
+           "|---|---|---|---|---|---|---|---|---|---|" + ("---|" * 7 if has_cfg else "")]
+    for r in rows_all:
         user = {True: "sí", False: "no"}.get(r.get("success_user"), "—")
         rng = r.get("demo_height_range_m")
         zf = (r.get("tcp_end") or [None, None, None])[2]
         md.append(f"| {r['trial']} | {trial_model(r)} | {r['label']} | "
-                  f"{'sí' if r.get('success_over_tool') else 'no'} | "
-                  f"{'sí' if r['success_auto'] else 'no'} | {user} | "
+                  f"{'—' if is_free(r) else ('sí' if r.get('success_over_tool') else 'no')} | "
+                  f"{'—' if is_free(r) else ('sí' if r['success_auto'] else 'no')} | {user} | "
                   f"{r['autostop_s'] if r['autostop_s'] is None else round(r['autostop_s'], 1)} | "
                   f"{zf} / {rng} | {r.get('final_view_z')}; {r.get('final_scale_vs_demo_median')} | {r.get('tcp_end')} |"
-                  + (" " + " | ".join(str(({**(r.get("config") or {}), "done_cross_s": r.get("done_cross_s")}).get(k))
-                                      for k in ("v_lin", "te_k", "n_act", "auto_stop", "smoother", "done_cross_s"))
+                  + (" " + " | ".join(str(({**(r.get("config") or {}), "done_cross_s": r.get("done_cross_s"),
+                                             "done_reached": r.get("done_reached")}).get(k))
+                                      for k in ("v_lin", "te_k", "n_act", "auto_stop", "smoother", "done_cross_s",
+                                                "done_reached"))
                      + " |" if has_cfg else ""))
+    rows = rows_all
     (session / "summary.md").write_text("\n".join(md) + "\n")
     return k_auto, n, lo, hi
 
@@ -363,6 +400,7 @@ def main(argv=None) -> int:
     rows_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + ("\n" if rows else ""))
     k, n, lo, hi = write_summary(session, rows, ref)
     k_over = sum(bool(r.get("success_over_tool")) for r in rows)
+    n = sum(not is_free(r) for r in rows)                    # solo intentos con auto-stop
     lo_o, hi_o = wilson(k_over, n)
     print(f"RESUMEN: sobre la herramienta {k_over}/{n} ({100 * k_over / max(n, 1):.0f} %, IC95 {100 * lo_o:.0f}-"
           f"{100 * hi_o:.0f} %) | como en las demos {k}/{n} ({100 * k / max(n, 1):.0f} %, IC95 {100 * lo:.0f}-{100 * hi:.0f} %)")

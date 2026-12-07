@@ -410,6 +410,11 @@ Parámetros relevantes ya fijados en `config/jetson_policy_params.yaml`: `quater
   `TE_K`, `N_ACTION_STEPS`, `DONE_MODE=free` (el done no detiene el episodio) y `POLICY_EXTRA_ARGS` en
   `run_trial_fast.sh server-start`; `lab.sh smoother <min_cutoff> <beta>` cambia el filtro en caliente y
   `run_trial_fast.sh stop` termina el intento en curso. Cada intento guarda `run_config.json` con lo real.
+- **Intentos en tmux (2026-12-07):** `tools/xarm5/real_trials/trial_tmux.sh up` abre una ventana con el intento
+  arriba y, abajo, la tecla S de parada suave (`stop_key.sh` → `run_trial_fast.sh stop`). Cada intento se lanza con
+  `trial_tmux.sh run "<etiqueta>"` y se espera con `trial_tmux.sh wait`. Resultado de esa tarde (T3 e35): la política
+  original (`TE_K` 0, `N_ACTION_STEPS` 3) a 8 cm/s es la más reactiva. Con `DONE_MODE=free`, el done cruzó 0,60 × 5 en
+  9 de 10 intentos, pero la política sigue bajando después del done: en ese modo la detiene el usuario.
 - **Respaldo:** el flujo normal (`run_trial.sh`) también se probó con la imagen nueva.
 - **Sin pinza:** lanzar el puente con `gripper_type:=none`. Con `xarm_gripper`, el controlador da C19 y el puente
   no arma.

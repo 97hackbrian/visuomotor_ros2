@@ -385,3 +385,15 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
   - Un solo responsable del puente por sesión: hubo dos puentes a la vez, uno del agente y otro del usuario.
   - `ros2 daemon stop` cuando la CLI dice «empty node name returned by the RMW layer».
   - `real_trial_metrics.py` da falsos negativos en la vista final: revisar `final.png`.
+- **Reactividad, modo libre y tmux (2026-12-07, T3 e35; `experiments/xarm5_real_trials/2026-12-07/NOTES.md`):**
+  - La velocidad la fija el ritmo de las demos que imita la política (mediana 42 mm/s), no el filtro. `temporal_ensemble_k`
+    0,1 y `n_action_steps` 2 la hacen MÁS lenta, porque reducen el adelanto del comando (~2 mm). La política original a
+    8 cm/s fue la más reactiva (p95 75 mm/s).
+  - `DONE_MODE=free` (`enable_neural_auto_stop: false`):
+    - el done cruzó 0,60 × 5 en 9/10, con mediana de 23,7 s; no cruzó en el borde del alcance (x = 0,69 m, comandos
+      recortados);
+    - pasado el done, la política sigue bajando 3–6 cm y el done se apaga: responde a «a la distancia de las demos»;
+    - lo que sostiene la pose es la parada por el done.
+  - Los intentos se lanzan siempre en tmux (`trial_tmux.sh`), con una tecla de parada suave para el usuario.
+    `real_trial_metrics.py` cuenta aparte los intentos de modo libre (`free_mode`, `done_reached`).
+  - Skill `xarm5-real-robot-trials` v0.3: `placement=grid|free` y `done_mode=stop|free`.
