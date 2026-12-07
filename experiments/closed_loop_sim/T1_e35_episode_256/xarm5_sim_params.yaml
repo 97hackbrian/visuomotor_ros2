@@ -1,0 +1,183 @@
+ufactory_driver:
+  ros__parameters:
+    baud_checkset: true
+    default_gripper_baud: 2000000
+    dof: 5
+    hw_ns: xarm
+    prefix: ''
+    report_type: dev
+    robot_ip: 192.168.1.228
+    robot_type: xarm
+    services:
+      clean_error: true
+      iden_tcp_load: true
+      motion_enable: true
+      set_gripper_enable: true
+      set_gripper_mode: true
+      set_gripper_position: true
+      set_gripper_speed: true
+      set_mode: true
+      set_servo_angle: true
+      set_servo_cartesian: true
+      set_state: true
+      set_tcp_load: true
+      set_teach_sensitivity: true
+      set_vacuum_gripper: true
+xarm5_bridge:
+  ros__parameters:
+    arm_plane_pitch_max: 1.48
+    arm_plane_pitch_min: -1.48
+    arm_plane_warn_deviation_rad: 0.15
+    base_frame: link_base
+    brake_check_enabled: true
+    brake_check_timeout_s: 2.0
+    brake_release_retries: 3
+    brake_retry_disable_cycle: false
+    brake_retry_pause_s: 0.3
+    brake_retry_wait_s: 1.5
+    brake_state_settle_s: 0.15
+    brakes_on_min_idle_s: 1.0
+    brakes_on_settle_s: 1.0
+    control_rate_hz: 30.0
+    dof: 5
+    dry_run: true
+    fixed_yaw: 0.0
+    free_drive_confirm_timeout_s: 3.0
+    free_drive_enabled: false
+    free_drive_heartbeat_timeout_s: 1.0
+    free_drive_heartbeat_topic: /xarm5_freedrive/heartbeat
+    free_drive_max_duration_s: 180.0
+    free_drive_payload_measured: true
+    free_drive_set_tcp_load: true
+    free_drive_settle_s: 0.5
+    free_drive_tcp_load_cog_mm:
+    - 40.0
+    - -10.0
+    - 20.0
+    free_drive_tcp_load_kg: 0.111
+    free_drive_teach_sensitivity: 5
+    gripper_close_threshold: -0.001
+    gripper_command_topic: /position_controller/commands
+    gripper_hysteresis: 0.0005
+    gripper_min_command_interval_s: 0.5
+    gripper_policy_closed_pos: -0.01
+    gripper_policy_open_pos: 0.0
+    gripper_state_joint_name: gripper
+    gripper_state_topic: /visuomotor/gripper_joint_states
+    gripper_type: xarm_gripper
+    home1_joints_rad:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    home2_joints_rad:
+    - 0.0
+    - 0.0
+    - 0.0
+    - -1.5707963
+    - 0.0
+    home3_joints_rad:
+    - -0.03414
+    - -0.73289
+    - -1.61376
+    - 1.91852
+    - -0.00825
+    home_acc_rad_s2: 10.0
+    home_speed_rad_s: 0.35
+    home_timeout_s: 30.0
+    hw_ns: xarm
+    joint_limit_margin_rad: 0.1
+    joint_lower_limits_rad:
+    - -6.283185
+    - -2.042035
+    - -3.822271
+    - -1.692969
+    - -6.283185
+    joint_upper_limits_rad:
+    - 6.283185
+    - 2.024582
+    - 0.174533
+    - 3.141593
+    - 6.283185
+    max_angular_speed_rad_s: 0.5
+    max_consecutive_failures: 5
+    max_home_joint_delta_rad:
+    - 1.2
+    - 3.2
+    - 3.2
+    - 3.2
+    - 3.2
+    max_linear_speed_m_s: 0.05
+    max_target_distance_m: 0.25
+    orientation_mode: arm_plane
+    publish_tcp_tf: true
+    robot_joint_states_topic: /xarm/joint_states
+    robot_state_timeout_s: 1.0
+    robot_states_topic: /xarm/robot_states
+    service_timeout_s: 3.0
+    servo_acc: 0.0
+    servo_response_timeout_s: 0.5
+    servo_speed: 0.0
+    sim_initial_rpy:
+    - 3.10176
+    - -0.42961
+    - -0.01136
+    sim_initial_xyz:
+    - 0.15009
+    - 0.0
+    - 0.75
+    simulate_robot_state: true
+    state_publish_rate_hz: 30.0
+    status_rate_hz: 1.0
+    target_timeout_s: 0.5
+    target_topic: /target_frame
+    tcp_frame: xarm_tcp
+    top_down_pitch: 0.0
+    top_down_roll: 3.14159265
+    unwind_speed_rad_s: 0.3
+    workspace_max_radius_xy: 0.7
+    workspace_max_reach_m: 0.6214
+    workspace_min_radius_xy: 0.15
+    workspace_min_reach_m: 0.12
+    workspace_shoulder_xyz_m:
+    - 0.0
+    - 0.0
+    - 0.267
+    workspace_wrist_offset_m:
+    - -0.076
+    - 0.0
+    - -0.097
+    workspace_x_max: 0.7
+    workspace_x_min: 0.15
+    workspace_y_max: 0.35
+    workspace_y_min: -0.35
+    workspace_z_max: 0.75
+    workspace_z_min: 0.1
+    xarm_gripper_action_name: /xarm_gripper/gripper_action
+    xarm_gripper_joint_closed: 0.85
+    xarm_gripper_joint_name: drive_joint
+    xarm_gripper_joint_open: 0.0
+    xarm_gripper_speed: 1500.0
+    yaw_max: 3.0892
+    yaw_min: -3.0892
+    yaw_offset: 0.0
+xarm5_robot_description:
+  ros__parameters:
+    attach_to: world
+    dof: '5'
+    hw_ns: xarm
+    joint_states_topic: /xarm/joint_states
+    robot_type: xarm
+xarm5_teleop_marker:
+  ros__parameters:
+    base_frame: link_base
+    bridge_namespace: /xarm5_bridge
+    confirm_window_s: 15.0
+    init_retry_s: 1.0
+    marker_scale: 0.25
+    marker_server_name: xarm5_teleop
+    publish_rate_hz: 20.0
+    target_topic: /target_frame
+    tcp_frame: xarm_tcp
+    tf_timeout_s: 0.2

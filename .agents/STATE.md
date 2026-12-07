@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-06 10:20.
+> **Última actualización:** 2026-12-07 10:00.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,26 +13,31 @@
 
 ## 1. Qué corre ahora
 
-- **T3 = R2 (dropout de z) desde el 2026-12-06 10:13:** `visuomotor_core/outputs/train_real_v8v9fd_R2_relative_ee_e180`
-  (tmux con ese nombre), 180 épocas a ~428 s → fin estimado ~09:25 del 7/12.
-  - **Plazo duro 09:30 del 7/12 (usuario):** lo vigila `tools/training_switch.sh` (proceso del host; registro
-    `visuomotor_core/outputs/training_switch.log`). Crea STOP limpio y la marca `DEADLINE_STOP`, que la cola acepta.
-  - **Misma receta que e125 y v7** (lr 1e-4, warmup 500, lote 64, EMA 0,75/0,9999, `relative_ee`, hemisferio `home`,
-    color jitter, `proprio_dropout` 0,15, semilla 0) + dropout de z p 0,5 con indicador.
-  - **Validación:** la MISMA lista que T1 (`_2026-12-06_val_episodes.json`, 48 demos).
-- **Cola:** `tools/run_training_queue.sh experiments/training_queues/queue_2026-12-06b_T3_T6.txt` (registro
-  `visuomotor_core/outputs/training_queue.log`): T3 → prueba corta R2+5b (lote 64) → T6 = R2+5b
-  (`train_real_v8v9fd_R2_5b_relative_ee_e150`). Cancelar lo que falta: `touch visuomotor_core/outputs/QUEUE_STOP`.
-- **T1 = R1, detenido el 2026-12-06 10:12 en la época 80** por la regla del usuario. A las 10:00, en la última hora,
-  ADE +0,20 % y FDE +0,15 % frente a un umbral de 1 %: ESTANCADO. En la época 75: ADE 9,26 mm, FDE 16,04, F1 0,80; la
-  pérdida de validación sube desde la época 10. Reanudable: `tools/train_with_monitor.sh train_real_v8v9fd_R1_relative_ee_e150 --resume`.
+- **Nada entrena (2026-12-07 10:00).** Para ensayar T1 y T3 hoy en el robot, el usuario pidió pausar el entrenamiento y
+  usar la GPU para las reproducciones.
+  - **T6 = R2+5b, EN PAUSA** desde el 2026-12-07 08:40, en el cierre de la época 4 (estado guardado en el paso 9213).
+    Reanudar: `TRAIN_TMUX_SESSION=train_real_v8v9fd_R2_5b_relative_ee_e150 tools/train_with_monitor.sh
+    train_real_v8v9fd_R2_5b_relative_ee_e150 --resume`. Va a ~7,8 min por época, 150 épocas. La cola quedó detenida; no
+    tenía más entradas.
+  - **T3 = R2 terminó completo:** 180 épocas el 2026-12-07 08:07. Mejor ADE/FDE en la época 130 (9,05 / 15,75 mm);
+    F1 del término máximo en la 35 (0,804).
+  - **T1 = R1:** detenido en la época 80 por la regla del 2026-12-06 (estancado). Reanudable con `--resume`.
+- **Épocas elegidas para el robot: T1 e35 y T3 e35.** Reproducción offline con la ruta de la Jetson sobre las 48 demos
+  de prueba, 3 semillas, y lazo cerrado simulado: 0 rechazos y auto-stop 8 de 8. Detalle en
+  `experiments/replay_v8v9fd_T1_T3/README.md`.
+  - Carpetas: `visuomotor_core/outputs/train_real_v8v9fd_R1_relative_ee_e150/replay_e35` y
+    `.../train_real_v8v9fd_R2_relative_ee_e180/replay_e35` (más `_s1` y `_s2`).
+  - Checkpoints: `.../checkpoints/epoch_35` de cada corrida.
+  - Resultado: corrigen el fallo de e125 a otras alturas. En las 20 demos v9, e125 no para en 7; T1 para en las 20 y
+    T3 en 19. Auto-stop 0,60 × 5 sin cambios.
 - **Dataset único rearmado (2026-12-06 13:00, toda v9 elevada):** veredicto LISTO; reemplazó el derivado y su `_geom`
   (469 demos, caja z 0,70 m sobre la mesa; cuadros utilizables 99,2 % → 99,9 %). El derivado es IDÉNTICO a `06b`
   (árbol, bytes y sha256 verificados), así que su `_geom` vale para `06b`: para T2 se congela junto a ella.
 - **Archivo al disco WD (2026-12-06, terminado y verificado):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`. El PC
   pasó de 25 GB libres a 211 GB. Registro: `experiments/dataset_archive/2026-12-06/README.md`. `demonstrations_v7_done_fixed.zarr`
   quedó solo en `/mnt/wdc/backup_bc/respaldo/`.
-- **Jetson:** apagada. Para cargar modelos nuevos (modos del estado / 5b) necesita el código actual.
+- **Jetson:** tiene el código del 2026-11-30. Para cargar T1 y T3 necesita el del 2026-12-05 o posterior (modos del
+  estado, commit `d194abf`): actualizarla y subir los modelos con la skill `xarm5-real-robot-trials` (`lab.sh model-push`).
 
 ## 2. Datasets (niveles de AGENTS §2.3)
 
@@ -68,11 +73,13 @@
 
 ## 4. Pendientes, en orden
 
-1. **Tras T3:**
-   - elegir la época de T1 (épocas 5–80) y de T3 por comportamiento: reproducción offline con la ruta de la Jetson y
-     auto-stop, error de parada por altura, ablación de imagen y comparación con e125 en las 23 de v8 + v9/Free-Drive;
-   - lazo cerrado simulado y latencia en la Jetson (`benchmark_jetson.py`) antes de desplegar;
-   - ensayo en el robot solo con un pedido explícito por acción.
+1. **Ensayos de T1 e35 y T3 e35 en el robot (hoy, los decide y opera el usuario):**
+   - actualizar la Jetson y subir los dos modelos;
+   - medir la latencia en la Jetson (`benchmark_jetson.py`);
+   - mantener el piso del vigilante;
+   - ensayar con la herramienta a otras alturas (lo que falla e125);
+   - cada movimiento, solo con un pedido explícito.
+   Después: revisar la etiqueta del final de `episode_432/434/454/468` (paran antes en todos los modelos) y reanudar T6.
 2. **T2 = R1 + 5a**, con el `_geom` nuevo (caja z 0,70 m) congelado junto al dataset; λ ~0,1–0,2. Otro entrenamiento
    requiere el OK del usuario.
 3. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°), con la skill `xarm5-real-robot-trials`.

@@ -1,0 +1,31 @@
+{
+  "episode": "episode_7",
+  "checkpoint": "visuomotor_core/outputs/train_real_v8v9fd_R1_relative_ee_e150/checkpoints/epoch_35",
+  "arm": "ARMED (dry-run: no commands are sent)",
+  "episode_mode": "auto",
+  "policy_commands_total": 654,
+  "bridge_rejections": 0,
+  "policy_errors": [],
+  "cuda_graph_captures": 1,
+  "startup_line": "Arranque: imports 2.5 s | modelo 0.2 s | GPU 0.1 s | CUDA Graph 0.3 s | total 3.1 s",
+  "tcp_samples": 826,
+  "policy_commands": 654,
+  "robot_displacement_m": [
+    0.32578138414382934,
+    0.056139688938856125,
+    -0.39016690850257874
+  ],
+  "demo_displacement_m": [
+    0.3718501627445221,
+    -0.022884054109454155,
+    -0.3940587341785431
+  ],
+  "displacement_cosine_similarity": 0.98660896816918,
+  "robot_path_m": 0.5376214174415156,
+  "neural_autostop": true,
+  "tcp_quat_norm_min": 0.9999999999999999,
+  "policy_command_rate_hz": 20.001423977086283,
+  "command_gap_ms_median": 50.01688003540039,
+  "command_gap_ms_p95": 65.3200626373291,
+  "command_gap_ms_max": 86.95268630981445
+}

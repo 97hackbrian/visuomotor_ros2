@@ -76,3 +76,30 @@
   - zarr con cientos de miles de archivos, symlinks o permisos que conservar: UN `.tar` verificado miembro a miembro,
     releyéndolo desde el disco. NTFS va a ~40 archivos/s con archivos chicos.
 - El original se borra solo si la copia coincide.
+
+## 7. Elección de las épocas de T1 y T3 para el robot (2026-12-07)
+- **Método.** `replay_policy_offline.py` con la ruta de la Jetson (auto-stop 0,60 × 5) sobre las 48 demos de prueba
+  del dataset `06b`: 23 v8 (las de validación de e125), 20 v9 y 5 Free-Drive.
+  - Épocas probadas: T1 35/50/65/80, T3 35/65/100/130/180, y e125 como referencia.
+  - Criterio fijado antes de ver los resultados: menos fallas (sin parar + prematuras > 1 s); después, menor error de
+    parada mediano.
+  - La ganadora se confirma con 3 semillas y con el lazo cerrado simulado.
+  - Comparación: `experiments/replay_v8v9fd_T1_T3/` (README y summary.json).
+- **Resultado: época 35 en los dos.**
+  - Las épocas posteriores suman de 2 a 4 fallas aunque el ADE mejora menos de 0,5 mm. Igual que en v8, con más épocas
+    empeora la decisión de parar.
+  - En las 20 demos v9, e125 no para en 7. T1 e35 para en las 20, en 3 semillas; T3 e35 en 19 (falla en
+    `episode_412`, 33 cm).
+  - Lazo cerrado simulado: 0 rechazos y auto-stop 8 de 8.
+- **Lecciones:**
+  - En la reproducción, una demo sin parada mide su «error de parada» con el último comando, que va pegado a la demo
+    (*teacher forcing*). Así, la mediana con las demos sin parada favorece al modelo que no para. Hay que informar el
+    error solo de las demos donde para y contar aparte las que no paran.
+  - 8 demos fallan en todos los modelos, e125 incluido, así que no distinguen entre épocas:
+    - 4 son v8 fuera de alcance;
+    - 4 paran más de 1 s antes del final etiquetado, a 1–4 cm de la meta. Lo más probable es la etiqueta; está por
+      revisar.
+  - Las reproducciones casi no cargan la GPU (~0,3 GB y 50 % con 3 en paralelo; ~27 s por demo). Conviene correr 6–7 a
+    la vez.
+  - Pausar un entrenamiento: `touch <run>/STOP` justo al cerrar una época. Guarda `training_state.pt` en ese paso;
+    después corre una evaluación final y sale. Reanudar con `train_with_monitor.sh <run> --resume`.
