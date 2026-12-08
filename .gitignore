@@ -125,6 +125,10 @@ datasets/raw_bags/
 datasets/raw_freedrive/
 # Carpeta temporal de envío a otro equipo (tar.zst grandes; se borra tras enviar)
 datasets/envio/
+# Archivos temporales de transferencias (sumas, paquetes .tar.zst y .sha) sueltos en datasets/
+datasets/SHA256SUMS
+datasets/*.sha
+datasets/*.tar.zst
 experiments/vio_gt/*/replay*/
 *.mcap
 # Corridas de medición con el robot (JSON, npz y figuras pequeñas): sí van a git
