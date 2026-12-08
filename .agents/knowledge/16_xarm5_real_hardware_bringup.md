@@ -397,3 +397,12 @@ pérdida de `robot_states` o 5 fallos seguidos. Control y publicación de TF van
   - Los intentos se lanzan siempre en tmux (`trial_tmux.sh`), con una tecla de parada suave para el usuario.
     `real_trial_metrics.py` cuenta aparte los intentos de modo libre (`free_mode`, `done_reached`).
   - Skill `xarm5-real-robot-trials` v0.3: `placement=grid|free` y `done_mode=stop|free`.
+- **Segunda tanda en modo libre (2026-12-07 tarde, intentos 22–42, T3 y T1 e35):**
+  - En toda la sesión, el done cruzó en 19/31 en modo libre (T3 18/26, T1 1/5).
+  - T3 eligió la tijera frente a pinzas azules y amarillas (3/3), pero fue a una caja naranja grande, y el done la
+    aceptó (intento 34).
+  - Fallas del done con la herramienta a la vista (4) y en el borde del alcance (3).
+  - Un intento bajó a z = 0,162 m junto a la base: el piso de 0,15 m es necesario.
+  - Si el usuario lanzó un puente propio (p. ej. al encender, con `free_drive_enabled` a 5 cm/s), preguntar antes de
+    detenerlo (`kill -INT` al `ros2 launch`) y relanzarlo a 8 cm/s; un solo puente.
+

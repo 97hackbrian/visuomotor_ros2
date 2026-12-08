@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-07 13:40.
+> **Última actualización:** 2026-12-08 (cierre de la sesión de robot del 2026-12-07).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -32,9 +32,10 @@
 - **Archivo al disco WD (2026-12-06, terminado y verificado):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`. El PC
   pasó de 25 GB libres a 211 GB. Registro: `experiments/dataset_archive/2026-12-06/README.md`. `demonstrations_v7_done_fixed.zarr`
   quedó solo en `/mnt/wdc/backup_bc/respaldo/`.
-- **Jetson (2026-12-07 13:40):** código `951c115` e imagen reconstruida. T1 e35 y T3 e35 en `/tmp/vtrials/models/`
-  (se pierden si se recrea el contenedor). Cámara y puente del agente (`gripper_type:=none`, 8 cm/s), puente
-  DESARMADO; servidor de política detenido. El brazo quedó en el final del intento 21 (z ≈ 0,27 m), no en HOME3.
+- **Jetson y robot (2026-12-07 15:55, sesión cerrada):** código `951c115` e imagen reconstruida. El usuario apagó la
+  Jetson y el xArm5 (brazo fuera de HOME3). Próxima sesión: `lab.sh check`; `model-push` de T1/T3 e35 si faltan;
+  si hay un puente del usuario (5 cm/s, `free_drive_enabled`), preguntar antes de relanzarlo a 8 cm/s; HOME3 con
+  confirmación; `trial_tmux.sh up`.
 
 ## 2. Datasets (niveles de AGENTS §2.3)
 
@@ -73,19 +74,27 @@
     que el usuario notó más reactiva. La política imita el ritmo de las demos (42 mm/s).
   - Modo libre (10 intentos, el usuario los termina con S): el done cruzó 0,60 × 5 en 9/10. Falló en el borde del
     alcance. Pasado el done, la política sigue bajando 3–6 cm y el done se apaga.
+- **Tarde (intentos 22–42, modo libre, herramienta libre, con distractores):** en toda la sesión, el done cruzó en
+  19/31 (T3 18/26, T1 1/5).
+  - T3 elige la tijera frente a pinzas de otro color (3/3), pero fue a una caja naranja (34): se guía por el color.
+  - Fallas del done con la herramienta a la vista (28, 37, 38, 39) y en el borde del alcance (26, 33, 42).
+  - El 30 bajó a z 0,162 m (el piso de 0,15 es necesario). Detalle: NOTES.md de la sesión, segunda tanda.
 - **Archivados al disco (2026-12-06):** las corridas de simulación (`train_*` viejos, `train_500_dataV7_fixed`,
   `dppo_v7_rl_finetuned`, `train_v8_*`) y los pilotos v7 de 40 épocas. `policy_params.yaml` (simulación) y
   `rl_training_params.yaml` apuntan a ellas: restaurarlas con rsync antes de usar la simulación.
 
 ## 4. Pendientes, en orden
 
-1. **Ensayos con la skill `xarm5-real-robot-trials` v0.3** (2026-12-07): `placement=grid|free`, `done_mode=stop|free`,
-   `speed`, `te_k`, `n_action_steps` y `smoother`; siempre en tmux (`trial_tmux.sh`, tecla S = parada suave).
-   Reactividad y modo libre: hechos (`951c115`). Sin commit todavía: trials 9–21, NOTES, skill v0.3, `trial_tmux.sh`,
-   `stop_key.sh` y los arreglos de `real_trial_metrics.py` / `plot_real_trial.py`.
-   Siguiente: comparar T1 y T3 en las mismas posiciones fijas; si hace falta más velocidad, un factor de velocidad de
-   ejecución (código nuevo; requiere el OK del usuario). Revisar la etiqueta del final de `episode_432/434/454/468`;
-   reanudar T6 cuando el usuario lo pida.
+0. **Entrenar los T restantes (T6, T2, T4) en otro equipo de mayor capacidad (usuario, 2026-12-08).** El envío está en
+   `datasets/envio/` (ignorado por git; 27 GB): `06b` + listas de validación, `_geom` y la corrida de T6 en la época 4,
+   como `.tar.zst` con `SHA256SUMS` y `LEEME.md`. El receptor tiene ~56 GB libres: recibir con `croc --stdout` y
+   extraer en streaming (~41 GB extraído). **Borrar `datasets/envio/` cuando el usuario confirme que llegó bien.**
+   Propuesto: allá, congelar el `_geom` renombrándolo con fecha y dejándolo de solo lectura, sin copiarlo (falta el OK).
+1. **Más pruebas de T1/T3 en el robot (pedido del usuario, «otro día»)** con la skill `xarm5-real-robot-trials` v0.3
+   (siempre en tmux). Propuesto: T1 frente a T3 en las mismas posiciones fijas (`placement=grid`, `done_mode=stop`) y
+   escenas con distractores etiquetadas. Opcional: barrido offline de `n_action_steps` (2/3/4/6/8) y de los pasos DDIM
+   (3/5/8) antes del robot. Más velocidad (factor de ejecución): código nuevo, con el OK del usuario. Después: revisar
+   la etiqueta del final de `episode_432/434/454/468`; reanudar T6 cuando el usuario lo pida.
 2. **T2 = R1 + 5a**, con el `_geom` nuevo (caja z 0,70 m) congelado junto al dataset; λ ~0,1–0,2. Otro entrenamiento
    requiere el OK del usuario.
 3. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°), con la skill `xarm5-real-robot-trials`.

@@ -127,3 +127,60 @@ parada suave y `run_config.json` por intento) y desplegado en la Jetson (imagen 
 - `plot_real_trial.py`: el límite del puente en la gráfica sale de `run_config.json` (antes decía siempre 5 cm/s).
 - Skill `xarm5-real-robot-trials` v0.3, con los argumentos `placement=grid|free`, `done_mode=stop|free`, `speed`,
   `te_k`, `n_action_steps` y `smoother`.
+
+## Herramienta libre y modo libre, segunda tanda (intentos 22–42, 14:46–15:55)
+
+- **Configuración:** igual que en los intentos 12–21: `DONE_MODE=free`, puente a 8 cm/s, `te_k` 0 y `n` 3, y siempre
+  en tmux (`trial_tmux.sh`, tecla S).
+  - El usuario apagó y volvió a encender la Jetson. Su puente (5 cm/s, `free_drive_enabled`) se detuvo con su OK y se
+    relanzó a 8 cm/s.
+  - T1 e35 se volvió a subir con `model-push`, porque se había perdido.
+- **Modelos:** T3 e35 en los intentos 22–24 y 30–42; T1 e35 en los intentos 25–29.
+
+| Intento | Modelo | Escena (de `pre.png`) | Fin | Cruce del done (s) | Máx. done | z mín. (m) | Recortes | Lectura |
+|---|---|---|---|---|---|---|---|---|
+| 22 | T3 | mesa centro | S 70 s | 15,2 | 1,00 | 0,21 | 0 | done encendido a z 0,33–0,38; después siguió bajando y derivó a la derecha |
+| 23 | T3 | herramienta en la mano, a la derecha (etiqueta «mesa») | 90 s | 7,3 | 1,00 | 0,27 | 8 | siguió la mano alta (z ≈ 0,73, techo de la caja) |
+| 24 | T3 | en la mano y después sobre la mesa | 90 s | 15,3 | 1,00 | 0,30 | 3 | done con el brazo alto; volvió a subir sobre la mesa |
+| 25 | T1 | en la mano / movida | S 41 s | 19,8 | 1,00 | 0,26 | 0 | igual que T3: siguió bajando y el done se apagó |
+| 26 | T1 | en la mano / movida | S 37 s | — | 0,06 | 0,23 | 6 | borde del alcance (x 0,70) |
+| 27 | T1 | en la mano / movida | S 39 s | — | 0,595 | 0,37 | 0 | quedó justo bajo el umbral |
+| 28 | T1 | mesa lejos, hojas a ~180° | S 45 s | — | 0,01 | 0,21 | 0 | llegó encima; el done no subió |
+| 29 | T1 | mesa, junto a la base | S 24 s | — | 0,19 | 0,26 | 0 | perdió la herramienta de vista |
+| 30 | T3 | mesa, junto a la base (el usuario con una regla) | S 35 s | 29,3 | 0,79 | **0,162** | 0 | la encontró, pero llegó a 1,2 cm del piso del vigilante |
+| 31 | T3 | mantel doblado: herramienta sobre la madera | S 48 s | 20,3 | 0,80 | 0,29 | 0 | llegó; done débil (< 10 % de las inferencias) |
+| 32 | T3 | mantel doblado; herramienta en la mano | 90 s | 30,3 | 1,00 | 0,27 | 0 | **el mejor:** done encendido 60 s seguidos (61–100 %), sostenido sobre la herramienta (z 0,31 → 0,28) |
+| 33 | T3 | 2 tijeras + caja naranja | S 55 s | — | 0,18 | 0,27 | 8 | fue a la tijera del fondo; borde del alcance |
+| 34 | T3 | 2 tijeras + caja naranja al fondo | S 70 s | 27,0 | 1,00 | 0,34 | 8 | **fue a la caja naranja** y el done la tomó como meta (100 % a 50–60 s) |
+| 35 | T3 | caja naranja al frente + 2 tijeras | S 31 s | — | 0,19 | 0,63 | 5 | no eligió: quedó alto y giró la muñeca ~90° |
+| 36 | T3 | 2 tijeras (sin caja) | S 15 s | — | 0,01 | 0,44 | 0 | fue a la izquierda; cortado a media aproximación |
+| 37 | T3 | 2 tijeras | S 29 s | — | 0,40 | 0,25 | 0 | llegó a la izquierda, muy cerca; el done no cruzó |
+| 38 | T3 | 2 tijeras rojas | S 34 s | — | 0,20 | 0,27 | 0 | llegó a la derecha, centrada; el done no cruzó |
+| 39 | T3 | tijera + pinzas azules y amarillas | S 29 s | — | 0,01 | 0,27 | 6 | eligió la tijera; el done no subió |
+| 40 | T3 | tijera + pinzas azules y amarillas | S 28 s | 21,9 | 0,80 | 0,24 | 0 | eligió la tijera; el done cruzó |
+| 41 | T3 | tijera encimada con las pinzas amarillas | S 39 s | 33,1 | 1,00 | 0,25 | 0 | eligió la tijera; el done cruzó |
+| 42 | T3 | una tijera en la mano y otra en la mesa, lejos, + pinzas | S 38 s | — | 0,01 | 0,35 | 8 | fue a la de la mesa (x 0,65), borde del alcance |
+
+**Balance:**
+- **Modo libre en la sesión (12–42; `summary.md`):** el done superó 0,60 × 5 en 19 de 31 intentos (IC 44–76 %), con
+  una mediana de 23,4 s hasta el cruce.
+  - T3: 18 de 26.
+  - T1: 1 de 5 (en la mañana, con parada por el done, había parado 4/4).
+- **Elección del objetivo con distractores:**
+  - El modelo no confunde la tijera con pinzas de otro color (39–41, 3/3 eligieron la tijera).
+  - Con otro objeto naranja grande sí se confunde: en el 34 fue a la caja y el done la aceptó; en el 35 no eligió.
+  - Entre dos tijeras elige una sin dudar (36–38).
+  - Lectura: la política se guía en buena medida por el color naranja-rojo. Las demos tienen una sola herramienta.
+- **Fallas del done, con la cámara sobre la herramienta (28, 37, 38, 39):**
+  - el done no subió, o subió por debajo del umbral;
+  - en las demás fallas, el brazo terminó en el borde del alcance (26, 33, 42: x ≈ 0,65–0,70 y recortes del puente).
+  - Bajar rápido (p95 73–81 mm/s) parece pasar de largo la distancia de las demos: la ventana del done es corta.
+    Está por verificar.
+- **Escena:** con el mantel doblado (31, 32) la aproximación funcionó; el 32 fue el mejor de la sesión.
+- **Seguridad:**
+  - El intento 30 bajó a z = 0,162 m, junto a la base. El piso de 0,15 m es necesario.
+  - El 23 y el 24 rozaron el techo de la caja (z 0,75) siguiendo la mano.
+
+**Por hacer en la próxima sesión** (pedido del usuario: más pruebas de los modelos en el robot, otro día):
+- comparar T1 y T3 con la herramienta en las mismas posiciones fijas (`placement=grid`, `done_mode=stop`);
+- etiquetar cada intento con la escena real; en 23 y 24 la etiqueta «mesa» no coincide con `pre.png`.

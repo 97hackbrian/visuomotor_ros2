@@ -103,3 +103,19 @@
     la vez.
   - Pausar un entrenamiento: `touch <run>/STOP` justo al cerrar una época. Guarda `training_state.pt` en ese paso;
     después corre una evaluación final y sale. Reanudar con `train_with_monitor.sh <run> --resume`.
+
+## 8. T1 e35 y T3 e35 en el robot (2026-12-07)
+- **Parada por el done (intentos 1–11, herramienta libre: en la mesa, en la mano, a otras alturas):** 11/11 paradas
+  automáticas sobre la herramienta, a su altura (TCP final 0,39–0,69 m). Confirma lo que mostró la reproducción
+  (§7): e125 no paraba con la herramienta elevada.
+- **Modo libre (12–42, el done no detiene):** el done cruzó en 19/31. T3 18/26 y T1 1/5: en modo libre T1 sigue
+  bajando y pierde el encuadre.
+- **Generalización:**
+  - Sí: el mantel doblado (madera), la herramienta en la mano y pinzas de otro color como distractores.
+  - No: otro objeto naranja grande (fue a la caja) ni el borde del alcance.
+  - Las demos tienen una sola herramienta sobre mantel blanco. Para robustez a distractores harían falta demos con
+    distractores, o aumentos de datos con objetos y colores.
+- **Pendiente:** comparar T1 y T3 en las mismas posiciones fijas con la parada por el done; a T1 solo se lo probó
+  en 4 + 5 intentos.
+- Registro: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
+

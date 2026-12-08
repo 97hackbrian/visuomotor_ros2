@@ -1,0 +1,22 @@
+[INFO] [1796668325.660113057] [policy_node]: Episodio 7 iniciado
+[INFO] [1796668325.675866873] [policy_node]: Yendo a posicion inicial [0.15, 0.00, 0.75]...
+[INFO] [1796668326.175699055] [policy_node]: RESET finalizado. ¡Cediendo el control a la Red Neuronal (Diffusion Policy)! (episodio 7, 0.50 s, motivo: en HOME)
+[INFO] [1796668326.273782817] [policy_node]: Primera acción del episodio 7 a 0.62 s de su inicio
+[INFO] [1796668326.276096673] [policy_node]: [IA] Accion: X=0.153 Y=-0.000 Z=0.750 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0011 (Auto-Stop OFF)
+[INFO] [1796668327.358660433] [policy_node]: [IA] Accion: X=0.199 Y=-0.004 Z=0.743 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0018 (Auto-Stop OFF)
+[INFO] [1796668328.407417542] [policy_node]: [IA] Accion: X=0.242 Y=-0.009 Z=0.730 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0008 (Auto-Stop OFF)
+[INFO] [1796668329.458348012] [policy_node]: [IA] Accion: X=0.284 Y=-0.016 Z=0.708 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0008 (Auto-Stop OFF)
+[INFO] [1796668330.508764953] [policy_node]: [IA] Accion: X=0.325 Y=-0.023 Z=0.690 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 (Auto-Stop OFF)
+[INFO] [1796668331.558111421] [policy_node]: [IA] Accion: X=0.363 Y=-0.031 Z=0.666 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0015 (Auto-Stop OFF)
+[INFO] [1796668332.607457527] [policy_node]: [IA] Accion: X=0.395 Y=-0.043 Z=0.639 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0012 (Auto-Stop OFF)
+[INFO] [1796668333.656339739] [policy_node]: [IA] Accion: X=0.431 Y=-0.046 Z=0.611 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0016 (Auto-Stop OFF)
+[INFO] [1796668334.707983745] [policy_node]: [IA] Accion: X=0.461 Y=-0.048 Z=0.583 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0004 (Auto-Stop OFF)
+[INFO] [1796668335.757448418] [policy_node]: [IA] Accion: X=0.488 Y=-0.045 Z=0.550 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0007 (Auto-Stop OFF)
+[INFO] [1796668336.807224642] [policy_node]: [IA] Accion: X=0.509 Y=-0.033 Z=0.523 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0006 (Auto-Stop OFF)
+[INFO] [1796668337.857452358] [policy_node]: [IA] Accion: X=0.531 Y=-0.027 Z=0.491 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0007 (Auto-Stop OFF)
+[INFO] [1796668338.908433845] [policy_node]: [IA] Accion: X=0.545 Y=-0.011 Z=0.465 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0010 (Auto-Stop OFF)
+[INFO] [1796668339.956116675] [policy_node]: [IA] Accion: X=0.550 Y=-0.000 Z=0.449 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0011 (Auto-Stop OFF)
+[INFO] [1796668341.013747510] [policy_node]: [IA] Accion: X=0.557 Y=0.006 Z=0.435 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0006 (Auto-Stop OFF)
+[INFO] [1796668342.055125800] [policy_node]: [IA] Accion: X=0.559 Y=0.009 Z=0.426 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0027 (Auto-Stop OFF)
+[INFO] [1796668343.109527345] [policy_node]: [IA] Accion: X=0.560 Y=0.009 Z=0.424 | Gripper: 0.0000000 (ABIERTO) | Dim 9 (Done): 0.0008 (Auto-Stop OFF)
+[INFO] [1796668343.921911595] [policy_node]: Episodio 7 detenido

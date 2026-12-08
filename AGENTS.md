@@ -404,6 +404,22 @@ El nodo de inferencia implementa dos capas independientes de detención:
       entrenamiento (tipo LEAP), con 5b (nube como entrada) de respaldo. Plan en `docs/plans/plan_generalizacion_altura.md`.
     - *Memoria Modular:* `.agents/knowledge/22_depth_input_evaluation.md`.
 
+27. **T1 e35 (R1) y T3 e35 (R2) en el xArm5 real (2026-12-07, 42 intentos; dataset v8 + v9 + Free-Drive):**
+    - *Con parada por el done:* 11/11 paradas automáticas sobre la herramienta, a su altura; e125 no paraba con la
+      herramienta elevada.
+    - *Reactividad:*
+      - puente a 8 cm/s con la política original (`te_k` 0, `n_action_steps` 3);
+      - `te_k` > 0 o `n` 2 la hacen más lenta;
+      - techo duro del puente: 0,20 m/s y 1,5 rad/s.
+    - *Modo libre* (`DONE_MODE=free`):
+      - el done cruzó en 19/31 (T3 18/26, T1 1/5);
+      - pasado el done, la política sigue bajando;
+      - con distractores, T3 elige la tijera frente a pinzas, pero fue a una caja naranja.
+    - *Regla de operación:* todo intento se lanza en tmux (`trial_tmux.sh`) con la tecla S de parada suave; el piso
+      0,15 m es obligatorio (un intento llegó a 0,162 m). Skill `xarm5-real-robot-trials` v0.3
+      (`placement=grid|free`, `done_mode=stop|free`).
+    - *Detalle:* `experiments/xarm5_real_trials/2026-12-07/NOTES.md`; conocimiento 16 §7 y 23 §8.
+
 ---
 
 ## 7. Comandos de Referencia Rápida
@@ -624,6 +640,14 @@ tools/xarm5/freedrive/fd_session.sh down [--stack]
 tools/xarm5/freedrive/fd_session.sh pull
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/xarm5/freedrive/estimate_time_offset.py --raw datasets/raw_freedrive/<ds>
 FD_ROBOT_TIME_OFFSET_S=<mediana del piloto> tools/xarm5/freedrive/fd_session.sh build
+
+# 56. Ensayos en tmux con tecla de parada suave (S) y modo libre del done (2026-12-07; skill xarm5-real-robot-trials v0.3)
+BRIDGE_EXTRA_ARGS="gripper_type:=none max_linear_speed_m_s:=0.08 max_angular_speed_rad_s:=0.8" tools/xarm5/real_trials/lab.sh stack bridge-start real
+DONE_MODE=free MODEL_DIR=/tmp/vtrials/models/T3_e35 tools/xarm5/real_trials/run_trial_fast.sh server-start   # DONE_MODE=stop = parada por el done
+tools/xarm5/real_trials/trial_tmux.sh up                                    # ventana: intento arriba, tecla S abajo
+MAX_S=90 Z_MIN=0.15 MODEL_DIR=/tmp/vtrials/models/T3_e35 tools/xarm5/real_trials/trial_tmux.sh run "mesa centro"
+tools/xarm5/real_trials/trial_tmux.sh wait 270                              # en segundo plano; un solo aviso
+tools/xarm5/real_trials/trial_tmux.sh down
 ```
 
 ---

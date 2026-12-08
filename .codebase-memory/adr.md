@@ -2,7 +2,7 @@
 
 Registro de decisiones de arquitectura y operación, cargado en codebase-memory-mcp (CBM). Fuentes: `AGENTS.md`,
 `.agents/STATE.md` §3 y §5, `.agents/knowledge/16`–`22`, la configuración del índice (§11), el mapa del sistema por
-etapa (§12), la recolección en Free-Drive (§13) y la profundidad como entrada (§14). Estado al 2026-12-03.
+etapa (§12), la recolección en Free-Drive (§13) y la profundidad como entrada (§14) y T1/T3 en el robot (§15). Estado al 2026-12-08.
 Las fuentes mandan: si este ADR y una fuente discrepan, vale la fuente y se corrige la sección con
 `manage_adr` (`set_sections`). Cada entrada: decisión, por qué, cómo aplicar y fuente. Copia versionada:
 `.codebase-memory/adr.md` (ver ADR-100).
@@ -465,3 +465,32 @@ herramienta al final de la demo (9 %, p90 18 %) son el riesgo principal (Rasool 
   y con la latencia medida en la Jetson.
 Toda entrada nueva va en su propia clave `observation.*`, nunca en el estado de 8 D.
 Fuente: conocimiento 22; AGENTS §6.26.
+
+## 15. T1 e35 y T3 e35 en el robot real (2026-12-07)
+
+**ADR-140 · Para la herramienta a otras alturas: T1 e35 (R1, sin estado) y T3 e35 (R2, dropout de z), entrenados con
+v8 + v9 + Free-Drive.** e125 sigue en `/ros_ws/model` (no se reemplazó). T1 y T3 se suben por sesión con
+`lab.sh model-push` a `/tmp/vtrials/models/` (se pierden al apagar la Jetson).
+- Época 35 elegida por la reproducción offline de la ruta de la Jetson: menos fallas y, a igualdad, menor error de
+  parada. Las épocas < 35 no se evaluaron.
+- Con parada por el done (intentos 1–11): 11/11 paradas automáticas sobre la herramienta, a su altura.
+- En modo libre (`DONE_MODE=free`, 12–42), el done cruzó 0,60 × 5 en 19/31 (T3 18/26, T1 1/5). Pasado el done, la
+  política sigue bajando: la parada por el done es la que sostiene la pose.
+- Límites:
+  - se guía por el color: T3 fue a una caja naranja y el done la aceptó, aunque eligió la tijera frente a pinzas
+    (3/3);
+  - en el borde del alcance (x ≈ 0,65–0,70 m) el done no llega;
+  - un intento bajó a z = 0,162 m.
+
+**ADR-141 · Operación de ensayos.**
+- Todo intento va en tmux, con `trial_tmux.sh` + `stop_key.sh` (S = parada suave).
+- El piso del vigilante, 0,15 m, es obligatorio.
+- El puente va a 8 cm/s y 0,8 rad/s, por argumento de lanzamiento; su techo duro es 0,20 m/s y 1,5 rad/s.
+- La política se usa original: `te_k` 0 y `n_action_steps` 3. `te_k` > 0 o `n` 2 la hacen más lenta.
+- Hay un solo puente: si el usuario lanzó el suyo, preguntar antes de detenerlo.
+- Pendiente: T1 frente a T3 en las mismas posiciones fijas con la parada por el done, y un barrido offline de
+  `n_action_steps` y de los pasos DDIM.
+
+Fuente: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`; AGENTS §6.27; context.md, lección 60; conocimiento 16 y
+23 §8; skill `xarm5-real-robot-trials` v0.3.
+

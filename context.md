@@ -957,6 +957,32 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       - el shell del usuario convierte `ssh` en el de kitty dentro de tmux;
       - `ros2 topic echo` escribe su WARNING por stdout, y un chequeo lo tomó como dato.
 
+60. **T1 e35 y T3 e35 en el robot: reactividad, modo libre y distractores (2026-12-07, 42 intentos):**
+    - *Parada por el done (1–11):* 11/11 paradas automáticas sobre la herramienta, a su altura (4/4 T1 y 7/7 T3).
+    - *Reactividad:*
+      - Síntoma: el brazo seguía la herramienta, pero lento.
+      - Causa: la política imita el ritmo de las demos (42 mm/s), y el puente estaba topado a 5 cm/s.
+      - Arreglo: puente a 8 cm/s, con la política original (`te_k` 0, `n` 3).
+      - Evitar: `te_k` > 0 o `n` 2, que reducen el adelanto del comando y hacen el brazo MÁS lento (40,5 s frente a
+        28,1 s).
+    - *Modo libre* (`DONE_MODE=free`: el done no detiene y el usuario termina con S en tmux):
+      - el done cruzó en 19/31 (T3 18/26, T1 1/5);
+      - pasado el done, la política sigue bajando y el done se apaga: lo que sostiene la pose es la parada por el done;
+      - una vez la sostuvo 60 s sobre la herramienta (intento 32).
+    - *Distractores:*
+      - T3 elige la tijera frente a pinzas de otro color (3/3);
+      - con una caja naranja fue a la caja y el done la aceptó (34): la política se guía por el color, porque las demos
+        tienen una sola herramienta;
+      - en el borde del alcance (x ≈ 0,65–0,70 m, recortes del puente) el done no llega.
+    - *Seguridad:* el intento 30 bajó a z = 0,162 m, junto a la base: el piso de 0,15 m del vigilante es necesario.
+    - *Lecciones de método:*
+      - Etiquetar cada intento con la escena real. En dos intentos la etiqueta «mesa» no coincidía con `pre.png`;
+        mirarlo antes de anotar.
+      - Las métricas tenían que separar el modo libre del de parada (`real_trial_metrics.py`, `free_mode` y
+        `done_reached`).
+      - Herramienta tmux: `trial_tmux.sh` + `stop_key.sh`.
+      - Detalle: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`; skill `xarm5-real-robot-trials` v0.3.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

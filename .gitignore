@@ -123,6 +123,8 @@ datasets/vio_bags/
 datasets/raw_bags/
 # Episodios crudos de Free-Drive (npz de ~100 MB por demo, recolector de la Jetson): en disco y respaldo, no en git
 datasets/raw_freedrive/
+# Carpeta temporal de envío a otro equipo (tar.zst grandes; se borra tras enviar)
+datasets/envio/
 experiments/vio_gt/*/replay*/
 *.mcap
 # Corridas de medición con el robot (JSON, npz y figuras pequeñas): sí van a git

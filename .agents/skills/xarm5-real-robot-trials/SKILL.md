@@ -371,3 +371,14 @@ no está donde estaban las demos): vale el juicio del usuario con `final.png` (`
   - Lecciones: los intentos se lanzan siempre en tmux con la tecla S (hoy `trial_tmux.sh` + `stop_key.sh`); en
     `placement=free` la etiqueta debe decir dónde quedó la herramienta (hoy quedó la misma en los 10); la métrica
     contaba los intentos de modo libre como fracasos y mostraba el modelo «?» (corregido en `real_trial_metrics.py`).
+- **2026-12-07, segunda tanda en modo libre (intentos 22–42, 14:46–15:55):** la skill v0.3 se usó de punta a punta
+  con `placement=free` y `done_mode=free`, con `trial_tmux.sh` en todos los intentos. T3 18/26 y T1 1/5 en el cruce
+  del done.
+  - Lecciones:
+    - al encender, el usuario puede lanzar su propio puente (5 cm/s, `free_drive_enabled`): preguntar antes de
+      detenerlo y relanzarlo a la velocidad pedida;
+    - los modelos de `/tmp/vtrials/models` se pierden al apagar la Jetson: comprobar con sha256 y volver a subirlos;
+    - si el usuario dice «ya está en HOME3», no mover: el chequeo previo del intento lo confirma o aborta sin moverse;
+    - mirar `pre.png` antes de anotar la etiqueta (en 23 y 24 la etiqueta «mesa» era falsa);
+    - con distractores naranjas, la política se confunde (34–35): anotarlo como límite del modelo, no del protocolo.
+
