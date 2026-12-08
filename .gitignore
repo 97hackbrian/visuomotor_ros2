@@ -139,3 +139,6 @@ experiments/vio_gt/*/frameworks/*/traj_work/
 
 # Guía personal del usuario (no se versiona)
 COMANDOS_INFERENCIA_FAST.txt
+
+# Presentación del Encuentro FRPD–GORE Antofagasta 2026: fuera de git por decisión del usuario (2026-12-08)
+presentacion_Encuentro_de_Desarrollo_e_Innovación_FRPD–GORE_Antofagasta_2026/
