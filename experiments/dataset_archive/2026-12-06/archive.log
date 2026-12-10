@@ -42,3 +42,11 @@ verificación tar: 1831857 miembros, 1831857 en el manifiesto, 0 distintos -> OK
 [2026-12-06 12:29:31] MOVIDO demonstrations_real_v8v9fd_xarm5_2026-12-06_geom.zarr (8.9G, 1831857 archivos) -> /mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/datasets/demonstrations_real_v8v9fd_xarm5_2026-12-06_geom.zarr.tar (cada miembro verificado con sha256 releyendo el tar del disco)
 [2026-12-06 12:52:24] BORRADA copia local de demonstrations_v7_done_fixed.zarr (respaldo /mnt/wdc/backup_bc/respaldo/demonstrations_v7_done_fixed.zarr: 1252394 archivos = manifiesto; 22669 archivos verificados con sha256 en disco y local)
 [2026-12-06 12:52:24] == fin del archivo 2
+[2026-12-10 19:39:05] 2026-12-10: mover (renombrar dentro del mismo disco, sin copiar) 7 datasets de simulación de la raíz de backup_bc a archivo_2026-12-06/datasets/ (pedido del usuario)
+[2026-12-10 19:39:05]   OK demonstrations.zarr: 501 entradas antes y después
+[2026-12-10 19:39:06]   OK demonstrations_v2.zarr: 208 entradas antes y después
+[2026-12-10 19:39:06]   OK demonstrations_v3.zarr: 301 entradas antes y después
+[2026-12-10 19:39:06]   OK demonstrations_v4.zarr: 351 entradas antes y después
+[2026-12-10 19:39:06]   OK demonstrations_v5.zarr: 503 entradas antes y después
+[2026-12-10 19:39:06]   OK demonstrations_v6.zarr: 305 entradas antes y después
+[2026-12-10 19:39:06]   OK demonstrations_v7.zarr: 668 entradas antes y después

@@ -44,6 +44,28 @@ sin perder información y cuidando el espacio. Destino: `/mnt/wdc/backup_bc/visu
 - `vio_frames/` (caché de DROID y profundidad para rearmar) y `vio_bags/` (paper);
 - los modelos `train_real_v8x5_relative_ee_e400` (época 125 desplegada), `train_real_v7x5v2_relative_ee_e300` (v7 desplegado), T1, T3 y las pruebas `smoke_*`.
 
+## Agregado el 2026-12-10: datasets de simulación que estaban en la raíz de `backup_bc`
+
+Pedido del usuario: completar y ordenar este archivo. Siete datasets de simulación estaban sueltos en
+`/mnt/wdc/backup_bc/` desde el 2026-11-02, sin registro en el repo. Se movieron a `datasets/` de este archivo.
+
+| Dataset | Episodios | Entradas en la carpeta |
+|---|---|---|
+| `demonstrations.zarr` | 500 | 501 |
+| `demonstrations_v2.zarr` | 207 | 208 |
+| `demonstrations_v3.zarr` | 300 | 301 |
+| `demonstrations_v4.zarr` | 350 | 351 |
+| `demonstrations_v5.zarr` | 502 | 503 |
+| `demonstrations_v6.zarr` | 304 | 305 |
+| `demonstrations_v7.zarr` | 667 | 668 |
+
+- **Método:** renombrado dentro del mismo disco (`os.rename`), sin copiar ni reescribir datos. Cada carpeta tenía la
+  misma cantidad de entradas antes y después, y el origen quedó vacío. Registro en `archive.log`.
+- **Copia única:** ninguno está en el PC. AGENTS §2.3 nombra `demonstrations_v7.zarr` como ejemplo de crudo, y hoy
+  solo existe aquí.
+- **Sin manifiesto sha256,** a diferencia del resto del archivo: hacerlo exige leer millones de archivos chicos desde
+  NTFS. Restaurar con `rsync -rt $A/datasets/<dataset>.zarr datasets/`.
+
 ## Restaurar
 ```bash
 A=/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06
