@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-11 (entrenamiento de los T pendientes en el equipo de escritorio).
+> **Última actualización:** 2026-12-11 (entrenamientos T6, T4 y T5 completados, evaluados por replay offline, archivados al WD y liberados en el escritorio).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,15 +13,13 @@
 
 ## 1. Qué corre ahora
 
-- **Nada entrena (2026-12-07 10:00).** Para ensayar T1 y T3 hoy en el robot, el usuario pidió pausar el entrenamiento y
-  usar la GPU para las reproducciones.
-  - **T6 = R2+5b, EN PAUSA** desde el 2026-12-07 08:40, en el cierre de la época 4 (estado guardado en el paso 9213).
-    Reanudar: `TRAIN_TMUX_SESSION=train_real_v8v9fd_R2_5b_relative_ee_e150 tools/train_with_monitor.sh
-    train_real_v8v9fd_R2_5b_relative_ee_e150 --resume`. Va a ~7,8 min por época, 150 épocas. La cola quedó detenida; no
-    tenía más entradas.
-  - **T3 = R2 terminó completo:** 180 épocas el 2026-12-07 08:07. Mejor ADE/FDE en la época 130 (9,05 / 15,75 mm);
-    F1 del término máximo en la 35 (0,804).
-  - **T1 = R1:** detenido en la época 80 por la regla del 2026-12-06 (estancado). Reanudable con `--resume`.
+- **Nada entrena en el equipo de escritorio (2026-12-11 19:00 -0300); `disk_watch` sigue activo en tmux.**
+  - **T6 = R2+5b, T4 = R0 y T5 = R1+5b terminaron completos (150/150 épocas, `--save_every 10`)** el 2026-12-11, se evaluaron por reproducción **offline** de la ruta de la Jetson (`experiments/replay_v8v9fd_T4_T5_T6/README.md`), se archivaron verificados (`SHA256=OK`, `COMPARE=OK`) en `/mnt/wdc/backup_bc/train_dec_v1/runs/*.tar` y se borraron de `visuomotor_core/outputs/` en este equipo a pedido del usuario para liberar `$R` (~12,4 GiB libres).
+  - **Sin probar en el robot:** T4, T5 y T6 (y sus `epoch_40`) **NO se han probado en el robot**; el xArm5 y la Jetson estuvieron apagados durante todo este proceso (entrenamientos, reproducciones offline y archivado). Todo resultado de estos modelos es offline (48 demos de prueba, 3 semillas).
+  - **Validación (`eval_metrics.csv`, 48 demos):** **T6** mejor `done F1` **0,819** (e75; `0,818` en e70/e150) y ADE/FDE **9,19 / 15,92 mm**; **T4** mejor `done F1` **0,806** (e40/e70) y ADE/FDE **9,14 / 15,86 mm** (e80); **T5** mejor `done F1` **0,793** (e45) y ADE/FDE **9,20 / 15,92 mm** (e105).
+  - **Reproducción offline de la ruta de la Jetson (48 demos, auto-stop 0,60 × 5, 3 semillas; época ganadora `epoch_40` en los tres):** **T4 e40** = `10 / 11 / 11` fallas (`19/20` paradas en v9; mediana si para `17,7 / 16,4 / 16,1 mm`), empata con `T3 e35`; **T6 e40** = `11 / 12 / 13` fallas (`19/20` en v9; `16,0 / 15,0 / 18,2 mm`; mejor en Free-Drive `14,4 mm` y alturas baja/media `10,1 / 15,5 mm`); **T5 e40** = `12 / 11 / 15` fallas (`16,9 / 13,4 / 19,0 mm`). En e70–e150 suben las demos sin parar de 2–4 a 5–6 por menor recall en la racha de 5 pasos.
+  - **T3 = R2 (portátil):** 180 épocas (2026-12-07); ADE/FDE mín. en e130 (9,05 / 15,75 mm), `done F1` máx. en e35 (0,804).
+  - **T1 = R1 (portátil):** detenido en e80 (estancado; `done F1` máx. 0,802 en e35).
 - **Épocas elegidas para el robot: T1 e35 y T3 e35** (reproducción de la ruta de la Jetson en las 48 demos de prueba,
   3 semillas y lazo cerrado simulado; `experiments/replay_v8v9fd_T1_T3/README.md`). Checkpoints: `.../checkpoints/epoch_35`
   de `train_real_v8v9fd_R1_relative_ee_e150` y `train_real_v8v9fd_R2_relative_ee_e180`; en las 20 demos v9, e125 no
@@ -85,18 +83,11 @@
 
 ## 4. Pendientes, en orden
 
-0. **Entrenar los T restantes (T6, T2, T4) en el equipo de escritorio (usuario, 2026-12-08).**
-   - **Equipo:** i9-13900K, RTX 4090, 64 GB de RAM y driver 580. El repo está en
-     `/mnt/c84a8630-…/visuomotor_ros2`, una partición de 59,6 GB.
-   - **Datos:** llegaron en el disco WD (`/mnt/wdc/backup_bc/train_dec_v1`, 2026-12-10). Son tres `.tar` sin
-     comprimir con sha256, conteos y `LEEME.md`: `06b` con sus listas de validación, `_geom` y la corrida de T6 en la
-     época 4. Por internet (croc) era demasiado lento; `datasets/envio/` quedó vacía.
-   - **Protocolo:** skill `train-visuomotor-models`. Entorno conda: `visuomotor_core/environment_train.yml`, o con
-     Docker `docker/dev/`. `tools/train_with_monitor.sh` corre con `TRAIN_RUNTIME=conda`.
-   - **Disco:** con los datos extraídos, a esa partición le quedan ~12 GB y cada T deja ~4–4,5 GB.
-   - **Pendientes del usuario:**
-     - λ de T2;
-     - congelar `_geom` renombrándolo con fecha y dejándolo de solo lectura (sin copiarlo).
+0. **Entrenar los T restantes en el equipo de escritorio (actualizado 2026-12-11 19:00).**
+   - **Completados, evaluados y archivados al WD (`/mnt/wdc/backup_bc/train_dec_v1/runs/`):** **T6** (`R2+5b`), **T4** (`R0`) y **T5** (`R1+5b`). Copias locales en `visuomotor_core/outputs/` eliminadas tras verificación (`SHA256=OK`, `COMPARE=OK`) para dejar `$R` con **~12,4 GiB libres**. `experiments/experiments.db` se actualiza desde el escritorio (no tocar en el portátil antes de sincronizar).
+   - **Pendientes en el escritorio / robot (con OK del usuario):**
+     - fijar λ (~0,1–0,2) y decidir si congelar `_geom` con fecha y solo lectura para lanzar **T2** (`R1+5a`) y opcionalmente **T7** (`R0+5a`);
+     - para probar T4, T5 o T6 en el robot, extraer sus checkpoints `checkpoints/epoch_40` desde los `.tar` de `/mnt/wdc/backup_bc/train_dec_v1/runs/`, porque las salidas locales se borraron.
 1. **Más pruebas de T1/T3 en el robot (pedido del usuario, «otro día»)** con la skill `xarm5-real-robot-trials` v0.3
    (siempre en tmux). Propuesto: T1 frente a T3 en las mismas posiciones fijas (`placement=grid`, `done_mode=stop`) y
    escenas con distractores etiquetadas. Opcional: barrido offline de `n_action_steps` (2/3/4/6/8) y de los pasos DDIM

@@ -3,7 +3,7 @@ name: train-visuomotor-models
 description: Protocolo para entrenar los modelos T de Diffusion Policy (generalización de altura con el dataset v8+v9+Free-Drive) en cualquier equipo con GPU NVIDIA, con conda o con el contenedor Docker. Comprueba el repo, los datos, la GPU, la RAM y el disco; muestra el plan con los argumentos exactos de cada T y pide el OK; lanza con tools/train_with_monitor.sh (desacoplado, tmux con monitor, sin suspender), reanuda corridas pausadas (T6), corre varias a la vez si la RAM alcanza y espera con un solo aviso al final. No elige la época final ni hace git sin pedido. Usar cuando el usuario quiera entrenar, reanudar, pausar o revisar un entrenamiento T. Argumentos clave=valor: runs, runtime, concurrent, epochs, aux_lambda, num_workers, check_only.
 ---
 
-# Skill: entrenar los modelos T (v0.1, 2026-12-11; sin probar en el equipo de escritorio)
+# Skill: entrenar los modelos T (v0.2, 2026-12-11; probada en el equipo de escritorio)
 
 > **Estado:** escrita para el equipo de escritorio (i9-13900K, RTX 4090 24 GB, 64 GB de RAM, Ubuntu 24.04, driver 580).
 > El modo conda de `train_with_monitor.sh` se probó en el portátil (lanzar, monitor, `--resume`). Tras el primer uso:
@@ -104,7 +104,8 @@ TRAIN_ALLOW_CONCURRENT=1 TRAIN_TMUX_SESSION=<run> tools/train_with_monitor.sh <r
 
 - El script guarda los argumentos en `visuomotor_core/outputs/<run>.launch`, escribe `<run>/README.md`, lanza
   desacoplado (sobrevive al agente y a la terminal) y abre la sesión tmux `<run>` con monitor, log y bloqueo de
-  suspensión. Con conda cambia `/ros/` por la ruta del repo al lanzar.
+  suspensión. Con conda cambia `/ros/` por la ruta del repo al lanzar; al reanudar con conda una corrida lanzada en el
+  contenedor, `train.py` compara `dataset_path` y `aux_geometry_root` por nombre de `.zarr` (`adb1039`).
 - **Varias a la vez:** lanzar la primera, esperar ~10 min y leer en el monitor la velocidad (pasos/s) y la RAM de
   `train.py`. Agregar la siguiente solo si la RAM total queda < ~70 % y la GPU no estaba ya al 100 %; comparar el
   rendimiento total (suma de pasos/s × batch) antes y después y quitar la última si no mejora. Referencia del
@@ -155,3 +156,4 @@ TRAIN_ALLOW_CONCURRENT=1 TRAIN_TMUX_SESSION=<run> tools/train_with_monitor.sh <r
   rutas `/ros/...`, monitor, bloqueo de suspensión y `--resume`). Datos llevados al escritorio en el disco WD
   (`/mnt/wdc/backup_bc/train_dec_v1`, con `LEEME.md`). Primer uso esperado: reanudar T6 y lanzar T4; T2 cuando el
   usuario fije λ.
+- **2026-12-11, v0.2:** probada en el escritorio (RTX 4090, 62 GiB RAM) completando T6 (`--resume`), T4 y T5 en simultáneo (150 épocas c/u, `--save_every 10` → 2,2–2,3 GB por corrida). Hallazgo corregido en `visuomotor_core/train.py`: al reanudar con `TRAIN_RUNTIME=conda` una corrida iniciada en Docker (`/ros/datasets/...`), la validación de `--resume` fallaba por ruta absoluta distinta en `dataset_path` (resuelto comparando el nombre del `.zarr`). Rendimiento medido en la 4090: ~20,3 pasos/s (1 corrida), ~26,7 pasos/s (2 corridas) y ~27,0 pasos/s (3 corridas, 9,0 c/u, 10,6 GB VRAM, 24 GiB RAM).

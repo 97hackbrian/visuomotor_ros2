@@ -119,3 +119,21 @@
   en 4 + 5 intentos.
 - Registro: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
 
+## 9. Entrenamientos T6 (R2+5b), T4 (R0) y T5 (R1+5b) en el equipo de escritorio (2026-12-11)
+- **Entorno:** i9-13900K, RTX 4090 (24 GB, driver 580.196.07), 62 GiB RAM, entorno conda `visuomotor_train` (Python 3.12.3, PyTorch 2.14.0+cu130). Dataset `demonstrations_real_v8v9fd_xarm5_2026-12-06b.zarr` y validación común `_2026-12-06_val_episodes.json` (48 demos). Checkpoints cada 10 épocas (`--save_every 10`, `--eval_every 5`, ~2,2–2,3 GB por corrida).
+- **Rendimiento en la RTX 4090:** 1 corrida ~20,3 pasos/s; 2 simultáneas ~26,7 pasos/s (13,1 + 13,6); 3 simultáneas ~27,0 pasos/s (9,0 + 9,0 + 9,0), 10,6/24 GB VRAM y ~24/62 GiB RAM.
+- **Resultados en validación (`eval_metrics.csv`, 48 demos, muestreo completo):**
+  - **T6 (`R2+5b`, dropout $z$ + PointCloud, 150 ép.):** mejor `done F1` = **0,819** (e75; en checkpoints guardados: **0,818** en `epoch_70` y `epoch_150`, **0,817** en `epoch_80` y `epoch_130`, sin degradar al avanzar las épocas); mejor `ADE / FDE` = **9,19 / 15,92 mm** (e125/e145).
+  - **T4 (`R0`, estado completo sin PointCloud, 150 ép.):** mejor `done F1` = **0,806** (`epoch_40` y `epoch_70`); mejor `ADE / FDE` = **9,14 / 15,86 mm** (`epoch_80`).
+  - **T5 (`R1+5b`, sin estado + PointCloud, 150 ép.):** mejor `done F1` = **0,793** (e45; `0,791` en `epoch_40/50/60`, cae a `0,776` en e150 por caída de recall); mejor `ADE / FDE` = **9,20 / 15,92 mm** (e105).
+- **Reproducción offline de la ruta de la Jetson (`experiments/replay_v8v9fd_T4_T5_T6/`, 48 demos, auto-stop 0,60 × 5, 3 semillas):**
+  - **Gana `epoch_40` en los tres modelos** (la más cercana a la época 35 con `--save_every 10`). En épocas tardías (`e70–e150`), aunque en T6 el `done F1` por ventana aislada llega a `0,818–0,819`, sube la precisión (`0,81 → 0,86`) a costa del recall (`0,80 → 0,78`), aumentando las demos sin sostener 5 pasos seguidos ≥ 0,60 (de `4` a `5–6` sin parar).
+  - **T4 e40 (`R0`):** `10 / 11 / 11` fallas en semillas `0/1/2` (`2–3` sin parar, `1` en v9); error de parada donde para: mediana **`17,7 / 16,4 / 16,1 mm`**, p90 **`31,4 / 35,6 / 32,4 mm`**. Empata con `T3 e35` (`10 / 9 / 12` fallas).
+  - **T6 e40 (`R2+5b`):** `11 / 12 / 13` fallas (`4 / 4 / 6` sin parar, `1` en v9); error donde para: mediana **`16,0 / 15,0 / 18,2 mm`**, p90 **`30,4 / 34,4 / 30,8 mm`**. Mejora en Free-Drive (`2` fallas, `14,4 mm` vs. `3` y `19,3 mm` de T3) y en alturas baja (`10,1 mm`) y media (`1` falla, `15,5 mm`), pero no reduce el total de fallas en *teacher forcing* frente a `T1/T3/T4`.
+  - **T5 e40 (`R1+5b`):** `12 / 11 / 15` fallas (`3 / 2 / 5` sin parar); error donde para: mediana **`16,9 / 13,4 / 19,0 mm`**, p90 **`34,8 / 39,7 / 37,8 mm`**. Sin estado propioceptivo, la nube sola no supera a `T1 e35` (`9 / 9 / 11` fallas).
+- **Archivado al disco WD y liberación de `$R` (2026-12-11):** las 3 carpetas completas (`visuomotor_core/outputs/<run>` + `.launch` + `.stdout`) quedaron en `/mnt/wdc/backup_bc/train_dec_v1/runs/` con `SHA256=OK` y `COMPARE=OK` (`archivo.log` y `SHA256SUMS`), y se borraron de `$R` a pedido del usuario:
+  - `train_real_v8v9fd_R0_relative_ee_e150.tar`: `2 308 157 440` B, sha256 `bf5d1d4173de5e86d23a2fbc5384823f45a7f17066cc60865ab530aa8e1aa641`.
+  - `train_real_v8v9fd_R1_5b_relative_ee_e150.tar`: `2 378 301 440` B, sha256 `f76b63d880daa80bc6c232d996294a6f783eab266c3cae63bf9be57df27557b8`.
+  - `train_real_v8v9fd_R2_5b_relative_ee_e150.tar`: `2 388 879 360` B, sha256 `8feb7b3c1258e5da1fb3f4fc65c5d75fcd73ca5878176032796da994491b8701`.
+- **Estado frente al hardware real:** T4, T5 y T6 (y sus `epoch_40`) **NO se han probado en el robot**; el xArm5 y la Jetson estuvieron apagados durante todo este proceso (entrenamientos, reproducciones offline y archivado). Todo resultado es offline (reproducción de la ruta de la Jetson en las 48 demos de prueba, 3 semillas). Para probarlos en el robot hay que extraer `checkpoints/epoch_40` de los `.tar` en `/mnt/wdc/backup_bc/train_dec_v1/runs/`, porque las salidas locales se borraron.
+
