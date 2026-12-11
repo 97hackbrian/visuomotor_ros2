@@ -20,6 +20,31 @@ En JetPack 5.x, el runtime de NVIDIA (`nvidia-container-cli`) monta los drivers 
 > **Compatibilidad ROS 2 sobre DDS:**
 > El nodo de inferencia corriendo en ROS 2 Humble dentro del contenedor de la Jetson se comunica de forma transparente sobre la red DDS (`rmw_cyclonedds_cpp`, Domain ID 42) con cualquier nodo externo (cámaras, robots o computadoras corriendo ROS 2 Humble, Iron o Jazzy).
 
+### Versiones con las que funciona en el robot (ensayos del 2026-11-30 y del 2026-12-07)
+
+Probado con v8 época 125, v7 época 200, y T1/T3 época 35. Inferencia con CUDA Graph y 5 pasos DDIM: 69–72 ms; comandos
+a 20 Hz.
+
+| Capa | Versión |
+|---|---|
+| Hardware | Jetson Orin Nano 8 GB, modo 15 W + `jetson_clocks` |
+| Host | Ubuntu 20.04.6 (aarch64), kernel `5.10.216-tegra` ⇒ L4T R35.6.x / JetPack 5.1.4–5.1.5 (deducido del kernel; confirmar con `cat /etc/nv_tegra_release`) |
+| Imagen en uso | `visuomotor_jetson:realsense` (reconstruida el 2026-11-30); respaldo `visuomotor_jetson:realsense-2026-11-23` |
+| Base | `visuomotor_jetson_base:realsense-2.59.1`, construida sobre `dustynv/ros:humble-desktop-pytorch-l4t-r35.4.1` (Ubuntu 20.04, Python 3.8.10, ROS 2 Humble desde fuente, CUDA 11.4) |
+| PyTorch | `torch 2.0.0+nv23.05` (de la imagen base), `torchvision 0.15.1` (`--no-deps`) |
+| Python fijado | `diffusers 0.30.3`, `transforms3d 0.4.2`; sin versión fija en `Dockerfile.jetson`: `safetensors>=0.4.0`, `huggingface_hub>=0.19.0`, `einops`, `coloredlogs`, `humanize` |
+| Cámara | librealsense `v2.59.1` y realsense-ros `4.59.1` (las mismas de las demos; `Dockerfile.realsense_base`) |
+| Driver del xArm5 | `xarm_ros2` (rama humble) `ac736c92b02de7ca7e0be6f737d77d46707464d8`, `control_msgs` `4418bbf3efda12828795e4bb011742133c67a6e2`, `xacro` `344e25b49f3a01a2389f0f30304ed667d68a82bd` |
+| Red | `rmw_cyclonedds_cpp`, `ROS_DOMAIN_ID=42`, `config/cyclonedds.xml` |
+
+**Pendiente (2026-12-11, la Jetson no respondía por ssh):** leer las versiones reales de los paquetes sin fijar y
+fijarlas en `Dockerfile.jetson`:
+
+```bash
+docker run --rm --entrypoint pip3 visuomotor_jetson:realsense freeze | grep -iE "safetensors|huggingface|einops|coloredlogs|humanize|diffusers|torch"
+cat /etc/nv_tegra_release
+```
+
 ---
 
 ## 2. Preparación del Host (Se ejecuta una sola vez)

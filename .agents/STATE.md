@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-08 (cierre de la sesión de robot del 2026-12-07).
+> **Última actualización:** 2026-12-11 (entrenamiento de los T pendientes en el equipo de escritorio).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -85,11 +85,18 @@
 
 ## 4. Pendientes, en orden
 
-0. **Entrenar los T restantes (T6, T2, T4) en otro equipo de mayor capacidad (usuario, 2026-12-08).** El envío está en
-   `datasets/envio/` (ignorado por git; 27 GB): `06b` + listas de validación, `_geom` y la corrida de T6 en la época 4,
-   como `.tar.zst` con `SHA256SUMS` y `LEEME.md`. El receptor tiene ~56 GB libres: recibir con `croc --stdout` y
-   extraer en streaming (~41 GB extraído). **Borrar `datasets/envio/` cuando el usuario confirme que llegó bien.**
-   Propuesto: allá, congelar el `_geom` renombrándolo con fecha y dejándolo de solo lectura, sin copiarlo (falta el OK).
+0. **Entrenar los T restantes (T6, T2, T4) en el equipo de escritorio (usuario, 2026-12-08).**
+   - **Equipo:** i9-13900K, RTX 4090, 64 GB de RAM y driver 580. El repo está en
+     `/mnt/c84a8630-…/visuomotor_ros2`, una partición de 59,6 GB.
+   - **Datos:** llegaron en el disco WD (`/mnt/wdc/backup_bc/train_dec_v1`, 2026-12-10). Son tres `.tar` sin
+     comprimir con sha256, conteos y `LEEME.md`: `06b` con sus listas de validación, `_geom` y la corrida de T6 en la
+     época 4. Por internet (croc) era demasiado lento; `datasets/envio/` quedó vacía.
+   - **Protocolo:** skill `train-visuomotor-models`. Entorno conda: `visuomotor_core/environment_train.yml`, o con
+     Docker `docker/dev/`. `tools/train_with_monitor.sh` corre con `TRAIN_RUNTIME=conda`.
+   - **Disco:** con los datos extraídos, a esa partición le quedan ~12 GB y cada T deja ~4–4,5 GB.
+   - **Pendientes del usuario:**
+     - λ de T2;
+     - congelar `_geom` renombrándolo con fecha y dejándolo de solo lectura (sin copiarlo).
 1. **Más pruebas de T1/T3 en el robot (pedido del usuario, «otro día»)** con la skill `xarm5-real-robot-trials` v0.3
    (siempre en tmux). Propuesto: T1 frente a T3 en las mismas posiciones fijas (`placement=grid`, `done_mode=stop`) y
    escenas con distractores etiquetadas. Opcional: barrido offline de `n_action_steps` (2/3/4/6/8) y de los pasos DDIM

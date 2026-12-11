@@ -1,0 +1,44 @@
+# Contenedor de desarrollo `visuomotor_ros2` (equivalente a `docker_ros2.sh init` + ~/ros/ros2-cont, que no están en git).
+# Desde la raíz del repo:
+#   xhost +local:root                                              # solo si se usan ventanas (RViz2, rqt)
+#   docker compose -f docker/dev/docker-compose.yml up -d --build
+#   docker exec -it -u 1000 -w /ros visuomotor_ros2 bash
+# Requiere el driver NVIDIA (>= 580 para CUDA 13.0) y NVIDIA Container Toolkit.
+services:
+  visuomotor_ros2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: visuomotor_ros2:dev
+    container_name: visuomotor_ros2
+    hostname: robot_dev
+    network_mode: host
+    ipc: host
+    privileged: true
+    stdin_open: true
+    tty: true
+    working_dir: /ros
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - HOME=/ros
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - QT_QPA_PLATFORM=xcb
+      - GDK_BACKEND=x11
+      - SDL_AUDIODRIVER=dummy
+      - SDL_VIDEODRIVER=x11
+    volumes:
+      - ../..:/ros                       # el repo, en /ros (las rutas de los .launch de entrenamiento son /ros/datasets/...)
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /dev/shm:/dev/shm                # los workers del DataLoader usan memoria compartida
+      - /etc/passwd:/etc/passwd:ro       # el UID 1000 del host se llama igual dentro (docker exec -u 1000)
+      - /etc/group:/etc/group:ro
+      - /dev/input:/dev/input
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: sleep infinity

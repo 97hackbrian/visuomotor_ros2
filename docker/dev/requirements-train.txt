@@ -1,0 +1,20 @@
+# Dependencias de Python para entrenar (visuomotor_core), fijadas a las versiones del contenedor `visuomotor_ros2`
+# con el que se entrenaron T1, T3 y T6 (leídas con pip el 2026-12-11; Python 3.12.3, Ubuntu 24.04).
+# Las usan docker/dev/Dockerfile y visuomotor_core/environment_train.yml.
+#
+# torch 2.14.0 de PyPI trae CUDA 13.0 (torch.version.cuda = 13.0, cuDNN 9.24): requiere driver NVIDIA >= 580.
+torch==2.14.0
+torchvision==0.29.0
+numpy==1.26.4
+zarr==2.18.7
+numcodecs==0.13.1
+pillow==12.3.0
+PyYAML==6.0.3
+diffusers==0.40.0
+einops==0.8.2
+safetensors==0.8.0
+huggingface_hub==1.33.0
+datasets==5.0.1
+# pyarrow >= 26 exige numpy 2 y rompe `import datasets` con numpy 1.26.4: se fija la del contenedor.
+pyarrow==25.0.1
+pandas==3.0.6

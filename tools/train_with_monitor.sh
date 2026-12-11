@@ -15,7 +15,12 @@
 #   tools/train_with_monitor.sh <run> --show            # abre una terminal del escritorio enganchada a la sesión
 #
 # Variables: TRAIN_TMUX_SESSION (por defecto train), TRAIN_ALLOW_CONCURRENT=1 (saltar la regla de uno a la vez).
-# Reglas (AGENTS.md §22): un entrenamiento pesado a la vez; --num_workers 6 --prefetch_factor 2 --max_rss_gb 12.
+#   TRAIN_RUNTIME=docker (por defecto: contenedor visuomotor_ros2) | conda (en el host, entorno de
+#   visuomotor_core/environment_train.yml; TRAIN_CONDA_ENV, por defecto visuomotor_train, o TRAIN_PYTHON=<ruta>).
+#   Con conda, las rutas /ros/... de los argumentos (las del contenedor, que quedan así en el .launch) se cambian por
+#   la ruta del repo al lanzar.
+# Reglas (AGENTS.md §22): en el portátil de 31 GB, un entrenamiento pesado a la vez; --num_workers 6
+# --prefetch_factor 2 --max_rss_gb 12. Con 64 GB caben 2-3 a la vez (TRAIN_ALLOW_CONCURRENT=1).
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
@@ -31,11 +36,26 @@ case "${1:-}" in
 esac
 S=${TRAIN_TMUX_SESSION:-train}
 C=visuomotor_ros2
+RT=${TRAIN_RUNTIME:-docker}
 OUT_REL=visuomotor_core/outputs/$RUN
 LAUNCH=visuomotor_core/outputs/$RUN.launch
 STDOUT=visuomotor_core/outputs/$RUN.stdout
-docker ps --format '{{.Names}}' | grep -qx "$C" || { echo "ERROR: el contenedor $C no corre (docker start $C)"; exit 1; }
-running() { docker exec "$C" pgrep -f "[t]rain.py.*$RUN" >/dev/null 2>&1; }
+case "$RT" in
+  docker)
+    docker ps --format '{{.Names}}' | grep -qx "$C" || { echo "ERROR: el contenedor $C no corre (docker start $C)"; exit 1; }
+    PGREP="docker exec $C pgrep"
+    PYRUN="docker exec -it -u 1000 -w /ros $C python3" ;;
+  conda)
+    if [ -z "${TRAIN_PYTHON:-}" ]; then
+      command -v conda >/dev/null || { echo "ERROR: conda no está en el PATH (o fijar TRAIN_PYTHON=<python del entorno>)"; exit 1; }
+      TRAIN_PYTHON="$(conda info --base)/envs/${TRAIN_CONDA_ENV:-visuomotor_train}/bin/python"
+    fi
+    [ -x "$TRAIN_PYTHON" ] || { echo "ERROR: no existe $TRAIN_PYTHON (conda env create -f visuomotor_core/environment_train.yml)"; exit 1; }
+    PGREP="pgrep"
+    PYRUN="$TRAIN_PYTHON" ;;
+  *) echo "ERROR: TRAIN_RUNTIME=$RT (docker | conda)"; exit 1 ;;
+esac
+running() { $PGREP -f "[t]rain.py.*$RUN" >/dev/null 2>&1; }
 
 show() {
   if command -v gnome-terminal >/dev/null; then
@@ -49,12 +69,12 @@ show() {
 monitor_session() {
   tmux has-session -t "=$S" 2>/dev/null && { echo "la sesión tmux $S ya existe (tmux attach -t $S)"; return 0; }
   tmux new-session -d -s "$S" -n monitor -c "$REPO" -x 200 -y 55
-  tmux send-keys -t "=$S:monitor" "docker exec -it -u 1000 -w /ros $C python3 tools/training_monitor.py --run-dir $OUT_REL --watch 30 --tz-offset \"\$(date +%z)\" --host-root \"$REPO\"" Enter
+  tmux send-keys -t "=$S:monitor" "$PYRUN tools/training_monitor.py --run-dir $OUT_REL --watch 30 --tz-offset \"\$(date +%z)\" --host-root \"$REPO\"" Enter
   tmux new-window -d -t "=$S" -n log -c "$REPO"
   tmux send-keys -t "=$S:log" "tail -n 40 -F $OUT_REL/training.log" Enter
   if command -v systemd-inhibit >/dev/null; then
     tmux new-window -d -t "=$S" -n sin_suspender -c "$REPO"
-    tmux send-keys -t "=$S:sin_suspender" "systemd-inhibit --what=sleep:idle:handle-lid-switch --who=visuomotor --why='Entrenamiento $RUN' --mode=block bash -c 'echo Suspension bloqueada mientras corre $RUN; while docker exec $C pgrep -f \"[t]rain.py.*$RUN\" >/dev/null 2>&1; do sleep 60; done; echo Entrenamiento terminado: bloqueo liberado'" Enter
+    tmux send-keys -t "=$S:sin_suspender" "systemd-inhibit --what=sleep:idle:handle-lid-switch --who=visuomotor --why='Entrenamiento $RUN' --mode=block bash -c 'echo Suspension bloqueada mientras corre $RUN; while $PGREP -f \"[t]rain.py.*$RUN\" >/dev/null 2>&1; do sleep 60; done; echo Entrenamiento terminado: bloqueo liberado'" Enter
   fi
   tmux select-window -t "=$S:monitor"
   echo "sesión tmux: $S (tmux attach -t $S)"
@@ -70,7 +90,7 @@ write_readme() {   # cuando train.py ya creó la carpeta
 
 Lanzado el $(date '+%Y-%m-%d %H:%M %z') con \`tools/train_with_monitor.sh\` (commit $(git rev-parse --short HEAD)).
 
-## Comando (contenedor $C, usuario 1000, en /ros)
+## Comando ($( [ "$RT" = docker ] && echo "contenedor $C, usuario 1000" || echo "conda: $PYRUN"), en /ros)
 
 \`\`\`bash
 python3 visuomotor_core/train.py $args --out_dir /ros/$OUT_REL > /ros/$STDOUT 2>&1
@@ -80,9 +100,9 @@ python3 visuomotor_core/train.py $args --out_dir /ros/$OUT_REL > /ros/$STDOUT 2>
 
 - Sesión tmux: \`tmux attach -t $S\` (ventanas monitor, log y sin_suspender; \`Ctrl-b d\` sale sin detener nada).
   Si se cerró: \`tools/train_with_monitor.sh $RUN --monitor-only\`.
-- Una vez: \`docker exec -u 1000 -w /ros $C python3 tools/training_monitor.py --run-dir $OUT_REL --once --tz-offset "\$(date +%z)"\`
+- Una vez: \`$( [ "$RT" = docker ] && echo "docker exec -u 1000 -w /ros $C python3" || echo "$PYRUN") tools/training_monitor.py --run-dir $OUT_REL --once --tz-offset "\$(date +%z)"\`
 - Parar limpio (termina la época, guarda el estado y el modelo): \`touch $OUT_REL/STOP\`
-- Reanudar: \`tools/train_with_monitor.sh $RUN --resume\`
+- Reanudar: \`$( [ "$RT" = docker ] || echo "TRAIN_RUNTIME=$RT ")tools/train_with_monitor.sh $RUN --resume\`
 
 ## Gráficas (se refrescan en cada evaluación)
 
@@ -110,13 +130,18 @@ case "$MODE" in
     rm -f "$OUT_REL/STOP" ;;
 esac
 if running; then echo "ERROR: $RUN ya está corriendo"; exit 1; fi
-if [ "${TRAIN_ALLOW_CONCURRENT:-0}" != 1 ] && docker exec "$C" pgrep -af "[t]rain.py" >/dev/null 2>&1; then
-  echo "ERROR: ya hay otro entrenamiento corriendo (regla: uno pesado a la vez; host de 31 GB):"
-  docker exec "$C" pgrep -af "[t]rain.py" | head -3
+if [ "${TRAIN_ALLOW_CONCURRENT:-0}" != 1 ] && $PGREP -af "[t]rain.py" >/dev/null 2>&1; then
+  echo "ERROR: ya hay otro entrenamiento corriendo (uno pesado a la vez; TRAIN_ALLOW_CONCURRENT=1 para permitir más):"
+  $PGREP -af "[t]rain.py" | head -3
   exit 1
 fi
 [ "$MODE" = new ] && printf '%s\n' "$ARGS" > "$LAUNCH"
-docker exec -d -u 1000 -w /ros "$C" bash -c "python3 visuomotor_core/train.py $ARGS --out_dir /ros/$OUT_REL >> /ros/$STDOUT 2>&1"
+if [ "$RT" = docker ]; then
+  docker exec -d -u 1000 -w /ros "$C" bash -c "python3 visuomotor_core/train.py $ARGS --out_dir /ros/$OUT_REL >> /ros/$STDOUT 2>&1"
+else   # desacoplado del terminal y del agente (setsid + nohup), igual que docker exec -d
+  HOST_ARGS=${ARGS//\/ros\//$REPO\/}   # /ros/datasets/... -> <repo>/datasets/...
+  (cd "$REPO" && setsid nohup bash -c "exec \"$PYRUN\" visuomotor_core/train.py $HOST_ARGS --out_dir $REPO/$OUT_REL" >> "$REPO/$STDOUT" 2>&1 < /dev/null &)
+fi
 echo "lanzado: $RUN ($MODE)  ·  salida: $STDOUT"
 sleep 15
 running || { echo "ERROR: el entrenamiento no siguió corriendo; últimas líneas de $STDOUT:"; tail -20 "$STDOUT"; exit 1; }

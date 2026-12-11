@@ -1,0 +1,47 @@
+# Entorno conda SOLO para entrenar con visuomotor_core (sin ROS), con las versiones del contenedor `visuomotor_ros2`
+# que entrenó T1, T3 y T6 (leídas el 2026-12-11). Las versiones de PyPI son las de docker/dev/requirements-train.txt.
+#
+# Requisitos: Linux x86_64, GPU NVIDIA con driver >= 580 (torch 2.14.0 trae CUDA 13.0 y cuDNN 9.24 en sus ruedas;
+# no hace falta instalar CUDA aparte).
+#
+# Crear y comprobar (desde la raíz del repo):
+#   conda env create -f visuomotor_core/environment_train.yml
+#   conda activate visuomotor_train
+#   python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
+#   python visuomotor_core/train.py --help     # train.py importa visuomotor_core desde su carpeta: no hace falta instalarlo
+#
+# Lanzar, mirar y reanudar con este entorno: TRAIN_RUNTIME=conda tools/train_with_monitor.sh ... (cambia las rutas
+# /ros/... de los argumentos por la del repo). Protocolo completo: skill .agents/skills/train-visuomotor-models.
+#
+# Probado el 2026-12-11 en el portátil (RTX 4060, driver 610): 20 pasos de la receta de T6 (R2 + 5b, torch.compile)
+# sin errores.
+#
+# Diferencias con el contenedor (allí scipy, matplotlib y opencv vienen de apt de Ubuntu 24.04: 1.11.4, 3.6.3 y 4.6.0):
+#   - matplotlib 3.6.3 no tiene rueda para Python 3.12: se usa 3.8.4 (solo afecta a las figuras).
+#   - opencv: rueda headless 4.10.0.84 (solo se usa para redimensionar la profundidad si no es de 256 px).
+#   - coloredlogs y humanize no están instalados en el contenedor; el logger funciona sin ellos.
+name: visuomotor_train
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12.3
+  - pip
+  - pip:
+      - torch==2.14.0
+      - torchvision==0.29.0
+      - numpy==1.26.4
+      - zarr==2.18.7
+      - numcodecs==0.13.1
+      - pillow==12.3.0
+      - PyYAML==6.0.3
+      - diffusers==0.40.0
+      - einops==0.8.2
+      - safetensors==0.8.0
+      - huggingface_hub==1.33.0
+      - datasets==5.0.1
+      - pyarrow==25.0.1          # la 26 exige numpy 2
+      - pandas==3.0.6
+      - scipy==1.11.4
+      - matplotlib==3.8.4
+      - opencv-python-headless==4.10.0.84
