@@ -344,15 +344,20 @@ def main(
         if not state_path.exists():
             raise FileNotFoundError(f"--resume sin {state_path}")
         st = torch.load(state_path, map_location=device, weights_only=False)
+        def _meta_same(k, a, b):
+            if k in ("dataset_path", "aux_geometry_root") and a and b:
+                return Path(str(a)).name == Path(str(b)).name
+            return a == b
+
         for key in ("dataset_path", "action_representation", "batch_size", "epochs", "val_episodes", "steps_per_epoch",
                     "lr", "warmup_steps", "quaternion_hemisphere", "quaternion_reference"):
-            if st["training_meta"].get(key) != training_meta.get(key):
+            if not _meta_same(key, st["training_meta"].get(key), training_meta.get(key)):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'].get(key)!r} != {training_meta.get(key)!r}")
         # claves nuevas: se comparan solo si el estado guardado las trae (los estados viejos no las tienen)
         for key in ("state_conditioning", "state_dropout_dims", "state_dropout_p", "aux_geometry_root", "aux_points",
                     "aux_fg_points", "aux_frames"):
-            if key in st["training_meta"] and st["training_meta"][key] != training_meta.get(key):
+            if key in st["training_meta"] and not _meta_same(key, st["training_meta"][key], training_meta.get(key)):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'][key]!r} != {training_meta.get(key)!r}")
         if bool(st["training_meta"].get("point_cloud_input", False)) != point_cloud_input:
