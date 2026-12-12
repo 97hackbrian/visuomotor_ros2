@@ -178,5 +178,10 @@
   0,0974 y no entra: r_T7 se definió con T7c/T7d. min = 0,0706 → λ = 0,5 × 0,706 = 0,353 → **0,35**.
 - **Corridas finales:** `train_real_v8v9fd_R1_5a_relative_ee_e150` (T2, `--state_conditioning none`) y
   `train_real_v8v9fd_R0_5a_relative_ee_e150` (T7, `full`), 150 épocas, `--save_every 10 --eval_every 5`,
-  `--aux_grad_ratio_every 1000 --aux_warmup_steps 0`, λ = 0,35, juntas con `TRAIN_ALLOW_CONCURRENT=1`.
+  `--aux_grad_ratio_every 1000` (sin `--aux_warmup_steps`: calentamiento por defecto de **12 000 pasos**, el diseño
+  de 5a del plan §8), λ = 0,35, juntas con `TRAIN_ALLOW_CONCURRENT=1`.
+- **Relanzamiento (2026-12-12 14:48):** el primer intento (14:36) usó por error `--aux_warmup_steps 0`, un valor solo
+  del humo para medir `grad_ratio` con el peso completo. Se detuvo a las 14:47 con `STOP` (T2 época 3, T7 época 2) y se
+  borraron sus salidas parciales (598 MB + 600 MB; la base de datos conserva dos registros parciales con esos
+  nombres). El relanzamiento, desde cero y con los mismos nombres, usa el calentamiento por defecto de 12 000 pasos.
 - **Estado:** nada de T2/T7 probado en el robot. Registro: `experiments/replay_v8v9fd_T2_T7/README.md`.
