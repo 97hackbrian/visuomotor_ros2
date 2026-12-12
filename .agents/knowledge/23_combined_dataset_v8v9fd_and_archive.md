@@ -155,3 +155,28 @@
     distancia. T6 con 0,70 × 10 queda como brazo exploratorio opcional.
 - **Estado:** **nada probado en el robot**; `deploy/jetson/config/jetson_policy_params.yaml` sigue en 0,60 × 5. En el robot una demo sin parar es la falla más cara (la política sigue bajando; el piso del vigilante es obligatorio), así que 0,70 × 10 se valida allí antes de adoptarlo. Informe, figura y `summary.json`: `experiments/autostop_sweep_v8v9fd/`; trazas (189 MB, fuera de git): `visuomotor_core/outputs/autostop_sweep_v8v9fd/`, archivadas al WD con `SHA256=OK` y `COMPARE=OK`.
 
+
+## 11. Incidente del DataLoader en T7 y corrección con spawn (2026-12-12)
+- **Síntoma:** en los humos de λ de T2/T7 (06b + `_geom`, 1 época con evaluación), T7 falló 2 de 2 con el
+  DataLoader por fork: una corrida desapareció **sin mensaje** en el paso 2302, justo al entrar en la evaluación, y
+  la repetición murió en el paso 2103 con `DataLoader worker (pid 212582) is killed by signal: Segmentation fault`
+  (`train.py:522`, guardando `training_state.pt`). T2 completó su humo.
+- **Evidencia:** sin acceso al journal del kernel ni a los cores (`bd` no está en `adm`/`systemd-journal`, no hay
+  `coredumpctl`, `/var/crash` vacío, `ulimit -c` = 0), la causa raíz no tiene nombre. 4 pruebas de estrés de 2 épocas
+  (control con sidecar; sin sidecar; Blosc sin hilos; `pin_memory=False`) pasaron todas, así que no aislaron al
+  sidecar. Las pre-pruebas de 1 época con `pin_memory=True` abortaban **al salir** con `malloc(): invalid
+  next->prev_inuse (unsorted)` (rc=134), también sin sidecar; el aborto desaparece con `del loader + gc.collect()`.
+  `numcodecs` 0.13.1 ya desactiva Blosc con hilos en procesos forkeados (`blosc.pyx`), así que ese flag no era la
+  palanca. El estrés no reproducía el fork de `evaluation.py` (loaders de 2 workers creados con CUDA y
+  `torch.compile` calientes).
+- **Corrección:** `multiprocessing_context=("spawn" if num_workers > 0 else None)` en el DataLoader de `train.py` y
+  en los dos de `evaluation.py` (commit `637491a`, sin push). Con fork T7 falló 2/2; con spawn pasó 2/2 (`T7c` y
+  `T7d`, época completa + evaluación: ADE val 18,61 y 18,31 mm; done F1 0,559 y 0,515). No cambia datos, sampler,
+  modelo ni pérdida.
+- **λ de 5a:** regla del plan §8.5 con `grad_ratio` = ‖∇L_dif‖/‖∇L_aux‖ en pasos ≥ 1000. T2 0,1039 (IQR
+  0,0876–0,1354, n=27); T7c 0,0824, T7d 0,0659, T7c+T7d 0,0706 (IQR 0,0559–0,1038, n=54). El humo T7 fallido dio
+  0,0974 y no entra: r_T7 se definió con T7c/T7d. min = 0,0706 → λ = 0,5 × 0,706 = 0,353 → **0,35**.
+- **Corridas finales:** `train_real_v8v9fd_R1_5a_relative_ee_e150` (T2, `--state_conditioning none`) y
+  `train_real_v8v9fd_R0_5a_relative_ee_e150` (T7, `full`), 150 épocas, `--save_every 10 --eval_every 5`,
+  `--aux_grad_ratio_every 1000 --aux_warmup_steps 0`, λ = 0,35, juntas con `TRAIN_ALLOW_CONCURRENT=1`.
+- **Estado:** nada de T2/T7 probado en el robot. Registro: `experiments/replay_v8v9fd_T2_T7/README.md`.
