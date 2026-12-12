@@ -140,6 +140,18 @@
 ## 10. Barrido offline del auto-stop (umbral × paciencia) de T4, T6 y T5 (2026-12-12)
 - **Datos y método:** 24 reproducciones con `replay_policy_offline.py --save-traces` sobre `06b` (mismas 48 demos y `--params` que el §9): T4 y T6 en e40/e70/e150, T5 en e40/e150, semillas 0–2. `tools/xarm5/sweep_autostop_from_traces.py` evalúa umbral 0,30–0,80 (paso 0,05) × paciencia {1, 2, 3, 5, 8, 10} con la lógica de la ruta de la Jetson. La selección honesta es **leave-one-out (LOO) por demo** (se elige con 47 y se evalúa en la que queda fuera), solo con paciencia ≥ 3. Falla = sin parar + prematura (> 1 s antes del done); las tardías se informan aparte.
 - **Verificación:** las 24 trazas coinciden exacto con su `replay_report.json` (`autostop_step` de cada demo con 0,60 × 5, `autostop_rate`, `premature_stops` y los 16 puntos del barrido). En e40, las fallas con 0,60 × 5 son idénticas a la tabla del §9 en las 9 combinaciones (diferencia 0).
-- **Resultado:** con cada época calibrada y medida por LOO, e40 gana en los tres modelos (T4 11,3 frente a e70 12,0 y e150 12,3; T6 10,3 frente a 13,0 y 12,0; T5 13,7 frente a e150 14,7). El orden calibrado queda **T6 e40 10,3 [10–11] < T4 e40 11,3 [11–12] < T5 e40 13,7 [13–14]** (con 0,60 × 5 era T4 10,7 < T6 12,0 < T5 12,7). Solo **T6 e40 0,70 × 10** mejora de forma estable (47/48 pliegues lo eligen): 12,0 → 10,3 fallas y mediana de parada 16,4 → 13,1 mm (p90 31,9 → 24,4 mm). Costo: prematuras 7–8 → 3–5, sin parar 4–6 → 5–7, tardías 3–7 → 6–9 y +0,5 s de latencia. En T4 y T5 la calibración LOO empeora (11,3 y 13,7 frente a 10,7 y 12,7): **no cambiar**.
+- **Resultado:** con cada época calibrada y medida por LOO, e40 gana en los tres modelos (T4 11,3 frente a e70 12,0 y e150 12,3; T6 10,3 frente a 13,0 y 12,0; T5 13,7 frente a e150 14,7). Con cada modelo calibrado por LOO quedan T6 e40 10,3 [10–11], T4 e40 11,3 [11–12] y T5 e40 13,7 [13–14]; con 0,60 × 5 eran T4 10,7, T6 12,0 y T5 12,7. Ese "orden calibrado" **no sirve para comparar modelos**: pone a T6 con la calibración que lo mejora frente a T4 con una que lo empeora (ver la revisión abajo). Solo **T6 e40 0,70 × 10** mejora de forma estable dentro de T6 (47/48 pliegues lo eligen): 12,0 → 10,3 fallas y mediana de parada 16,4 → 13,1 mm (p90 31,9 → 24,4 mm). Costo: prematuras 7–8 → 3–5, sin parar 4–6 → 5–7 (en v8, 3/3/5 → 6/4/5), tardías 3–7 → 6–9 y +0,25 s de paciencia (10 pasos frente a 5, a 20 Hz). En T4 y T5 la calibración LOO empeora (11,3 y 13,7 frente a 10,7 y 12,7): **no cambiar**.
+- **Revisión (2026-12-12, portátil):**
+  - **Datos:** el mismo script sobre las trazas de T1 y T3 e35, con 3 semillas y 13/13 trazas verificadas exactas.
+  - **Resultado (0,60 × 5 → LOO):**
+    - T1: 9,7 → 9,3; elige 0,50 × 10 en 47/48 pliegues.
+    - T3: 10,3 → 13,3, con pliegues inestables.
+  - **La calibración con 48 demos no es robusta:** mejora a T1 y T6 y empeora a T3, T4 y T5.
+  - **Comparación justa entre modelos, con el mismo 0,60 × 5:** T1 9,7 ≤ T3 10,3 ≈ T4 10,7 < T6 12,0 < T5 12,7. Las
+    diferencias de 1–2 demos están dentro del ruido entre semillas.
+  - **La falla offline sobrecuenta:** de las 7–9 prematuras de T1/T3, 6–7 paran a ≤ 50 mm de la meta. Éxito por
+    distancia (≤ 50 mm): T1 e35 44–45/48, T3 e35 43–44/48 y e125 36/48.
+  - **Decisión:** la campaña del robot (`docs/plans/plan_evaluacion_robot_real.md`) usa 0,60 × 5 para todos y éxito por
+    distancia. T6 con 0,70 × 10 queda como brazo exploratorio opcional.
 - **Estado:** **nada probado en el robot**; `deploy/jetson/config/jetson_policy_params.yaml` sigue en 0,60 × 5. En el robot una demo sin parar es la falla más cara (la política sigue bajando; el piso del vigilante es obligatorio), así que 0,70 × 10 se valida allí antes de adoptarlo. Informe, figura y `summary.json`: `experiments/autostop_sweep_v8v9fd/`; trazas (189 MB, fuera de git): `visuomotor_core/outputs/autostop_sweep_v8v9fd/`, archivadas al WD con `SHA256=OK` y `COMPARE=OK`.
 

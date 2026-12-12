@@ -34,9 +34,20 @@ Por semilla (0 / 1 / 2): T6 e40 pasa de `11 / 12 / 13` (0,60 × 5) a `11 / 10 / 
 - La selección conjunta de (época, umbral, paciencia) por modelo es **inestable** en T4: en los pliegues alterna entre e40 (23) y e70 (21), y el LOO conjunto empeora a 14,0 [13–15], peor que el de e40 sola. Señal de que con 48 demos y esa grilla hay sobreajuste de la selección. En T6 es estable (47 de 48 pliegues eligen e40, 0,70 × 10; LOO 10,3) y en T5 también (43 de 48: e40, 0,40 × 10).
 
 **Recomendación para el robot (a validar allí).**
-- **T6 e40 con 0,70 × 10**: única mejora respaldada por LOO. Frente a 0,60 × 5 baja de 12,0 a 10,3 fallas (−1,7; las 3 semillas por debajo o igual a su 0,60 × 5), y el error de parada donde para baja de 16,4 a 13,1 mm (mediana) y de 31,9 a 24,4 mm (p90). **Costo**: cambia prematuras por demos sin parar (prematuras 7–8 → 3–5; sin parar 4–6 → 5–7) y sube las tardías (3–7 → 6–9); paciencia 10 son 0,5 s de latencia extra de la parada. En el robot, una demo sin parar es la falla más cara (la política sigue bajando; el piso del vigilante es obligatorio), así que esta mejora **no es gratuita** y hay que probarla.
+- **T6 e40 con 0,70 × 10**: única mejora respaldada por LOO. Frente a 0,60 × 5 baja de 12,0 a 10,3 fallas (−1,7; las 3 semillas por debajo o igual a su 0,60 × 5), y el error de parada donde para baja de 16,4 a 13,1 mm (mediana) y de 31,9 a 24,4 mm (p90). **Costo**: cambia prematuras por demos sin parar (prematuras 7–8 → 3–5; sin parar 4–6 → 5–7) y sube las tardías (3–7 → 6–9); paciencia 10 agrega 0,25 s frente a la paciencia 5 (5 pasos más a 20 Hz). En el robot, una demo sin parar es la falla más cara (la política sigue bajando; el piso del vigilante es obligatorio), así que esta mejora **no es gratuita** y hay que probarla.
 - **T4 y T5: no recomiendo cambiar.** Su LOO calibrado (T4 11,3; T5 13,7) es **peor** que 0,60 × 5 (10,7 y 12,7). La mejora que muestra la elección con las 48 demos (T4 9,7; T5 11,3) es optimismo de selección.
 - Con 48 demos (23 v8, 20 v9, 5 Free-Drive) y 3 semillas, diferencias de 1 falla están dentro del ruido. Por fuente, T6 e40 0,70 × 10 concentra sus fallas en v8 (5–7) frente a v9 (2–3) y Free-Drive (1–2).
+
+**Revisión (2026-12-12, portátil).** Este barrido no alcanza para comparar modelos ni para cambiar umbrales en el robot.
+- **"T6 pasa a T4" no es una comparación justa.** Compara a T6 con la calibración que lo mejora frente a T4 con una que
+  lo empeora. Con el mismo 0,60 × 5, T4 (10,7) va por delante de T6 (12,0).
+- **Calibrar con 48 demos es inestable.** El mismo script, sobre las trazas de T1 y T3 e35 (13/13 trazas verificadas
+  exactas), da de 0,60 × 5 a LOO:
+  - T1: 9,7 → 9,3;
+  - T3: 10,3 → 13,3.
+- **En v8, T6 con 0,70 × 10 sube las demos sin parar** de 3/3/5 a 6/4/5.
+- **La campaña del robot usa 0,60 × 5 para todos** (`docs/plans/plan_evaluacion_robot_real.md`). Detalle: conocimiento
+  23 §10.
 
 ## Archivos
 
