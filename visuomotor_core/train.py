@@ -232,6 +232,7 @@ def main(
     dataloader = torch.utils.data.DataLoader(
         base_dataset, batch_size=batch_size, num_workers=num_workers, shuffle=True, pin_memory=True,
         persistent_workers=(num_workers > 0), drop_last=True,
+        multiprocessing_context=("spawn" if num_workers > 0 else None),
         prefetch_factor=(max(1, prefetch_factor) if num_workers > 0 else None))
     # Presupuesto de RAM: cada lote en vuelo ocupa ~batch x n_obs x 3 x 256 x 256 x 4 B (≈100 MB a batch 64) en memoria
     # compartida + copia fijada; con varios entrenamientos simultáneos y prefetch alto se agotó la RAM del host (OOM).

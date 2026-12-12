@@ -81,7 +81,8 @@ def evaluate_sampling(policy, dataset, indices: Sequence[int], device: torch.dev
     was_training = policy.training
     policy.eval()
     loader = DataLoader(Subset(dataset, list(indices)), batch_size=batch_size, shuffle=False,
-                        num_workers=num_workers, pin_memory=False)
+                        num_workers=num_workers, pin_memory=False,
+                        multiprocessing_context=("spawn" if num_workers > 0 else None))
     sums = {"ade": 0.0, "fde": 0.0, "ade_exec": 0.0, "rot": 0.0, "hold_ade": 0.0, "hold_ade_exec": 0.0,
             "hold_fde": 0.0, "cv_ade": 0.0, "cv_ade_exec": 0.0, "cv_fde": 0.0, "prog_num": 0.0, "prog_den": 0.0}
     has_velocity = True
@@ -159,7 +160,8 @@ def evaluate_denoising_loss(policy, dataset, indices: Sequence[int], device: tor
     was_training = policy.training
     policy.eval()
     loader = DataLoader(Subset(dataset, list(indices)), batch_size=batch_size, shuffle=False,
-                        num_workers=num_workers, pin_memory=False)
+                        num_workers=num_workers, pin_memory=False,
+                        multiprocessing_context=("spawn" if num_workers > 0 else None))
     total, n = 0.0, 0
     devices = [device] if device.type == "cuda" else []
     with torch.random.fork_rng(devices=devices):
