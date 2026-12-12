@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-11 (entrenamientos T6, T4 y T5 completados, evaluados por replay offline, archivados al WD y liberados en el escritorio).
+> **Última actualización:** 2026-12-12 (barrido offline del auto-stop de T4/T6/T5; solo T6 e40 con 0,70 × 10 mejora con LOO, sin probar en el robot).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -18,6 +18,7 @@
   - **Sin probar en el robot:** T4, T5 y T6 (y sus `epoch_40`) **NO se han probado en el robot**; el xArm5 y la Jetson estuvieron apagados durante todo este proceso (entrenamientos, reproducciones offline y archivado). Todo resultado de estos modelos es offline (48 demos de prueba, 3 semillas).
   - **Validación (`eval_metrics.csv`, 48 demos):** **T6** mejor `done F1` **0,819** (e75; `0,818` en e70/e150) y ADE/FDE **9,19 / 15,92 mm**; **T4** mejor `done F1` **0,806** (e40/e70) y ADE/FDE **9,14 / 15,86 mm** (e80); **T5** mejor `done F1` **0,793** (e45) y ADE/FDE **9,20 / 15,92 mm** (e105).
   - **Reproducción offline de la ruta de la Jetson (48 demos, auto-stop 0,60 × 5, 3 semillas; época ganadora `epoch_40` en los tres):** **T4 e40** = `10 / 11 / 11` fallas (`19/20` paradas en v9; mediana si para `17,7 / 16,4 / 16,1 mm`), empata con `T3 e35`; **T6 e40** = `11 / 12 / 13` fallas (`19/20` en v9; `16,0 / 15,0 / 18,2 mm`; mejor en Free-Drive `14,4 mm` y alturas baja/media `10,1 / 15,5 mm`); **T5 e40** = `12 / 11 / 15` fallas (`16,9 / 13,4 / 19,0 mm`). En e70–e150 suben las demos sin parar de 2–4 a 5–6 por menor recall en la racha de 5 pasos.
+  - **Barrido offline del auto-stop (2026-12-12, `experiments/autostop_sweep_v8v9fd/README.md`):** 24 trazas de replay (T4/T6 e40/e70/e150, T5 e40/e150; 3 semillas) sobre las 48 demos, verificadas exactas contra `replay_report.json`. Con selección leave-one-out solo **T6 e40 0,70 × 10** mejora (12,0 → 10,3 fallas; mediana de parada 16,4 → 13,1 mm, p90 31,9 → 24,4), a costa de más demos sin parar (4–6 → 5–7) y +0,5 s de paciencia. T4 y T5: su LOO calibrado es peor que 0,60 × 5, no cambiar. **Nada probado en el robot**; la Jetson sigue en 0,60 × 5.
   - **T3 = R2 (portátil):** 180 épocas (2026-12-07); ADE/FDE mín. en e130 (9,05 / 15,75 mm), `done F1` máx. en e35 (0,804).
   - **T1 = R1 (portátil):** detenido en e80 (estancado; `done F1` máx. 0,802 en e35).
 - **Épocas elegidas para el robot: T1 e35 y T3 e35** (reproducción de la ruta de la Jetson en las 48 demos de prueba,
@@ -84,7 +85,7 @@
 ## 4. Pendientes, en orden
 
 0. **Entrenar los T restantes en el equipo de escritorio (actualizado 2026-12-11 19:00).**
-   - **Completados, evaluados y archivados al WD (`/mnt/wdc/backup_bc/train_dec_v1/runs/`):** **T6** (`R2+5b`), **T4** (`R0`) y **T5** (`R1+5b`). Copias locales en `visuomotor_core/outputs/` eliminadas tras verificación (`SHA256=OK`, `COMPARE=OK`) para dejar `$R` con **~12,4 GiB libres**. `experiments/experiments.db` se actualiza desde el escritorio (no tocar en el portátil antes de sincronizar).
+   - **Completados, evaluados y archivados al WD (`/mnt/wdc/backup_bc/train_dec_v1/runs/`):** **T6** (`R2+5b`), **T4** (`R0`) y **T5** (`R1+5b`). Copias locales en `visuomotor_core/outputs/` eliminadas tras verificación (`SHA256=OK`, `COMPARE=OK`) para dejar `$R` con **~12,4 GiB libres**. Las 24 trazas del barrido de auto-stop también quedaron archivadas (`autostop_sweep_v8v9fd_traces.tar`, `SHA256=OK`, `COMPARE=OK`; las copias locales se conservan). `experiments/experiments.db` se actualiza desde el escritorio (no tocar en el portátil antes de sincronizar).
    - **Pendientes en el escritorio / robot (con OK del usuario):**
      - fijar λ (~0,1–0,2) y decidir si congelar `_geom` con fecha y solo lectura para lanzar **T2** (`R1+5a`) y opcionalmente **T7** (`R0+5a`);
      - para probar T4, T5 o T6 en el robot, extraer sus checkpoints `checkpoints/epoch_40` desde los `.tar` de `/mnt/wdc/backup_bc/train_dec_v1/runs/`, porque las salidas locales se borraron.
@@ -93,6 +94,7 @@
    escenas con distractores etiquetadas. Opcional: barrido offline de `n_action_steps` (2/3/4/6/8) y de los pasos DDIM
    (3/5/8) antes del robot. Más velocidad (factor de ejecución): código nuevo, con el OK del usuario. Después: revisar
    la etiqueta del final de `episode_432/434/454/468`; reanudar T6 cuando el usuario lo pida.
+   - Opcional: validar en el robot **T6 e40 con 0,70 × 10** (barrido offline 2026-12-12; su checkpoint no está local, se extrae de `train_dec_v1/runs/train_real_v8v9fd_R2_5b_relative_ee_e150.tar`).
 2. **T2 = R1 + 5a**, con el `_geom` nuevo (caja z 0,70 m) congelado junto al dataset; λ ~0,1–0,2. Otro entrenamiento
    requiere el OK del usuario.
 3. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°), con la skill `xarm5-real-robot-trials`.

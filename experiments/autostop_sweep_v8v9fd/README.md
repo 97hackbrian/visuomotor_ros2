@@ -43,3 +43,4 @@ Por semilla (0 / 1 / 2): T6 e40 pasa de `11 / 12 / 13` (0,60 × 5) a `11 / 10 / 
 - `summary.json`: grilla por (modelo, época, semilla) en total y por fuente (`fd` 5, `v8` 23, `v9` 20), y la selección LOO por época y por modelo.
 - `autostop_sweep_heatmaps.png`: fallas medias (umbral × paciencia) por modelo y época.
 - Script: `tools/xarm5/sweep_autostop_from_traces.py` (`--trace MODELO:EPOCA:SEMILLA=carpeta`, `--dataset`, `--out-dir`).
+- Trazas (24 reproducciones, 120 archivos, 189 MB, fuera de git): `visuomotor_core/outputs/autostop_sweep_v8v9fd/`; copia verificada en `/mnt/wdc/backup_bc/train_dec_v1/runs/autostop_sweep_v8v9fd_traces.tar` (`SHA256=OK`, `COMPARE=OK`, 197 836 800 B).
