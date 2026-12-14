@@ -1,8 +1,10 @@
 # Plan de evaluación en el xArm5 real de todos los modelos entrenados (2026-12-12)
 
-> **Estado al escribirlo:** robot y Jetson apagados. T2 y T7 sin entrenar. T4, T5 y T6 solo están en los `.tar` del
-> disco WD. Ningún modelo T se ha evaluado formalmente en el robot. T1 y T3 e35 tuvieron ensayos exploratorios el
-> 2026-12-07, que no entran en este análisis.
+> **Estado (2026-12-14):** los 7 modelos T están entrenados, con la época elegida, y empaquetados en
+> `deploy/jetson/models/<ID>/` (sha256 verificado). Robot y Jetson apagados: falta subirlos (§6.1, J0). Ningún modelo T
+> se ha evaluado formalmente en el robot. T1 y T3 e35 tuvieron ensayos exploratorios el 2026-12-07, que no entran en
+> este análisis. **Orden de la campaña:** por olas, primero los modelos más prometedores offline (§4.3, cambio del
+> 2026-12-14 en el §12).
 >
 > **Pre-registro:** este documento se sube a `main` antes de la primera sesión. Los criterios de éxito, las condiciones,
 > las comparaciones y las reglas de exclusión no cambian después sin anotar el cambio y su motivo en el §12.
@@ -24,37 +26,50 @@ v7 es la referencia histórica y solo se evalúa con la herramienta sobre la mes
 
 ## 2. Modelos
 
-| ID | Configuración | Datos de entrenamiento | Época | Dónde está | Estado |
+| ID (`MODEL`) | Configuración | Datos de entrenamiento | Época | En el PC → en la Jetson | Estado |
 |---|---|---|---|---|---|
-| v7 | estado completo | v7_xarm5_v2 (76 demos) | 200 | `deploy/jetson/model_v7` → Jetson `/ros_ws/model_v7` | robot: 9/14 (2026-11-23), 6/7 (2026-11-30) |
-| e125 | estado completo | v8 (230 demos, `_2026-11-27`) | 125 | `deploy/jetson/model` → Jetson `/ros_ws/model` | robot: 6/6 (2026-11-30); no paró con la herramienta elevada (2026-12-07) |
-| T1 | R1, sin estado | v8+v9+FD `_2026-12-06` | 35 | `visuomotor_core/outputs/train_real_v8v9fd_R1_relative_ee_e150/checkpoints/epoch_35` | exploratorio 2026-12-07 |
-| T3 | R2, z con dropout | `_2026-12-06b` | 35 (de 180) | `visuomotor_core/outputs/train_real_v8v9fd_R2_relative_ee_e180/checkpoints/epoch_35` | exploratorio 2026-12-07 |
-| T4 | R0, estado completo | `_2026-12-06b` | 40 | WD `train_dec_v1/runs/train_real_v8v9fd_R0_relative_ee_e150.tar` | sin robot |
-| T5 | R1 + 5b | `_2026-12-06b` | 40 | WD `.../train_real_v8v9fd_R1_5b_relative_ee_e150.tar` | sin robot; latencia en la Jetson sin medir |
-| T6 | R2 + 5b | `_2026-12-06b` | 40 | WD `.../train_real_v8v9fd_R2_5b_relative_ee_e150.tar` | sin robot; latencia en la Jetson sin medir |
-| T2 | R1 + 5a | `_2026-12-06b` + `_geom` | por elegir | sin entrenar (escritorio) | — |
-| T7 | R0 + 5a | `_2026-12-06b` + `_geom` | por elegir | sin entrenar (escritorio) | — |
+| `T7_e30` | R0 + 5a | `_2026-12-06b` + `_geom` | 30 | `deploy/jetson/models/T7_e30` → `/ros_ws/models/T7_e30` | sin robot |
+| `T1_e35` | R1, sin estado | v8+v9+FD `_2026-12-06` | 35 | `deploy/jetson/models/T1_e35` → `/ros_ws/models/T1_e35` | exploratorio 2026-12-07 |
+| `T3_e35` | R2, z con dropout | `_2026-12-06b` | 35 (de 180) | `deploy/jetson/models/T3_e35` → `/ros_ws/models/T3_e35` | exploratorio 2026-12-07 |
+| `T4_e40` | R0, estado completo | `_2026-12-06b` | 40 | `deploy/jetson/models/T4_e40` → `/ros_ws/models/T4_e40` | sin robot |
+| `T2_e30` | R1 + 5a | `_2026-12-06b` + `_geom` | 30 | `deploy/jetson/models/T2_e30` → `/ros_ws/models/T2_e30` | sin robot |
+| `T6_e40` | R2 + 5b | `_2026-12-06b` | 40 | `deploy/jetson/models/T6_e40` → `/ros_ws/models/T6_e40` | sin robot; latencia en la Jetson sin medir |
+| `T5_e40` | R1 + 5b | `_2026-12-06b` | 40 | `deploy/jetson/models/T5_e40` → `/ros_ws/models/T5_e40` | sin robot; latencia en la Jetson sin medir |
+| `e125` | estado completo | v8 (230 demos, `_2026-11-27`) | 125 | `deploy/jetson/model` → `/ros_ws/model` | robot: 6/6 (2026-11-30); no paró con la herramienta elevada (2026-12-07) |
+| `v7` | estado completo | v7_xarm5_v2 (76 demos) | 200 | `deploy/jetson/model_v7` → `/ros_ws/model_v7` | robot: 9/14 (2026-11-23), 6/7 (2026-11-30) |
 
+- Índice con sha256 y origen de cada paquete: `deploy/jetson/models/README.md`. Los pesos no van a git;
+  `lab.sh models-sync` los copia a la Jetson y comprueba `SHA256SUMS`.
 - T1 se entrenó con `_2026-12-06` (v9 sin la corrección de +0,104 m). Como no recibe el estado y sus acciones son
   relativas al efector, la corrección no le cambia nada.
 - T3 usó un programa de 180 épocas y los demás 150. Es una diferencia menor en la tasa de aprendizaje de la época 35.
-- El código de la Jetson (`951c115`) ya trae 5a y 5b, y `policy_node` arma la nube desde la profundidad alineada. El
-  código de los modelos no cambió desde entonces, así que no hay que reconstruir la imagen.
+- T2 y T7 se detuvieron en la época 110 (cuelgue del equipo de escritorio) y su época se eligió entre los checkpoints
+  guardados (`experiments/replay_v8v9fd_T2_T7/README.md` §6–9). 5a solo agrega un decodificador de entrenamiento: en
+  la Jetson se ejecutan igual que T1 y T4.
+- El código de la Jetson (`951c115`) ya trae 5a y 5b, y `policy_node` arma la nube desde la profundidad alineada. Desde
+  entonces solo cambió `evaluation.py` (entrenamiento), así que no hay que reconstruir la imagen.
 
-## 3. Lo que dice la evaluación offline (revisión del 2026-12-12)
+## 3. Lo que dice la evaluación offline (revisión del 2026-12-12; T2 y T7 agregados el 2026-12-14)
 
 Las 48 demos de prueba (`_2026-12-06_val_episodes.json`: 23 v8, 20 v9 y 5 FD), con la ruta de la Jetson
 (auto-stop 0,60 × 5), 3 semillas:
 
-| Modelo | Fallas (sin parar + prematuras > 1 s) | Éxito por distancia (para a ≤ 50 mm de la meta) |
-|---|---|---|
-| T1 e35 | 9,7 [9–11] | 44–45 / 48 |
-| T3 e35 | 10,3 [9–12] | 43–44 / 48 |
-| T4 e40 | 10,7 | por calcular (trazas en el escritorio) |
-| T6 e40 | 12,0 | por calcular |
-| T5 e40 | 12,7 | por calcular |
-| e125 | 18 (1 semilla) | 36 / 48 |
+| Prioridad | Modelo | Fallas (sin parar + prematuras > 1 s): s0 / s1 / s2 | Media | Éxito por distancia (para a ≤ 50 mm de la meta) |
+|---|---|---|---|---|
+| 1 | T7 e30 | 8 / 7 / 9 | 8,0 | sin calcular |
+| 2 | T1 e35 | 9 / 9 / 11 | 9,7 | 44–45 / 48 |
+| 3 | T3 e35 | 10 / 9 / 12 | 10,3 | 43–44 / 48 |
+| 4 | T4 e40 | 10 / 11 / 11 | 10,7 | sin calcular |
+| 5 | T2 e30 | 10 / 11 / 14 | 11,7 | sin calcular |
+| 6 | T6 e40 | 11 / 12 / 13 | 12,0 | sin calcular |
+| 7 | T5 e40 | 12 / 11 / 15 | 12,7 | sin calcular |
+| 8 | e125 | 18 (1 semilla) | — | 36 / 48 |
+
+- La prioridad solo ordena la campaña (§4.3); no es un resultado. Entre los T, diferencias de 1–2 demos están dentro
+  del ruido entre semillas.
+- Las reproducciones de T2, T4, T5, T6 y T7 se hicieron en el equipo de escritorio, con fallos de hardware probables
+  (i9-13900K; `experiments/replay_v8v9fd_T2_T7/README.md` §8). No se repitieron en el portátil (decisión del usuario,
+  2026-12-14); las de T1 y T3 sí coincidieron 13 de 13.
 
 - **Mismo auto-stop para todos (0,60 × 5).** Calibrar el umbral con 48 demos es inestable: con validación dejando una
   demo fuera, T1 baja de 9,7 a 9,3 fallas, pero T3 sube de 10,3 a 13,3 y T4 de 10,7 a 11,3. El 0,70 × 10 de T6
@@ -62,9 +77,8 @@ Las 48 demos de prueba (`_2026-12-06_val_episodes.json`: 23 v8, 20 v9 y 5 FD), c
   0,25 s frente a 5, no 0,5 s.
 - **La "prematura" offline no es un fallo en el robot.** De las 7–9 paradas prematuras de T1 y T3, 6–7 terminan a
   ≤ 50 mm del final de la demo. Por eso el éxito en el robot se define por distancia (§4.5).
-- **Orden esperado:** T1, T3, T4 y T6 quedan cerca (9,7–12,0 fallas), T5 es el peor de los T y e125 queda claramente
-  atrás: no para en 10 de las 48 demos, 7 de ellas v9. Entre los T, diferencias de 1–2 demos están dentro del ruido
-  entre semillas.
+- **Orden esperado:** T7 es el que menos falla en las tres semillas; T1, T3, T4, T2 y T6 quedan cerca (9,7–12,0
+  fallas); T5 es el peor de los T y e125 queda claramente atrás: no para en 10 de las 48 demos, 7 de ellas v9.
 - **Faltan datos en dos zonas:** no hay demos con la herramienta a 4–8 cm, ni sobre plataformas (el tipo B de
   Free-Drive no se grabó). Una caja bajo la herramienta es un contexto visual nuevo para todos los modelos.
 
@@ -99,15 +113,35 @@ Las 48 demos de prueba (`_2026-12-06_val_episodes.json`: 23 v8, 20 v9 y 5 FD), c
 - En H3, la herramienta no debe quedar a más de 35 cm de la mesa base (soporte ≤ 23 cm): a 38 cm, c5·0 y c3·0 ya no se
   alcanzan.
 
-### 4.3 Bloques, orden y rondas
+### 4.3 Olas, bloques, orden y rondas (2026-12-14)
 
-- **Bloque = una configuración.** La herramienta se coloca una vez y pasan todos los modelos, en orden aleatorio (una
-  permutación por bloque, generada antes con semilla fija). Dentro del bloque nadie toca la herramienta. La medición
-  previa de cada intento (§6.2, SW3) comprueba que no se movió: si se movió más de 1 cm, se recoloca y se anota.
+**Olas por prioridad offline (§3).** Primero se prueban los modelos más prometedores. Cada contraste pre-registrado
+queda DENTRO de una ola: sus dos modelos pasan por las mismas colocaciones el mismo día.
+
+| Ola | Modelos | Contrastes que responde | Por qué esos modelos |
+|---|---|---|---|
+| W1 | T7, T1, T3, T4 | P2 (T1 vs T4, T3 vs T4) y P4 (T7 vs T4) | los 4 mejores offline; T4 es el comparador de los otros tres |
+| W2 | T2, T6, T5 + T1 y T3 | P3 (T5 vs T1, T6 vs T3) y P4 (T2 vs T1) | los 3 siguientes; T1 y T3 se repiten como comparadores |
+| W3 | e125, T4 (+ v7 en H0) | P1 (T4 vs e125) | referencias; T4 se repite como comparador |
+
+- Si la campaña se corta después de W1, ya están medidos los 4 mejores en las 5 alturas, con P2 y P4 (T7) respondidos.
+- Repetir T1, T3 y T4 cuesta 63 intentos por ronda. A cambio, ningún contraste compara días distintos, y esos modelos
+  quedan medidos dos veces en días distintos (repetibilidad, P5).
+- **Bloque = una configuración dentro de una ola.** La herramienta se coloca una vez y pasan los modelos de la ola, en
+  una permutación aleatoria por bloque, generada antes con semilla fija (`schedule.csv`). Dentro del bloque nadie toca
+  la herramienta. La medición previa de cada intento (§6.2, SW3) comprueba que no se movió: si se movió más de 1 cm, se
+  recoloca y se anota.
+- **Sesiones** (mesa agrupada, 3 cambios de mesa por ronda): W1-base (H0, Hg) → W1-elevada (H1, H2, H3) →
+  W2-elevada → W2-base → W3-base → W3-elevada.
 - v7 solo entra en los bloques de H0.
-- **Dos rondas en días distintos:** las mismas 21 configuraciones, con un orden nuevo.
-- **Bloque de repetibilidad R:** H0 c5·0 y H1 c5·0, 5 intentos seguidos por modelo. Entran e125 y los 2 T con más
-  éxitos en la ronda 1 (regla fijada ahora).
+- **Saltos a pedido del usuario.** En cualquier momento el usuario puede pedir cualquier modelo
+  (`MODEL=<ID> run_trial_fast.sh server-switch`). Si para ese modelo hay una fila pendiente del programa en la misma
+  ronda, condición y configuración, el intento la completa y cuenta. Si no la hay, es exploratorio y queda fuera del
+  análisis pre-registrado. El orden real queda en `run_config.json` y en el CSV de la sesión. Un par cuyo comparador se
+  midió en otra colocación se marca y entra en el análisis de sensibilidad.
+- **Dos rondas en días distintos:** la misma estructura de olas, con permutaciones nuevas.
+- **Bloque de repetibilidad R** (después de W1 de la ronda 2): H0 c5·0 y H1 c5·0, 5 intentos seguidos por modelo. Entran
+  e125 y los 2 T con más éxitos en la ronda 1 (regla fijada ahora).
 - Los intentos del piloto no entran en el análisis.
 
 ### 4.4 Parámetros fijos, iguales para todos los modelos
@@ -181,9 +215,11 @@ Todo intento inválido se registra con su causa.
 
 ### 4.8 Tamaño de muestra y análisis
 
-- **Por modelo:** 21 intentos por ronda y 42 en total (v7: 6 y 12). El IC de Wilson al 95 % tiene una semiamplitud de
-  hasta ±0,20 con una ronda y de ±0,15 con dos.
-- **Comparaciones pre-registradas (§1, 7 contrastes):** McNemar exacto sobre los 42 pares, con corrección de Holm.
+- **Por modelo y ronda:** 21 intentos (T1, T3 y T4: 42, por estar en dos olas; v7: 6). En total, con dos rondas: 42
+  (T1, T3, T4: 84; v7: 12). El IC de Wilson al 95 % tiene una semiamplitud de hasta ±0,20 con n = 21 y de ±0,15 con
+  n = 42.
+- **Comparaciones pre-registradas (§1, 7 contrastes):** McNemar exacto sobre los 42 pares (21 por ronda, dentro de la
+  ola del contraste), con corrección de Holm.
   - Detecta diferencias de unos 25–30 puntos, como la que se espera entre e125 y los T con la herramienta elevada.
   - Diferencias de 5–10 puntos entre los T no se podrán separar. Se informan con su IC, sin ordenar los modelos por ellas.
 - **Secundario:**
@@ -212,27 +248,38 @@ Todo intento inválido se registra con su causa.
 
 ### 6.1 Modelos
 
-| Paso | Qué | Cuándo | Tiempo |
+| Paso | Qué | Estado / cuándo | Tiempo |
 |---|---|---|---|
-| M1 | T2 y T7: entrenamiento y elección de época en el escritorio (prompt aparte) | ya | ~1,5 días |
-| M2 | Del WD al PC: T4, T5 y T6 e40 (paquetes de despliegue o extracción de `checkpoints/epoch_40` + `training_meta.json` desde los `.tar`), y T2 y T7. `sha256sum -c` | con el WD a mano | 30 min |
-| M3 | Lazo cerrado simulado en el PC para T2, T4, T5, T6 y T7 (`check_policy_closed_loop_sim.py`; el escritorio no tiene ROS). Criterio: 0 rechazos y el done sube al final | tras M2 | 1–2 h |
-| M4 | Subir T1–T7 a la Jetson con `lab.sh model-push`. Quedan en `/tmp/vtrials/models/` mientras no se recree el contenedor; cada sesión se comprueba su sha256 | piloto | 20 min |
-| M5 | Latencia en la Jetson de T2, T5, T6 y T7 con `deploy/jetson/scripts/benchmark_jetson.py --steps 5` (5b incluye armar la nube). Presupuesto: p95 < 150 ms (3 acciones a 20 Hz) | piloto | 20 min |
+| M1 | T2 y T7: entrenamiento y elección de época en el escritorio | hecho (2026-12-14): e30 y e30 | — |
+| M2 | Paquetes de los 7 T en `deploy/jetson/models/<ID>/` (T2, T4–T7 desde el WD; T1 y T3 desde este PC), `sha256sum -c` en el WD y después de copiar | hecho (2026-12-14) | — |
+| M3 | ~~Lazo cerrado simulado en el PC~~: suprimido por decisión del usuario (2026-12-14). Lo reemplaza el ensayo en seco de cada modelo en el piloto | — | — |
+| M4 | Modelos residentes en la Jetson: volumen `./models:/ros_ws/models:ro` (`docker-compose.yml`) y `lab.sh models-sync` (copia lo que falte y verifica `SHA256SUMS` en el host y en el contenedor). Ya no se pierden al recrear el contenedor | J0 (abajo) | 15–20 min |
+| M5 | Latencia en la Jetson de los 7 T con `deploy/jetson/scripts/benchmark_jetson.py --steps 5` (5b incluye armar la nube). Presupuesto: p95 < 150 ms (3 acciones a 20 Hz) | piloto | 30 min |
+
+**J0. Puesta a punto de la Jetson al encenderla (una vez, antes del piloto):**
+1. Hora de la Jetson (HW6) y `lab.sh check` (conexión, contenedor e imagen).
+2. Repo de la Jetson a `main` con un bundle (la Jetson no hace `git pull`; skill `xarm5-real-robot-trials` §4.2).
+3. `JETSON_REPO=/home/hackbrian/visuomotor_ros2 tools/xarm5/real_trials/lab.sh models-sync`: copia los 7 paquetes (~790 MB).
+4. En la Jetson, `cd $JETSON_REPO/deploy/jetson && docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d`.
+   Recrea el contenedor con el volumen nuevo, sin reconstruir la imagen. Corta la cámara, el puente y el servidor: se
+   hace antes de levantarlos.
+5. `models-sync` de nuevo (debe copiar 0 archivos y verificar los 7 dentro del contenedor) y `lab.sh check`: todo OK.
 
 ### 6.2 Software (implementa `programador`, revisa el agente principal)
 
-| ID | Qué | Tiempo |
+| ID | Qué | Estado (2026-12-14) |
 |---|---|---|
-| SW1 | `make_eval_schedule.py`: CSV de la campaña (bloque, ronda, condición, celda, orientación, altura del soporte, `Z_MIN`, orden de modelos con semilla, etiqueta) | 2 h |
-| SW2 | Ejecutor de la campaña sobre `run_trial_fast.sh` y `trial_tmux.sh`. Muestra el paso siguiente; `home` y cada intento arrancan con una tecla del usuario. Cambia el servidor al cambiar de modelo. Escribe en `run_config.json` el modelo, el sha256, el bloque, la ronda y el orden. Reencola los inválidos al final del bloque | 0,5–1 día |
-| SW3 | Ubicación de la herramienta y puntería. Antes de cada intento, en HOME3, guarda la profundidad alineada, `camera_info` y el TCP. Detecta la herramienta (mangos naranjas, o un clic si falla) y la lleva a `link_base` con la extrínseca medida. A la parada calcula la puntería, la altura y el éxito. Se valida sin robot con los últimos cuadros de las demos Free-Drive (encoders + profundidad) | 1 día |
+| SW1 | `tools/xarm5/real_trials/make_eval_schedule.py` + `eval_campaign_2026-12.yaml` → `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (ronda, ola, sesión, bloque, condición, celda, orientación, soporte, `Z_MIN` nominal, orden con semilla 20261214, modelo, etiqueta). `--check` valida el programa | hecho: 474 intentos (237 por ronda) |
+| SW2 | Ejecutor de la campaña sobre `run_trial_fast.sh` y `trial_tmux.sh`: muestra el paso siguiente del CSV, `home` y cada intento con una tecla del usuario, reencola los inválidos y marca el CSV | parcial: ya están `MODEL=<ID>` (alias `T7`, `e125`, `v7`), `server-switch`, el chequeo de que el servidor corre el modelo pedido (aborta antes de armar si no) y `MODEL_SHA256` en `run_config.json`. Sin el ejecutor, la campaña se corre a mano con el CSV |
+| SW3a | Grabación para medir después: en cada intento, profundidad alineada, `camera_info` y pose completa del TCP (con orientación) antes y al final | en curso; **necesario antes de la ronda 1** (no se recupera después) |
+| SW3b | Ubicación de la herramienta y puntería. Detecta la herramienta (mangos naranjas, o un clic si falla) y la lleva a `link_base` con la extrínseca medida. A la parada calcula la puntería, la altura y el éxito. Se valida sin robot con los últimos cuadros de las demos Free-Drive (encoders + profundidad) | después, con los datos de SW3a |
 | SW4 | `real_trial_metrics.py` con las demos v8v9fd como referencia de la vista final (con la de v7 dio falsos negativos) y los campos nuevos. `analyze_eval_campaign.py`: Wilson, McNemar con Holm, κ, desviación estándar, logística mixta y figuras | 1 día |
 | SW5 | Guía de colocación: la vista de HOME3 en vivo con la celda dibujada a la altura del soporte. Agrega vistas de referencia de HOME3 para la mesa base y la elevada | 3 h |
 | SW6 | Evaluación ciega de vistas finales: mezcladas, sin el nombre del modelo, con el círculo de 5 cm | 2 h |
 
-Sin SW2 la campaña se puede correr a mano con `run_trial_fast.sh` y `trial_tmux.sh`, pero cada intento tarda más.
-Sin SW3, la condición 2 la decide siempre el evaluador ciego.
+Para el piloto alcanza con lo hecho (SW1, la parte hecha de SW2 y M4). Antes de la ronda 1 hace falta SW3a. SW3b,
+SW4, SW5 y SW6 pueden ir en paralelo con la ronda 1. Sin el ejecutor (SW2) cada intento tarda más. Sin SW3b, la
+condición 2 la decide el evaluador ciego.
 
 ### 6.3 Preparación física (usuario)
 
@@ -250,7 +297,7 @@ Sin SW3, la condición 2 la decide siempre el evaluador ciego.
 
 1. Encender el robot y la Jetson, ponerle la hora y probar la parada de emergencia.
 2. En el PC: `docker start visuomotor_ros2` y `JETSON_REPO=/home/hackbrian/visuomotor_ros2 tools/xarm5/real_trials/lab.sh check`
-   (modelos y sha256).
+   (imagen, e125, v7 y los 7 T en `/ros_ws/models`, con sha256). La primera vez, antes, J0 (§6.1).
 3. Levantar la cámara y el puente:
    ```bash
    tools/xarm5/real_trials/lab.sh stack camera-start
@@ -258,12 +305,21 @@ Sin SW3, la condición 2 la decide siempre el evaluador ciego.
    tools/xarm5/real_trials/lab.sh stack status
    ```
 4. `home`, con el OK del usuario. Comparar `lab.sh view` con la referencia de la mesa del día (base o elevada).
-5. Abrir los bloques del día (CSV de SW1), `trial_tmux.sh up` y el ejecutor (SW2).
+5. Abrir la sesión del día en `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (p. ej. `r1_W1_base`) y
+   `trial_tmux.sh up`. Medir con cinta la elevación de la mesa y los soportes: `Z_MIN = 0,15 + elevación + soporte`
+   medidos.
 6. Por cada bloque:
    - colocar la herramienta con la guía (SW5);
-   - los modelos en el orden del CSV: cambio de servidor, `home` e intento;
+   - los modelos en el orden del CSV:
+     ```bash
+     MODEL=<ID> tools/xarm5/real_trials/run_trial_fast.sh server-switch      # solo si cambia el modelo
+     tools/xarm5/real_trials/run_trial_fast.sh home                          # con el OK del usuario
+     MODEL=<ID> MAX_S=60 Z_MIN=<medido> tools/xarm5/real_trials/trial_tmux.sh run "<label del CSV>"
+     ```
+     Con `MODEL` fijado, el intento aborta antes de armar si el servidor corre otro modelo;
    - tras cada intento, revisar 2–3 líneas: parada, puntería y altura;
-   - un intento inválido vuelve a la cola.
+   - un intento inválido vuelve a la cola;
+   - un salto a otro modelo pedido por el usuario sigue la regla del §4.3.
 7. Al cerrar: `server-stop`, `bridge-stop` y `camera-stop`; métricas y resumen de la sesión. Commit de la sesión si el
    usuario lo pide.
 
@@ -275,32 +331,37 @@ Los tiempos se recalibran en el piloto.
 
 | Fase | Qué | Necesita | Duración |
 |---|---|---|---|
-| A | M1 (escritorio), SW1–SW6 (agentes) y HW1–HW7 (usuario), en paralelo | — | 3–4 días hábiles |
-| B | M2 y M3 | el WD a mano y M1 terminado | medio día |
-| C | **S0, piloto** (mesa base): M4 y M5, dry-run de cada modelo nuevo en H0 c5·0, 1 intento real por modelo y cronometraje | A y B | 2,5–3 h |
-| D | **Ronda 1:** H0 y Hg (mesa base), cambio de mesa, H1, H2 y H3 (mesa elevada) | C sin bloqueos | ~10 h de intentos: 4–5 sesiones de 3 h |
+| A | M1, M2, SW1 y la parte de SW2 (hechos el 2026-12-14); SW3a (en curso); HW1–HW7 (usuario) | — | SW3a: horas |
+| C | **S0, piloto** (mesa base): J0 y M5; dry-run de los 7 T y e125 en H0 c5·0 (puente en dry-run), después 1 intento real por modelo, y cronometraje | J0 | 3–3,5 h |
+| D | **Ronda 1, por olas:** W1 (T7, T1, T3, T4) → W2 (T2, T6, T5 + T1, T3) → W3 (e125, T4, v7) | C sin bloqueos y SW3a | ~21 h: 7 sesiones |
 | — | Análisis de la ronda 1 y elección de los modelos del bloque R | D | 1 día (sin robot; puede ir en paralelo) |
-| E | **Ronda 2 + bloque R:** primero la mesa elevada (H1–H3, R-H1), después la base (H0, Hg, R-H0) | D | ~11,5 h: 5 sesiones |
+| E | **Ronda 2** con las mismas olas y permutaciones nuevas; **bloque R** después de W1 | D | ~22 h: 7–8 sesiones |
 | F | Análisis final, figuras y tablas del paper | E | 2 días |
 | G (opcional) | Con los 2–3 mejores: herramienta en la mano (5 cm/s), herramienta movida durante la aproximación, distractores, y T6 con 0,70 × 10 como brazo exploratorio | F | 1 sesión cada uno |
 
-Horas por bloque y ronda:
+Sesiones de una ronda (3,25 min por intento con cambio de modelo, 2 min por colocación, 0,5 h de puesta en marcha;
+cambio de mesa de ~45 min antes de las sesiones marcadas con *):
 
-| Condición | Bloques | Intentos por ronda | Horas por ronda |
-|---|---|---|---|
-| H0 (con v7) | 6 | 54 | 3,1 |
-| Hg | 3 | 24 | 1,4 |
-| H1 | 6 | 48 | 2,8 |
-| H2 | 3 | 24 | 1,4 |
-| H3 | 3 | 24 | 1,4 |
-| **Ronda** | 21 | 174 | **10,1** |
-| R (en la ronda 2) | 2 | 30 | 1,3 |
+| Sesión | Mesa | Condiciones | Bloques | Intentos | Horas |
+|---|---|---|---|---|---|
+| W1-base | base | H0, Hg | 9 | 36 | 2,75 |
+| W1-elevada * | elevada | H1, H2, H3 | 12 | 48 | 3,5 |
+| W2-elevada (2 sesiones: H1 / H2 + H3) | elevada | H1, H2, H3 | 12 | 60 | 2 × 2,3 |
+| W2-base * | base | H0, Hg | 9 | 45 | 3,25 |
+| W3-base | base | H0 (con v7), Hg | 9 | 24 | 2,1 |
+| W3-elevada * | elevada | H1, H2, H3 | 12 | 24 | 2,2 |
+| **Ronda** | | | 63 | **237** | **~21** |
+| R (en la ronda 2) | base y elevada | H0 c5·0, H1 c5·0 | 2 | 30 | 1,3 |
 
-**Total:** ~380 intentos y ~10 sesiones de 3 h, incluidos el piloto y dos cambios de mesa de ~45 min. Con el robot
-disponible todos los días hábiles, son 2 semanas de laboratorio después de la fase A.
+Intentos por modelo y ronda: T1, T3 y T4 42; T7, T2, T6, T5 y e125 21; v7 6.
 
-**Variante mínima publicable:** piloto + ronda 1 (~190 intentos, 5–6 sesiones, ~1 semana). Cada modelo queda con
-n = 21 por modelo (IC ±0,20), sin la repetibilidad entre días.
+**Total:** ~520 intentos (474 del programa, 30 del bloque R y ~16 del piloto) y ~16 sesiones de ≤ 3,5 h. Con el
+robot disponible todos los días hábiles, son unas 3–4 semanas de laboratorio.
+
+**Variantes más cortas, en orden de prioridad:**
+- piloto + W1 de la ronda 1 (3 sesiones, 84 intentos): los 4 mejores en las 5 alturas, P2 y P4 (T7), n = 21;
+- piloto + ronda 1 (8 sesiones, ~250 intentos): las 7 comparaciones con n = 21 pares y la repetibilidad entre días de
+  T1, T3 y T4. Es la mínima publicable.
 
 ## 9. Registro
 
@@ -320,17 +381,30 @@ n = 21 por modelo (IC ±0,20), sin la repetibilidad entre días.
 | La latencia de 5b en la Jetson supera el presupuesto | Se mide en el piloto (M5). Si p95 > 150 ms, se evalúa igual y se informa; se decide antes de la ronda 1 |
 | No se alcanza H3 en alguna configuración | dry-run en el piloto; se cambia por otra celda cercana alcanzable y se anota (§12) |
 | La herramienta se mueve dentro del bloque | SW3 la mide en cada intento; se recoloca y se anota |
-| Se recrea el contenedor de la Jetson y se pierden los modelos | `lab.sh check` revisa el sha256 en cada sesión; se vuelven a subir |
+| Se recrea el contenedor de la Jetson y se pierden los modelos | ya no ocurre: los modelos viven en `deploy/jetson/models` del host, montado en `/ros_ws/models`; `lab.sh check` revisa el sha256 en cada sesión |
+| Un intento corre con un modelo distinto al anotado | con `MODEL=<ID>`, el intento aborta antes de armar si el servidor corre otro; `run_config.json` guarda `MODEL_SHA256` |
+| El orden por olas confunde modelo con día | cada contraste queda dentro de una ola (comparadores repetidos); la ola y la ronda entran como factores en el análisis de sensibilidad |
+| La prioridad offline viene de reproducciones hechas en un equipo con fallos de hardware probables | solo ordena la campaña; no entra en ningún resultado ni en la regla de éxito |
+| La captura de profundidad carga la Jetson durante el intento | `monitor.py` se suscribe a la profundidad recién al terminar, con el brazo detenido |
 | La escena cambia entre días (luz, mantel, base) | vista de referencia y fotos al empezar; la ronda entra como factor en el análisis |
 | Cansancio del operador | sesiones de ≤ 3 h, con pausa a mitad de sesión |
 | Comparaciones múltiples | 7 contrastes pre-registrados con Holm; todo lo demás es exploratorio |
 
 ## 11. Qué depende de quién
 
-- **Usuario:** HW1–HW7; traer el WD; encender el robot; operar cada sesión (teclas, parada de emergencia y colocación).
-- **Agente del escritorio:** M1 (prompt aparte) y los paquetes de despliegue en el WD.
-- **Agentes del PC:** SW1–SW6 y M2–M3; M4 y M5 en el piloto; métricas, análisis y registro.
+- **Usuario:** HW1–HW7; encender el robot y la Jetson; operar cada sesión (teclas, parada de emergencia y colocación);
+  pedir saltos de modelo cuando quiera.
+- **Agente del escritorio:** M1 y los paquetes de despliegue en el WD (hecho).
+- **Agentes del PC:** SW1–SW6 y M2; J0, M4 y M5 en el piloto; métricas, análisis y registro.
 
 ## 12. Cambios a este plan
 
 - 2026-12-12: versión inicial (pre-registro).
+- 2026-12-14, antes de cualquier intento de la campaña (pedido del usuario):
+  - **Orden por olas según la evaluación offline** (§4.3), en lugar de todos los modelos en cada bloque. Para que ningún
+    contraste compare días distintos, T1 y T3 se repiten en W2 y T4 en W3: +63 intentos por ronda. Los criterios de
+    éxito, las condiciones, las configuraciones, los 7 contrastes y las reglas de exclusión no cambian.
+  - **Saltos de modelo a pedido del usuario**, con la regla de conteo del §4.3.
+  - **M3 suprimido** (no se reproduce en el PC); lo reemplaza el ensayo en seco de cada modelo en el piloto.
+  - **Modelos residentes en la Jetson** (`/ros_ws/models`, `lab.sh models-sync`) en lugar de `model-push` a `/tmp`.
+  - T2 e30 y T7 e30 entran con su época elegida (§2, §3).

@@ -12,6 +12,7 @@ from std_srvs.srv import Trigger
 from rcl_interfaces.srv import GetParameters
 from rcl_interfaces.msg import ParameterType
 import tf2_ros
+from depth_capture import DepthCache, save_depth, save_camera_info, tcp_pose, save_pose_json
 ap = argparse.ArgumentParser()
 ap.add_argument("--log", default="/tmp/vtrials/policy.log")
 ap.add_argument("--max-s", type=float, default=45.0)
@@ -40,6 +41,11 @@ def log_cb(m):
         warns.append((time.time(), int(m.level), m.name, m.msg[:160]))
 n.create_subscription(Log, "/rosout", log_cb, 100)
 n.create_subscription(Image, "/camera/camera/color/image_raw", lambda m: imgs.__setitem__("last", m), 2)
+for _f in ("final_depth.png", "final_tcp_pose.json", "tcp_pose.npy"):  # sin restos de un intento anterior
+    try:
+        os.remove("/tmp/vtrials/" + _f)
+    except OSError:
+        pass
 cli = n.create_client(Trigger, "/xarm5_bridge/disarm")
 def policy_params(names, timeout=2.0):
     """Lee parámetros de /policy_node con el servicio GetParameters; {} si no responde (nunca lanza)."""
@@ -111,7 +117,7 @@ while "RESET finalizado" not in logtxt():
     if time.time() - t_wait > 120 or os.path.exists(a.stop_file):   # la parada también vale durante el RESET
         break
 t0 = time.time(); print(f"[vigilante] inferencia iniciada", flush=True)
-tcp, reason, t_auto = [], None, None
+tcp, tcp_pose_rows, reason, t_auto = [], [], None, None
 last_print = 0
 while True:
     rclpy.spin_once(n, timeout_sec=0.02)
@@ -121,6 +127,8 @@ while True:
         p = (tr.transform.translation.x, tr.transform.translation.y, tr.transform.translation.z)
         if not tcp or tcp[-1][1:] != p:
             tcp.append((now - t0,) + p)
+            r = tr.transform.rotation
+            tcp_pose_rows.append((now - t0,) + p + (r.x, r.y, r.z, r.w))
     except Exception:
         pass
     # Seguimiento del done: primera vez que queda >= umbral durante done_pat muestras seguidas
@@ -165,6 +173,19 @@ if "last" in imgs:
     m = imgs["last"]
     im = np.frombuffer(bytes(m.data), np.uint8).reshape(m.height, m.width, -1)
     cv2.imwrite("/tmp/vtrials/final.png", cv2.cvtColor(im, cv2.COLOR_RGB2BGR))
+# Profundidad final y pose del TCP; sin profundidad se avisa y se sigue. La suscripcion a la profundidad se crea
+# recien aqui, con el brazo ya detenido: durante el intento cargaria el bucle del vigilante (piso de seguridad).
+try:
+    dcache = DepthCache(n)
+    t_d = time.time()
+    while time.time() - t_d < 2.0 and not (dcache.frames and dcache.info is not None):
+        rclpy.spin_once(n, timeout_sec=0.05)
+    save_depth(dcache, imgs.get("last"), "/tmp/vtrials/final_depth.png")
+    save_pose_json(tcp_pose(buf, rclpy.time.Time(), time.time()), "/tmp/vtrials/final_tcp_pose.json")
+    if not os.path.exists("/tmp/vtrials/camera_info.json"):
+        save_camera_info(dcache, "/tmp/vtrials/camera_info.json")
+except Exception as e:  # noqa: BLE001
+    print("AVISO: captura de profundidad/pose final fallo: %s" % e, flush=True)
 T = np.array(tcp)
 res = {"reason": reason, "disarm": disarm_msg, "inference_s": round(time.time() - t0, 1), "autostop_s": t_auto,
        "done_cross_s": None if done_cross_s is None else round(done_cross_s, 2), "auto_stop_enabled": auto_stop_enabled}
@@ -182,6 +203,7 @@ for w in warns:
     seen[(w[2], w[3][:90])] = seen.get((w[2], w[3][:90]), 0) + 1
 res["warnings"] = [f"{k[0]} x{c}: {k[1]}" for k, c in list(seen.items())[:8]]
 np.save("/tmp/vtrials/tcp.npy", T)
+np.save("/tmp/vtrials/tcp_pose.npy", np.array(tcp_pose_rows, dtype=float).reshape(-1, 8))
 # Serie temporal para tools/xarm5/plot_real_trial.py (tiempo relativo al inicio de la inferencia)
 rel = lambda rows: (np.array(rows, dtype=float) - np.array([t0] + [0.0] * (len(rows[0]) - 1))) if rows else np.zeros((0, 4))  # noqa: E731
 np.savez("/tmp/vtrials/timeseries.npz", tcp=T if len(T) else np.zeros((0, 4)), target_raw=rel(series["target_raw"]),

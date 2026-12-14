@@ -1,0 +1,49 @@
+# Campaña de evaluación en el xArm5 real (2026-12): condiciones, configuraciones, olas y sesiones.
+# Lo lee make_eval_schedule.py; no hay números en el .py.
+seed: 20261214
+rounds: 2
+out_csv: experiments/xarm5_real_trials/campaign_2026-12/schedule.csv
+models_dir: deploy/jetson/models        # carpetas de los IDs T (en el PC)
+container_models_dir: /ros_ws/models    # dónde las ve el contenedor de la Jetson
+aliases:                                # modelos fuera de models_dir
+  e125: /ros_ws/model
+  v7: /ros_ws/model_v7
+base_z_min_m: 0.15                      # piso del vigilante en la mesa base sin soporte
+tables:
+  base: {elevation_m: 0.0}
+  elevada: {elevation_m: 0.104}
+# z_min_nominal_m = base_z_min_m + elevación de la mesa + soporte
+conditions:
+  H0: {table: base, support_m: 0.0}
+  Hg: {table: base, support_m: 0.06}
+  H1: {table: elevada, support_m: 0.0}
+  H2: {table: elevada, support_m: 0.10}
+  H3: {table: elevada, support_m: 0.23}
+configs:                                # [celda, orientación]
+  H0: &six [[c5, "0"], [c8, "0"], [c2, "+90"], [c4, "-90"], [c6, "+90"], [c2, "180"]]
+  H1: *six
+  Hg: &three [[c5, "0"], [c8, "0"], [c2, "+90"]]
+  H2: *three
+  H3: [[c5, "0"], [c2, "+90"], [c3, "0"]]
+waves:                                  # modelos por ola, en orden
+  W1: [T7_e30, T1_e35, T3_e35, T4_e40]
+  W2: [T2_e30, T6_e40, T5_e40, T1_e35, T3_e35]
+  W3: [e125, T4_e40, v7]
+model_only_in:                          # modelo -> condiciones donde participa
+  v7: [H0]
+sessions:                               # en orden de ejecución dentro de cada ronda
+  - {wave: W1, table: base, conditions: [H0, Hg]}
+  - {wave: W1, table: elevada, conditions: [H1, H2, H3]}
+  - {wave: W2, table: elevada, conditions: [H1, H2, H3]}
+  - {wave: W2, table: base, conditions: [H0, Hg]}
+  - {wave: W3, table: base, conditions: [H0, Hg]}
+  - {wave: W3, table: elevada, conditions: [H1, H2, H3]}
+forbidden:                              # celda, orientación
+  - [c4, "180"]
+  - [c7, "+90"]
+  - [c7, "180"]
+  - [c8, "180"]
+  - [c9, "-90"]
+  - [c9, "180"]
+columns: [row, round, wave, session, table, condition, block_id, cell, orientation, support_nominal_m,
+          z_min_nominal_m, order_in_block, model, model_dir, label, status]

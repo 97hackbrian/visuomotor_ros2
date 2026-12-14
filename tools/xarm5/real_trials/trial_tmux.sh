@@ -16,7 +16,7 @@
 #   TRIAL_CMD              comando del intento (defecto <repo>/tools/xarm5/real_trials/run_trial_fast.sh trial);
 #                          recibe la etiqueta como último argumento
 #   TRIAL_FILTER           regex de líneas a mostrar (vacío = todo)
-#   MAX_S Z_MIN MODEL_DIR SESSION JETSON CONTAINER RESET_MAX_S   se pasan al intento si están definidas
+#   MAX_S Z_MIN MODEL MODEL_DIR SESSION JETSON CONTAINER RESET_MAX_S   se pasan al intento si están definidas
 #   STOP_CMD               comando de parada del panel inferior (ver stop_key.sh)
 # No mueve el robot por sí mismo: solo lanza lo que indique TRIAL_CMD.
 
@@ -93,7 +93,7 @@ cmd_run() {
     echo "ERROR: hay un intento en curso (marcador $RUNNING)" >&2; return 1
   fi
   local envs="" v
-  for v in MAX_S Z_MIN MODEL_DIR SESSION JETSON CONTAINER RESET_MAX_S; do
+  for v in MAX_S Z_MIN MODEL MODEL_DIR SESSION JETSON CONTAINER RESET_MAX_S; do
     [ -n "${!v+x}" ] && envs+="$v=$(printf '%q' "${!v}") "
   done
   local filtro="cat"

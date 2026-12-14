@@ -1,17 +1,24 @@
 """Lectura (sin mover nada): frame de la cámara, TF link_base->xarm_tcp, juntas y estado del xArm en HOME3."""
-import json, math, time
+import json, math, os, time
 import numpy as np, cv2, rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 import tf2_ros
+from depth_capture import DepthCache, save_depth, save_camera_info, tcp_pose, save_pose_json
 try:
     from xarm_msgs.msg import RobotMsg
 except Exception:
     RobotMsg = None
+for _f in ("pre_depth.png", "camera_info.json", "pre_tcp_pose.json"):  # sin restos de un intento anterior
+    try:
+        os.remove("/tmp/vtrials/" + _f)
+    except OSError:
+        pass
 rclpy.init()
 n = Node("home3_reader")
 buf = tf2_ros.Buffer(); tf2_ros.TransformListener(buf, n)
 data = {}
+dcache = DepthCache(n)
 def img_cb(m):
     data["img"] = m
 n.create_subscription(Image, "/camera/camera/color/image_raw", img_cb, 2)
@@ -26,6 +33,11 @@ if m is not None:
     img = np.frombuffer(bytes(m.data), np.uint8).reshape(m.height, m.width, -1)
     cv2.imwrite("/tmp/vtrials/pre.png", cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
     out["image"] = f"{m.width}x{m.height} {m.encoding}"
+# Profundidad alineada (sello mas cercano al de pre.png), camera_info y pose del TCP: avisan y siguen si faltan
+if m is not None:
+    save_depth(dcache, m, "/tmp/vtrials/pre_depth.png")
+save_camera_info(dcache, "/tmp/vtrials/camera_info.json")
+save_pose_json(tcp_pose(buf, rclpy.time.Time(), time.time()), "/tmp/vtrials/pre_tcp_pose.json")
 try:
     t = buf.lookup_transform("link_base", "xarm_tcp", rclpy.time.Time())
     p, q = t.transform.translation, t.transform.rotation

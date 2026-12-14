@@ -4,6 +4,7 @@
 # ADVERTENCIA: flujo rápido: SIN PROBAR en la Jetson (2026-11-29); respaldo: run_trial.sh
 #   tools/xarm5/real_trials/run_trial_fast.sh server-start            # una vez por sesión (MODEL_DIR, RESET_MAX_S, TE_K, N_ACTION_STEPS, DONE_MODE, POLICY_EXTRA_ARGS)
 #   tools/xarm5/real_trials/run_trial_fast.sh server-status | server-stop
+#   tools/xarm5/real_trials/run_trial_fast.sh server-switch           # server-stop + server-start (cambiar de modelo: MODEL=T5 ...)
 #   tools/xarm5/real_trials/run_trial_fast.sh home   # vuelve a HOME3 con go_home3 (puente desarmado; sirve también para run_trial.sh)
 #   tools/xarm5/real_trials/run_trial_fast.sh --dry-run               # etapa B (puente en dry-run, no mueve)
 #   tools/xarm5/real_trials/run_trial_fast.sh trial ["c5 +90"]     # siguiente número automático; etiqueta opcional (recomendado: celda y orientación como en las demos v8)
@@ -12,6 +13,8 @@
 #   tools/xarm5/real_trials/run_trial_fast.sh stop                  # termina SUAVEMENTE el intento en curso (otra terminal; desarma, no mueve)
 # Requisitos: iguales a run_trial.sh (brazo en HOME3, puente lanzado por el usuario, cámara, parada de emergencia).
 # Variables: JETSON, CONTAINER, SESSION, MAX_S, Z_MIN (como run_trial.sh) y MODEL_DIR (/ros_ws/model), RESET_MAX_S (5.0),
+# MODEL = alias del modelo (e125, v7, ID completo T7_e30 o forma corta T7; ver model_alias.sh; si MODEL_DIR también está, deben coincidir).
+# Si MODEL o MODEL_DIR están fijados, 'trial' comprueba antes de armar que el servidor corra con ese modelo; si no, solo informa.
 # SERVER_TIMEOUT (180). Solo en server-start (parámetros de policy_node; sin ellas queda el YAML):
 #   TE_K=0.1 (temporal_ensemble_k), N_ACTION_STEPS=2 (n_action_steps), DONE_MODE=stop|free (free = el done no detiene:
 #   enable_neural_auto_stop:=false), POLICY_EXTRA_ARGS="-p nombre:=valor ..." (genérica). Cada intento guarda run_config.json.
@@ -19,6 +22,9 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 JETSON=${JETSON:-jetson@172.16.35.107}; CONTAINER=${CONTAINER:-visuomotor_orin_inference}
 SESSION=${SESSION:-$REPO/experiments/xarm5_real_trials/$(date +%F)}
+source "$HERE/model_alias.sh"
+MODEL_SET=0; { [ -n "${MODEL:-}" ] || [ -n "${MODEL_DIR:-}" ]; } && MODEL_SET=1
+resolve_model_dir || exit 2
 MODEL_DIR=${MODEL_DIR:-/ros_ws/model}; RESET_MAX_S=${RESET_MAX_S:-5.0}; SERVER_TIMEOUT=${SERVER_TIMEOUT:-180}
 # Siguiente número de intento: 1 + el mayor trial_NNN de la sesión (base 10: trial_008 no es octal), o 1 si no hay
 next_trial() {
@@ -35,7 +41,7 @@ usage() { sed -n '2,20p' "$0" | grep -E '^#   tools' >&2; }
 N=""; LABEL=""
 case "${1:-}" in
   next) echo "siguiente intento: $(next_trial) (sesión: ${SESSION#$REPO/})"; exit 0 ;;
-  server-start|server-stop|server-status|home|--dry-run|stop) ;;
+  server-start|server-stop|server-status|server-switch|home|--dry-run|stop) ;;
   trial) N=$(next_trial); shift; LABEL="$*" ;;
   ''|*[!0-9]*) usage; exit 2 ;;
   *) N=$((10#$1)); shift; LABEL="$*"
@@ -72,6 +78,10 @@ case "${1:-}" in
   server-start)
     timeout $((SERVER_TIMEOUT + 60)) $J "$DX bash /tmp/vtrials/policy_server.sh start" 2>&1 | grep -vE "UserWarning|warn\(|^$"
     exit "${PIPESTATUS[0]}" ;;
+  server-switch)
+    timeout 60 $J "$DX bash /tmp/vtrials/policy_server.sh stop" 2>&1 | grep -vE "UserWarning|warn\(|^$"
+    timeout $((SERVER_TIMEOUT + 60)) $J "$DX bash /tmp/vtrials/policy_server.sh start" 2>&1 | grep -vE "UserWarning|warn\(|^$"
+    exit "${PIPESTATUS[0]}" ;;
   server-stop)   timeout 60 $J "$DX bash /tmp/vtrials/policy_server.sh stop" 2>&1 | grep -vE "UserWarning|warn\(|^$"; exit 0 ;;
   server-status) timeout 60 $J "$DX bash /tmp/vtrials/policy_server.sh status" 2>&1 | grep -vE "UserWarning|warn\(|^$"; exit 0 ;;
   home)
@@ -89,12 +99,26 @@ case "${1:-}" in
 esac
 T=$SESSION/trial_$(printf %03d "$N"); mkdir -p "$T"
 echo "== intento $N ($LABEL): chequeo previo (flujo rápido)"
+# Coherencia servidor <-> modelo pedido (antes de armar y sin gastar número de intento)
+SRV_DIR=$(timeout 30 $J "docker exec $CONTAINER grep -m1 '^MODEL_DIR=' /tmp/vtrials/policy_server.env" 2>/dev/null | tr -d '\r' | cut -d= -f2-)
+SRV_SHA=$(timeout 30 $J "docker exec $CONTAINER grep -m1 '^MODEL_SHA256=' /tmp/vtrials/policy_server.env" 2>/dev/null | tr -d '\r' | cut -d= -f2-)
+if [ "$MODEL_SET" -eq 1 ]; then
+  if [ "$SRV_DIR" != "$MODEL_DIR" ]; then
+    echo "ABORTO: el servidor corre con ${SRV_DIR:-<desconocido>}; pediste $MODEL_DIR. Usa server-switch"
+    rmdir "$T" 2>/dev/null; play "$BEEP/fin.wav"; exit 2; fi
+  echo "modelo del servidor: $SRV_DIR (sha256 ${SRV_SHA:0:12})"
+else
+  echo "AVISO: modelo no fijado; el servidor corre con ${SRV_DIR:-<desconocido>} (sha256 ${SRV_SHA:0:12})"
+fi
 PRE=$(timeout 60 $J "$DX python3 /tmp/vtrials/preflight.py --policy-server" 2>&1); RC=$?
 echo "$PRE" | grep -vE "UserWarning|warn\("
 if [ "$RC" -ne 0 ]; then
   echo "ABORTO: el chequeo previo falló (código $RC): no se arma nada"; rmdir "$T" 2>/dev/null; play "$BEEP/fin.wav"; exit 1; fi
 timeout 60 $J "$DX python3 /tmp/vtrials/grab_home3.py >/dev/null 2>&1; docker cp $CONTAINER:/tmp/vtrials/pre.png /tmp/vtrials_pre.png" \
   && scp -q -o BatchMode=yes "$JETSON":/tmp/vtrials_pre.png "$T/pre.png"
+# Profundidad alineada, camera_info y pose del TCP previos (opcionales: si faltan, el intento sigue)
+for f in pre_depth.png camera_info.json pre_tcp_pose.json; do
+  $J "docker cp $CONTAINER:/tmp/vtrials/$f /tmp/vtrials_$f" 2>/dev/null && scp -q -o BatchMode=yes "$JETSON:/tmp/vtrials_$f" "$T/$f" || echo "AVISO: sin $f"; done
 # Configuración REAL de los nodos de este intento (si falla, se avisa y se sigue)
 if RC_JSON=$(timeout 30 $J "$DX python3 /tmp/vtrials/run_config.py" 2>/dev/null | grep -E '^\{') && [ -n "$RC_JSON" ]; then
   echo "$RC_JSON" > "$T/run_config.json"
@@ -104,6 +128,6 @@ fi
 play "$BEEP/inicio.wav"; date "+INICIO intento $N %H:%M:%S"
 timeout $((${MAX_S:-45} + 120)) $J "$DX bash /tmp/vtrials/run_attempt_fast.sh" 2>&1 | grep -E "arm:|vigilante|ABORTO|forzando|episode_state|stop_episode|servidor|armed=|Auto-Stop|ERROR" | cut -c1-180
 date "+FIN intento $N %H:%M:%S"; play "$BEEP/fin.wav"
-for f in final.png tcp.npy policy.log monitor.json timeseries.npz; do
+for f in final.png tcp.npy policy.log monitor.json timeseries.npz final_depth.png final_tcp_pose.json tcp_pose.npy; do
   $J "docker cp $CONTAINER:/tmp/vtrials/$f /tmp/vtrials_$f" && scp -q -o BatchMode=yes "$JETSON:/tmp/vtrials_$f" "$T/$f"; done
 docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/xarm5/real_trial_metrics.py --session '${SESSION#$REPO/}' --trial $N --label '$LABEL' 2>&1 | tail -2 && python3 tools/xarm5/plot_real_trial.py '${T#$REPO/}'"

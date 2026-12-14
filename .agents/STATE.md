@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-14 (evaluación offline de T2/T7 terminada: épocas elegidas T2 e30 y T7 e30; carpetas completas archivadas y verificadas en el WD y paquetes de despliegue de los cinco T; el escritorio i9-13900K es inestable en paralelo y se corrige con un replay a la vez, 1 hilo y núcleos E).
+> **Última actualización:** 2026-12-14 (los 7 T empaquetados en `deploy/jetson/models/` con sha256 verificado; plan de evaluación en el robot reordenado por olas según la prioridad offline, con saltos de modelo a pedido; modelos residentes en la Jetson con `lab.sh models-sync`; Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -79,14 +79,21 @@
 
 ## 4. Pendientes, en orden
 
-0. **Modelos T: entrenados y evaluados offline; falta llevarlos al robot.**
-   - T6, T4, T5, T2 y T7 están en `/mnt/wdc/backup_bc/train_dec_v1/runs/` (`.tar` con `SHA256=OK`, `COMPARE=OK`) y con
-     paquete en `deploy_bundles/` (T2_e30, T7_e30, T4_e40, T5_e40, T6_e40; `SHA256SUMS` verificado). Las salidas
-     locales de T4/T5/T6 se borraron; las de T2/T7 se conservan. El barrido del auto-stop también está archivado.
-   - **Evaluación formal en el robot de los 9 modelos (v7, e125, T1–T7):** `docs/plans/plan_evaluacion_robot_real.md`
-     (pre-registro). 5 alturas, 21 configuraciones por ronda en bloques pareados, 2 rondas; éxito = parada automática
-     con puntería ≤ 5 cm y altura en la ventana de las demos. ~380 intentos (~10 sesiones de 3 h); antes, SW1–SW6 y
-     HW1–HW7.
+0. **Evaluación formal en el robot de los 9 modelos: todo listo en el PC; falta encender la Jetson (J0).**
+   - Plan pre-registrado: `docs/plans/plan_evaluacion_robot_real.md` (cambio del 2026-12-14 en su §12). **Olas por
+     prioridad offline:** W1 T7, T1, T3, T4 → W2 T2, T6, T5 (+ T1, T3 comparadores) → W3 e125, T4 (+ v7 en H0). El
+     usuario puede saltar a cualquier modelo (`MODEL=<ID> run_trial_fast.sh server-switch`; regla de conteo en §4.3).
+   - Programa: `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (474 intentos, 237 por ronda, semilla
+     20261214; `tools/xarm5/real_trials/make_eval_schedule.py --check`).
+   - Modelos: `deploy/jetson/models/<ID>/` (T1_e35, T2_e30, T3_e35, T4_e40, T5_e40, T6_e40, T7_e30; pesos fuera de git,
+     índice en su `README.md`). En la Jetson se montan en `/ros_ws/models` (`docker-compose.yml`) y se copian con
+     `JETSON_REPO=... lab.sh models-sync`.
+   - **J0 al encender la Jetson:** hora, bundle de `main`, `models-sync`, recrear el contenedor con
+     `docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d`, `models-sync` y `lab.sh check`.
+     Después, el piloto (M5 latencia, dry-run y 1 intento real por modelo).
+   - **Sin probar en la Jetson:** `models-sync`, `server-switch`, el chequeo servidor ↔ modelo y la captura nueva de
+     profundidad y pose completa del TCP (`depth_capture.py`, `pre_depth.png`, `final_depth.png`, `tcp_pose.npy`). Se
+     validan en el piloto. Las carpetas completas siguen en `/mnt/wdc/backup_bc/train_dec_v1/runs/` (`.tar` verificados).
 1. **Más pruebas de T1/T3 en el robot (pedido del usuario, «otro día»)** con la skill `xarm5-real-robot-trials` v0.3
    (siempre en tmux): T1 frente a T3 en posiciones fijas (`placement=grid`, `done_mode=stop`) y escenas con distractores
    etiquetadas; opcional, barrido offline de `n_action_steps` y DDIM, y más velocidad con código nuevo (OK del usuario).

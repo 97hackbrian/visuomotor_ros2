@@ -113,6 +113,7 @@ datasets/visualizations_v8/last_20_episodes_891_910/*.gif
 # (ver deploy/jetson/model/MODEL_CARD.md: run, época y sha256).
 deploy/jetson/model/*.safetensors
 deploy/jetson/model*/*.safetensors
+deploy/jetson/models/*/*.safetensors
 # pitidos generados por tools/xarm5/real_trials/make_beeps.py
 tools/xarm5/real_trials/.beeps/
 # pitidos generados por tools/xarm5/freedrive/make_fd_beeps.py (los crea fd_announcer.sh)

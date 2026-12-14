@@ -4,6 +4,7 @@
 #   tools/xarm5/real_trials/lab.sh stack camera-start|camera-stop|bridge-start dry|bridge-start real|bridge-stop|status
 #   tools/xarm5/real_trials/lab.sh view                        # foto de la cámara a $SESSION/views/home3_<HHMMSS>.png
 #   tools/xarm5/real_trials/lab.sh model-push <carpeta_checkpoint> [nombre]   # copia el modelo al contenedor de la Jetson
+#   tools/xarm5/real_trials/lab.sh models-sync [ID ...]        # copia deploy/jetson/models/<ID> a la Jetson (solo lo que falta o difiere) y verifica sha256 (exige JETSON_REPO)
 #   tools/xarm5/real_trials/lab.sh smoother [<min_cutoff> <beta> [d_cutoff]]  # muestra o cambia el filtro /pose_smoother (vuelve al YAML si se relanza el puente)
 # Variables: JETSON, CONTAINER, SESSION (como run_trial_fast.sh) y JETSON_REPO (ruta del repo en la Jetson, sin valor
 # por defecto; si falta, 'check' se salta la comparación del HEAD y los SHA256SUMS).
@@ -16,7 +17,7 @@ JETSON_REPO=${JETSON_REPO:-}
 SSHO="-o BatchMode=yes -o ConnectTimeout=5"
 J="ssh $SSHO $JETSON"
 DX="docker exec $CONTAINER /ros_ws/entrypoint.sh"
-usage() { sed -n '2,7p' "$0" | grep -E '^#   tools' >&2; }
+usage() { sed -n '2,9p' "$0" | grep -E '^#   tools' >&2; }
 
 # Copia jetson/* al contenedor (mismo patrón que run_trial_fast.sh)
 push_scripts() {
@@ -53,6 +54,15 @@ case "${1:-}" in
     else
       echo "AVISO JETSON_REPO sin definir: se saltan el HEAD y los SHA256SUMS"
     fi
+    for d in "$REPO"/deploy/jetson/models/*/; do
+      [ -f "$d/SHA256SUMS" ] || continue; id=$(basename "$d")
+      if $J "docker exec $CONTAINER test -f /ros_ws/models/$id/model.safetensors"; then ok "/ros_ws/models/$id/model.safetensors existe"
+      else fail "falta /ros_ws/models/$id/model.safetensors (¿contenedor sin el volumen ./models? ver models-sync)"; fi
+      if [ -n "$JETSON_REPO" ]; then
+        if $J "cd $JETSON_REPO/deploy/jetson/models/$id && sha256sum -c SHA256SUMS >/dev/null 2>&1"; then ok "sha256sum -c en deploy/jetson/models/$id"
+        else fail "sha256sum -c falla en deploy/jetson/models/$id"; fi
+      fi
+    done
     echo "--- stack.sh status (informativo)"
     push_scripts >/dev/null 2>&1 && timeout 60 $J "$DX bash /tmp/vtrials/stack.sh status" 2>&1 | filt
     [ "$CRIT" -eq 0 ] && echo "TODO LO CRÍTICO OK" || echo "HAY FALLAS CRÍTICAS"
@@ -100,6 +110,50 @@ case "${1:-}" in
     echo "sha256 verificado: $SHA_PC"
     echo "MODEL_DIR=/tmp/vtrials/models/$NAME"
     echo "AVISO: el modelo vive en /tmp del contenedor y se pierde si se recrea el contenedor." ;;
+  models-sync)
+    shift
+    [ -n "$JETSON_REPO" ] || { echo "ERROR: define JETSON_REPO (ruta del repo en la Jetson)"; exit 2; }
+    MD=$REPO/deploy/jetson/models
+    IDS=("$@")
+    if [ ${#IDS[@]} -eq 0 ]; then
+      for d in "$MD"/*/; do [ -f "$d/SHA256SUMS" ] && IDS+=("$(basename "$d")"); done
+    fi
+    [ ${#IDS[@]} -gt 0 ] || { echo "no hay modelos en $MD"; exit 1; }
+    $J true 2>/dev/null || { echo "sin conexión con $JETSON"; exit 1; }
+    CRUN=$([ "$($J "docker inspect -f '{{.State.Running}}' $CONTAINER 2>/dev/null")" = "true" ] && echo 1 || echo 0)
+    [ "$CRUN" -eq 1 ] || echo "AVISO: el contenedor $CONTAINER no corre; se omite la comprobación dentro del contenedor"
+    RES=(); BAD=0; NEEDREC=0
+    for id in "${IDS[@]}"; do
+      [[ $id =~ ^[A-Za-z0-9._-]+$ ]] && [ -f "$MD/$id/SHA256SUMS" ] || { echo "FALLA $id: no está en $MD (o sin SHA256SUMS)"; RES+=("FALLA $id"); BAD=1; continue; }
+      RD=$JETSON_REPO/deploy/jetson/models/$id; ERR=0
+      FILES=$(awk '{print $2}' "$MD/$id/SHA256SUMS" | sed 's/^\*//'; echo SHA256SUMS)
+      for f in README.md replay_report.json; do [ -f "$MD/$id/$f" ] && FILES="$FILES"$'\n'"$f"; done
+      FILES=$(echo "$FILES" | sort -u)
+      # Un solo ssh por modelo: crea la carpeta e imprime los sha256 remotos ("<sha> <archivo>" o "- <archivo>" si falta)
+      REMOTE=$($J "mkdir -p $RD && cd $RD && for f in $(echo $FILES | tr '\n' ' '); do if [ -f \"\$f\" ]; then echo \"\$(sha256sum \"\$f\" | cut -d' ' -f1) \$f\"; else echo \"- \$f\"; fi; done") \
+        || { echo "FALLA $id: ssh/mkdir"; RES+=("FALLA $id"); BAD=1; continue; }
+      NCOPY=0
+      for f in $FILES; do
+        LOC=$(sha256sum "$MD/$id/$f" | cut -d' ' -f1)
+        if echo "$REMOTE" | grep -qx "$LOC $f"; then continue; fi
+        scp -q $SSHO "$MD/$id/$f" "$JETSON:$RD/$f" && NCOPY=$((NCOPY + 1)) || { echo "  falló scp de $id/$f"; ERR=1; }
+      done
+      echo "$id: $NCOPY archivo(s) copiado(s)"
+      $J "cd $RD && sha256sum -c SHA256SUMS >/dev/null 2>&1" || { echo "  sha256sum -c falla en la Jetson para $id"; ERR=1; }
+      if [ "$CRUN" -eq 1 ]; then
+        SHA_PC=$(sha256sum "$MD/$id/model.safetensors" | cut -d' ' -f1)
+        if ! $J "docker exec $CONTAINER test -d /ros_ws/models" 2>/dev/null; then
+          NEEDREC=1; echo "  /ros_ws/models no existe en el contenedor"; ERR=1
+        else
+          SHA_C=$($J "docker exec $CONTAINER sha256sum /ros_ws/models/$id/model.safetensors 2>/dev/null" | cut -d' ' -f1)
+          [ "$SHA_C" = "$SHA_PC" ] || { echo "  sha256 en el contenedor distinto (PC ${SHA_PC:0:12}, contenedor ${SHA_C:-ninguno})"; ERR=1; }
+        fi
+      fi
+      if [ "$ERR" -eq 0 ]; then RES+=("OK    $id"); else RES+=("FALLA $id"); BAD=1; fi
+    done
+    [ "$NEEDREC" -eq 1 ] && echo "Hay que recrear el contenedor para montar ./models: en $JETSON_REPO/deploy/jetson ejecutar: docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d"
+    echo "--- resumen"; printf '%s\n' "${RES[@]}"
+    exit "$BAD" ;;
   smoother)
     # Sin argumentos: muestra los valores actuales; con valores: los fija (el nodo los relee cada 1 s) y los muestra
     show_smoother() {
