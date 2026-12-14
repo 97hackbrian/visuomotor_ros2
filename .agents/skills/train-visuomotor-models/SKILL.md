@@ -76,13 +76,13 @@ misma lista de validación (48 demos) para poder compararlas. Plan: `docs/plans/
 
 | T | Qué es | Nombre de la corrida | Argumentos además de la base | Estado |
 |---|---|---|---|---|
-| T1 | R1, sin estado | `train_real_v8v9fd_R1_relative_ee_e150` | `--state_conditioning none` (sobre `_2026-12-06.zarr`) | detenida en la época 80 (estancada); no se reanuda |
-| T3 | R2, dropout de z | `train_real_v8v9fd_R2_relative_ee_e180` | `--state_conditioning dropout --state_dropout_dims 2 --state_dropout_p 0.5` | terminada |
-| **T6** | R2 + 5b (nube de puntos como entrada) | `train_real_v8v9fd_R2_5b_relative_ee_e150` | los de T3 + `--point_cloud_input` | **en pausa en la época 4 (paso 9213): `--resume`** |
-| **T2** | R1 + 5a (geometría auxiliar) | `train_real_v8v9fd_R1_5a_relative_ee_e<epochs>` | `--state_conditioning none --aux_geometry_root /ros/datasets/demonstrations_real_v8v9fd_xarm5_geom.zarr --aux_lambda_full <λ> --aux_lambda_fg <λ> --aux_grad_ratio_every 1000` | pendiente: el usuario fija λ (propuesto 0,1–0,2) |
-| **T4** | R0, estado completo | `train_real_v8v9fd_R0_relative_ee_e<epochs>` | `--state_conditioning full` | pendiente |
-| T5 | R1 + 5b | `train_real_v8v9fd_R1_5b_relative_ee_e<epochs>` | `--state_conditioning none --point_cloud_input` | opcional: solo si 5a no pasa su puerta |
-| T7 | R0 + 5a | `train_real_v8v9fd_R0_5a_relative_ee_e<epochs>` | `--state_conditioning full` + los de 5a de T2 | opcional (montaje de LEAP, para el paper) |
+| T1 | R1, sin estado | `train_real_v8v9fd_R1_relative_ee_e150` | `--state_conditioning none` (sobre `_2026-12-06.zarr`) | detenida en la época 80 (estancada); época elegida e35 |
+| T3 | R2, dropout de z | `train_real_v8v9fd_R2_relative_ee_e180` | `--state_conditioning dropout --state_dropout_dims 2 --state_dropout_p 0.5` | terminada; época elegida e35 |
+| **T6** | R2 + 5b (nube de puntos como entrada) | `train_real_v8v9fd_R2_5b_relative_ee_e150` | los de T3 + `--point_cloud_input` | terminada (150/150, 2026-12-11); época elegida e40 |
+| **T2** | R1 + 5a (geometría auxiliar) | `train_real_v8v9fd_R1_5a_relative_ee_e<epochs>` | `--state_conditioning none --aux_geometry_root /ros/datasets/demonstrations_real_v8v9fd_xarm5_geom.zarr --aux_lambda_full <λ> --aux_lambda_fg <λ> --aux_grad_ratio_every 1000` | detenida por el cuelgue (e110; checkpoint e100); época elegida e30, λ 0,35 |
+| **T4** | R0, estado completo | `train_real_v8v9fd_R0_relative_ee_e<epochs>` | `--state_conditioning full` | terminada (150/150, 2026-12-11); época elegida e40 |
+| T5 | R1 + 5b | `train_real_v8v9fd_R1_5b_relative_ee_e<epochs>` | `--state_conditioning none --point_cloud_input` | terminada (150/150, 2026-12-11); época elegida e40 |
+| T7 | R0 + 5a | `train_real_v8v9fd_R0_5a_relative_ee_e<epochs>` | `--state_conditioning full` + los de 5a de T2 | detenida por el cuelgue (e115; checkpoint e110); época elegida e30, λ 0,35 |
 
 Notas: λ = 0,5 (por defecto) hizo dominar la pérdida auxiliar ~8 veces en la prueba de 5a (plan §8.5). T6 reanuda con
 los argumentos de su `.launch` (no se cambian).
@@ -158,3 +158,12 @@ TRAIN_ALLOW_CONCURRENT=1 TRAIN_TMUX_SESSION=<run> tools/train_with_monitor.sh <r
   usuario fije λ.
 - **2026-12-11, v0.2:** probada en el escritorio (RTX 4090, 62 GiB RAM) completando T6 (`--resume`), T4 y T5 en simultáneo (150 épocas c/u, `--save_every 10` → 2,2–2,3 GB por corrida). Hallazgo corregido en `visuomotor_core/train.py`: al reanudar con `TRAIN_RUNTIME=conda` una corrida iniciada en Docker (`/ros/datasets/...`), la validación de `--resume` fallaba por ruta absoluta distinta en `dataset_path` (resuelto comparando el nombre del `.zarr`). Rendimiento medido en la 4090: ~20,3 pasos/s (1 corrida), ~26,7 pasos/s (2 corridas) y ~27,0 pasos/s (3 corridas, 9,0 c/u, 10,6 GB VRAM, 24 GiB RAM).
 - **2026-12-12, v0.3:** T7 falló 2 de 2 en los humos de λ con el DataLoader por fork (SIGSEGV de un worker en el paso 2103; otra corrida desapareció sin mensaje al entrar en la evaluación). Cuatro pruebas de estrés de 2 épocas (control, sin sidecar, Blosc sin hilos, `pin_memory=False`) pasaron todas: no aislaron culpable, y el journal/cores no eran accesibles. Corrección probada y aplicada (commit `637491a`): `multiprocessing_context=("spawn" if num_workers > 0 else None)` en el DataLoader de `train.py` y en los dos de `evaluation.py`; con spawn el humo de T7 pasó 2 de 2 con la evaluación incluida. No cambia números. `tests/test_evaluation_baselines.py` 5/5 con unittest (pytest no está en el conda). λ de 5a = **0,35** por la regla del plan §8.5 (T2 0,1039; T7c+T7d 0,0706; el humo T7 caído, 0,0974, no entra). Lanzadas T2 y T7 juntas en la 4090 con la receta de 150 épocas y el calentamiento por defecto de 12 000 pasos. El primer intento (14:36) llevaba por error `--aux_warmup_steps 0` (valor solo del humo de `grad_ratio`); se detuvo a las 14:47 con `STOP` (T2 época 3, T7 época 2), se borraron sus salidas parciales y se relanzó a las 14:48 sin el flag. Registro: `experiments/replay_v8v9fd_T2_T7/README.md` y conocimiento 23 §11.
+- **2026-12-14, v0.4:** T2 y T7 quedaron sin reanudar por el cuelgue del 2026-12-12 noche (T2 en la época 110 con
+  checkpoint hasta e100; T7 en la 110 con e110). Épocas elegidas con la reproducción de la ruta de la Jetson (48 demos,
+  auto-stop 0,60 × 5, semilla 0 en los 21 checkpoints y semillas 1 y 2 en las ganadoras): **T2 e30** (fallas 10/11/14) y
+  **T7 e30** (8/7/9, el mejor de los T). El escritorio resultó inestable con 2 replays en paralelo (16 de 21 murieron con
+  SIGSEGV/SIGILL): es un i9-13900K, la familia con degradación de Raptor Lake; el workaround que completa es un replay a
+  la vez, 1 hilo de BLAS/OpenMP y `taskset -c 16-31` (núcleos E). **Antes de volver a lanzar varios entrenamientos a la
+  vez, revisar el CPU (BIOS/Intel Default Settings o RMA).** Carpetas completas de T2/T7 archivadas en
+  `/mnt/wdc/backup_bc/train_dec_v1/runs/` (sha256 y `tar -df` OK, `archivo.log`) y paquetes
+  `deploy_bundles/{T2_e30,T7_e30,T4_e40,T5_e40,T6_e40}` con `SHA256SUMS` verificado, para `lab.sh model-push`.

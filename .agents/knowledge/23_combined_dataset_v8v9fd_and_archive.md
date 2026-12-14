@@ -185,3 +185,24 @@
   borraron sus salidas parciales (598 MB + 600 MB; la base de datos conserva dos registros parciales con esos
   nombres). El relanzamiento, desde cero y con los mismos nombres, usa el calentamiento por defecto de 12 000 pasos.
 - **Estado:** nada de T2/T7 probado en el robot. Registro: `experiments/replay_v8v9fd_T2_T7/README.md`.
+- **Cuelgue de las corridas finales (2026-12-12, noche):** T2 quedó en la época 110 (checkpoint hasta e100) y T7 en la
+  110 (checkpoint e110). T2 murió a las 21:24:23 tras la evaluación de e110 con `free(): corrupted unsorted chunks`;
+  T7 a las 21:35:12 en el límite de la época 115, sin mensaje. Los dos quedaron en `Ssl` sobre `anon_pipe_write`, con
+  un worker spawn vivo y otro zombi y ~6 GiB de VRAM cada uno; el vigilante no los detectó (proceso vivo) y salió por
+  timeout a las 04:08 del 2026-12-13. Se mataron con SIGKILL y no se reanudó: se decidió evaluar lo guardado.
+- **Inestabilidad del equipo en las reproducciones (2026-12-14):** con 2 replays en paralelo, 16 de 21 murieron con
+  SIGSEGV (rc=-11) o SIGILL (rc=-4), al cargar o a mitad de episodio; no era el checkpoint (T2 e20 completó al
+  repetirlo solo). El equipo es un **i9-13900K** (Raptor Lake, la familia con degradación conocida), microcódigo 0x133
+  y BIOS 3201 (2026-01-15); los síntomas son corrupción de memoria. Workaround: un replay a la vez, 1 hilo de
+  BLAS/OpenMP y `taskset -c 16-31` (núcleos E); así completó e20. Sin acceso al log del kernel (sin `adm` ni sudo)
+  para confirmar MCE. Hasta revisar el CPU (BIOS/Intel Default o RMA), el escritorio no es fiable para entrenamientos
+  o evaluaciones largas en paralelo. Detalle en el §8 del README de T2/T7.
+- **Evaluación y elección de época de T2/T7 (2026-12-14):** semilla 0 en los 21 checkpoints supervivientes y semillas
+  1 y 2 en las ganadoras; 21 + 4 replays, todos completos con el workaround de los núcleos E. **T2 e30** = `10 / 11 / 14`
+  fallas (s0/s1/s2; mediana de parada si para 17,4 / 16,6 / 18,3 mm; e20 y e10 quedaron a una falla en s0) y
+  **T7 e30** = `8 / 7 / 9` (17,4 / 14,1 / 17,9 mm), el T con menos fallas de los tres renders. Para comparar:
+  T4 e40 `10/11/11`, T6 e40 `11/12/13`, T5 e40 `12/11/15`. Offline, sin robot.
+  **Archivo:** carpetas completas en `/mnt/wdc/backup_bc/train_dec_v1/runs/`
+  (`train_real_v8v9fd_R1_5a_relative_ee_e150.tar`, 1 971 886 080 B; `..._R0_5a_...tar`, 2 112 040 960 B; `tar -df`
+  COMPARE OK y sha256 recomprobado desde el WD) y paquetes `deploy_bundles/T2_e30`, `T7_e30`, `T4_e40`, `T5_e40` y
+  `T6_e40` con `SHA256SUMS` verificado. T1/T3 (e35) siguen sin aparecer en el WD ni en el escritorio.
