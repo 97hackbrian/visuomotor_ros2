@@ -408,3 +408,16 @@ robot disponible todos los días hábiles, son unas 3–4 semanas de laboratorio
   - **M3 suprimido** (no se reproduce en el PC); lo reemplaza el ensayo en seco de cada modelo en el piloto.
   - **Modelos residentes en la Jetson** (`/ros_ws/models`, `lab.sh models-sync`) en lugar de `model-push` a `/tmp`.
   - T2 e30 y T7 e30 entran con su época elegida (§2, §3).
+- 2026-12-14, **fase H0-10** antes de la ronda 1 (pedido del usuario: «unos 10 experimentos por cada modelo», todos con
+  la herramienta sobre la mesa):
+  - 9 modelos × 10 configuraciones de H0 = 90 intentos, en olas W1 (T7, T1, T3, T4) → W2 (T2, T6, T5) → W3 (e125, v7),
+    sin comparadores repetidos; permutación por bloque con la semilla 20261214.
+  - Configuraciones: las 6 de H0 del §4.2 más c1·−90, c3·+90, c7·0 y c9·+90 (alcanzables con la cámara inclinada
+    ≤ 15° según `make_reach_feasibility`; ninguna de las 6 sin final alcanzable).
+  - Programa: `experiments/xarm5_real_trials/campaign_2026-12/h0_10_schedule.csv`
+    (`tools/xarm5/real_trials/eval_h0_10_2026-12-14.yaml`).
+  - Rigen el éxito (§4.5), los parámetros (§4.4: 0,60 × 5, 0,08 m/s, `MAX_S` 60, `Z_MIN` 0,15) y las reglas de
+    intentos inválidos (§4.7). Se analiza aparte, como primer dato de la campaña; no reemplaza la ronda 1.
+  - J0 hecho el 2026-12-14: repo de la Jetson en `4573fe7`, los 7 T en `/ros_ws/models` con sha256 verificado dentro
+    del contenedor. Latencia con CUDA Graph y 5 pasos DDIM, media ± DE de 20–30 iteraciones: 72–73 ms en los 7 (T5 y
+    T6 con la nube: 72,6 y 73,1 ms; preproceso de la nube 0,9 ms), dentro del presupuesto de 150 ms.

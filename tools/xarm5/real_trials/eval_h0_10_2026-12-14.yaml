@@ -1,0 +1,100 @@
+# Fase H0-10 (2026-12-14, pedido del usuario): herramienta sobre la mesa base, 10 configuraciones, 10 intentos por
+# modelo (9 modelos, 90 intentos), olas por prioridad offline. Las 6 primeras configuraciones son las de H0 del plan;
+# las 4 últimas se alcanzan con la cámara inclinada <= 15° (make_reach_feasibility, v8_cells.yaml) y no están entre
+# las 6 sin final alcanzable. Derivado de eval_campaign_2026-12.yaml; lo lee make_eval_schedule.py.
+seed: 20261214
+rounds: 1
+out_csv: experiments/xarm5_real_trials/campaign_2026-12/h0_10_schedule.csv
+models_dir: deploy/jetson/models
+container_models_dir: /ros_ws/models
+aliases:
+  e125: /ros_ws/model
+  v7: /ros_ws/model_v7
+base_z_min_m: 0.15
+tables:
+  base:
+    elevation_m: 0.0
+  elevada:
+    elevation_m: 0.104
+conditions:
+  H0:
+    table: base
+    support_m: 0.0
+configs:
+  H0:
+  - - c5
+    - '0'
+  - - c8
+    - '0'
+  - - c2
+    - '+90'
+  - - c4
+    - '-90'
+  - - c6
+    - '+90'
+  - - c2
+    - '180'
+  - - c1
+    - '-90'
+  - - c3
+    - '+90'
+  - - c7
+    - '0'
+  - - c9
+    - '+90'
+waves:
+  W1:
+  - T7_e30
+  - T1_e35
+  - T3_e35
+  - T4_e40
+  W2:
+  - T2_e30
+  - T6_e40
+  - T5_e40
+  W3:
+  - e125
+  - v7
+sessions:
+- wave: W1
+  table: base
+  conditions:
+  - H0
+- wave: W2
+  table: base
+  conditions:
+  - H0
+- wave: W3
+  table: base
+  conditions:
+  - H0
+forbidden:
+- - c4
+  - '180'
+- - c7
+  - '+90'
+- - c7
+  - '180'
+- - c8
+  - '180'
+- - c9
+  - '-90'
+- - c9
+  - '180'
+columns:
+- row
+- round
+- wave
+- session
+- table
+- condition
+- block_id
+- cell
+- orientation
+- support_nominal_m
+- z_min_nominal_m
+- order_in_block
+- model
+- model_dir
+- label
+- status
