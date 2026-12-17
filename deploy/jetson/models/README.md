@@ -26,5 +26,6 @@ de validación (`_2026-12-06_val_episodes.json`) con la ruta de la Jetson y auto
   `sha256sum -c` en el WD y después de copiarlos). T1 y T3, `checkpoints/epoch_35` de este PC con el
   `training_meta.json` de su corrida.
 - Orden de las olas y reglas: `docs/plans/plan_evaluacion_robot_real.md` §4.3.
+- Composición de cada T, su respaldo bibliográfico y tabla resumen: `docs/research/modelos_T.md`.
 
 Uso: `MODEL=T7_e30 tools/xarm5/real_trials/run_trial_fast.sh server-start` (o `server-switch` para cambiar de modelo).

@@ -8,7 +8,8 @@ R=$(timeout 15 ros2 service call /xarm5_bridge/arm std_srvs/srv/Trigger 2>&1 | g
 echo "arm: $R"
 echo "$R" | grep -q "servo mode" || { echo "ABORTO: el puente no se armó en modo servo"; exit 2; }
 OFF=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
-python3 /tmp/vtrials/monitor.py --log "$LOG" --log-offset "$OFF" --start-episode --max-s "${MAX_S:-45}" --z-min "${Z_MIN:-0.15}"
+QOPT=""; [ "${QUICK:-0}" = 1 ] && QOPT="--quick-precheck"   # QUICK=1: pre-captura y prechequeo mínimo en el vigilante
+python3 /tmp/vtrials/monitor.py --log "$LOG" --log-offset "$OFF" --start-episode --max-s "${MAX_S:-45}" --z-min "${Z_MIN:-0.15}" $QOPT
 # Desarme redundante (el vigilante ya desarma; esto cubre un fallo del vigilante). No pone frenos.
 timeout 10 ros2 service call /xarm5_bridge/disarm std_srvs/srv/Trigger 2>&1 | grep -E "message" | sed 's/^/desarme redundante: /'
 timeout 10 ros2 service call /policy_node/stop_episode std_srvs/srv/Trigger 2>&1 | grep -E "message" | sed 's/^/stop_episode: /'

@@ -10,7 +10,7 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 JETSON=${JETSON:-jetson@172.16.35.107}; CONTAINER=${CONTAINER:-visuomotor_orin_inference}
 SESSION=${SESSION:-$REPO/experiments/xarm5_real_trials/$(date +%F)}
-J="ssh -o BatchMode=yes $JETSON"
+J="ssh -n -o BatchMode=yes $JETSON"
 BEEP=$HERE/.beeps; [ -f "$BEEP/inicio.wav" ] || python3 "$HERE/make_beeps.py" "$BEEP"
 play() { paplay "$1" 2>/dev/null || aplay -q "$1" 2>/dev/null || printf '\a'; }
 # Scripts del lado de la Jetson al contenedor (sin reconstruir la imagen)

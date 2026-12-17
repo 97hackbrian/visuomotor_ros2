@@ -26,8 +26,14 @@ class DepthCache:
     def __init__(self, node, ring=6):
         self.frames = collections.deque(maxlen=ring)
         self.info = None
-        node.create_subscription(Image, DEPTH_TOPIC, lambda m: self.frames.append(m), 2)
-        node.create_subscription(CameraInfo, INFO_TOPIC, self._info_cb, 2)
+        self.subs = [node.create_subscription(Image, DEPTH_TOPIC, lambda m: self.frames.append(m), 2),
+                     node.create_subscription(CameraInfo, INFO_TOPIC, self._info_cb, 2)]
+
+    def close(self, node):
+        """Destruye las suscripciones (para que no carguen el lazo del vigilante)."""
+        for s in self.subs:
+            node.destroy_subscription(s)
+        self.subs = []
 
     def _info_cb(self, m):
         self.info = m

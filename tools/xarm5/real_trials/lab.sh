@@ -15,7 +15,7 @@ JETSON=${JETSON:-jetson@172.16.35.107}; CONTAINER=${CONTAINER:-visuomotor_orin_i
 SESSION=${SESSION:-$REPO/experiments/xarm5_real_trials/$(date +%F)}
 JETSON_REPO=${JETSON_REPO:-}
 SSHO="-o BatchMode=yes -o ConnectTimeout=5"
-J="ssh $SSHO $JETSON"
+J="ssh -n $SSHO $JETSON"
 DX="docker exec $CONTAINER /ros_ws/entrypoint.sh"
 usage() { sed -n '2,9p' "$0" | grep -E '^#   tools' >&2; }
 

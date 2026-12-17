@@ -13,6 +13,7 @@ from rcl_interfaces.srv import GetParameters
 from rcl_interfaces.msg import ParameterType
 import tf2_ros
 from depth_capture import DepthCache, save_depth, save_camera_info, tcp_pose, save_pose_json
+from quick_precheck import quick_failures
 ap = argparse.ArgumentParser()
 ap.add_argument("--log", default="/tmp/vtrials/policy.log")
 ap.add_argument("--max-s", type=float, default=45.0)
@@ -21,6 +22,9 @@ ap.add_argument("--z-min", type=float, default=0.15)
 # este vigilante con /policy_node/start_episode. Sin estas opciones el comportamiento es el de siempre.
 ap.add_argument("--log-offset", type=int, default=0)
 ap.add_argument("--start-episode", action="store_true")
+# QUICK=1: la pre-captura (pre.png, pre_depth.png, camera_info.json, pre_tcp_pose.json) y el prechequeo mínimo
+# (imagen y TCP a <= 20 mm de HOME3) los hace este vigilante, con el puente ya armado y el brazo quieto
+ap.add_argument("--quick-precheck", action="store_true")
 # Parada suave pedida por el usuario (run_trial_fast.sh stop crea este archivo); se borra al empezar
 ap.add_argument("--stop-file", default="/tmp/vtrials/STOP_TRIAL")
 # Valores de respaldo del seguimiento del done si /policy_node no responde al servicio de parámetros
@@ -75,6 +79,7 @@ def logtxt():
         return open(a.log, errors="ignore").read()
     except OSError:
         return ""
+quick_s = None
 if a.start_episode:
     def abort_start(msg):
         """Falla al iniciar el episodio: desarma, deja el error en monitor.json y sale con código 1."""
@@ -82,8 +87,9 @@ if a.start_episode:
         fd = cli.call_async(Trigger.Request()); rclpy.spin_until_future_complete(n, fd, timeout_sec=5.0)
         dm = fd.result().message if fd.result() else "SIN RESPUESTA"
         print(f"[vigilante] ERROR: {msg} | disarm: {dm}", flush=True)
-        open("/tmp/vtrials/monitor.json", "w").write(json.dumps({"reason": msg, "disarm": dm, "error": True},
-                                                                ensure_ascii=False))
+        open("/tmp/vtrials/monitor.json", "w").write(json.dumps(
+            {"reason": msg, "disarm": dm, "error": True, "quick_start": bool(a.quick_precheck),
+             "quick_precheck_s": quick_s}, ensure_ascii=False))
         n.destroy_node(); rclpy.shutdown(); raise SystemExit(1)
     # Suscripciones listas y al menos un TF, para que la grabación del TCP empiece antes del episodio
     t_tf = time.time()
@@ -93,6 +99,39 @@ if a.start_episode:
             break
     else:
         abort_start("sin TF link_base->xarm_tcp antes de iniciar el episodio")
+    if a.quick_precheck:
+        t_q = time.time()
+        for _f in ("pre.png", "pre_depth.png", "camera_info.json", "pre_tcp_pose.json"):  # sin restos
+            try:
+                os.remove("/tmp/vtrials/" + _f)
+            except OSError:
+                pass
+        t_i = time.time()
+        while "last" not in imgs and time.time() - t_i < 2.0:
+            rclpy.spin_once(n, timeout_sec=0.05)
+        m0 = imgs.get("last")
+        if m0 is not None:
+            im0 = np.frombuffer(bytes(m0.data), np.uint8).reshape(m0.height, m0.width, -1)
+            cv2.imwrite("/tmp/vtrials/pre.png", cv2.cvtColor(im0, cv2.COLOR_RGB2BGR))
+        # Profundidad y camera_info (opcionales, máx. 1 s); las suscripciones se destruyen antes del episodio
+        try:
+            dc0 = DepthCache(n)
+            t_d0 = time.time()
+            while time.time() - t_d0 < 1.0 and not (dc0.frames and dc0.info is not None):
+                rclpy.spin_once(n, timeout_sec=0.05)
+            if m0 is not None:
+                save_depth(dc0, m0, "/tmp/vtrials/pre_depth.png")
+            save_camera_info(dc0, "/tmp/vtrials/camera_info.json")
+            dc0.close(n)
+        except Exception as e:  # noqa: BLE001
+            print("AVISO: pre-captura de profundidad fallo: %s" % e, flush=True)
+        pose0 = tcp_pose(buf, rclpy.time.Time(), time.time())
+        save_pose_json(pose0, "/tmp/vtrials/pre_tcp_pose.json")
+        quick_s = round(time.time() - t_q, 2)
+        fails = quick_failures(m0 is not None, None if pose0 is None else pose0["position_xyz_m"])
+        if fails:
+            abort_start("chequeo rápido falló: " + "; ".join(fails))
+        print(f"[vigilante] chequeo rápido OK en {quick_s:.2f} s", flush=True)
     cs = n.create_client(Trigger, "/policy_node/start_episode")
     if not cs.wait_for_service(timeout_sec=5.0):
         abort_start("/policy_node/start_episode no disponible")
@@ -187,7 +226,7 @@ try:
 except Exception as e:  # noqa: BLE001
     print("AVISO: captura de profundidad/pose final fallo: %s" % e, flush=True)
 T = np.array(tcp)
-res = {"reason": reason, "disarm": disarm_msg, "inference_s": round(time.time() - t0, 1), "autostop_s": t_auto,
+res = {"quick_start": bool(a.quick_precheck), "quick_precheck_s": quick_s, "reason": reason, "disarm": disarm_msg, "inference_s": round(time.time() - t0, 1), "autostop_s": t_auto,
        "done_cross_s": None if done_cross_s is None else round(done_cross_s, 2), "auto_stop_enabled": auto_stop_enabled}
 if len(T) > 1:
     v = np.linalg.norm(np.diff(T[:, 1:], axis=0), axis=1) / np.maximum(np.diff(T[:, 0]), 1e-3)

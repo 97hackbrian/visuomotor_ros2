@@ -85,6 +85,7 @@ Valores de `model`:
 | `run_trial_fast.sh server-start` / `server-status` / `server-stop` | servidor de política del flujo rápido | no |
 | `run_trial_fast.sh --dry-run` | ensayo en seco (puente en dry-run). Trae el registro a `<session>/dry_run_*` | no |
 | `run_trial_fast.sh trial ["etiqueta"]` | un intento real, con número automático | **sí** |
+| `QUICK=1 run_trial_fast.sh trial ["etiqueta"]` (o `trial --quick ...`; `trial_tmux.sh run` pasa `QUICK`) | intento sin chequeo previo, para que el brazo empiece cuanto antes; imprime «orden -> primera acción» | **sí** |
 | `run_trial_fast.sh next` | qué número de intento toca | no |
 | `run_trial_fast.sh stop` | termina SUAVEMENTE el intento en curso (otra terminal): el vigilante desarma; motivo «parada pedida por el usuario» | no |
 | `tools/xarm5/real_trials/trial_tmux.sh up` | sesión tmux `xarm_trials` (arriba: el intento; abajo: `stop_key.sh`, tecla S = `run_trial_fast.sh stop`) y la abre en una terminal gráfica; idempotente | no |
@@ -93,6 +94,8 @@ Valores de `model`:
 | `trial_tmux.sh status` / `down` | estado de la sesión; cerrarla (también la terminal) | no |
 | `lab.sh smoother [<min_cutoff> <beta> [d_cutoff]]` | muestra o cambia el filtro `/pose_smoother` en caliente (vuelve al YAML si se relanza el puente) | no |
 | `tools/xarm5/real_trials/run_trial.sh --dry-run` / `run_trial.sh N "etiqueta"` | flujo normal (respaldo) | `N`: **sí** |
+
+QUICK=1: sin chequeo previo; el prechequeo mínimo (imagen y HOME3 ≤ 20 mm) lo hace el vigilante ya armado; la pre-captura la hace el vigilante; run_config después.
 
 Variables de entorno de los scripts: `JETSON`, `CONTAINER`, `SESSION`, `MAX_S`, `Z_MIN`, `MODEL_DIR`, `RESET_MAX_S` y
 `JETSON_REPO`. Solo en `run_trial_fast.sh server-start` (parámetros de `policy_node`; sin ellas queda el YAML):
