@@ -6,36 +6,36 @@ row,trial_dir,trial_n,model,label,status,cause,operator,timestamp
 5,experiments/xarm5_real_trials/2026-12-14/trial_005,5,T1_e35,H0 c8 0,valid,,user,2026-12-14T12:43:48
 6,experiments/xarm5_real_trials/2026-12-14/trial_006,6,T3_e35,H0 c8 0,valid,,user,2026-12-14T12:47:33
 7,experiments/xarm5_real_trials/2026-12-14/trial_007,7,T7_e30,H0 c8 0,valid,,user,2026-12-14T12:50:09
-,experiments/xarm5_real_trials/2026-12-14/trial_008,8,T7_e30,t[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[B[Bmano en el aire,exploratory,,user,2026-12-14T12:59:38
-,experiments/xarm5_real_trials/2026-12-14/trial_009,9,T6_e40,tmovimiento libre xyz,exploratory,,user,2026-12-14T13:03:05
-,experiments/xarm5_real_trials/2026-12-14/trial_010,10,T6_e40,tttmovimiento libre xyz done-free,exploratory,,user,2026-12-14T13:10:40
-,experiments/xarm5_real_trials/2026-12-14/trial_011,11,T5_e40,tmovimiento libre xyz done-free,exploratory,,user,2026-12-14T13:13:45
-,experiments/xarm5_real_trials/2026-12-14/trial_012,12,T5_e40,tdos herramientas similares done-free,exploratory,,user,2026-12-14T13:16:07
-,experiments/xarm5_real_trials/2026-12-14/trial_013,13,T5_e40,tdos herramientas similares done-free,exploratory,,user,2026-12-14T13:18:37
-,experiments/xarm5_real_trials/2026-12-14/trial_014,14,T6_e40,tdos herramientas similares done-free,exploratory,,user,2026-12-14T13:22:03
-,experiments/xarm5_real_trials/2026-12-14/trial_015,15,T6_e40,tdos herramientas similares done-free,exploratory,,user,2026-12-14T13:24:53
-,experiments/xarm5_real_trials/2026-12-14/trial_016,16,T7_e30,tdos herramientas similares done-free,exploratory,,user,2026-12-14T13:28:07
-,experiments/xarm5_real_trials/2026-12-14/trial_018,18,T7_e30,tmovimiento libre xyz profesor done-free,exploratory,,user,2026-12-14T15:06:48
-,experiments/xarm5_real_trials/2026-12-14/trial_019,19,T7_e30,tlibre xyz profesor done-free,exploratory,,user,2026-12-14T15:08:03
-,experiments/xarm5_real_trials/2026-12-14/trial_020,20,T7_e30,ttlibre xyz profesor done-free,exploratory,,user,2026-12-14T15:10:34
-,experiments/xarm5_real_trials/2026-12-14/trial_021,21,T7_e30,tlibre profesor xyz done-free,exploratory,,user,2026-12-14T15:13:30
-,experiments/xarm5_real_trials/2026-12-14/trial_022,22,T7_e30,tlibre xyz profesor done-free,exploratory,,user,2026-12-14T15:17:20
-,experiments/xarm5_real_trials/2026-12-14/trial_023,23,T7_e30,tlibre profesor xyz done-free,exploratory,,user,2026-12-14T15:20:46
-,experiments/xarm5_real_trials/2026-12-14/trial_024,24,T7_e30,tlibre z done-free,exploratory,,user,2026-12-14T15:24:17
-,experiments/xarm5_real_trials/2026-12-14/trial_025,25,T7_e30,tlibre altura done-free,exploratory,,user,2026-12-14T15:28:00
-,experiments/xarm5_real_trials/2026-12-14/trial_026,26,T7_e30,tdoble herramienta similar done-free,exploratory,,user,2026-12-14T15:41:33
-,experiments/xarm5_real_trials/2026-12-14/trial_027,27,T7_e30,tobjetos rojos 3. done-free,exploratory,,user,2026-12-14T15:44:19
-,experiments/xarm5_real_trials/2026-12-14/trial_028,28,T7_e30,tmultiple objetos rojos y la herramienta mas oclusion done-free,exploratory,,user,2026-12-14T15:46:36
-,experiments/xarm5_real_trials/2026-12-14/trial_029,29,T7_e30,tvarios objetos rojos. done-free,exploratory,,user,2026-12-14T15:48:57
-,experiments/xarm5_real_trials/2026-12-14/trial_030,30,T7_e30,tvarios objetos rojos done-free,exploratory,,user,2026-12-14T15:51:02
-,experiments/xarm5_real_trials/2026-12-14/trial_031,31,T7_e30,tmas objetos rojos done-free,exploratory,,user,2026-12-14T15:53:30
-,experiments/xarm5_real_trials/2026-12-14/trial_032,32,T7_e30,ttmas objetos rojos dispersos done-free,exploratory,,user,2026-12-14T15:55:37
-,experiments/xarm5_real_trials/2026-12-14/trial_033,33,T7_e30,ttdos herramientas dispersas done-free,exploratory,,user,2026-12-14T15:57:39
-,experiments/xarm5_real_trials/2026-12-14/trial_034,34,T7_e30,therramientas rojas dispersas done-free,exploratory,,user,2026-12-14T15:59:43
-,experiments/xarm5_real_trials/2026-12-14/trial_035,35,T7_e30,therramienta y objeto rojo done-free,exploratory,,user,2026-12-14T16:01:39
-,experiments/xarm5_real_trials/2026-12-14/trial_036,36,T7_e30,"tsin arucos, herramientas sobrelapadas done-free",exploratory,,user,2026-12-14T16:04:21
-,experiments/xarm5_real_trials/2026-12-14/trial_037,37,T7_e30,ttsin aruco una sola herramienta original done-free,exploratory,,user,2026-12-14T16:06:23
-,experiments/xarm5_real_trials/2026-12-14/trial_038,38,T7_e30,ttherramienta roja erronea sin arucos done-free,exploratory,,user,2026-12-14T16:08:44
-,experiments/xarm5_real_trials/2026-12-14/trial_039,39,T7_e30,ttcon aruco herramienta roja erronea done-free,exploratory,,user,2026-12-14T16:11:00
-,experiments/xarm5_real_trials/2026-12-14/trial_040,40,T7_e30,ttherramienta erronea sin aruco done-free,exploratory,,user,2026-12-14T16:13:34
-,experiments/xarm5_real_trials/2026-12-14/trial_041,41,T7_e30,ttherramienta erronea con charucos en la mesa done-free,exploratory,,user,2026-12-14T16:16:13
+,experiments/xarm5_real_trials/2026-12-14/trial_008,8,T7_e30,mano en el aire,exploratory,,user,2026-12-14T12:59:38
+,experiments/xarm5_real_trials/2026-12-14/trial_009,9,T6_e40,movimiento libre xyz,exploratory,,user,2026-12-14T13:03:05
+,experiments/xarm5_real_trials/2026-12-14/trial_010,10,T6_e40,movimiento libre xyz done-free,exploratory,,user,2026-12-14T13:10:40
+,experiments/xarm5_real_trials/2026-12-14/trial_011,11,T5_e40,movimiento libre xyz done-free,exploratory,,user,2026-12-14T13:13:45
+,experiments/xarm5_real_trials/2026-12-14/trial_012,12,T5_e40,dos herramientas similares done-free,exploratory,,user,2026-12-14T13:16:07
+,experiments/xarm5_real_trials/2026-12-14/trial_013,13,T5_e40,dos herramientas similares done-free,exploratory,,user,2026-12-14T13:18:37
+,experiments/xarm5_real_trials/2026-12-14/trial_014,14,T6_e40,dos herramientas similares done-free,exploratory,,user,2026-12-14T13:22:03
+,experiments/xarm5_real_trials/2026-12-14/trial_015,15,T6_e40,dos herramientas similares done-free,exploratory,,user,2026-12-14T13:24:53
+,experiments/xarm5_real_trials/2026-12-14/trial_016,16,T7_e30,dos herramientas similares done-free,exploratory,,user,2026-12-14T13:28:07
+,experiments/xarm5_real_trials/2026-12-14/trial_018,18,T7_e30,movimiento libre xyz profesor done-free,exploratory,,user,2026-12-14T15:06:48
+,experiments/xarm5_real_trials/2026-12-14/trial_019,19,T7_e30,libre xyz profesor done-free,exploratory,,user,2026-12-14T15:08:03
+,experiments/xarm5_real_trials/2026-12-14/trial_020,20,T7_e30,libre xyz profesor done-free,exploratory,,user,2026-12-14T15:10:34
+,experiments/xarm5_real_trials/2026-12-14/trial_021,21,T7_e30,libre profesor xyz done-free,exploratory,,user,2026-12-14T15:13:30
+,experiments/xarm5_real_trials/2026-12-14/trial_022,22,T7_e30,libre xyz profesor done-free,exploratory,,user,2026-12-14T15:17:20
+,experiments/xarm5_real_trials/2026-12-14/trial_023,23,T7_e30,libre profesor xyz done-free,exploratory,,user,2026-12-14T15:20:46
+,experiments/xarm5_real_trials/2026-12-14/trial_024,24,T7_e30,libre z done-free,exploratory,,user,2026-12-14T15:24:17
+,experiments/xarm5_real_trials/2026-12-14/trial_025,25,T7_e30,libre altura done-free,exploratory,,user,2026-12-14T15:28:00
+,experiments/xarm5_real_trials/2026-12-14/trial_026,26,T7_e30,doble herramienta similar done-free,exploratory,,user,2026-12-14T15:41:33
+,experiments/xarm5_real_trials/2026-12-14/trial_027,27,T7_e30,objetos rojos 3. done-free,exploratory,,user,2026-12-14T15:44:19
+,experiments/xarm5_real_trials/2026-12-14/trial_028,28,T7_e30,multiple objetos rojos y la herramienta mas oclusion done-free,exploratory,,user,2026-12-14T15:46:36
+,experiments/xarm5_real_trials/2026-12-14/trial_029,29,T7_e30,varios objetos rojos. done-free,exploratory,,user,2026-12-14T15:48:57
+,experiments/xarm5_real_trials/2026-12-14/trial_030,30,T7_e30,varios objetos rojos done-free,exploratory,,user,2026-12-14T15:51:02
+,experiments/xarm5_real_trials/2026-12-14/trial_031,31,T7_e30,mas objetos rojos done-free,exploratory,,user,2026-12-14T15:53:30
+,experiments/xarm5_real_trials/2026-12-14/trial_032,32,T7_e30,mas objetos rojos dispersos done-free,exploratory,,user,2026-12-14T15:55:37
+,experiments/xarm5_real_trials/2026-12-14/trial_033,33,T7_e30,dos herramientas dispersas done-free,exploratory,,user,2026-12-14T15:57:39
+,experiments/xarm5_real_trials/2026-12-14/trial_034,34,T7_e30,herramientas rojas dispersas done-free,exploratory,,user,2026-12-14T15:59:43
+,experiments/xarm5_real_trials/2026-12-14/trial_035,35,T7_e30,herramienta y objeto rojo done-free,exploratory,,user,2026-12-14T16:01:39
+,experiments/xarm5_real_trials/2026-12-14/trial_036,36,T7_e30,"sin arucos, herramientas sobrelapadas done-free",exploratory,,user,2026-12-14T16:04:21
+,experiments/xarm5_real_trials/2026-12-14/trial_037,37,T7_e30,sin aruco una sola herramienta original done-free,exploratory,,user,2026-12-14T16:06:23
+,experiments/xarm5_real_trials/2026-12-14/trial_038,38,T7_e30,herramienta roja erronea sin arucos done-free,exploratory,,user,2026-12-14T16:08:44
+,experiments/xarm5_real_trials/2026-12-14/trial_039,39,T7_e30,con aruco herramienta roja erronea done-free,exploratory,,user,2026-12-14T16:11:00
+,experiments/xarm5_real_trials/2026-12-14/trial_040,40,T7_e30,herramienta erronea sin aruco done-free,exploratory,,user,2026-12-14T16:13:34
+,experiments/xarm5_real_trials/2026-12-14/trial_041,41,T7_e30,herramienta erronea con charucos en la mesa done-free,exploratory,,user,2026-12-14T16:16:13

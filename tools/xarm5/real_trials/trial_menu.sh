@@ -41,6 +41,14 @@ source "$HERE/announce.sh"
 # ---------- utilidades
 rel() { echo "${1#$REPO/}"; }
 flush_keys() { local _d; while IFS= read -rsn1 -t 0.05 _d; do :; done; }   # descarta teclas pulsadas mientras el menú estaba ocupado
+limpiar_texto() { # quita secuencias de escape, caracteres de control y espacios de los extremos
+  printf '%s' "$1" | LC_ALL=C sed -E $'s#\e\\[[0-9;?]*[ -/]*[@-~]##g; s#\eO.##g' | tr -d '[:cntrl:]' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
+}
+leer_texto() { # $1 = pregunta; deja el texto limpio en TXT (readline en /dev/tty: sirve dentro de $( ))
+  local t; flush_keys
+  IFS= read -e -r -p "$1" t >/dev/tty 2>&1 || t=""
+  TXT=$(limpiar_texto "$t")
+}
 jget() { python3 -c 'import sys,json; v=json.load(sys.stdin).get(sys.argv[1]); print("" if v is None else v)' "$1"; }
 yn() { # pregunta s/n; devuelve 0 si s
   local k; flush_keys; printf '%s (s/n) ' "$1"; IFS= read -rsn1 k || return 1; echo "$k"
@@ -130,9 +138,9 @@ pedir_causa() {
   local i k c
   echo "Causa del intento inválido:" >&2
   for i in "${!CAUSAS[@]}"; do echo "  $((i+1)) ${CAUSAS[$i]}" >&2; done
-  printf 'número: ' >&2; IFS= read -rsn1 k; echo "$k" >&2
+  flush_keys; printf 'número: ' >&2; IFS= read -rsn1 k; echo "$k" >&2
   if [[ $k =~ ^[1-7]$ ]]; then c=${CAUSAS[$((k-1))]}; else c=otra; fi
-  if [ "$c" = otra ]; then printf 'describe: ' >&2; IFS= read -r c; c=${c:-otra}; fi
+  if [ "$c" = otra ]; then leer_texto 'describe: '; c=${TXT:-otra}; fi
   echo "$c"
 }
 registrar() { # row dir status model label [cause]
@@ -141,7 +149,7 @@ registrar() { # row dir status model label [cause]
 }
 validar() { # row dir model label : pregunta si es válido y registra
   announce "¿Intento válido? Enter para sí, i para inválido"
-  local k cause; IFS= read -rsn1 k
+  local k cause; flush_keys; IFS= read -rsn1 k
   if [ "$k" = i ] || [ "$k" = I ]; then cause=$(pedir_causa); registrar "$1" "$2" invalid "$3" "$4" "$cause"
   else registrar "$1" "$2" valid "$3" "$4"; fi
 }
@@ -187,7 +195,7 @@ opt_next() {
     say "Coloca la herramienta en la celda ${cell#c}, $(orient_voz "$ori")"
     local k
     while true; do
-      printf 'V = ver la vista con las celdas | Enter = ya está colocada | n = cancelar: '; IFS= read -rsn1 k; echo
+      flush_keys; printf 'V = ver la vista con las celdas | Enter = ya está colocada | n = cancelar: '; IFS= read -rsn1 k; echo
       case "$k" in v|V) hacer_vista "$cell" ;; n|N) return ;; '') break ;; esac
     done
   else
@@ -213,7 +221,7 @@ opt_next() {
 opt_model() {
   local ids i k; mapfile -t ids < <(model_ids)
   for i in "${!ids[@]}"; do echo "  $((i+1)) ${ids[$i]}"; done
-  printf 'número (otra tecla = cancelar): '; IFS= read -rsn1 k; echo
+  flush_keys; printf 'número (otra tecla = cancelar): '; IFS= read -rsn1 k; echo
   [[ $k =~ ^[1-9]$ ]] && [ -n "${ids[$((k-1))]:-}" ] || { echo "Cancelado."; return; }
   yn "¿Cambiar el servidor a ${ids[$((k-1))]}? (reinicia policy_node)" && switch_model "${ids[$((k-1))]}"
 }
@@ -221,7 +229,7 @@ opt_free() {
   local cur label m z row
   cur=$(server_model); [ -z "$cur" ] && { echo "Modelo del servidor desconocido: usa M primero."; return; }
   local libre=0; [ "$(done_mode)" = free ] && libre=1
-  printf 'Etiqueta (p. ej. "H0 c5 0"): '; IFS= read -r label; [ -z "$label" ] && { echo "Cancelado."; return; }
+  leer_texto 'Etiqueta (p. ej. "H0 c5 0"): '; label=$TXT; [ -z "$label" ] && { echo "Cancelado."; return; }
   [ $libre = 1 ] && case "$label" in *done-free*) ;; *) label="$label done-free" ;; esac
   z=${Z_MIN:-0.15}
   m=""; [ $libre = 0 ] && m=$(python3 "$CAMPAIGN" match --schedule "$SCHEDULE" --model "$cur" --label "$label" --json | jget row)

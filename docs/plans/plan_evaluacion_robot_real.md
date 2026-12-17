@@ -416,6 +416,7 @@ robot disponible todos los días hábiles, son unas 3–4 semanas de laboratorio
     ≤ 15° según `make_reach_feasibility`; ninguna de las 6 sin final alcanzable).
   - Programa: `experiments/xarm5_real_trials/campaign_2026-12/h0_10_schedule.csv`
     (`tools/xarm5/real_trials/eval_h0_10_2026-12-14.yaml`).
+  - 2026-12-17: etiquetas de los intentos 8–41 limpiadas (teclas T repetidas y flechas que el menú guardaba por error; arreglado en `trial_menu.sh`).
   - Rigen el éxito (§4.5), los parámetros (§4.4: 0,60 × 5, 0,08 m/s, `MAX_S` 60, `Z_MIN` 0,15) y las reglas de
     intentos inválidos (§4.7). Se analiza aparte, como primer dato de la campaña; no reemplaza la ronda 1.
   - J0 hecho el 2026-12-14: repo de la Jetson en `4573fe7`, los 7 T en `/ros_ws/models` con sha256 verificado dentro
