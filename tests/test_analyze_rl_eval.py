@@ -18,13 +18,13 @@ COLS = ["schema_version", "model_id", "model_path", "model_sha256", "pose_set", 
         "env_steps", "sim_time_s", "time_to_success_s", "grasped", "lifted",
         "min_dist_tcp_obj_m", "max_lift_m", "done_first_step", "done_at_success",
         "false_done_count", "path_length_m", "wall_s", "timestamp_utc", "host",
-        "git_commit", "instance_id"]
+        "git_commit", "instance_id", "n_sim_instances"]
 LIMIT = 60.0
 TIER_OOD = {"id": -0.02, "ood_near": 0.05, "ood_far": 0.15}
 
 
 def make_rows(model, p_by_tier, n_per_tier=200, time_scale=1.0, seed=0,
-              pose_seed=0, split="test", pose_set="synthetic_set"):
+              pose_seed=0, split="test", pose_set="synthetic_set", host="hostA", n_sim=2):
     """Filas sintéticas. Los éxitos de una pose son monótonos en una latente u
     compartida entre modelos (pareado realista): éxito si u < p."""
     rng_pose = np.random.default_rng(pose_seed)   # latentes compartidas
@@ -36,7 +36,7 @@ def make_rows(model, p_by_tier, n_per_tier=200, time_scale=1.0, seed=0,
             base_t = 10 + 20 * rng_pose.random()
             ok = u < p
             r = dict.fromkeys(COLS, "")
-            r.update(schema_version=1, model_id=model, pose_set=pose_set,
+            r.update(schema_version=2, host=host, n_sim_instances=n_sim, model_id=model, pose_set=pose_set,
                      pose_id=f"{tier}_{i}", tier=tier, split=split, seed=7,
                      ood_dist_m=TIER_OOD[tier] + 0.02 * rng.standard_normal(),
                      outcome="success" if ok else "time_limit", success=int(ok),
@@ -243,3 +243,61 @@ def test_split_filter_and_models_order(tmp_path):
     _, s = run_main(tmp_path, [p1, p2], ["--models", "b,a"])
     assert s["meta"]["models"] == ["base", "b", "a"]
     assert s["per_model"]["base"]["global"]["success"]["n"] == 20
+
+
+# ---- condiciones (host, n_sim_instances) y --train-run
+def _two_models(tmp_path, n_a=2, n_b=2, host_b="hostA", blank_b=False):
+    ra = make_rows("base", {"id": 0.5}, 30, n_sim=n_a)
+    rb = make_rows("rl", {"id": 0.6}, 30, host=host_b, n_sim=n_b)
+    if blank_b:
+        for r in rb:
+            r["n_sim_instances"] = ""
+            r["schema_version"] = 1
+    p = tmp_path / "e.csv"
+    write_csv(p, ra + rb)
+    return p
+
+
+def test_same_condition_ok_and_reported(tmp_path):
+    _, s = run_main(tmp_path, [_two_models(tmp_path)])
+    assert s["meta"]["condition_warnings"] == []
+    assert s["meta"]["conditions_by_model"]["rl"] == [{"host": "hostA", "n_sim_instances": 2}]
+
+
+@pytest.mark.parametrize("kw", [{"n_b": 4}, {"host_b": "hostB"}, {"blank_b": True}])
+def test_mixed_conditions_error_and_allow(tmp_path, kw):
+    p = _two_models(tmp_path, **kw)
+    with pytest.raises(SystemExit) as e:
+        ar.main(["--csv", str(p), "--out-dir", str(tmp_path / "o1")])
+    assert "condici" in str(e.value)
+    out, s = run_main(tmp_path, [p], ["--allow-mixed-conditions"])
+    assert s["meta"]["condition_warnings"]
+    assert "ADVERTENCIA" in (out / "summary.md").read_text()
+
+
+def _run_cfg(tmp_path, n, key="n_sim_instances", host="hostA"):
+    d = tmp_path / f"run{n}{key}{host}"
+    d.mkdir()
+    cfg = {key: n} if key == "n_sim_instances" else {"params": {"n_envs": n}}
+    cfg["host"] = host
+    (d / "run_config.json").write_text(json.dumps(cfg))
+    return d
+
+
+def test_train_run_check(tmp_path):
+    p = _two_models(tmp_path)
+    ok = _run_cfg(tmp_path, 2)
+    _, s = run_main(tmp_path, [p], ["--train-run", f"rl={ok}"])
+    assert s["meta"]["train_runs_used"][0]["n_envs_train"] == 2
+    bad = _run_cfg(tmp_path, 3)
+    with pytest.raises(SystemExit):
+        ar.main(["--csv", str(p), "--out-dir", str(tmp_path / "o2"), "--train-run", f"rl={bad}"])
+    _, s = run_main(tmp_path, [p], ["--train-run", f"rl={bad}", "--allow-mixed-conditions"])
+    assert s["meta"]["condition_warnings"]
+    # run_config antiguo sin n_sim_instances: cae en params.n_envs
+    old = _run_cfg(tmp_path, 2, key="params")
+    run_main(tmp_path, [p], ["--train-run", f"rl={old}"])
+    # entrenado en otra máquina: mismo N pero otro host -> error
+    other = _run_cfg(tmp_path, 2, host="hostZ")
+    with pytest.raises(SystemExit):
+        ar.main(["--csv", str(p), "--out-dir", str(tmp_path / "o3"), "--train-run", f"rl={other}"])

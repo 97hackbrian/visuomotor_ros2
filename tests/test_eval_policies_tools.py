@@ -207,6 +207,33 @@ def test_csv_resume(tmp_path):
         E.load_done_keys(p)
 
 
+def test_n_sim_instances_column_and_schema():
+    assert E.SCHEMA_VERSION == 2 and E.COLUMNS[-1] == "n_sim_instances"
+
+
+def test_old_header_resume_refused(tmp_path):
+    """Un CSV de schema 1 (sin la columna) no se reanuda ni se migra: main sale con mensaje claro."""
+    p = tmp_path / "old.csv"
+    old = E.COLUMNS[:-1]
+    p.write_text(",".join(old) + "\n" + ",".join("1" for _ in old) + "\n")
+    before = p.read_text()
+    with pytest.raises(ValueError, match="merge_eval_csv"):
+        E.load_done_keys(p)
+    assert p.read_text() == before
+
+
+def test_n_sim_instances_required_except_dry_run(tmp_path):
+    poses = tmp_path / "p.json"
+    poses.write_text(json.dumps({"pose_set": "t", "poses": []}))
+    with pytest.raises(SystemExit) as e:
+        E.main(["--models", "b=/x", "--poses", str(poses), "--out-csv", str(tmp_path / "o.csv")])
+    assert "--n-sim-instances" in str(e.value)
+    with pytest.raises(SystemExit):
+        E.main(["--models", "b=/x", "--poses", str(poses), "--n-sim-instances", "0"])
+    a = E.build_parser().parse_args(["--models", "b=/x", "--poses", "p", "--dry-run"])
+    assert a.n_sim_instances is None   # en dry-run main() lo fija en 1
+
+
 def test_episode_tracker():
     t = E.EpisodeTracker(0.5, 0.079, sim_t0=10.0, tcp0=np.array([0.0, 0.0, 0.0]))
     q_down = [1.0, 0.0, 0.0, 0.0]   # giro de 180° en x: el eje z de la brida mira hacia abajo

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Une los CSV por instancia de ``eval_policies_sim.py`` en un solo ``eval_episodes.csv``.
 
-Todos deben tener el mismo encabezado. La clave de una fila es (model_id, pose_set, pose_id, seed): una clave
+Los encabezados pueden diferir: las columnas salen en el orden del primer archivo y las nuevas se agregan al
+final (los valores que falten quedan vacíos). La clave de una fila es (model_id, pose_set, pose_id, seed): una clave
 repetida con contenido idéntico se descarta (reintentos); si el contenido difiere, falla y no escribe nada.
 Sin ROS ni torch. Uso: ``python3 tools/sim/merge_eval_csv.py --out DIR/eval_episodes.csv DIR/eval_d42.csv ...``
 """
@@ -30,17 +31,16 @@ def merge_eval_csvs(paths: Sequence[Path], out: Path) -> Tuple[int, int]:
             continue
         with open(p, newline="") as fh:
             rd = csv.DictReader(fh)
-            if not header:
-                header = list(rd.fieldnames or [])
-                missing = [c for c in KEY_COLUMNS if c not in header]
-                if missing:
-                    raise ValueError(f"{p}: faltan columnas clave {missing}")
-            elif list(rd.fieldnames or []) != header:
-                raise ValueError(f"{p}: encabezado distinto del de los demás CSV")
+            fields = list(rd.fieldnames or [])
+            missing = [c for c in KEY_COLUMNS if c not in fields]
+            if missing:
+                raise ValueError(f"{p}: faltan columnas clave {missing}")
+            header += [c for c in fields if c not in header]
             for r in rd:
+                r = {c: (r.get(c) or "") for c in fields}
                 k = _key(r)
                 if k in rows:
-                    if rows[k] != r:
+                    if any(rows[k].get(c, "") != r.get(c, "") for c in set(rows[k]) | set(r) if c in fields):
                         raise ValueError(f"{p}: la clave {k} ya existe con contenido distinto")
                     dups += 1
                 else:
@@ -52,7 +52,7 @@ def merge_eval_csvs(paths: Sequence[Path], out: Path) -> Tuple[int, int]:
     with open(tmp, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=header)
         w.writeheader()
-        w.writerows(rows.values())
+        w.writerows({c: r.get(c, "") for c in header} for r in rows.values())
     os.replace(tmp, out)
     return len(rows), dups
 

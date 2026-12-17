@@ -273,11 +273,11 @@ def test_merge_eval_csvs(tmp_path):
     with pytest.raises(ValueError):
         merge_eval_csvs([a, c], out2)
     assert not out2.exists()
-    # encabezado distinto
+    # encabezado distinto: se unen las columnas (las que faltan quedan vacías)
     d = tmp_path / "d.csv"
     _write_csv(d, [("base", "test", "p9", 0)], header=("model_id", "pose_set", "pose_id", "seed"))
-    with pytest.raises(ValueError):
-        merge_eval_csvs([a, d], out2)
+    assert merge_eval_csvs([a, d], out2)[0] == 3
+    assert [r.get("success") for r in csv.DictReader(open(out2))][-1] == ""
     # seed 0 y 0.0 son la misma clave, pero la fila difiere: conflicto
     e = tmp_path / "e.csv"
     _write_csv(e, [("base", "test", "p0", "0.0", 1)])

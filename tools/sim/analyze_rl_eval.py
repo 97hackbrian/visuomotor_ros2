@@ -362,9 +362,66 @@ def verdict_success(delta, lo, hi, p_mcn_holm) -> str:
             else f"sin evidencia de diferencia: {txt}")
 
 
+def row_n_sim(r: dict) -> Optional[int]:
+    """n_sim_instances de una fila; None si falta (CSV de schema 1) o está vacío."""
+    v = _f(r.get("n_sim_instances"))
+    return int(v) if math.isfinite(v) and v >= 1 else None
+
+
+def model_conditions(valid_by_model: Dict[str, List[dict]]) -> Dict[str, List[dict]]:
+    """Condiciones (host, n_sim_instances) de las filas válidas de cada modelo; n desconocido = None."""
+    out = {}
+    for m, rs in valid_by_model.items():
+        conds = {(str(r.get("host") or "") or None, row_n_sim(r)) for r in rs}
+        out[m] = [{"host": h, "n_sim_instances": n} for h, n in sorted(conds, key=lambda c: (str(c[0]), c[1] or 0))]
+    return out
+
+
+def check_conditions(conds: Dict[str, List[dict]], train_runs: Optional[Dict[str, str]],
+                     allow_mixed: bool) -> Tuple[List[str], List[dict]]:
+    """Regla: mismo host y mismo N conocido en todos los modelos, y N de evaluación = N del entrenamiento.
+
+    Devuelve (advertencias, run_configs usados). Sin ``allow_mixed`` lanza SystemExit ante cualquier violación.
+    """
+    problems: List[str] = []
+    allc = {(c["host"], c["n_sim_instances"]) for cs in conds.values() for c in cs}
+    detail = "; ".join(f"{m}: " + ", ".join(f"(host={c['host']}, n={c['n_sim_instances']})" for c in cs)
+                       for m, cs in conds.items())
+    if len(allc) != 1 or any(h is None or n is None for h, n in allc):
+        problems.append("los modelos no comparten exactamente UNA misma condición (mismo host y mismo "
+                        f"n_sim_instances conocido) [{detail}]. La demora efectiva en tiempo simulado depende de N y "
+                        "de la máquina")
+    used: List[dict] = []
+    for m, d in (train_runs or {}).items():
+        cfg_path = os.path.join(d, "run_config.json")
+        if not os.path.exists(cfg_path):
+            raise SystemExit(f"--train-run {m}: no existe {cfg_path}")
+        with open(cfg_path) as fh:
+            cfg = json.load(fh)
+        n_train = cfg.get("n_sim_instances")
+        if n_train is None:
+            n_train = cfg.get("params", {}).get("n_envs")
+        used.append({"model": m, "run_config": cfg_path, "n_envs_train": n_train, "host_train": cfg.get("host")})
+        if m not in conds:
+            raise SystemExit(f"--train-run {m}: ese modelo no está en la evaluación ({list(conds)})")
+        evaln = {c["n_sim_instances"] for c in conds[m]}
+        if n_train is None or evaln != {int(n_train)}:
+            problems.append(f"el modelo {m} se entrenó con {n_train} entornos ({cfg_path}) y se evaluó con "
+                            f"n_sim_instances={sorted(x for x in evaln if x is not None) or 'desconocido'}")
+        evalh = {c["host"] for c in conds[m]}
+        if cfg.get("host") is None or evalh != {cfg.get("host")}:
+            problems.append(f"el modelo {m} se entrenó en el host {cfg.get('host')} ({cfg_path}) y se evaluó en "
+                            f"{sorted(str(h) for h in evalh)}")
+    if problems and not allow_mixed:
+        raise SystemExit("Condiciones de evaluación incompatibles:\n- " + "\n- ".join(problems)
+                         + "\nUse --allow-mixed-conditions solo si es deliberado (queda una advertencia en el informe).")
+    return problems, used
+
+
 def analyze(rows_all: List[dict], reference: str, split: str,
             models: Optional[List[str]], ood_edges: List[float],
-            ood_unit: float) -> dict:
+            ood_unit: float, allow_mixed: bool = False,
+            train_runs: Optional[Dict[str, str]] = None) -> dict:
     """Calcula todo el análisis y devuelve un diccionario serializable."""
     rows_all, n_dup = dedupe(rows_all)
     rows = [r for r in rows_all if split == "all" or r["split"] == split]
@@ -388,6 +445,8 @@ def analyze(rows_all: List[dict], reference: str, split: str,
                 for m in mlist}
     valid = [r for r in rows if r["outcome"] != "sim_timeout" and r["model_id"] in mlist]
     by_model = {m: [r for r in valid if r["model_id"] == m] for m in mlist}
+    conditions = model_conditions(by_model)
+    cond_warnings, train_used = check_conditions(conditions, train_runs, allow_mixed)
     limit = max([r["sim_time_s"] for r in valid if math.isfinite(r["sim_time_s"])] or [0.0])
 
     def sub(m, s):
@@ -398,7 +457,9 @@ def analyze(rows_all: List[dict], reference: str, split: str,
                  "pose_sets": pose_sets, "tiers": tiers, "time_limit_s": limit,
                  "duplicates_removed": n_dup, "sim_timeout_by_model": timeouts,
                  "paired_ci_method": "Newcombe (1998), metodo 10",
-                 "n_rows": len(rows)},
+                 "n_rows": len(rows), "conditions_by_model": conditions,
+                 "condition_warnings": cond_warnings, "allow_mixed_conditions": allow_mixed,
+                 "train_runs_used": train_used},
         "per_model": {}, "paired": {}, "time": {}, "ood": {}, "done_signal": {},
     }
 
@@ -582,6 +643,11 @@ def write_markdown(res: dict, path: str, csvs: List[str]):
     strata = tiers + [GLOBAL]
     L = []
     L.append(f"# Resumen estadístico de la evaluación en simulación\n")
+    for w in meta.get("condition_warnings", []):
+        L.append(f"> **ADVERTENCIA (condiciones mezcladas, --allow-mixed-conditions):** {w}\n")
+    L.append("- Condiciones (host, n_sim_instances) por modelo: " + "; ".join(
+        f"`{m}` " + ", ".join(f"({c['host']}, {c['n_sim_instances']})" for c in cs)
+        for m, cs in meta.get("conditions_by_model", {}).items()) + ".")
     L.append(f"- Conjunto de poses: {', '.join(meta['pose_sets'])}; partición: `{meta['split']}`.")
     L.append(f"- Referencia: `{ref}`. Modelos: {', '.join('`%s`' % m for m in mlist)}.")
     L.append(f"- Archivos: {', '.join(os.path.basename(os.path.dirname(c)) + '/' + os.path.basename(c) for c in csvs)}.")
@@ -872,7 +938,19 @@ def main(argv=None) -> int:
                     help="bordes internos de los intervalos de ood_dist_m, en m")
     ap.add_argument("--ood-unit-m", type=float, default=0.1,
                     help="unidad del coeficiente logístico (m)")
+    ap.add_argument("--allow-mixed-conditions", action="store_true",
+                    help="seguir aunque los modelos difieran en host o n_sim_instances, o N de evaluación != N de "
+                         "entrenamiento (queda una advertencia en el informe)")
+    ap.add_argument("--train-run", action="append", default=[], metavar="MODEL_ID=DIR",
+                    help="repetible: DIR/run_config.json del entrenamiento de ese modelo; compara su N de entornos "
+                         "con el n_sim_instances de la evaluación")
     args = ap.parse_args(argv)
+    train_runs = {}
+    for t in args.train_run:
+        mid, sep, d = t.partition("=")
+        if not sep or not mid or not d:
+            ap.error(f"--train-run espera MODEL_ID=DIR, recibido '{t}'")
+        train_runs[mid] = d
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     rows = load_rows(args.csv)
@@ -881,7 +959,8 @@ def main(argv=None) -> int:
         log.warning("%d filas duplicadas (modelo, pose, semilla): se conserva la última", n_dup)
     models = [m for m in args.models.split(",") if m] or None
     edges = [float(v) for v in args.ood_edges.split(",") if v]
-    res = analyze(rows, args.reference, args.split, models, edges, args.ood_unit_m)
+    res = analyze(rows, args.reference, args.split, models, edges, args.ood_unit_m,
+                  args.allow_mixed_conditions, train_runs)
     for m, n in res["meta"]["sim_timeout_by_model"].items():
         if n:
             log.warning("modelo %s: %d episodios sim_timeout excluidos", m, n)

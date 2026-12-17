@@ -530,6 +530,7 @@ class RLTrainNode(Node):
             "time_utc": _utc_now(), "host": socket.gethostname(), "platform": platform.platform(),
             "git_commit": self._p("git_commit"), "torch": torch.__version__, "cuda": torch.version.cuda,
             "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+            "n_sim_instances": self.n_envs,
         }
         if self.resume and path.exists():
             with open(path) as f:

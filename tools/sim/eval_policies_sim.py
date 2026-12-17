@@ -42,13 +42,13 @@ from make_eval_poses import signed_distance_to_polygon  # noqa: E402
 log = logging.getLogger("eval_policies_sim")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2   # 2: agrega n_sim_instances (al final)
 COLUMNS = [
     "schema_version", "model_id", "model_path", "model_sha256", "pose_set", "pose_id", "tier", "split",
     "spawn_x", "spawn_y", "spawn_z", "spawn_yaw", "obj_init_x_lb", "obj_init_y_lb", "obj_init_z_lb", "ood_dist_m",
     "seed", "outcome", "success", "env_steps", "sim_time_s", "time_to_success_s", "grasped", "lifted",
     "min_dist_tcp_obj_m", "max_lift_m", "done_first_step", "done_at_success", "false_done_count", "path_length_m",
-    "wall_s", "timestamp_utc", "host", "git_commit", "instance_id",
+    "wall_s", "timestamp_utc", "host", "git_commit", "instance_id", "n_sim_instances",
 ]
 FALLBACK_HZ = 20.0   # solo si no llega /clock: tiempo de simulación = pasos / FALLBACK_HZ
 
@@ -299,7 +299,8 @@ def load_done_keys(csv_path: Path) -> set:
     with open(csv_path, newline="") as fh:
         rd = csv.DictReader(fh)
         if rd.fieldnames != COLUMNS:
-            raise ValueError(f"{csv_path}: encabezado distinto del esquema {SCHEMA_VERSION}; no se mezcla")
+            raise ValueError(f"{csv_path}: encabezado distinto del esquema {SCHEMA_VERSION}; no se mezcla. "
+                             "Use otro --out-csv y luego tools/sim/merge_eval_csv.py para unirlos")
         return {row_key(r["model_id"], r["pose_set"], r["pose_id"], r["seed"]) for r in rd}
 
 
@@ -428,14 +429,20 @@ ENV_ATTRS = ["control_period_s", "step_timeout_s", "image_resize_interpolation",
              "joint_unwind_timeout_s", "max_episode_steps"]
 
 
-def write_env_config(csv_path: Path, cfg: Dict[str, Any], env) -> Path:
+def write_env_config(csv_path: Path, cfg: Dict[str, Any], env, n_sim_instances: Optional[int] = None) -> Path:
     """``<stem del csv>_env_config.json``: config del entorno que se usó y parámetros del controlador leídos de vuelta."""
     out = csv_path.with_name(csv_path.stem + "_env_config.json")
     try:
         readback = env.read_controller_params()
     except Exception as e:           # el entorno ya falló antes si no pudo aplicarlos; aquí solo se registra
         readback = {"error": repr(e)}
-    doc = {"written_utc": utc_now(), "yaml_env_config": cfg,
+    try:
+        import torch
+        gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    except Exception:
+        gpu_name = None
+    doc = {"written_utc": utc_now(), "n_sim_instances": n_sim_instances, "gpu_name": gpu_name,
+           "yaml_env_config": cfg,
            "effective_env_attributes": {k: getattr(env, k, None) for k in ENV_ATTRS},
            "target_frame_topic": cfg.get("target_frame_topic"),
            "controller_params_configured": {n: v for n, v in getattr(env, "controller_params", [])},
@@ -463,7 +470,7 @@ def run_evaluation(a, doc: Dict, models: List[LoadedModel], work: List[Tuple[Dic
     spin_thread.start()
 
     csv_path = Path(a.out_csv)
-    write_env_config(csv_path, cfg, env)
+    write_env_config(csv_path, cfg, env, a.n_sim_instances)
     by_id = {m.model_id: m for m in models}
     hull = np.array(doc["hull_xy_link_base"], float)
     live_path = csv_path.parent / "eval_live_status.json"
@@ -498,6 +505,7 @@ def run_evaluation(a, doc: Dict, models: List[LoadedModel], work: List[Tuple[Dic
                 "pose_set": doc["pose_set"], "pose_id": pose_id, "tier": p["tier"], "split": p["split"],
                 "spawn_x": p["x_w"], "spawn_y": p["y_w"], "spawn_z": p["z_w"], "spawn_yaw": p["yaw"],
                 "seed": a.seed, "host": host, "git_commit": a.git_commit, "instance_id": a.instance_id,
+                "n_sim_instances": a.n_sim_instances,
             }
             try:
                 try:
@@ -603,6 +611,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--num-shards", type=int, default=1)
     ap.add_argument("--instance-id", default="0")
+    ap.add_argument("--n-sim-instances", type=int, default=None,
+                    help="instancias de Isaac Sim que corren a la vez en esta máquina (obligatorio salvo --dry-run; "
+                         "debe ser igual al del entrenamiento RL; eval_sharded.sh lo pone solo)")
     ap.add_argument("--git-commit", default="")
     ap.add_argument("--max-consecutive-sim-timeouts", type=int, default=3)
     ap.add_argument("--dry-run", action="store_true", help="sin ROS ni simulación: plan + act() sintético por modelo")
@@ -642,6 +653,13 @@ def main(argv=None) -> int:
     for lst in (a.clip_per_dim, a.shadow_clip_per_dim):
         if lst and len(lst) != 9:
             raise SystemExit("el recorte por dimensión necesita 9 valores")
+    if a.n_sim_instances is None:
+        if not a.dry_run:
+            raise SystemExit("indique --n-sim-instances: cuántas instancias de Isaac Sim corren a la vez en esta "
+                             "máquina (eval_sharded.sh lo pone solo)")
+        a.n_sim_instances = 1
+    if a.n_sim_instances < 1:
+        raise SystemExit("--n-sim-instances debe ser un entero >= 1")
     doc = json.loads(Path(a.poses).read_text())
     if doc.get("visibility_unknown"):
         log.warning("*** el conjunto de poses se generó SIN filtro de visibilidad (visibility_unknown) ***")
@@ -651,7 +669,10 @@ def main(argv=None) -> int:
     models = load_models(parse_models(a.models), a.clip_sample_range, a.denoising_steps, a.n_action_steps,
                          "cuda" if torch.cuda.is_available() else "cpu", a.clip_per_dim or None,
                          sampling_from_args(a))
-    done = load_done_keys(Path(a.out_csv))
+    try:
+        done = load_done_keys(Path(a.out_csv))
+    except ValueError as e:
+        raise SystemExit(str(e))
     work = pending_work(poses, [m.model_id for m in models], doc["pose_set"], a.seed, done)
     log.info("poses %d | por correr %d de %d (ya hechos: %d)", len(poses), len(work), len(poses) * len(models),
              len(poses) * len(models) - len(work))

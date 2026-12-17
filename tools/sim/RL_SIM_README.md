@@ -90,8 +90,30 @@ tools/sim/eval_sharded.sh --out-dir experiments/rl_sim_v2/eval1 --instances 2 \
 
 Lanza un `eval_policies_sim.py` por dominio (`--shard k --num-shards N --instance-id <dominio>`, con
 `ROS_DOMAIN_ID` del dominio), cada uno con su `eval_d<dominio>.csv` y `.log`, y al final une los CSV en
-`eval_episodes.csv` con `merge_eval_csv.py` (mismo encabezado; una clave `(model_id, pose_set, pose_id, seed)`
+`eval_episodes.csv` con `merge_eval_csv.py` (columnas en el orden del primer archivo y las nuevas al final, vacías si faltan; una clave `(model_id, pose_set, pose_id, seed)`
 repetida e idéntica se descarta; si difiere, falla). Es reanudable: repetir el comando continúa cada shard.
+
+### Mismo N de instancias en entrenamiento y evaluación
+
+Regla: el número N de instancias de Isaac Sim que corren a la vez en la máquina debe ser el mismo en el
+entrenamiento RL y en la evaluación final (y en la misma máquina). Motivo: la simulación no se pausa mientras la
+política infiere, así que la demora en tiempo simulado = inferencia de pared × RTF, y ambos cambian con N y con la
+máquina. Cómo se aplica:
+
+- `eval_policies_sim.py` exige `--n-sim-instances K` (salvo `--dry-run`) y lo guarda en la columna
+  `n_sim_instances` del CSV (schema 2) y, con `gpu_name`, en `<stem>_env_config.json`. Un CSV de schema 1 no se
+  reanuda: usar otro `--out-csv` y unir con `merge_eval_csv.py`. `eval_sharded.sh` pone `--n-sim-instances` = `--instances`.
+- `rl_train_node.py` escribe `n_sim_instances` en `run_config.json`.
+- `analyze_rl_eval.py` falla si los modelos no comparten una sola condición (host, n conocido); `--train-run
+  MODEL_ID=DIR` (repetible) compara con el N de `DIR/run_config.json`. `--allow-mixed-conditions` sigue, con una
+  advertencia visible en `summary.md` y `summary.json`.
+
+```bash
+python3 tools/sim/eval_policies_sim.py --models base=<dir>,rl=<dir> --poses experiments/rl_sim_v2/eval_poses.json \
+    --split test --n-sim-instances 2 --out-csv experiments/rl_sim_v2/eval1/eval_episodes.csv
+python3 tools/sim/analyze_rl_eval.py --csv experiments/rl_sim_v2/eval1/eval_episodes.csv --out-dir <dir> \
+    --train-run rl=visuomotor_core/outputs/<run>
+```
 
 ## Detener y reanudar
 

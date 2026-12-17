@@ -6,7 +6,7 @@
 #
 # DIR es una ruta del contenedor (p. ej. experiments/rl_sim_v2/eval1 o /ros/...). Los dominios son
 # D..D+N-1 (D = --base-domain, por defecto RL_ROS_DOMAIN_ID o 42; como run_headless_system.sh con --instances N).
-# Los demás argumentos se pasan tal cual (no incluir --out-csv, --shard, --num-shards ni --instance-id).
+# Los demás argumentos se pasan tal cual (no incluir --out-csv, --shard, --num-shards, --instance-id ni --n-sim-instances: este último vale N).
 # Con --dry-run solo imprime los comandos.
 set -u
 ROS_CONTAINER="${ROS_CONTAINER:-visuomotor_ros2}"
@@ -23,7 +23,7 @@ while [[ $# -gt 0 ]]; do
         --instances) N="${2:?}"; shift 2 ;;
         --base-domain) BASE_DOMAIN="${2:?}"; shift 2 ;;
         --dry-run) DRY=1; shift ;;
-        --out-csv|--shard|--num-shards|--instance-id) die "$1 lo pone este script" ;;
+        --out-csv|--shard|--num-shards|--instance-id|--n-sim-instances) die "$1 lo pone este script" ;;
         -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) PASS+=("$1"); shift ;;
     esac
@@ -41,7 +41,7 @@ CSVS=(); CMDS=()
 for ((k = 0; k < N; k++)); do
     d=$((BASE_DOMAIN + k))
     csv="${OUT_DIR%/}/eval_d${d}.csv"; CSVS+=("$csv")
-    CMDS+=("$(ros_env "$d"); cd /ros; python3 ${EVAL_SCRIPT}${pass_q} --shard ${k} --num-shards ${N} --instance-id ${d} --out-csv $(printf %q "$csv") > $(printf %q "${OUT_DIR%/}/eval_d${d}.log") 2>&1")
+    CMDS+=("$(ros_env "$d"); cd /ros; python3 ${EVAL_SCRIPT}${pass_q} --shard ${k} --num-shards ${N} --n-sim-instances ${N} --instance-id ${d} --out-csv $(printf %q "$csv") > $(printf %q "${OUT_DIR%/}/eval_d${d}.log") 2>&1")
 done
 MERGE="python3 ${MERGE_SCRIPT} --out $(printf %q "${OUT_DIR%/}/eval_episodes.csv") ${CSVS[*]}"
 
