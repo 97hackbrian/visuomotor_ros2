@@ -1,0 +1,47 @@
+{
+  "threshold": 76.0,
+  "min_area_px": 40,
+  "n_rows": 382,
+  "0.0": {
+    "in_v7_hull": {
+      "n": 73,
+      "visible": 73,
+      "partial": 0,
+      "none": 0
+    },
+    "outside_v7_hull": {
+      "n": 118,
+      "visible": 118,
+      "partial": 0,
+      "none": 0
+    }
+  },
+  "1.5708": {
+    "in_v7_hull": {
+      "n": 73,
+      "visible": 70,
+      "partial": 0,
+      "none": 3
+    },
+    "outside_v7_hull": {
+      "n": 118,
+      "visible": 113,
+      "partial": 0,
+      "none": 5
+    }
+  },
+  "all": {
+    "in_v7_hull": {
+      "n": 146,
+      "visible": 143,
+      "partial": 0,
+      "none": 3
+    },
+    "outside_v7_hull": {
+      "n": 236,
+      "visible": 231,
+      "partial": 0,
+      "none": 5
+    }
+  }
+}

@@ -25,6 +25,19 @@ HAVE_REAL = all(p.exists() for p in (FEAS / "world_to_link_base.json", FEAS / "e
 SQUARE = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
 
 
+@pytest.fixture(autouse=True)
+def _restore_cudnn_tf32():
+    """``load_models`` apaga TF32 (FP32 estricto, como el nodo RL): se restaura para no cambiar las pruebas siguientes."""
+    try:
+        import torch
+    except ImportError:
+        yield
+        return
+    prev = torch.backends.cudnn.allow_tf32
+    yield
+    torch.backends.cudnn.allow_tf32 = prev
+
+
 def synthetic_geo(with_flags=True):
     """Polígono 0.6 x 0.6, casco centrado de 0.3 x 0.3 y alcance/visibilidad en todo el plano."""
     poly = np.array([[0.0, 0.0], [0.6, 0.0], [0.6, 0.6], [0.0, 0.6]])

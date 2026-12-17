@@ -3,3 +3,5 @@
 diagnostics/**/img_*.png
 feasibility/**/visibility_frames/
 feasibility/**/visibility_partial_run1/
+feasibility/**/cam256_old/visibility_frames/
+feasibility/**/cam256_old/visibility_partial_run1/

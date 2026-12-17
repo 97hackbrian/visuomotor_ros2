@@ -1,5 +1,5 @@
 {
-  "threshold": 76.0,
+  "threshold": 14.0,
   "min_area_px": 40,
   "n_rows": 382,
   "0.0": {
@@ -11,37 +11,37 @@
     },
     "outside_v7_hull": {
       "n": 118,
-      "visible": 118,
-      "partial": 0,
+      "visible": 117,
+      "partial": 1,
       "none": 0
     }
   },
   "1.5708": {
     "in_v7_hull": {
       "n": 73,
-      "visible": 70,
+      "visible": 72,
       "partial": 0,
-      "none": 3
+      "none": 1
     },
     "outside_v7_hull": {
       "n": 118,
-      "visible": 113,
-      "partial": 0,
-      "none": 5
+      "visible": 110,
+      "partial": 1,
+      "none": 7
     }
   },
   "all": {
     "in_v7_hull": {
       "n": 146,
-      "visible": 143,
+      "visible": 145,
       "partial": 0,
-      "none": 3
+      "none": 1
     },
     "outside_v7_hull": {
       "n": 236,
-      "visible": 231,
-      "partial": 0,
-      "none": 5
+      "visible": 227,
+      "partial": 2,
+      "none": 7
     }
   }
 }
