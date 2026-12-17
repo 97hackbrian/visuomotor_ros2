@@ -460,6 +460,7 @@ pdflatex -interaction=nonstopmode informe_avance_visuomotor_cd.tex && biber info
 ./tools/sim/run_headless_system.sh benchmark    # Benchmarking pareado (--episodes N --dp_ckpt RUTA --rl_ckpt RUTA)
 ./tools/sim/run_headless_system.sh inference    # Inferencia en vivo de política (--checkpoint RUTA)
 ./tools/sim/run_headless_system.sh stop         # Detener simulación, nodos y liberar VRAM de inmediato
+tools/sim/isaac_container/isaac_container.sh check|create --display auto   # Crear imagen (Dockerfile base|ros|full) y contenedor (compose, x11/wayland/headless) de Isaac Sim 6.0 en otra máquina; README en tools/sim/isaac_container/
 
 # 11. Analizar convergencia y criterios de parada SOTA sobre curvas de entrenamiento
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/analyze_convergence.py --run_dir visuomotor_core/outputs/train_v8_continuous_convergence

@@ -7,6 +7,7 @@
 #
 # Uso:
 #   ./tools/sim/run_headless_system.sh [sim-only|collect|rl|benchmark|inference|shell] [--stage ESCENARIO]
+#   (ISAAC_CONTAINER=<nombre> elige otro contenedor de Isaac Sim; ver tools/sim/isaac_container/README.md)
 # ==============================================================================
 
 set -uo pipefail
@@ -20,7 +21,7 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m' # Sin color
 
-ISAAC_CONTAINER="isaac-sim-6.0-wayland"
+ISAAC_CONTAINER="${ISAAC_CONTAINER:-isaac-sim-6.0-wayland}"  # sobreescribible por entorno
 ROS_CONTAINER="visuomotor_ros2"
 DEFAULT_STAGE="new_world_3.usda"
 STAGE="$DEFAULT_STAGE"

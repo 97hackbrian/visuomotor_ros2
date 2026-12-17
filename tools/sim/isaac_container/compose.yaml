@@ -1,0 +1,87 @@
+# ==============================================================================
+# Isaac Sim 6.0 (réplica de `isaac-sim-6.0-wayland`) — compose
+# ==============================================================================
+# Antes de crear: preparar las carpetas del host con
+#   tools/sim/isaac_container/isaac_container.sh prepare
+# (si no, Docker las crea como root y Kit, UID 1234, no puede escribir).
+# Uso directo:
+#   docker compose -f tools/sim/isaac_container/compose.yaml --profile gui up -d isaac-gui
+# Variables: ver .env.example (compose lee .env junto a este archivo).
+# ==============================================================================
+name: isaac-sim-6
+
+# Bloque común (ancla YAML): se usa ancla y no `extends` porque extends heredaría
+# también `profiles` y activaría ambos servicios (mismo container_name) a la vez.
+x-isaac-common: &isaac-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: ${ISAAC_TARGET:-base}
+    args:
+      ISAAC_BASE_IMAGE: ${ISAAC_BASE_IMAGE:-nvcr.io/nvidia/isaac-sim:6.0.0@sha256:68735a60b6c15c85e0dd0098570c6d2cc79e928f2d068ce2790aa43284ac165d}
+  image: visuomotor/isaac-sim:6.0.0-${ISAAC_TARGET:-base}
+  container_name: ${ISAAC_NAME:-isaac-sim-6.0-wayland}
+  entrypoint: ["bash"]
+  stdin_open: true
+  tty: true
+  network_mode: host
+  shm_size: ${ISAAC_SHM:-16gb}
+  restart: "no"
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+  environment:
+    ACCEPT_EULA: "Y"
+    PRIVACY_CONSENT: "Y"
+    NVIDIA_DRIVER_CAPABILITIES: all
+    NVIDIA_VISIBLE_DEVICES: all
+  volumes:
+    - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/cache/kit:/isaac-sim/kit/cache:rw
+    - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/cache/main:/isaac-sim/.cache:rw
+    - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/cache/computecache:/isaac-sim/.nv/ComputeCache:rw
+    - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/logs:/isaac-sim/.nvidia-omniverse/logs:rw
+    - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/config:/isaac-sim/.nvidia-omniverse/config:rw
+    - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/data:/isaac-sim/.local/share/ov/data:rw
+    - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/pkg:/isaac-sim/.local/share/ov/pkg:rw
+    - ${ROBO_IMITATE_DIR:-${HOME}/Documents/gits/robo_imitate}:/workspace/robo_imitate:rw
+  labels:
+    visuomotor.isaac.created_by: tools/sim/isaac_container/compose.yaml
+
+services:
+  isaac-headless:
+    <<: *isaac-common
+    profiles: [headless]
+    labels:
+      visuomotor.isaac.created_by: tools/sim/isaac_container/compose.yaml
+      visuomotor.isaac.display: headless
+
+  # Sirve para X11 y para Wayland (Kit corre por XWayland, exige DISPLAY).
+  isaac-gui:
+    <<: *isaac-common
+    profiles: [gui]
+    environment:
+      ACCEPT_EULA: "Y"
+      PRIVACY_CONSENT: "Y"
+      NVIDIA_DRIVER_CAPABILITIES: all
+      NVIDIA_VISIBLE_DEVICES: all
+      DISPLAY: ${DISPLAY:-:0}
+      GDK_BACKEND: x11
+      QT_QPA_PLATFORM: xcb
+      SDL_VIDEODRIVER: x11
+    volumes:
+      - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/cache/kit:/isaac-sim/kit/cache:rw
+      - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/cache/main:/isaac-sim/.cache:rw
+      - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/cache/computecache:/isaac-sim/.nv/ComputeCache:rw
+      - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/logs:/isaac-sim/.nvidia-omniverse/logs:rw
+      - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/config:/isaac-sim/.nvidia-omniverse/config:rw
+      - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/data:/isaac-sim/.local/share/ov/data:rw
+      - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/pkg:/isaac-sim/.local/share/ov/pkg:rw
+      - ${ROBO_IMITATE_DIR:-${HOME}/Documents/gits/robo_imitate}:/workspace/robo_imitate:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    labels:
+      visuomotor.isaac.created_by: tools/sim/isaac_container/compose.yaml
+      visuomotor.isaac.display: gui
