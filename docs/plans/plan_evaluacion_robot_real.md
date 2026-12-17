@@ -260,7 +260,7 @@ Todo intento inválido se registra con su causa.
 1. Hora de la Jetson (HW6) y `lab.sh check` (conexión, contenedor e imagen).
 2. Repo de la Jetson a `main` con un bundle (la Jetson no hace `git pull`; skill `xarm5-real-robot-trials` §4.2).
 3. `JETSON_REPO=/home/hackbrian/visuomotor_ros2 tools/xarm5/real_trials/lab.sh models-sync`: copia los 7 paquetes (~790 MB).
-4. En la Jetson, `cd $JETSON_REPO/deploy/jetson && docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d`.
+4. En la Jetson, `cd $JETSON_REPO/deploy/jetson && docker compose -f docker-compose.yml up -d`.
    Recrea el contenedor con el volumen nuevo, sin reconstruir la imagen. Corta la cámara, el puente y el servidor: se
    hace antes de levantarlos.
 5. `models-sync` de nuevo (debe copiar 0 archivos y verificar los 7 dentro del contenedor) y `lab.sh check`: todo OK.

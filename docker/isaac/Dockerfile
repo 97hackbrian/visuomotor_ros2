@@ -3,10 +3,10 @@
 # Isaac Sim 6.0 para visuomotor_ros2
 # ==============================================================================
 # Réplica reproducible del contenedor `isaac-sim-6.0-wayland`. Uso recomendado:
-#   tools/sim/isaac_container/isaac_container.sh build
+#   docker/isaac/isaac_container.sh build
 # Solo Isaac Sim: ROS 2 y el entrenamiento van en otro contenedor (docker/dev, `visuomotor_ros2`),
 # conectados por DDS en la red del host. No mezclar sus dependencias en esta imagen.
-# Documentación: tools/sim/isaac_container/README.md
+# Documentación: docker/isaac/README.md
 #
 # Imagen base oficial de NVIDIA, fijada por digest. Sin internet, tras un
 # `docker load` el digest puede no conservarse: usar entonces
@@ -22,7 +22,7 @@ LABEL org.opencontainers.image.title="isaac-sim 6.0.0 (visuomotor_ros2)" \
       org.opencontainers.image.description="Imagen oficial de NVIDIA con los puntos de montaje preparados" \
       visuomotor.isaac.origin="nvcr.io/nvidia/isaac-sim:6.0.0" \
       visuomotor.isaac.origin_digest="sha256:68735a60b6c15c85e0dd0098570c6d2cc79e928f2d068ce2790aa43284ac165d" \
-      visuomotor.isaac.built_from="visuomotor_ros2/tools/sim/isaac_container/Dockerfile"
+      visuomotor.isaac.built_from="visuomotor_ros2/docker/isaac/Dockerfile"
 
 USER root
 # Solo carpetas nuevas (vacías) y sus padres; nunca chown -R sobre /isaac-sim

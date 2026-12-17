@@ -6,7 +6,7 @@
 # tools/sim/run_headless_system.sh, con pantalla X11, Wayland (vía XWayland)
 # o solo headless. La creación pasa por Dockerfile + compose.yaml (esta carpeta).
 # Nunca borra ni reemplaza contenedores existentes.
-# Documentación: tools/sim/isaac_container/README.md
+# Documentación: docker/isaac/README.md
 # ==============================================================================
 set -euo pipefail
 
@@ -21,7 +21,7 @@ ISAAC_UID="${ISAAC_UID:-1234}"
 MIN_DRIVER_VERSION="${MIN_DRIVER_VERSION:-570.169}"
 MIN_FREE_GB="${MIN_FREE_GB:-30}"
 
-SELF="tools/sim/isaac_container/isaac_container.sh"
+SELF="docker/isaac/isaac_container.sh"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE_FILE="$HERE/compose.yaml"
 N_ERR=0

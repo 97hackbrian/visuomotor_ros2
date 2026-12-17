@@ -89,7 +89,7 @@
      índice en su `README.md`). En la Jetson se montan en `/ros_ws/models` (`docker-compose.yml`) y se copian con
      `JETSON_REPO=... lab.sh models-sync`.
    - **J0 al encender la Jetson:** hora, bundle de `main`, `models-sync`, recrear el contenedor con
-     `docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d`, `models-sync` y `lab.sh check`.
+     `docker compose -f docker-compose.yml up -d`, `models-sync` y `lab.sh check`.
      Después, el piloto (M5 latencia, dry-run y 1 intento real por modelo).
    - **Sin probar en la Jetson:** `models-sync`, `server-switch`, el chequeo servidor ↔ modelo y la captura nueva de
      profundidad y pose completa del TCP (`depth_capture.py`, `pre_depth.png`, `final_depth.png`, `tcp_pose.npy`). Se

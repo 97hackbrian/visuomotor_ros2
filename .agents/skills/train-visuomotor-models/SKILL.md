@@ -55,7 +55,7 @@ pgrep -af "[t]rain.py" || echo "nada entrena"
   `conda env create -f visuomotor_core/environment_train.yml` (~10 min, ~6,5 GB). Probar:
   `conda run -n visuomotor_train python -c "import torch; print(torch.__version__, torch.cuda.is_available())"`.
 - **Runtime docker:** `docker ps` debe mostrar `visuomotor_ros2`; si no existe:
-  `docker compose -f docker/dev/docker-compose.yml up -d --build` (imagen grande: ROS Jazzy desktop-full + MoveIt).
+  `docker compose -f docker/dev/compose.yaml up -d --build` (imagen grande: ROS Jazzy desktop-full + MoveIt).
 - **Disco:** cada T completo deja ~4–4,5 GB de checkpoints (`--save_every 5`). Si el disco del repo no alcanza para
   todas las corridas del plan, decirlo y proponer opciones (menos corridas a la vez, `--save_every 10`, otra
   partición); no decidir solo.

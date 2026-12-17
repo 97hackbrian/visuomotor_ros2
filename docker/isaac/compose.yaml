@@ -1,11 +1,12 @@
 # ==============================================================================
+# Índice de contenedores del repo: docker/README.md
 # Isaac Sim 6.0 (réplica de `isaac-sim-6.0-wayland`) — compose
 # ==============================================================================
 # Antes de crear: preparar las carpetas del host con
-#   tools/sim/isaac_container/isaac_container.sh prepare
+#   docker/isaac/isaac_container.sh prepare
 # (si no, Docker las crea como root y Kit, UID 1234, no puede escribir).
 # Uso directo:
-#   docker compose -f tools/sim/isaac_container/compose.yaml --profile gui up -d isaac-gui
+#   docker compose -f docker/isaac/compose.yaml --profile gui up -d isaac-gui
 # Variables: ver .env.example (compose lee .env junto a este archivo).
 # ==============================================================================
 name: isaac-sim-6
@@ -48,14 +49,14 @@ x-isaac-common: &isaac-common
     - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/pkg:/isaac-sim/.local/share/ov/pkg:rw
     - ${ROBO_IMITATE_DIR:-${HOME}/Documents/gits/robo_imitate}:/workspace/robo_imitate:rw
   labels:
-    visuomotor.isaac.created_by: tools/sim/isaac_container/compose.yaml
+    visuomotor.isaac.created_by: docker/isaac/compose.yaml
 
 services:
   isaac-headless:
     <<: *isaac-common
     profiles: [headless]
     labels:
-      visuomotor.isaac.created_by: tools/sim/isaac_container/compose.yaml
+      visuomotor.isaac.created_by: docker/isaac/compose.yaml
       visuomotor.isaac.display: headless
 
   # Sirve para X11 y para Wayland (Kit corre por XWayland, exige DISPLAY).
@@ -82,5 +83,5 @@ services:
       - ${ROBO_IMITATE_DIR:-${HOME}/Documents/gits/robo_imitate}:/workspace/robo_imitate:rw
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
     labels:
-      visuomotor.isaac.created_by: tools/sim/isaac_container/compose.yaml
+      visuomotor.isaac.created_by: docker/isaac/compose.yaml
       visuomotor.isaac.display: gui

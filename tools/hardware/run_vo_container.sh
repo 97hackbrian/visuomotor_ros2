@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Método actual de lanzar el contenedor de la cámara (imagen congelada visuomotor_ros2_vo:jazzy, sin Dockerfile).
+# Su receta reproducible está en docker/dev/ (servicio `visuomotor_vo`, perfil `vo`); aún sin probar con la cámara,
+# por eso este script no se reemplaza todavía. Índice: docker/README.md
 # Lanzador de Docker con passthrough USB dinámico completo para RealSense D415 + RTAB-Map VO
 set -e
 

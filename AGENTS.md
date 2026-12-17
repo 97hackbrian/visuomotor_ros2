@@ -34,6 +34,7 @@ El repositorio se divide en 5 paquetes desacoplados:
 
 1. **Entorno Docker Obligatorio (Usuario `hackbrian` y Consentimiento Expreso):**
    - Todo lo relacionado con Python, ROS 2, scripts, entrenamiento, datasets y compilación opera dentro del contenedor Docker `visuomotor_ros2` (montado en `/ros`).
+   - **Índice de contenedores y recetas Docker:** `docker/README.md` (qué contenedor, imagen y receta hay en cada máquina; un contenedor por función).
    - NUNCA ejecutes comandos de instalación o compilación de ROS directamente en el host Linux del usuario si alteran el entorno.
    - **Permisos de Usuario Obligatorios (`hackbrian@robot_dev`):** Los comandos dentro del contenedor DEBEN ejecutarse siempre bajo el usuario `hackbrian` (UID y GID 1000), indicado con su ID numérico (`-u 1000`), para preservar los permisos y evitar que los archivos generados queden como propiedad de `root`:
      ```bash
@@ -271,7 +272,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
    - *Alcance vs. caja:* alcance nominal 700 mm (rango cartesiano X/Y ±700 mm) = radio máximo alrededor del eje de J1 a la altura del hombro (J2, 0.267 m); a la altura de aproximación de las demostraciones (brida ~0.28 m, garra vertical) el alcance lateral cinemático es ±0.47 m a la profundidad de los objetos. La caja del puente (`|y| <= 0.35 m` desde el 2026-11-26, antes 0.30) es una decisión de seguridad de la celda, no un límite del brazo; comprobar en la celda los bordes nuevos antes de ejecutar políticas. Herramienta: `tools/xarm5/analyze_xarm5_workspace.py`.
    - *Driver:* `xarm_ros2` rama `humble` fijado por commit y compilado en `/opt/xarm_ws` dentro de `deploy/jetson/Dockerfile.jetson`. `xarm_msgs` no es dependencia rosdep (no se declara en `package.xml`).
    - *Cámara e inferencia en la Jetson (2026-11-23):*
-     - driver D435i en `Dockerfile.realsense_base` (librealsense 2.59.1, realsense-ros 4.59.1, RSUSB), activado con `docker-compose.realsense.yml`; cámara con `d435i_camera.launch.py`;
+     - driver D435i en `Dockerfile.realsense_base` (librealsense 2.59.1, realsense-ros 4.59.1, RSUSB), imagen base de `docker-compose.yml` (`visuomotor_jetson:realsense`, sin variante sin cámara); cámara con `d435i_camera.launch.py`;
      - inferencia con CUDA Graph y 5 pasos DDIM: 69 ms medidos (205 ms con 10 pasos sin grafo) y 20 Hz de comandos;
      - `benchmark_jetson.py` y `check_policy_closed_loop_sim.py` miden lo que hace `policy_node`;
      - detalle en `context.md`, lección 44.
@@ -460,7 +461,7 @@ pdflatex -interaction=nonstopmode informe_avance_visuomotor_cd.tex && biber info
 ./tools/sim/run_headless_system.sh benchmark    # Benchmarking pareado (--episodes N --dp_ckpt RUTA --rl_ckpt RUTA)
 ./tools/sim/run_headless_system.sh inference    # Inferencia en vivo de política (--checkpoint RUTA)
 ./tools/sim/run_headless_system.sh stop         # Detener simulación, nodos y liberar VRAM de inmediato
-tools/sim/isaac_container/isaac_container.sh check|create --display auto   # Crear imagen (Dockerfile, solo Isaac; ROS 2 y entrenamiento en docker/dev) y contenedor (compose, x11/wayland/headless) de Isaac Sim 6.0 en otra máquina; README en tools/sim/isaac_container/
+docker/isaac/isaac_container.sh check|create --display auto   # Crear imagen (Dockerfile, solo Isaac; ROS 2 y entrenamiento en docker/dev) y contenedor (compose, x11/wayland/headless) de Isaac Sim 6.0 en otra máquina; README en docker/isaac/
 
 # 11. Analizar convergencia y criterios de parada SOTA sobre curvas de entrenamiento
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/analyze_convergence.py --run_dir visuomotor_core/outputs/train_v8_continuous_convergence

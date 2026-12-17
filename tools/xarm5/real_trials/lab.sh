@@ -151,7 +151,7 @@ case "${1:-}" in
       fi
       if [ "$ERR" -eq 0 ]; then RES+=("OK    $id"); else RES+=("FALLA $id"); BAD=1; fi
     done
-    [ "$NEEDREC" -eq 1 ] && echo "Hay que recrear el contenedor para montar ./models: en $JETSON_REPO/deploy/jetson ejecutar: docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d"
+    [ "$NEEDREC" -eq 1 ] && echo "Hay que recrear el contenedor para montar ./models: en $JETSON_REPO/deploy/jetson ejecutar: docker compose -f docker-compose.yml up -d"
     echo "--- resumen"; printf '%s\n' "${RES[@]}"
     exit "$BAD" ;;
   smoother)

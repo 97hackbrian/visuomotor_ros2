@@ -315,12 +315,16 @@ Requisitos previos:
    docker tag visuomotor_jetson:latest visuomotor_jetson:pre-realsense-$(date +%Y%m%d)   # respaldo
    docker build -f deploy/jetson/Dockerfile.realsense_base -t visuomotor_jetson_base:realsense-2.59.1 deploy/jetson
    cd deploy/jetson
-   docker compose -f docker-compose.yml -f docker-compose.realsense.yml build
-   docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d
+   docker compose -f docker-compose.yml build
+   docker compose -f docker-compose.yml up -d
    # cámara (dentro del contenedor): mismos parámetros que la recolección
    docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visuomotor_bringup d435i_camera.launch.py
    ```
-   Para volver atrás: `docker compose up -d`, que usa la imagen sin driver.
+   Desde 2026-12-17 no existe variante sin cámara: `docker-compose.yml` usa directamente la base con el driver
+   (`BASE_IMAGE: visuomotor_jetson_base:realsense-2.59.1`) y la imagen `visuomotor_jetson:realsense`. Este cambio
+   NO se probó en la Jetson (no había Jetson ni cámara disponibles). En el próximo despliegue,
+   `docker compose -f docker-compose.yml up -d` (y `build` cuando cambie el código) debería reutilizar la imagen
+   `visuomotor_jetson:realsense` que ya existe. Para volver atrás, la etiqueta de respaldo `pre-realsense-*`.
 2. **Cámara:** la misma D435i a 640x480 color, montada en la brida con el eje óptico a lo largo de la herramienta y la
    **imagen derecha en HOME3** (arriba de la imagen = lejos de la base, como se sostuvo al grabar). Verificar que
    `camera_topic` de `jetson_policy_params.yaml` existe (`ros2 topic list | grep color`).
@@ -344,7 +348,7 @@ Requisitos previos:
 Puesta en marcha (cada etapa solo si la anterior se comporta como se describe):
 ```bash
 # 0) Contenedor con el driver de la cámara (desde deploy/jetson) y la cámara en una terminal propia
-docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d
+docker compose -f docker-compose.yml up -d
 docker exec -it visuomotor_orin_inference /ros_ws/entrypoint.sh ros2 launch visuomotor_bringup d435i_camera.launch.py
 # A) Sin brazo: robot simulado + política (con la cámara montada y en HOME3: debe bajar hacia delante y auto-detenerse)
 ros2 launch visuomotor_bringup xarm5_real.launch.py simulate_robot_state:=true
@@ -482,8 +486,8 @@ En la Jetson:
 ```bash
 (cd deploy/jetson/model && sha256sum -c SHA256SUMS)
 cd deploy/jetson
-docker compose -f docker-compose.yml -f docker-compose.realsense.yml build   # puente (±177°), policy_node y visuomotor_core nuevos
-docker compose -f docker-compose.yml -f docker-compose.realsense.yml up -d   # recrea el contenedor con el volumen model_v7
+docker compose -f docker-compose.yml build   # puente (±177°), policy_node y visuomotor_core nuevos
+docker compose -f docker-compose.yml up -d   # recrea el contenedor con el volumen model_v7
 ```
 Después, lo de siempre: cámara, driver y puente, HOME3, y la vista comparada con `home3_reference_view.png` (la del v8).
 La latencia del modelo nuevo se mide con `benchmark_jetson.py --model_path /ros_ws/model --steps 5` (§4).

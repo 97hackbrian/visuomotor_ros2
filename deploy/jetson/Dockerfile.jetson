@@ -6,7 +6,7 @@
 # y el bringup visuomotor_bringup/launch/xarm5_real.launch.py.
 #
 # JetPack 5.1.x (L4T R35.x, kernel 5.10-tegra, CUDA 11.4):
-#   Base: dustynv/ros:humble-desktop-pytorch-l4t-r35.4.1
+#   Base: visuomotor_jetson_base:realsense-2.59.1 = dustynv/ros:humble-desktop-pytorch-l4t-r35.4.1
 #         Ubuntu 20.04 (focal), Python 3.8, PyTorch 2.0.0+nv23.05 con CUDA,
 #         ROS 2 Humble compilado desde fuente en /opt/ros/humble/install
 #         (ya incluye cv_bridge, tf2_ros, image_transport, message_filters y
@@ -21,7 +21,10 @@
 # Solo se añaden las dependencias de Python que faltan.
 # ==============================================================================
 
-ARG BASE_IMAGE=dustynv/ros:humble-desktop-pytorch-l4t-r35.4.1
+# Base con el driver de la D435i (librealsense + realsense-ros). NO está en ningún registro: se construye antes,
+# desde Dockerfile.realsense_base (que parte de dustynv/ros:humble-desktop-pytorch-l4t-r35.4.1), con
+#   docker build -f deploy/jetson/Dockerfile.realsense_base -t visuomotor_jetson_base:realsense-2.59.1 deploy/jetson
+ARG BASE_IMAGE=visuomotor_jetson_base:realsense-2.59.1
 FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive

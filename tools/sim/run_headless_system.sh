@@ -7,7 +7,7 @@
 #
 # Uso:
 #   ./tools/sim/run_headless_system.sh [sim-only|collect|rl|benchmark|inference|shell] [--stage ESCENARIO]
-#   (ISAAC_CONTAINER=<nombre> elige otro contenedor de Isaac Sim; ver tools/sim/isaac_container/README.md)
+#   (ISAAC_CONTAINER=<nombre> elige otro contenedor de Isaac Sim; ver docker/isaac/README.md)
 # ==============================================================================
 
 set -uo pipefail

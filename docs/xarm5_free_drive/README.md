@@ -217,12 +217,12 @@ controlador, la voz pide soltar el brazo, Release brakes en RViz y luego `[B]`. 
    `git fetch fd.bundle main:refs/remotes/pc/main && git merge --ff-only refs/remotes/pc/main`.
 2. **Reconstruir la imagen** (el puente, `freedrive_logic.py` y el recolector van dentro de la imagen; el YAML de
    `config/xarm5` se monta en vivo, el código no):
-   `cd deploy/jetson && docker compose -f docker-compose.yml -f docker-compose.realsense.yml -f docker-compose.freedrive.yml build`.
+   `cd deploy/jetson && docker compose -f docker-compose.yml -f docker-compose.freedrive.yml build`.
 3. **Crear la carpeta y levantar con el override** (desde entonces, **siempre con los tres `-f`**):
    ```
    cd <repo de la Jetson>/deploy/jetson
    mkdir -p ../../datasets/raw_freedrive
-   docker compose -f docker-compose.yml -f docker-compose.realsense.yml -f docker-compose.freedrive.yml up -d
+   docker compose -f docker-compose.yml -f docker-compose.freedrive.yml up -d
    ```
    Recrear el contenedor detiene lo que corre dentro (cámara, puente): hacerlo con todo detenido. `fd_session.sh up`
    nunca lo recrea solo; si falta el montaje, imprime este comando.

@@ -95,8 +95,8 @@ compose_hint() {
 Falta el montaje $RAW_MOUNT en el contenedor $CONTAINER. NO se recrea solo (mataría lo que corre en él).
 Con la cámara, el puente y el recolector detenidos (fd_session.sh down --stack), en la Jetson:
   cd <repo de la Jetson>/deploy/jetson && mkdir -p ../../datasets/raw_freedrive && \\
-  docker compose -f docker-compose.yml -f docker-compose.realsense.yml -f docker-compose.freedrive.yml up -d
-(desde entonces, levantar SIEMPRE con esos tres -f). Si el contenedor no usa el override de la cámara, quitar ese -f.
+  docker compose -f docker-compose.yml -f docker-compose.freedrive.yml up -d
+(desde entonces, levantar SIEMPRE con esos dos -f).
 EOF
 }
 

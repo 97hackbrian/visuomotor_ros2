@@ -10,8 +10,8 @@
 #     /dev; el host ya tiene /etc/udev/rules.d/99-realsense-libusb.rules;
 #   * diagnostic_updater (dependencia de realsense2_camera que la imagen no trae), fijado por commit.
 #
-# No toca el proyecto: Dockerfile.jetson se construye ENCIMA de esta imagen (docker-compose.realsense.yml cambia
-# BASE_IMAGE). Así los cambios de código no recompilan el driver (30-60 min en la Orin Nano).
+# No toca el proyecto: Dockerfile.jetson se construye ENCIMA de esta imagen (es el BASE_IMAGE de
+# Dockerfile.jetson y de docker-compose.yml). Así los cambios de código no recompilan el driver (30-60 min en la Orin Nano).
 #
 # Construcción (en la Jetson, desde la raíz del repo; no necesita contexto del repo):
 #   docker build -f deploy/jetson/Dockerfile.realsense_base -t visuomotor_jetson_base:realsense-2.59.1 deploy/jetson

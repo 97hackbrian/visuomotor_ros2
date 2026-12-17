@@ -1,0 +1,134 @@
+# Contenedores de desarrollo de visuomotor_ros2 (PC x86_64 con GPU NVIDIA). SIN PROBAR (ver docker/README.md).
+#
+#   visuomotor_ros2  : equivalente a `docker_ros2.sh init` + ~/ros/ros2-cont (que no están en git). Desarrollo,
+#                      entrenamiento, colcon y verificaciones. Se usa con `docker exec -u 1000 -w /ros visuomotor_ros2 ...`.
+#   visuomotor_vo    : (perfil `vo`) contenedor de la cámara RealSense + RTAB-Map; reproduce el `docker run` de
+#                      tools/hardware/run_vo_container.sh. HOY ese script sigue usando la imagen congelada
+#                      visuomotor_ros2_vo:jazzy; no se reemplaza hasta probar este servicio con la cámara.
+#
+# Desde la raíz del repo:
+#   xhost +local:root                                              # solo si se usan ventanas (RViz2, rqt)
+#   docker compose -f docker/dev/compose.yaml up -d --build        # visuomotor_ros2
+#   VO_CMD="ros2 launch visuomotor_bringup realsense_d435i_vio.launch.py gui:=false" \
+#     docker compose -f docker/dev/compose.yaml --profile vo run --rm --name visuomotor_vo_active visuomotor_vo   # cámara (como run_vo_container.sh)
+#   docker exec -it -u 1000 -w /ros visuomotor_ros2 bash
+# Requiere el driver NVIDIA (>= 580 para CUDA 13.0) y NVIDIA Container Toolkit.
+# Variables opcionales: HOST_USER (usuario del host, por defecto hackbrian), INPUT_GID (GID del grupo `input`),
+# VO_CMD (comando del servicio vo; por defecto una terminal).
+#
+# Índice de contenedores del repo: docker/README.md
+
+x-build: &build
+  context: .
+  dockerfile: Dockerfile
+
+services:
+  visuomotor_ros2:
+    build: *build
+    image: visuomotor_ros2:dev
+    container_name: visuomotor_ros2
+    hostname: robot_dev
+    network_mode: host
+    ipc: host
+    privileged: true
+    runtime: nvidia
+    stdin_open: true
+    tty: true
+    working_dir: /ros
+    # Grupo `input` del host por su GID (995 en el PC original): se usa el número porque compose no resuelve nombres
+    # contra el /etc/group del host. /dev/input solo lo leen root y ese grupo. Ver el GID con: getent group input
+    group_add:
+      - "${INPUT_GID:-995}"
+    # Como el original: sin etiquetas de SELinux en los montajes y dispositivos
+    security_opt:
+      - label=disable
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - HOME=/ros
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - QT_QPA_PLATFORM=xcb
+      - GDK_BACKEND=x11
+      - SDL_AUDIODRIVER=dummy
+      - SDL_VIDEODRIVER=x11
+    volumes:
+      - ../..:/ros                       # el repo, en /ros (las rutas de los .launch de entrenamiento son /ros/datasets/...)
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /dev/shm:/dev/shm                # los workers del DataLoader usan memoria compartida
+      - /etc/passwd:/etc/passwd:ro       # el UID 1000 del host se llama igual dentro (docker exec -u 1000)
+      - /etc/group:/etc/group:ro
+      - /etc/shadow:/etc/shadow:ro
+      - /dev/input:/dev/input
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Arranque del original sin el `su` final (el trabajo se hace con `docker exec -u 1000`): sudo sin contraseña
+    # para el usuario del host, /dev/shm abierto y /home/<usuario> apuntando al repo (HOME=/ros).
+    command:
+      - bash
+      - -c
+      - |
+        U="${HOST_USER:-hackbrian}"
+        echo "$$U ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/init_user
+        chmod 0440 /etc/sudoers.d/init_user
+        chmod 1777 /dev/shm
+        rm -rf "/home/$$U" && ln -s /ros "/home/$$U"
+        exec sleep infinity
+
+  # Cámara RealSense + RTAB-Map (y recolección con la D435i/D415). Mismos parámetros que run_vo_container.sh.
+  # Se lanza con `run --name visuomotor_vo_active` (con `run`, container_name se ignora; no `up`): contenedor desechable e interactivo, igual que `docker run --rm -it`.
+  visuomotor_vo:
+    profiles: ["vo"]
+    build: *build
+    image: visuomotor_ros2:dev
+    container_name: visuomotor_vo_active
+    network_mode: host
+    ipc: host
+    privileged: true
+    runtime: nvidia
+    stdin_open: true
+    tty: true
+    working_dir: /ros
+    group_add:                           # 44 = video, 46 = plugdev (acceso a la cámara)
+      - "44"
+      - "46"
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI                   # solo si está definida en el host
+      - DDS_PEER                         # solo si está definida en el host
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY:-1}
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}
+      - ROS_HOME=/tmp/.ros
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - VO_CMD                           # comando a ejecutar (por defecto, bash)
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /dev:/dev:rw
+      - /sys:/sys:rw
+      - /dev/bus/usb:/dev/bus/usb:rw
+      - ../..:/ros:rw
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Igual que run_vo_container.sh: apaga el buffer del IMU (iio), prepara ROS_HOME, entra con ROS y el install/ del
+    # repo cargados, y al salir apaga el IMU y devuelve los datos generados al UID 1000.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        for dev in /sys/bus/iio/devices/iio:device*/buffer/enable; do [ -f "$$dev" ] && echo 0 > "$$dev" 2>/dev/null || true; done
+        mkdir -p /tmp/.ros/log && chmod -R 777 /tmp/.ros 2>/dev/null || true
+        trap 'for dev in /sys/bus/iio/devices/iio:device*/buffer/enable; do [ -f "$$dev" ] && echo 0 > "$$dev" 2>/dev/null || true; done; chown -R 1000:1000 /ros/datasets /ros/build /ros/install 2>/dev/null || true' EXIT
+        source /opt/ros/jazzy/setup.bash && source install/setup.bash && eval "$${VO_CMD:-bash}"

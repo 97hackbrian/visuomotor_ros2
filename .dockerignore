@@ -1,5 +1,7 @@
-# Exclusiones de contexto para el build de Docker en Jetson Orin Nano
-# Evita transferir decenas de gigabytes de datasets y checkpoints al demonio de Docker.
+# Exclusiones del contexto de build con contexto en la RAÍZ del repo (hoy: deploy/jetson/Dockerfile.jetson, que
+# solo copia visuomotor_msgs, visuomotor_core, visuomotor_ros2, visuomotor_bringup y deploy/jetson/entrypoint.sh).
+# Evita enviar al demonio decenas de GB de datasets, checkpoints y modelos.
+# Los demás builds usan su propia carpeta como contexto (docker/dev, docker/isaac, deploy/jetson, tools/xarm5/vio_gt/...).
 
 .git/
 .github/
@@ -42,3 +44,12 @@ build/
 install/
 log/
 .ros/
+
+# Carpetas del repo que ninguna imagen copia
+tools/
+docs/
+docker/
+bio/
+deploy/jetson/model/
+deploy/jetson/model_v7/
+deploy/jetson/models/

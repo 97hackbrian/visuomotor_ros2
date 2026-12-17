@@ -1,6 +1,6 @@
 # Réplica del contenedor de Isaac Sim 6.0
 
-Script: `tools/sim/isaac_container/isaac_container.sh` (`-h` muestra la ayuda).
+Script: `docker/isaac/isaac_container.sh` (`-h` muestra la ayuda).
 Sirve para recrear en otra máquina (con X11, Wayland o solo headless) el contenedor
 `isaac-sim-6.0-wayland` que usa `tools/sim/run_headless_system.sh`.
 
@@ -61,16 +61,16 @@ Sin internet, tras un `docker load` el digest de la base puede no conservarse: c
 Uso con el script:
 
 ```bash
-tools/sim/isaac_container/isaac_container.sh build
-tools/sim/isaac_container/isaac_container.sh create --display wayland
+docker/isaac/isaac_container.sh build
+docker/isaac/isaac_container.sh create --display wayland
 ```
 
 Uso directo con compose (antes: `isaac_container.sh prepare`, para que las carpetas del host sean del UID 1234):
 
 ```bash
-cd tools/sim/isaac_container && cp .env.example .env   # opcional: fija ISAAC_NAME, rutas...
-docker compose -f tools/sim/isaac_container/compose.yaml --profile gui up -d isaac-gui          # X11 o Wayland
-docker compose -f tools/sim/isaac_container/compose.yaml --profile headless up -d isaac-headless
+cd docker/isaac && cp .env.example .env   # opcional: fija ISAAC_NAME, rutas...
+docker compose -f docker/isaac/compose.yaml --profile gui up -d isaac-gui          # X11 o Wayland
+docker compose -f docker/isaac/compose.yaml --profile headless up -d isaac-headless
 ```
 
 Los dos servicios comparten `container_name` (`ISAAC_NAME`): activar un solo perfil a la vez. `.env` está en el
@@ -97,7 +97,7 @@ Requisitos: driver NVIDIA >= 570.169, Docker con `nvidia-container-toolkit`, ~25
    cd ~/Documents/gits/robo_imitate/xarm_bringup && croc <código>   # croc reemplaza archivos solo si se confirma
    ```
    `check` da ERROR si faltan los scripts o la escena, y AVISO si falta el fondo `.exr`.
-3. `tools/sim/isaac_container/isaac_container.sh check` (comprueba también `docker compose`)
+3. `docker/isaac/isaac_container.sh check` (comprueba también `docker compose`)
 4. Imagen: `... pull` (verifica el digest; si NVIDIA re-publicó el tag avisa y sugiere
    `docker pull nvcr.io/nvidia/isaac-sim@<digest>` + `docker tag`), o sin internet:
    en la máquina origen `... save isaac-sim-6.0.0` y en la nueva `... load isaac-sim-6.0.0.tar.zst`.

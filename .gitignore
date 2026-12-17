@@ -149,4 +149,4 @@ COMANDOS_INFERENCIA_FAST.txt
 presentacion_Encuentro_de_Desarrollo_e_Innovación_FRPD–GORE_Antofagasta_2026/
 
 # Valores locales de compose para el contenedor de Isaac Sim (plantilla: .env.example)
-tools/sim/isaac_container/.env
+docker/isaac/.env

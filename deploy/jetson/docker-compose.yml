@@ -1,13 +1,18 @@
+# Contenedor de inferencia y robot real de la Jetson Orin Nano (siempre con la D435i conectada).
+# Índice de contenedores del repo: docker/README.md
+# Desde deploy/jetson:  docker compose -f docker-compose.yml build  |  up -d
+# Overlays opcionales: docker-compose.freedrive.yml (demos Free-Drive) y docker-compose.dev.yml (edición en vivo).
 services:
   inference:
     build:
       context: ../..
       dockerfile: deploy/jetson/Dockerfile.jetson
       args:
-        # Por defecto para JetPack 5.1.x (L4T R35.x)
-        # Si actualizas a JetPack 6.x, descomenta: dustynv/ros:jazzy-pytorch-l4t-r36.2.0
-        BASE_IMAGE: dustynv/ros:humble-desktop-pytorch-l4t-r35.4.1
-    image: visuomotor_jetson:latest
+        # Base con el driver de la D435i (JetPack 5.1.x, L4T R35.x). Se construye ANTES, una sola vez:
+        #   docker build -f deploy/jetson/Dockerfile.realsense_base -t visuomotor_jetson_base:realsense-2.59.1 deploy/jetson
+        # Para JetPack 6.x habría que partir de dustynv/ros:jazzy-pytorch-l4t-r36.2.0 en esa base.
+        BASE_IMAGE: visuomotor_jetson_base:realsense-2.59.1
+    image: visuomotor_jetson:realsense
     container_name: visuomotor_orin_inference
     restart: unless-stopped
     runtime: nvidia
