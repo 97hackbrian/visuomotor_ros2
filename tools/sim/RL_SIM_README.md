@@ -1,0 +1,115 @@
+# Fine-tuning RL (DPPO) en simulación headless: lanzar y supervisar
+
+Todo se maneja desde el HOST con `tools/sim/rl_sim_session.sh`; Python y ROS corren en el contenedor
+`visuomotor_ros2` (usuario 1000, `ROS_DOMAIN_ID=42`, `ROS_LOCALHOST_ONLY=1`, CycloneDDS).
+
+## Lanzar
+
+```bash
+tools/sim/rl_sim_session.sh up --run rl_v1 --iterations 5 --seed 1 [--regions ARCHIVO] [--dry-run]
+```
+
+Crea la sesión tmux `rl_sim` (otro nombre con `RL_TMUX_SESSION`) con las ventanas:
+
+| ventana   | qué hace |
+|-----------|----------|
+| `sim`     | Isaac Sim headless + pila cartesiana (`run_headless_system.sh sim-only`). `--no-sim` si ya corre. |
+| `train`   | `ros2 launch visuomotor_ros2 rl_training.launch.py ...`; salida a pantalla y a `<run>/train.log` |
+| `monitor` | `rl_monitor.py`: dibuja el panel de imagen |
+| `status`  | cada 30 s: `rl_status.py`, `nvidia-smi` y `free -m` |
+
+Antes de entrenar espera a que `/joint_states` publique (`RL_WAIT_SIM_S`, 300 s). Si el run ya existe y no se
+pasa `--resume`, se detiene (no se sobrescriben corridas). El hash de git se calcula en el host (`-dirty` si
+hay cambios). `--dry-run` imprime los comandos sin ejecutarlos.
+
+## Cámara de la simulación y la base v7
+
+- **Qué cambia:** `headless_autorun.py` (en `robo_imitate`) fuerza por defecto todos los RenderProduct y nodos con
+  `inputs:width/height` a 256x256. La base v7 se grabó con la GUI a la resolución nativa del stage (1280x720) y el
+  recolector la redujo a 256x256 con `cv2.INTER_AREA`: con 256x256 directo cambian el campo visual y la proporción.
+- **Cómo se elige:** variable `CAMERA_RESOLUTION` = `256x256` (defecto de `run_headless_system.sh`), `native` (no toca la
+  resolución) o `WxH` (p. ej. `640x360`). `rl_sim_session.sh up` usa `native` si no se define, la pasa al lanzador y la
+  anota en `<run>/camera_resolution.txt` (la muestra `status`). `headless_autorun.py` imprime, por cada cámara
+  encontrada, su ruta y resolución original/nueva. El entorno reduce con `image_resize_interpolation` (`area` en
+  `rl_training_params.yaml`; `linear` es el comportamiento anterior).
+- **Evaluación de la base:** exige `native` + `area` (las condiciones de v7); con `256x256` la base no va hacia la herramienta.
+
+## Supervisar
+
+```bash
+feh -R 5 visuomotor_core/outputs/<run>/monitor/latest.png   # imagen, se recarga cada 5 s
+tmux attach -t rl_sim                                       # Ctrl-b d sale sin detener nada
+tools/sim/rl_sim_session.sh status --run <run>              # resumen de una vez
+```
+
+El panel (`latest.png`, cada 10 s, escritura atómica):
+
+- Franja superior: iteración N/total, fase (rollout/update/reset), episodio y sus pasos, región de aparición,
+  éxito de los últimos 50, hora estimada de fin.
+- Izquierda: último cuadro de la cámara con su edad.
+- Derecha: éxito de entrenamiento por episodio (media móvil 20 y 50); largo de episodio por resultado; approx_kl y
+  clipfrac por iteración; pérdidas policy/critic/bc.
+- Banda roja: `NO CAMERA FRAMES` (sin cuadros hace más de 30 s) o `TRAINING STALLED?` (los CSV no cambian en más de
+  3 veces el tiempo medio de iteración).
+- Resultados de episodio (letras): S éxito, T límite de tiempo, D objeto caído, W fuera del espacio de trabajo,
+  X timeout de simulación.
+
+## Varios entornos
+
+Una instancia de Isaac Sim por dominio DDS (`run_headless_system.sh ... --instances N` usa los dominios 42..42+N-1) y
+un solo proceso de entrenamiento: el nodo crea por dominio un contexto rclpy, un nodo, un executor y un
+`GymROS2Env` (`multi_domain_envs.py`). El nodo principal, el monitor y las métricas siguen en el primer dominio.
+
+```bash
+tools/sim/rl_sim_session.sh up --run rl_v2 --instances 2 --iterations 100   # levanta 2 Isaac (42, 43) y el entrenamiento
+tools/sim/rl_sim_session.sh up --run rl_v2 --instances 2 --no-sim           # si las 2 instancias ya corren
+# a mano: ros2 launch visuomotor_ros2 rl_training.launch.py env_domain_ids:=42,43 ...
+```
+
+- Elegir N: cada instancia headless usa ~2,4 GB de VRAM y su propia RAM (Kit + ROS); el entrenamiento suma el modelo
+  y el buffer en la misma GPU. Con 8 GB de VRAM caben 2 instancias con holgura; 3 solo si `nvidia-smi` deja margen
+  tras el modelo. Medir con `rl_sim_session.sh up ... --instances N` y mirar la ventana `status` (VRAM y `free -m`).
+- `n_steps_per_iteration` son macro-pasos POR ENTORNO: muestras por iteración = `n_steps_per_iteration x N`. Con N=2
+  y 400 se obtienen 800 por iteración (bajar a 200 para mantener 400 muestras con la mitad de tiempo de pared).
+- `rl_episodes.csv` conserva sus columnas; `env_id` es el índice del entorno (0 = primer dominio) y los
+  `episode_id` son únicos. `live_status.json` trae un bloque `envs` (uno por entorno, con su dominio) y, arriba,
+  los campos del entorno 0. Las métricas de rqt_plot (`/rl/metrics/*` por sub-paso) salen solo del entorno 0.
+- Cada entorno usa su propio muestreador de poses (semilla `spawn_seed + 1000*k`, mismos YAML de regiones); en
+  `rl_state.pt` se guardan como lista (con 1 entorno, el dict de siempre). Reanudar con otro N descarta o deja
+  sin estado los muestreadores sobrantes o faltantes (aviso en el log).
+- Si un entorno queda caído (reset fallido dos veces o `sim_timeout` repetidos) se guarda `last/` y el proceso
+  sale con código 1, como con un entorno.
+
+### Evaluación en paralelo
+
+```bash
+tools/sim/eval_sharded.sh --out-dir experiments/rl_sim_v2/eval1 --instances 2 \
+    --models base=/ros/visuomotor_core/outputs/train_500_dataV7_fixed,rl=/ros/visuomotor_core/outputs/<run>/last \
+    --poses experiments/rl_sim_v2/eval_poses.json --split test      # --dry-run solo imprime
+```
+
+Lanza un `eval_policies_sim.py` por dominio (`--shard k --num-shards N --instance-id <dominio>`, con
+`ROS_DOMAIN_ID` del dominio), cada uno con su `eval_d<dominio>.csv` y `.log`, y al final une los CSV en
+`eval_episodes.csv` con `merge_eval_csv.py` (mismo encabezado; una clave `(model_id, pose_set, pose_id, seed)`
+repetida e idéntica se descarta; si difiere, falla). Es reanudable: repetir el comando continúa cada shard.
+
+## Detener y reanudar
+
+```bash
+tools/sim/rl_sim_session.sh stop-train --run <run> [--wait 600]  # crea STOP: termina al acabar la iteración en curso
+tools/sim/rl_sim_session.sh down --run <run> [--yes]             # stop-train + run_headless_system.sh stop + cierra tmux
+tools/sim/rl_sim_session.sh up --run <run> --resume --iterations N
+```
+
+## Archivos (en `visuomotor_core/outputs/<run>/`)
+
+`rl_iterations.csv`, `rl_episodes.csv`, `live_status.json` (cada ~2 s), `run_config.json`, `train.log`, `STOP`,
+`last/`, `checkpoints/iter_N/` (los escribe el nodo RL) y `monitor/` (`latest.png`, `status.json`,
+`history/<fecha>_it<N>.png` cada 10 min).
+
+`rl_status.py --run-dir DIR [--json] [--tz-offset +0100]` se puede usar suelto (sin ROS). Las pruebas están en
+`tests/test_rl_monitor_tools.py`.
+
+## Sonda de visibilidad (`probe_spawn_feasibility.py visibility|validate-poses`)
+
+La visibilidad se mide en la vista de la política (256x256 con `image_resize_interpolation` del entorno, columna/campo `image_source`); las calibraciones y CSV anteriores al 2026-12-17 (cámara 256 cruda) no valen: el script los rechaza y pide `--recalibrate` o un `--out-dir`/`--out-csv` nuevo.

@@ -1,0 +1,202 @@
+[
+ {
+  "episode": 2,
+  "close_step": 348,
+  "obj_target_lb": [
+   0.2437,
+   -0.0518
+  ],
+  "obj_spawned_lb": [
+   0.2438,
+   -0.0521
+  ],
+  "start_offset_mm": [
+   14.1,
+   79.6,
+   -0.2
+  ],
+  "steps": 733,
+  "tcp_obj_xy_at_close_mm": 1.479364858961024,
+  "dist_tcp_obj_at_close_mm": 2.559328218922019,
+  "outcome": "success",
+  "max_lift_m": 0.2467,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 75.2
+ },
+ {
+  "episode": 3,
+  "close_step": 285,
+  "obj_target_lb": [
+   0.2519,
+   0.0715
+  ],
+  "obj_spawned_lb": [
+   0.2522,
+   0.0715
+  ],
+  "start_offset_mm": [
+   -36.2,
+   -76.4,
+   -0.7
+  ],
+  "steps": 588,
+  "tcp_obj_xy_at_close_mm": 0.6835037914443942,
+  "dist_tcp_obj_at_close_mm": 1.4656904386356473,
+  "outcome": "success",
+  "max_lift_m": 0.2862,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 68.2
+ },
+ {
+  "episode": 9,
+  "close_step": 436,
+  "obj_target_lb": [
+   0.2616,
+   0.1174
+  ],
+  "obj_spawned_lb": [
+   0.2618,
+   0.1171
+  ],
+  "start_offset_mm": [
+   -4.8,
+   -46.7,
+   -0.3
+  ],
+  "steps": 911,
+  "tcp_obj_xy_at_close_mm": 1.4608149506097208,
+  "dist_tcp_obj_at_close_mm": 1.791296061128378,
+  "outcome": "success",
+  "max_lift_m": 0.3067,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 137.1
+ },
+ {
+  "episode": 17,
+  "close_step": 377,
+  "obj_target_lb": [
+   0.2478,
+   -0.0692
+  ],
+  "obj_spawned_lb": [
+   0.2479,
+   -0.0696
+  ],
+  "start_offset_mm": [
+   -7.4,
+   42.6,
+   -0.7
+  ],
+  "steps": 780,
+  "tcp_obj_xy_at_close_mm": 0.6411647220523263,
+  "dist_tcp_obj_at_close_mm": 1.4129923656582832,
+  "outcome": "success",
+  "max_lift_m": 0.2706,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 80.9
+ },
+ {
+  "episode": 0,
+  "close_step": 292,
+  "obj_target_lb": [
+   0.239,
+   0.149
+  ],
+  "obj_spawned_lb": [
+   0.239,
+   0.1488
+  ],
+  "start_offset_mm": [
+   39.3,
+   -54.3,
+   -1.1
+  ],
+  "steps": 586,
+  "tcp_obj_xy_at_close_mm": 2.4832981393213305,
+  "dist_tcp_obj_at_close_mm": 2.532858867198229,
+  "outcome": "success",
+  "max_lift_m": 0.3063,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 80.5
+ },
+ {
+  "episode": 5,
+  "close_step": 257,
+  "obj_target_lb": [
+   0.2516,
+   -0.1279
+  ],
+  "obj_spawned_lb": [
+   0.2516,
+   -0.1281
+  ],
+  "start_offset_mm": [
+   -23.1,
+   57.4,
+   -0.3
+  ],
+  "steps": 543,
+  "tcp_obj_xy_at_close_mm": 0.6781206292182149,
+  "dist_tcp_obj_at_close_mm": 1.7582000000402331,
+  "outcome": "success",
+  "max_lift_m": 0.3058,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 72.9
+ },
+ {
+  "episode": 10,
+  "close_step": 307,
+  "obj_target_lb": [
+   0.2574,
+   0.019
+  ],
+  "obj_spawned_lb": [
+   0.2574,
+   0.0188
+  ],
+  "start_offset_mm": [
+   20.6,
+   20.1,
+   -0.1
+  ],
+  "steps": 609,
+  "tcp_obj_xy_at_close_mm": 1.3238567676916595,
+  "dist_tcp_obj_at_close_mm": 1.5179987531155348,
+  "outcome": "success",
+  "max_lift_m": 0.2302,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 67.9
+ },
+ {
+  "episode": 25,
+  "close_step": 259,
+  "obj_target_lb": [
+   0.2613,
+   0.0578
+  ],
+  "obj_spawned_lb": [
+   0.2613,
+   0.0577
+  ],
+  "start_offset_mm": [
+   -1.2,
+   -17.1,
+   -1.0
+  ],
+  "steps": 506,
+  "tcp_obj_xy_at_close_mm": 1.9664372356594326,
+  "dist_tcp_obj_at_close_mm": 2.242789836600423,
+  "outcome": "success",
+  "max_lift_m": 0.2595,
+  "clamped": true,
+  "task_success": true,
+  "wall_s": 61.5
+ }
+]

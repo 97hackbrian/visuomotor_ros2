@@ -3,9 +3,21 @@ rl_train_node:
     # ── Modelo Preentrenado y Salida ──
     # Ruta absoluta al checkpoint supervisado con arquitectura Chi (1D U-Net + ResNet-18 + SpatialSoftmax)
     checkpoint_path: "/ros/visuomotor_core/outputs/train_500_dataV7_fixed/"
-    # Directorio de salida donde se exportarán los pesos fine-tuned compatibles con from_pretrained()
-    output_dir: "/ros/visuomotor_core/outputs/dppo_v7_rl_finetuned/"
+    # Directorio de salida donde se exportarán los pesos fine-tuned compatibles con from_pretrained().
+    # Corrida nueva: dppo_v7_rl_finetuned es la corrida anterior y se conserva intacta.
+    output_dir: "/ros/visuomotor_core/outputs/dppo_v7_sim_v2/"
     save_every_iterations: 10
+    save_state_every_iterations: 50  # rl_state.pt (crítico, optimizadores, RNG) en checkpoints/iter_N
+    plot_every_iterations: 5         # rl_training_curves.png/.pdf
+    stop_file_name: "STOP"           # si existe output_dir/STOP al inicio de una iteración: guarda last/ y sale
+    seed: 0                          # semilla de python, numpy, torch y cuda (reproducibilidad)
+    resume: false                    # true: continúa desde output_dir/last/ (y los CSV)
+    git_commit: ""                   # se anota en run_config.json
+    n_envs: 1                        # solo 1 sin env_domain_ids; con env_domain_ids lo fija su longitud
+    # Dominios DDS de las instancias de Isaac Sim (un entorno por dominio, todos en este proceso; p. ej. [42, 43]).
+    # [-1] = centinela: un solo entorno en el contexto del nodo (camino de siempre). Lo pisa el argumento
+    # env_domain_ids:="42,43" del launch.
+    env_domain_ids: [-1]
     # Tipo de crítico: "vit" (reutiliza el encoder visual con Spatial Softmax) o "state" (solo propiocepción)
     critic_type: "vit"
 
@@ -13,24 +25,48 @@ rl_train_node:
     # Pasos totales del solver DDIM en inferencia
     denoising_steps: 10
     # Cantidad de pasos finales de denoising optimizados por gradiente PPO (1 <= ft <= denoising_steps)
-    ft_denoising_steps: 5
+    # Ahora = denoising_steps: antes (5 < 10) el rollout usaba la base en los 5 primeros pasos y el export usaba
+    # la ajustada en los 10, así que el modelo exportado no era la política entrenada.
+    ft_denoising_steps: 10
     # Factor de descuento a través de la cadena inversa de difusión
     gamma_denoising: 0.99
-    # Parámetro eta de estocasticidad DDIM (0 = determinista, >0 = estocástico para exploración PPO)
-    eta: 0.4
+    # Parámetro eta de estocasticidad DDIM (0 = determinista, >0 = estocástico para exploración PPO).
+    # 0.5 era el valor efectivo de la corrida previa (el YAML decía 0.4 pero no se pasaba a DPPOConfig).
+    eta: 0.5
     # Suelos de varianza para estabilidad numérica en exploración y verosimilitud (estimula exploración activa)
     min_sampling_denoising_std: 0.04
     min_logprob_denoising_std: 0.04
+    # Dimensiones con ruido de exploración y log-prob: xyz y garra. El cuaternión y done quedan en la media
+    # (antes se les ponía ruido 0.002 que daba log-prob esperado > 2 y gradiente cero por el recorte).
+    explore_dims: [0, 1, 2, 7]
+    # Recorte de |log ratio| solo por estabilidad numérica de exp()
+    log_ratio_clamp: 20.0
+    # Rango del recorte de x0 del DDIM (clip_sample). -1 = el del modelo (hoy 1.0, con acciones min_max: la política
+    # no puede salir de la caja de acciones de v7). > 0 lo aplica a actor y actor_ft y al config exportado.
+    clip_sample_range: -1.0
+    # Recorte de x0 POR DIMENSIÓN (9 valores; excluyente con clip_sample_range > 0). [0.0] = apagado. Sirve para
+    # ampliar solo x e y (p. ej. [1.8, 1.8, 1, 1, 1, 1, 1, 1, 1]) sin dejar que z salga de la caja de acciones de v7
+    # (con un escalar 1.8 la brida podría ordenarse bajo la placa).
+    clip_sample_range_per_dim: [0.0]
+    # Recorte de ventajas por cuantiles (0.0 y 1.0 = sin recorte): con recompensa dispersa los extremos son los
+    # pasos informativos (el éxito), recortarlos borraría la señal.
+    adv_clip_lower_quantile: 0.0
+    adv_clip_upper_quantile: 1.0
+    # Episodios seguidos con sim_timeout tras los cuales se guarda last/ y se termina (simulador caído)
+    max_consecutive_sim_timeouts: 3
 
     # ── Hiperparámetros de Optimización PPO ──
     actor_lr: 1.0e-5
     critic_lr: 5.0e-4
     actor_weight_decay: 1.0e-6
     critic_weight_decay: 1.0e-4
-    n_iterations: 200
+    max_grad_norm: 1.0
+    n_iterations: 300
+    # macro-pasos POR ENTORNO por iteración (muestras por iteración = n_steps_per_iteration x n_envs);
+    # los episodios continúan entre iteraciones
     n_steps_per_iteration: 400
     update_epochs: 8
-    batch_size: 80
+    batch_size: 256                 # antes 80; con ~4000 muestras (400 x 10 pasos) da ~16 minilotes por época
     target_kl: 0.05
     n_critic_warmup_itr: 5
     vf_coef: 0.5
@@ -47,16 +83,23 @@ rl_train_node:
 
     # ── GAE & Descuento Temporal ──
     gamma: 0.99
+    gamma_macro: 0.999              # descuento por macro-paso (3 sub-pasos); -1 usa gamma ** n_action_steps
     gae_lambda: 0.95
 
     # ── Control Temporal y Receding Horizon ──
     n_obs_steps: 2
     n_action_steps: 3
     max_episode_steps: 2400
-    step_timeout_s: 1.5
+    # Tiempo de PARED máximo esperando la imagen del paso. 5,0 (antes 1,5): con dos instancias la simulación se
+    # atasca > 1,5 s de pared y daba sim_timeout falsos.
+    step_timeout_s: 5.0
+    # Período de control en tiempo de SIMULACIÓN. En headless /rgb publica a ~45 Hz y step() avanzaba con cada imagen:
+    # la política corría ~2,2 veces más rápido que los 20 Hz de las demos y del robot real. 0 = comportamiento anterior.
+    control_period_s: 0.05
     reset_stabilize_s: 2.0
     reset_duration_s: 4.0
     spawn_tolerance_xy: 0.035       # Tolerancia radial XY para confirmar llegada física del objeto al respawn
+    object_pose_retry_s: 2.0       # tras el respawn, reintenta cada 0,1 s la pose TF del objeto; sin pose, reset() falla
     spawn_tolerance_z: 0.05        # Tolerancia vertical Z para confirmar apoyo sobre la mesa
 
     # ── Geometría y Objetos (Heredados de data_collection_params.yaml) ──
@@ -73,9 +116,21 @@ rl_train_node:
     # ── Pseudo-Sensor de Fuerza Propioceptivo ──
     # Discrepancia mínima (p_actual - p_cmd) que certifica compresión mecánica contra el cubo
     pseudo_force_clamped_threshold: 0.0007
-    gripper_binary_closed_threshold: -0.001
+    # En v7, action[7] solo vale 0,0 o -0,01 (20 084 y 18 061 cuadros): el corte es el punto medio. Con -0,001 la
+    # política cerraba la pinza en el aire, con salidas de -0,002.
+    gripper_binary_closed_threshold: -0.005
 
-    # ── Pesos de la Función de Recompensa FSM-Aligned ──
+    # ── Recompensa ──
+    # sparse: solo reward_success al completar la tarea (como DPPO); dense_legacy: la recompensa densa anterior.
+    # La densa premiaba más sostener el objeto elevado (hasta 7 por paso) que terminar la tarea.
+    reward_mode: "sparse"
+    reward_success: 1.0
+    # El objeto cae por debajo de esta altura sobre la mesa: episodio terminado (outcome dropped)
+    object_drop_z_threshold_m: 0.10
+    # Radio máximo del objeto respecto a la base (0.0 = apagado)
+    workspace_max_radius_m: 0.0
+
+    # ── Pesos de la Función de Recompensa densa (solo diagnóstico con reward_mode sparse) ──
     reward_approach_weight: 1.0
     reward_dist_sigma: 0.05
     reward_orient_weight: 0.2
@@ -97,14 +152,60 @@ rl_train_node:
     # ── Configuración de Tópicos y Preprocesamiento ──
     camera_topic: "/rgb"
     joint_states_topic: "/joint_states"
-    target_frame_topic: "/target_frame_raw"
+    # Objetivos DIRECTO al controlador: el experto de v7 no pasaba por pose_smoother (identificación del sistema
+    # contra las acciones grabadas de v7, 2026-12-17). Con esto y los parámetros del controlador de abajo el error de
+    # respuesta es de 1,3 mm y 0,9° (p50); antes, 5,4 mm y 10°.
+    target_frame_topic: "/target_frame"
     gripper_command_topic: "/position_controller/commands"
     respawn_topic: "/respawn"
     image_size: 256
+    # Hemisferio del cuaternión del estado: v7 y policy_node usan qw >= 0; el TF crudo da qw < 0 en el 75 % de los pasos.
+    # none = TF tal cual | qw_positive
+    state_quaternion_hemisphere: "qw_positive"
+    # Controlador cartesiano: ganancias de cuando se grabó v7 (10/5; el 2026-10-21 pasaron a 8/7 en controllers.yaml).
+    # error_scale era 1.0 entonces, pero la pila corría con reloj de pared y desde el 2026-11-01 corre con el de la sim:
+    # 0.25 es el valor que reproduce la respuesta grabada en v7 (identificación con sus acciones, 2026-12-17).
+    # Se aplican al iniciar el entorno y se verifican en cada reset (por si el watchdog relanzó el controlador).
+    # Listas vacías = no tocar nada (en el nodo, los centinelas [""] y [0.0]).
+    controller_node: "/cartesian_motion_controller"
+    controller_param_names: ["solver.error_scale",
+                             "pd_gains.trans_x.p", "pd_gains.trans_y.p", "pd_gains.trans_z.p",
+                             "pd_gains.rot_x.p", "pd_gains.rot_y.p", "pd_gains.rot_z.p"]
+    controller_param_values: [0.25, 10.0, 10.0, 10.0, 5.0, 5.0, 5.0]
+    controller_service_timeout_s: 10.0
+    # Reset en tiempo de simulación (stamp de las imágenes): HOME con posición/ángulo dentro de la tolerancia
+    # sostenidos reset_home_settle_s; tope reset_home_timeout_s (sim). reset_duration_s queda solo como respaldo sin imágenes.
+    reset_home_tol_m: 0.005
+    reset_home_tol_deg: 2.0
+    reset_home_settle_s: 0.3
+    reset_home_timeout_s: 20.0
+    # Desenrollado de juntas en el reset (none | wrap): con los episodios J4/J6 del Lite6 se enrollan (J4 = -359,9° en su
+    # límite y J6 = +356° en HOME, medido el 2026-12-17) y la pinza no gira a yaw negativo; el recolector de v7 reiniciaba
+    # las juntas en cada episodio. wrap lleva cada junta a (-pi, pi] con joint_trajectory_controller y vuelve al cartesiano.
+    # "home" (valor actual): lleva las juntas a la solución de muñeca home_joint_positions_deg, porque HOME tiene dos
+    # (normal y volteada, J6 ~180° con solo 180° de giro hacia un lado) y "wrap" puede dejar la volteada. "wrap" sigue disponible.
+    joint_unwind_mode: "home"
+    # Solución no volteada de la pose HOME (home_x/y/z/rpy), medida en la sim el 2026-12-17; deja J4 y J6 en el centro de
+    # su rango (±360°). Si cambia HOME, hay que volver a medirla.
+    home_joint_positions_deg: [-0.05, 2.07, 75.5, 0.75, 73.54, -0.36]
+    joint_unwind_trigger_deg: 2.0
+    arm_joint_names: ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6"]
+    joint_trajectory_controller_name: "joint_trajectory_controller"
+    cartesian_controller_name: "cartesian_motion_controller"
+    switch_controller_service: "/controller_manager/switch_controller"
+    joint_trajectory_topic: "/joint_trajectory_controller/joint_trajectory"
+    joint_unwind_duration_s: 6.0
+    joint_unwind_tol_deg: 1.0
+    joint_unwind_timeout_s: 30.0
+    # Reducción de la imagen de la cámara a image_size. v7 se grabó a 1280x720 y el recolector la redujo con
+    # cv2.INTER_AREA; "linear" (cv2.INTER_LINEAR) hace aliasing con ese factor de reducción. linear | area
+    image_resize_interpolation: "area"
 
     # ── Cuadrícula y Límites de Respawn Aleatorio (Halton Quasi-Monte Carlo) ──
     random_spawn: true
-    respawn_mode: "on_success"      # "on_success" (reintenta en fallo) o "always" (cambia en cada episodio)
+    respawn_mode: "always"          # "always": pose nueva en cada episodio (con on_success se repetía la pose tras fallar)
+    spawn_seed: 0                   # semilla del muestreador de poses (-1 = sin semilla)
+    spawn_regions_file: ""          # YAML de regiones de aparición ("" = caja de los parámetros spawn_*)
     spawn_x_min: -0.38              # Límite mínimo en el eje X (Profundidad)
     spawn_x_max: -0.42              # Límite máximo en el eje X
     spawn_y_min: -0.56              # Límite derecho de la mesa en Y

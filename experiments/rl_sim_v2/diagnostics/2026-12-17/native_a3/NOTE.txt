@@ -1,0 +1,1 @@
+CAMERA_RESOLUTION=native image_resize_interpolation=area control_period_s=0.05

@@ -1,9 +1,11 @@
 """
-PPODiffusionImgBuffer — Replay Buffer especializado para DPPO con Observaciones Multimodales.
+PPODiffusionBuffer — Buffer de rollouts para DPPO sobre rasgos de observación ya codificados.
 
 Almacena rollouts de interacción en simulación y organiza los datos para el MDP de denoising:
-- Almacena cadenas de difusión intermedias (chains) y log-probabilidades.
-- Calcula retornos y ventajas mediante GAE(gamma_macro, lambda).
+- Almacena [T pasos, E entornos, ...]: rasgos de imagen y estado (codificados una vez), cadenas de difusión
+  y log-probabilidades por paso de denoising.
+- Calcula retornos y ventajas mediante GAE(gamma_macro, lambda); terminated o fin de episodio cortan la propagación
+  (las truncaciones traen su bootstrap sumado en la recompensa).
 - Normaliza ventajas y aplica quantile clipping.
 - Genera minibatches combinando pasos de entorno y pasos de difusión mediante índices desenrollados.
 - Libre de dependencias de ROS (Python Puro / PyTorch).
@@ -41,174 +43,142 @@ class RunningRewardScaler:
         return scaled_rewards
 
 
-class PPODiffusionImgBuffer:
+class PPODiffusionBuffer:
     """
-    Buffer para almacenar rollouts y estructurar minibatches del MDP de difusión.
+    Buffer de un rollout PPO: ``n_steps`` macro-pasos x ``n_envs`` entornos, en CPU.
+    El espacio de muestreo es el aplanado T*E*K (K = ft_denoising_steps), como en DPPO.
     """
     def __init__(
         self,
-        buffer_size: int,
-        obs_dim: int,
-        image_shape: Tuple[int, int, int],  # (C, H, W)
+        n_steps: int,
+        n_envs: int,
         n_obs_steps: int,
-        action_dim: int,
+        state_dim: int,
+        feature_dim: int,
         horizon: int,
+        action_dim: int,
         ft_denoising_steps: int,
+        gamma_macro: float,
+        gae_lambda: float,
         device: torch.device = torch.device("cuda" if torch.cuda.is_available() else "cpu"),
-        gamma: float = 0.99,
-        gae_lambda: float = 0.95,
-        clip_advantage_lower_quantile: float = 0.05,
-        clip_advantage_upper_quantile: float = 0.95,
+        adv_clip_quantiles: Optional[Tuple[float, float]] = (0.05, 0.95),
     ):
-        self.buffer_size = buffer_size
-        self.obs_dim = obs_dim
-        self.image_shape = image_shape
-        self.n_obs_steps = n_obs_steps
-        self.action_dim = action_dim
-        self.horizon = horizon
-        self.ft_denoising_steps = ft_denoising_steps
+        self.n_steps = n_steps
+        self.n_envs = n_envs
+        self.K = ft_denoising_steps
         self.device = device
-        self.gamma = gamma
+        self.gamma_macro = gamma_macro
         self.gae_lambda = gae_lambda
-        self.q_low = clip_advantage_lower_quantile
-        self.q_high = clip_advantage_upper_quantile
-
-        self.reward_scaler = RunningRewardScaler(gamma=gamma)
+        # (lo, hi) con lo <= 0 y hi >= 1 equivale a no recortar
+        if adv_clip_quantiles is not None and adv_clip_quantiles[0] <= 0.0 and adv_clip_quantiles[1] >= 1.0:
+            adv_clip_quantiles = None
+        self.adv_clip_quantiles = adv_clip_quantiles
+        T, E, K = n_steps, n_envs, self.K
+        self.features = torch.zeros((T, E, n_obs_steps, feature_dim))
+        self.state = torch.zeros((T, E, n_obs_steps, state_dim))
+        self.chains = torch.zeros((T, E, K + 1, horizon, action_dim))
+        self.logprobs = torch.zeros((T, E, K))
+        self.rewards = torch.zeros((T, E))
+        self.values = torch.zeros((T, E))
+        self.terminated = torch.zeros((T, E))
+        self.episode_end = torch.zeros((T, E))
+        self.advantages = torch.zeros((T, E))
+        self.returns = torch.zeros((T, E))
         self.reset()
 
     def reset(self):
-        """Reinicia los buffers para una nueva iteración de recolección."""
+        """Vacía el buffer para una nueva iteración de recolección."""
         self.ptr = 0
-        self.full = False
+        self.adv_raw_mean = 0.0
+        self.adv_raw_std = 0.0
 
-        # Observaciones sensoriales
-        self.obs_state = torch.zeros((self.buffer_size, self.n_obs_steps, self.obs_dim), dtype=torch.float32)
-        c, h, w = self.image_shape
-        self.obs_image = torch.zeros((self.buffer_size, self.n_obs_steps, c, h, w), dtype=torch.float32)
+    def __len__(self) -> int:
+        return self.ptr
 
-        # Cadenas de difusión y probabilidades
-        self.chains = torch.zeros(
-            (self.buffer_size, self.ft_denoising_steps + 1, self.horizon, self.action_dim),
-            dtype=torch.float32
-        )
-        self.logprobs = torch.zeros(
-            (self.buffer_size, self.ft_denoising_steps, self.horizon, self.action_dim),
-            dtype=torch.float32
-        )
-
-        # Señales de RL
-        self.rewards = torch.zeros((self.buffer_size,), dtype=torch.float32)
-        self.values = torch.zeros((self.buffer_size,), dtype=torch.float32)
-        self.dones = torch.zeros((self.buffer_size,), dtype=torch.float32)
-        self.advantages = torch.zeros((self.buffer_size,), dtype=torch.float32)
-        self.returns = torch.zeros((self.buffer_size,), dtype=torch.float32)
-
-    def add(
-        self,
-        obs_state: Tensor,
-        obs_image: Tensor,
-        chains: Tensor,
-        logprobs: Tensor,
-        reward: float,
-        value: float,
-        done: bool,
-    ):
-        """Agrega un paso de interacción al buffer."""
-        assert self.ptr < self.buffer_size, "Buffer overflow: intente vaciar antes de agregar más pasos."
-
-        # Guardar tensores en CPU/RAM para no agotar la VRAM durante el rollout
-        self.obs_state[self.ptr] = obs_state.detach().cpu().squeeze(0)
-        self.obs_image[self.ptr] = obs_image.detach().cpu().squeeze(0)
-        self.chains[self.ptr] = chains.detach().cpu().squeeze(0)
-        self.logprobs[self.ptr] = logprobs.detach().cpu().squeeze(0)
-        self.rewards[self.ptr] = float(reward)
-        self.values[self.ptr] = float(value)
-        self.dones[self.ptr] = 1.0 if done else 0.0
-
+    def add(self, features: Tensor, state: Tensor, chains: Tensor, logprobs: Tensor,
+            reward: Tensor, value: Tensor, terminated: Tensor, episode_end: Tensor):
+        """Agrega un macro-paso de todos los entornos; cada argumento tiene primera dimensión E."""
+        assert self.ptr < self.n_steps, "Buffer lleno: llamar a reset() antes de agregar más pasos."
+        t = self.ptr
+        self.features[t] = features.detach().cpu().reshape(self.features[t].shape)
+        self.state[t] = state.detach().cpu().reshape(self.state[t].shape)
+        self.chains[t] = chains.detach().cpu().reshape(self.chains[t].shape)
+        self.logprobs[t] = logprobs.detach().cpu().reshape(self.logprobs[t].shape)
+        self.rewards[t] = torch.as_tensor(reward, dtype=torch.float32).detach().cpu().reshape(self.n_envs)
+        self.values[t] = torch.as_tensor(value, dtype=torch.float32).detach().cpu().reshape(self.n_envs)
+        self.terminated[t] = torch.as_tensor(terminated, dtype=torch.float32).detach().cpu().reshape(self.n_envs)
+        self.episode_end[t] = torch.as_tensor(episode_end, dtype=torch.float32).detach().cpu().reshape(self.n_envs)
         self.ptr += 1
-        if self.ptr == self.buffer_size:
-            self.full = True
 
-    def compute_gae(self, last_value: float, gamma_macro: float):
+    @property
+    def full(self) -> bool:
+        return self.ptr >= self.n_steps
+
+    def compute_gae(self, last_values: Tensor):
         """
-        Calcula las ventajas generalizadas (GAE) y los retornos de Bellman.
-        gamma_macro representa gamma^(act_steps) para descontar macro-pasos.
+        GAE(gamma_macro, lambda). ``last_values [E]`` = V(obs) tras el último paso.
+        done = terminated OR episode_end corta la propagación; en una truncación el bootstrap ya está sumado en la
+        recompensa del macro-paso.
         """
-        n_steps = self.ptr
-        last_gae = 0.0
-
-        for t in reversed(range(n_steps)):
-            if t == n_steps - 1:
-                next_non_terminal = 1.0 - self.dones[t]
-                next_value = last_value
-            else:
-                next_non_terminal = 1.0 - self.dones[t]
-                next_value = self.values[t + 1]
-
-            delta = self.rewards[t] + gamma_macro * next_value * next_non_terminal - self.values[t]
-            last_gae = delta + gamma_macro * self.gae_lambda * next_non_terminal * last_gae
+        n = self.ptr
+        last_values = torch.as_tensor(last_values, dtype=torch.float32).detach().cpu().reshape(self.n_envs)
+        last_gae = torch.zeros(self.n_envs)
+        for t in reversed(range(n)):
+            done = torch.clamp(self.terminated[t] + self.episode_end[t], max=1.0)
+            next_value = last_values if t == n - 1 else self.values[t + 1]
+            delta = self.rewards[t] + self.gamma_macro * next_value * (1.0 - done) - self.values[t]
+            last_gae = delta + self.gamma_macro * self.gae_lambda * (1.0 - done) * last_gae
             self.advantages[t] = last_gae
+        self.returns[:n] = self.advantages[:n] + self.values[:n]
+        advs = self.advantages[:n]
+        self.adv_raw_mean = float(advs.mean())
+        self.adv_raw_std = float(advs.std()) if advs.numel() > 1 else 0.0
 
-        self.returns[:n_steps] = self.advantages[:n_steps] + self.values[:n_steps]
+    def n_minibatches(self, batch_size: int, update_epochs: int) -> int:
+        """Minilotes planeados por actualización."""
+        total = self.ptr * self.n_envs * self.K
+        return update_epochs * ((total + batch_size - 1) // batch_size)
 
-    def get_sampler(
-        self, batch_size: int, update_epochs: int
-    ) -> Generator[Dict[str, Tensor], None, None]:
+    def explained_variance(self) -> float:
+        """1 - Var(retorno - valor) / Var(retorno) sobre el rollout (nan si la varianza es 0)."""
+        n = self.ptr
+        ret = self.returns[:n].flatten()
+        val = self.values[:n].flatten()
+        var_y = float(ret.var()) if ret.numel() > 1 else 0.0
+        if var_y < 1e-12:
+            return float("nan")
+        return 1.0 - float((ret - val).var()) / var_y
+
+    def get_sampler(self, batch_size: int, update_epochs: int) -> Generator[Dict[str, object], None, None]:
         """
-        Generador que baraja el espacio aplanado [N_steps * ft_denoising_steps]
-        y produce minibatches listos para la función de pérdida de DPPO.
+        Baraja el espacio aplanado (T*E*K) y entrega minilotes con todo ``[B]`` salvo ``encoded``, ``chains_*``.
+        Las ventajas (por paso y entorno) se normalizan y se recortan por cuantiles.
         """
-        n_steps = self.ptr
-        total_samples = n_steps * self.ft_denoising_steps
+        n, E, K = self.ptr, self.n_envs, self.K
+        total = n * E * K
+        advs = self.advantages[:n]
+        norm_advs = (advs - advs.mean()) / (advs.std() + 1e-8) if advs.numel() > 1 else advs.clone()
+        if self.adv_clip_quantiles is not None and norm_advs.numel() > 1:
+            low = torch.quantile(norm_advs.flatten(), self.adv_clip_quantiles[0])
+            high = torch.quantile(norm_advs.flatten(), self.adv_clip_quantiles[1])
+            norm_advs = torch.clamp(norm_advs, low, high)
 
-        # 1. Normalización y Quantile Clipping de Ventajas
-        advs = self.advantages[:n_steps]
-        adv_mean = advs.mean()
-        adv_std = advs.std() + 1e-8
-        norm_advs = (advs - adv_mean) / adv_std
-
-        if self.q_low is not None and self.q_high is not None:
-            low_val = torch.quantile(norm_advs, self.q_low)
-            high_val = torch.quantile(norm_advs, self.q_high)
-            norm_advs = torch.clamp(norm_advs, low_val, high_val)
-
-        # 2. Bucle de Épocas PPO
         for _ in range(update_epochs):
-            permutation = torch.randperm(total_samples)
-
-            for start_idx in range(0, total_samples, batch_size):
-                batch_indices = permutation[start_idx : start_idx + batch_size]
-
-                # Desenrollar índice plano a (step_idx, denoising_idx)
-                step_inds = batch_indices // self.ft_denoising_steps
-                denoise_inds = batch_indices % self.ft_denoising_steps
-
-                # Empaquetar observación sensorial
-                batch_obs = {
-                    "observation.state": self.obs_state[step_inds].to(self.device, non_blocking=True),
-                    "observation.image": self.obs_image[step_inds].to(self.device, non_blocking=True),
-                }
-
-                # Extraer par de transición en la cadena de difusión
-                chains_step = self.chains[step_inds]  # [B, ft_steps+1, H, D]
-                # Indexar para cada elemento su correspondiente denoise_inds
-                b_range = torch.arange(len(step_inds))
-                chains_prev = chains_step[b_range, denoise_inds].to(self.device, non_blocking=True)
-                chains_next = chains_step[b_range, denoise_inds + 1].to(self.device, non_blocking=True)
-
-                old_lps = self.logprobs[step_inds][b_range, denoise_inds].to(self.device, non_blocking=True)
-                batch_returns = self.returns[step_inds].to(self.device, non_blocking=True)
-                batch_values = self.values[step_inds].to(self.device, non_blocking=True)
-                batch_advs = norm_advs[step_inds].to(self.device, non_blocking=True)
-                batch_denoise_inds = denoise_inds.to(self.device, non_blocking=True)
-
+            perm = torch.randperm(total)
+            for s in range(0, total, batch_size):
+                idx = perm[s: s + batch_size]
+                step_i = idx // (E * K)
+                env_i = (idx // K) % E
+                k_i = idx % K
+                dev = self.device
                 yield {
-                    "obs": batch_obs,
-                    "chains_prev": chains_prev,
-                    "chains_next": chains_next,
-                    "denoising_inds": batch_denoise_inds,
-                    "returns": batch_returns,
-                    "old_values": batch_values,
-                    "advantages": batch_advs,
-                    "old_logprobs": old_lps,
+                    "encoded": {"features": self.features[step_i, env_i].to(dev, non_blocking=True),
+                                "state": self.state[step_i, env_i].to(dev, non_blocking=True)},
+                    "chains_prev": self.chains[step_i, env_i, k_i].to(dev, non_blocking=True),
+                    "chains_next": self.chains[step_i, env_i, k_i + 1].to(dev, non_blocking=True),
+                    "denoising_inds": k_i.to(dev),
+                    "returns": self.returns[step_i, env_i].to(dev, non_blocking=True),
+                    "old_values": self.values[step_i, env_i].to(dev, non_blocking=True),
+                    "advantages": norm_advs[step_i, env_i].to(dev, non_blocking=True),
+                    "old_logprobs": self.logprobs[step_i, env_i, k_i].to(dev, non_blocking=True),
                 }

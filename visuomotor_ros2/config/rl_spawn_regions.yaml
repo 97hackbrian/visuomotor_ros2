@@ -1,0 +1,27 @@
+# Regiones de aparición del objeto para el RL (DPPO) en simulación.
+# Lo lee visuomotor_ros2/spawn_sampler.py cuando `spawn_regions_file` apunta a este archivo
+# (ruta absoluta o relativa al repo, /ros en el contenedor). Con `spawn_regions_file` vacío
+# el entorno usa la caja spawn_x/y/yaw_* de rl_training_params.yaml (región `legacy_box`).
+#
+# Las regiones reales (anillo exterior, etc.) se definen después con mediciones de alcance;
+# esta es solo una región de ejemplo igual a la caja actual.
+
+frame: world                  # coordenadas de Isaac enviadas por /respawn
+spawn_z: 0.44                 # altura de aparición sobre la mesa [m]
+
+regions:
+  - name: id                  # etiqueta que se registra en info["spawn_region"]
+    weight: 1.0               # peso relativo para elegir la región (se normaliza)
+    x: [-0.42, -0.38]         # [min, max] en X del mundo
+    y: [-1.08, -0.56]         # [min, max] en Y del mundo
+    yaw: [-3.1415, 3.1415]    # [min, max] del giro del objeto [rad]
+    no_rotation_edge_margin: [0.02, 0.02]   # opcional: a menos de este margen (x, y) del borde, yaw = 0
+    exclude_boxes: []                       # opcional: [{x: [min, max], y: [min, max]}]
+
+feasible_polygon: []          # opcional: [[x, y], ...] en el mundo; vacío = sin restricción
+
+exclude_points:               # poses retenidas para evaluación (no se usan en entrenamiento)
+  file: ""                    # JSON: lista de {x, y} o {"poses": [{x, y, ...}]}
+  min_dist_m: 0.02            # distancia xy mínima a esos puntos [m]
+
+max_rejections: 1000          # intentos por muestra antes de fallar con error claro

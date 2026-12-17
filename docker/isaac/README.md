@@ -204,3 +204,4 @@ El script **no** lo hace; hacerlo solo con decisión del usuario.
   estar en el mismo daemon rootless para hablar con Isaac. Ver `README_DOCKER_ROOTLESS.md`.
 - **Variables**: `ISAAC_NAME`, `ISAAC_IMAGE`, `ISAAC_DIGEST`, `ISAAC_CACHE_ROOT`, `ROBO_IMITATE_DIR`, `ISAAC_SHM`,
   `ISAAC_UID`, `ISAAC_BASE_IMAGE`, `ISAAC_HOSTNAME`, `ISAAC_X11_DIR`, `ISAAC_XAUTH_SOURCE`, `ISAAC_XAUTH_COPY`.
+- **Resolución de la cámara ROS**: `CAMERA_RESOLUTION` (`256x256` por defecto, `native` o `WxH`) la lee `headless_autorun.py` dentro de Isaac; `run_headless_system.sh` la exporta (ver `tools/sim/RL_SIM_README.md`).

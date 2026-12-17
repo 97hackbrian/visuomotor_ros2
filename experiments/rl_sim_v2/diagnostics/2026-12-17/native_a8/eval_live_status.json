@@ -1,0 +1,12 @@
+{
+ "phase": "finished",
+ "n_total": 4,
+ "n_done": 4,
+ "model": "base",
+ "pose_id": "ob5",
+ "tier": "id",
+ "eta_s": 0,
+ "updated_utc": "2026-12-17T13:39:11Z",
+ "instance_id": "42",
+ "pose_set": "diag_oldbench_2026-12-17"
+}

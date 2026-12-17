@@ -1,0 +1,87 @@
+{
+ "controller_after_init": {
+  "solver.error_scale": 0.25,
+  "pd_gains.trans_x.p": 10.0,
+  "pd_gains.trans_y.p": 10.0,
+  "pd_gains.trans_z.p": 10.0,
+  "pd_gains.rot_x.p": 5.0,
+  "pd_gains.rot_y.p": 5.0,
+  "pd_gains.rot_z.p": 5.0
+ },
+ "resets": [
+  {
+   "initial_obj_pos": [
+    0.2475699484348297,
+    0.05093298852443695,
+    0.01366731058806181
+   ],
+   "spawn_pose": [
+    -0.389,
+    -0.789,
+    0.44,
+    0.0
+   ],
+   "spawn_region": "live_check",
+   "state_q": [
+    -1.0,
+    -0.0003000000142492354,
+    0.0006000000284984708,
+    0.0006000000284984708
+   ],
+   "hold_drift_mm": 0.46018264806205106,
+   "min_qw_hold": 0.0005702340276911855
+  },
+  {
+   "initial_obj_pos": [
+    0.2271958291530609,
+    -0.04912695661187172,
+    0.013667566701769829
+   ],
+   "spawn_pose": [
+    -0.409,
+    -0.889,
+    0.44,
+    1.0
+   ],
+   "spawn_region": "live_check",
+   "reset_home_err_mm": 0.8596325022952543,
+   "reset_home_err_deg": 0.15099840581617843,
+   "reset_home_sim_s": 0.31111111100017297,
+   "joint_unwound": true,
+   "joints_before_deg": [
+    -0.01,
+    2.11,
+    75.46,
+    -179.93,
+    -73.48,
+    179.94
+   ],
+   "joint_unwind_err_deg": 0.007080913562723672,
+   "joints_after_deg": [
+    -0.06,
+    2.08,
+    75.49,
+    0.57,
+    73.53,
+    -0.3
+   ],
+   "state_q": [
+    -1.0,
+    9.999999747378752e-05,
+    0.0010999999940395355,
+    0.00019999999494757503
+   ],
+   "hold_drift_mm": 0.4381087859165143,
+   "min_qw_hold": 0.00013983350072521716
+  }
+ ],
+ "controller_end": {
+  "solver.error_scale": 0.25,
+  "pd_gains.trans_x.p": 10.0,
+  "pd_gains.trans_y.p": 10.0,
+  "pd_gains.trans_z.p": 10.0,
+  "pd_gains.rot_x.p": 5.0,
+  "pd_gains.rot_y.p": 5.0,
+  "pd_gains.rot_z.p": 5.0
+ }
+}

@@ -10,10 +10,11 @@ import numpy as np
 import math
 
 import einops
-from typing import Callable
+from typing import Callable, Sequence
 import torch.nn.functional as F 
 from huggingface_hub import PyTorchModelHubMixin
-from diffusers.schedulers.scheduling_ddim import DDIMScheduler
+from diffusers.schedulers.scheduling_ddim import DDIMScheduler, DDIMSchedulerOutput
+from diffusers.utils.torch_utils import randn_tensor
 from diffusers.schedulers.scheduling_ddpm import DDPMScheduler
 
 
@@ -316,6 +317,94 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
         return out
 
 
+class DDIMSchedulerPerDimClip(DDIMScheduler):
+    """DDIM con recorte de x0 POR DIMENSIÓN (último eje): ``[-r_d, r_d]`` en vez del escalar ``clip_sample_range``.
+
+    Con ``set_clip_range_per_dim(None)`` el ``step`` es exactamente el de ``DDIMScheduler``. Con rangos, copia el
+    ``step`` de diffusers (0.40) cambiando solo el recorte de ``pred_original_sample``. Sin sincronización
+    host-device en ``step``: los rangos se cachean como tensor por (device, dtype), así que es capturable en un
+    CUDA Graph siempre que una llamada previa (calentamiento) haya llenado la caché.
+    """
+
+    _per_dim_ranges: list[float] | None = None
+
+    def set_clip_range_per_dim(self, ranges: Sequence[float] | None) -> None:
+        if ranges is None:
+            self._per_dim_ranges = None
+        else:
+            r = [float(x) for x in ranges]
+            if not r or any(x <= 0.0 for x in r):
+                raise ValueError(f"clip_sample_range_per_dim debe ser no vacío y > 0. Got {r}.")
+            self._per_dim_ranges = r
+        self._per_dim_cache: dict = {}
+
+    @property
+    def clip_range_per_dim(self) -> list[float] | None:
+        return None if self._per_dim_ranges is None else list(self._per_dim_ranges)
+
+    def _range_tensor(self, like: Tensor) -> Tensor:
+        key = (like.device, like.dtype)
+        cache = self.__dict__.setdefault("_per_dim_cache", {})
+        t = cache.get(key)
+        if t is None:
+            t = torch.tensor(self._per_dim_ranges, device=like.device, dtype=like.dtype)
+            cache[key] = t
+        return t
+
+    def step(self, model_output, timestep, sample, eta=0.0, use_clipped_model_output=False,
+             generator=None, variance_noise=None, return_dict=True):
+        if self._per_dim_ranges is None:
+            return super().step(model_output, timestep, sample, eta=eta,
+                                use_clipped_model_output=use_clipped_model_output, generator=generator,
+                                variance_noise=variance_noise, return_dict=return_dict)
+        if self.num_inference_steps is None:
+            raise ValueError("Number of inference steps is 'None', you need to run 'set_timesteps' after creating the scheduler")
+        prev_timestep = timestep - self.config.num_train_timesteps // self.num_inference_steps
+        alpha_prod_t = self.alphas_cumprod[timestep]
+        alpha_prod_t_prev = self.alphas_cumprod[prev_timestep] if prev_timestep >= 0 else self.final_alpha_cumprod
+        beta_prod_t = 1 - alpha_prod_t
+
+        if self.config.prediction_type == "epsilon":
+            pred_original_sample = (sample - beta_prod_t ** (0.5) * model_output) / alpha_prod_t ** (0.5)
+            pred_epsilon = model_output
+        elif self.config.prediction_type == "sample":
+            pred_original_sample = model_output
+            pred_epsilon = (sample - alpha_prod_t ** (0.5) * pred_original_sample) / beta_prod_t ** (0.5)
+        elif self.config.prediction_type == "v_prediction":
+            pred_original_sample = (alpha_prod_t**0.5) * sample - (beta_prod_t**0.5) * model_output
+            pred_epsilon = (alpha_prod_t**0.5) * model_output + (beta_prod_t**0.5) * sample
+        else:
+            raise ValueError(f"prediction_type given as {self.config.prediction_type} must be one of "
+                             "`epsilon`, `sample`, or `v_prediction`")
+
+        # Recorte de x0 por dimensión (único cambio respecto a diffusers)
+        if self.config.thresholding:
+            pred_original_sample = self._threshold_sample(pred_original_sample)
+        elif self.config.clip_sample:
+            r = self._range_tensor(pred_original_sample)
+            pred_original_sample = torch.minimum(torch.maximum(pred_original_sample, -r), r)
+
+        variance = self._get_variance(timestep, prev_timestep)
+        std_dev_t = eta * variance ** (0.5)
+        if use_clipped_model_output:
+            pred_epsilon = (sample - alpha_prod_t ** (0.5) * pred_original_sample) / beta_prod_t ** (0.5)
+        pred_sample_direction = (1 - alpha_prod_t_prev - std_dev_t**2) ** (0.5) * pred_epsilon
+        prev_sample = alpha_prod_t_prev ** (0.5) * pred_original_sample + pred_sample_direction
+
+        if eta > 0:
+            if variance_noise is not None and generator is not None:
+                raise ValueError("Cannot pass both generator and variance_noise. Please make sure that either "
+                                 "`generator` or `variance_noise` stays `None`.")
+            if variance_noise is None:
+                variance_noise = randn_tensor(model_output.shape, generator=generator,
+                                              device=model_output.device, dtype=model_output.dtype)
+            prev_sample = prev_sample + std_dev_t * variance_noise
+
+        if not return_dict:
+            return (prev_sample, pred_original_sample)
+        return DDIMSchedulerOutput(prev_sample=prev_sample, pred_original_sample=pred_original_sample)
+
+
 def _make_noise_scheduler(name: str, **kwargs: dict) -> DDPMScheduler | DDIMScheduler:
     """
     Factory for noise scheduler instances of the requested type. All kwargs are passed
@@ -379,6 +468,10 @@ class DiffusionModel(nn.Module):
             clip_sample_range=config.clip_sample_range,
             prediction_type=config.prediction_type,
         )
+        if config.clip_sample_range_per_dim is not None and config.noise_scheduler_type == "DDIM":
+            # Recorte de x0 por dimensión: subclase con la misma config que el DDIMScheduler normal
+            self.noise_scheduler = DDIMSchedulerPerDimClip.from_config(self.noise_scheduler.config)
+            self.noise_scheduler.set_clip_range_per_dim(config.clip_sample_range_per_dim)
 
         if config.num_inference_steps is None:
             self.num_inference_steps = self.noise_scheduler.config.num_train_timesteps

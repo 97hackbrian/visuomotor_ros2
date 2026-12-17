@@ -1,0 +1,5 @@
+# Cuadros crudos de diagnósticos y sondas (pesados; se regeneran con sus scripts). Se versionan CSV, JSON, logs,
+# notas y figuras de resumen.
+diagnostics/**/img_*.png
+feasibility/**/visibility_frames/
+feasibility/**/visibility_partial_run1/

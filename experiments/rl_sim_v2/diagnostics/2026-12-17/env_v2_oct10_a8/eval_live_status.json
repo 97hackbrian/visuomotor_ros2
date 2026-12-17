@@ -1,0 +1,12 @@
+{
+ "phase": "finished",
+ "n_total": 10,
+ "n_done": 10,
+ "model": "base",
+ "pose_id": "oct10",
+ "tier": "id",
+ "eta_s": 0,
+ "updated_utc": "2026-12-17T19:35:54Z",
+ "instance_id": "0",
+ "pose_set": "oct_benchmark_2026-10-27"
+}

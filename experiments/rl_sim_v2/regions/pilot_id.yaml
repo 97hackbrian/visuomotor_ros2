@@ -1,0 +1,56 @@
+# Piloto RL v2 (2026-12-17): solo la zona de las demos v7.
+# Región 'id' = caja del casco de v7 en link_base x [0,20; 0,31], y [-0,22; 0,265] llevada al mundo con
+# experiments/rl_sim_v2/feasibility/2026-12-17/world_to_link_base.json. feasible_polygon = polígono de
+# edges.json (la herramienta no cae de la placa con yaw 0 ni 90°, margen 2 cm). Sin poses de evaluación
+# excluidas todavía (exclude_points vacío): para la corrida larga usar el archivo de regiones final.
+frame: world
+spawn_z: 0.44
+regions:
+- name: id
+  weight: 1.0
+  x:
+  - -0.4371
+  - -0.3257
+  y:
+  - -1.0601
+  - -0.5747
+  yaw:
+  - -3.1416
+  - 3.1416
+feasible_polygon:
+- - -0.3395
+  - -0.825
+- - -0.3379
+  - -0.7993
+- - -0.3287
+  - -0.7537
+- - -0.328
+  - -0.6512
+- - -0.4
+  - -0.5562
+- - -0.5106
+  - -0.5581
+- - -0.6375
+  - -0.5875
+- - -0.5366
+  - -0.7684
+- - -0.5277
+  - -0.825
+- - -0.7973
+  - -0.9896
+- - -0.6518
+  - -1.0768
+- - -0.5028
+  - -1.0733
+- - -0.4
+  - -1.0736
+- - -0.3177
+  - -1.0236
+- - -0.3287
+  - -0.8963
+- - -0.3379
+  - -0.8507
+exclude_points:
+  file: ''
+  min_dist_m: 0.02
+max_rejections: 1000

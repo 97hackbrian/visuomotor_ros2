@@ -128,6 +128,8 @@ class DiffusionConfig:
     prediction_type: str = "epsilon"
     clip_sample: bool = True
     clip_sample_range: float = 1.0
+    # Rango de recorte de x0 por dimensión de la acción (solo DDIM; None = el escalar ``clip_sample_range``)
+    clip_sample_range_per_dim: list[float] | None = None
 
     # Inference
     # DDIM supports far fewer sampling steps than num_train_timesteps without much
@@ -291,5 +293,10 @@ class DiffusionConfig:
                 f"`noise_scheduler_type` must be one of {supported_noise_schedulers}. "
                 f"Got {self.noise_scheduler_type}."
             )
+        if self.clip_sample_range_per_dim is not None:
+            act_dim = self.output_shapes["action"][0]
+            if len(self.clip_sample_range_per_dim) != act_dim or any(r <= 0 for r in self.clip_sample_range_per_dim):
+                raise ValueError(f"`clip_sample_range_per_dim` debe tener {act_dim} valores > 0. "
+                                 f"Got {self.clip_sample_range_per_dim}.")
 
 

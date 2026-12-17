@@ -1,0 +1,4 @@
+Base train_500_dataV7_fixed, determinista, n_action_steps 8, en las 10 poses del benchmark de octubre (oct_poses.json; octubre: 8/10).
+Evaluador real (tools/sim/eval_policies_sim.py) con el entorno corregido el 2026-12-17: cámara nativa 1280x720 + INTER_AREA,
+paso de control 50 ms sim, objetivos directo a /target_frame, cuaternión del estado qw>=0, controlador 10/5 y error_scale 0.25,
+reset en tiempo sim con las juntas llevadas a la HOME no volteada, corte de la pinza -0.005. Una instancia (dominio 42, portátil).

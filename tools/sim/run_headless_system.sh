@@ -11,6 +11,7 @@
 # ==============================================================================
 
 set -uo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/sim_cleanup_lib.sh"
 
 # Colores terminales
 RED='\033[0;31m'
@@ -55,7 +56,12 @@ show_help() {
     echo -e "  --checkpoint, -c RUTA   Ruta del checkpoint (en modo inference o rl)"
     echo -e "  --dp_ckpt RUTA          Ruta del checkpoint Solo DP (en modo benchmark)"
     echo -e "  --rl_ckpt RUTA          Ruta del checkpoint DP+RL (en modo benchmark)"
-    echo -e "  --max_steps, --steps NUM Pasos máximos por episodio en evaluación/benchmark (defecto: 2400 / 120s)\n"
+    echo -e "  --max_steps, --steps NUM Pasos máximos por episodio en evaluación/benchmark (defecto: 2400 / 120s)"
+    echo -e "\nVariables de entorno:"
+    echo -e "  CAMERA_RESOLUTION       Resolución de la cámara ROS en Isaac: 256x256 (defecto), native (la del stage,"
+    echo -e "                          1280x720; la que usó v7) o WxH (p. ej. 640x360). Ver headless_autorun.py"
+    echo -e "  RENDER_PROFILE          fast (defecto: sin oclusión ambiental ni reflejos, más rápido) o gui (render del"
+    echo -e "                          stage, como la GUI con que se grabó v7)\n"
     exit "$code"
 }
 
@@ -161,15 +167,7 @@ if [[ "$MODE" == "stop" ]]; then
     if docker ps -q -f name="^/${ROS_CONTAINER}$" | grep -q .; then
         echo -e "  [2/2] Deteniendo nodos y controladores en ${ROS_CONTAINER}..."
         docker exec ${USER_FLAGS} "${ROS_CONTAINER}" bash -c "
-            pkill -9 -f 'lite6_cartesian' 2>/dev/null || true
-            pkill -9 -f 'ros2_control_node' 2>/dev/null || true
-            pkill -9 -f 'pose_smoother' 2>/dev/null || true
-            pkill -9 -f 'spawner' 2>/dev/null || true
-            pkill -9 -f 'pickup_approximate' 2>/dev/null || true
-            pkill -9 -f 'rl_train_node' 2>/dev/null || true
-            pkill -9 -f 'policy_node' 2>/dev/null || true
-            pkill -9 -f 'robot_state_publisher' 2>/dev/null || true
-            pkill -9 -f 'republish' 2>/dev/null || true
+            $(sim_pkill_script "${SIM_ROS_KILL_PATTERNS[@]}")
             rm -f /tmp/pickup_inst_*.done /tmp/*.pid 2>/dev/null || true
             source /opt/ros/jazzy/setup.bash 2>/dev/null && ros2 daemon stop 2>/dev/null || true
         " 2>/dev/null || true
@@ -203,15 +201,7 @@ cleanup() {
     if docker ps -q -f name="^/${ROS_CONTAINER}$" | grep -q .; then
         echo -e "[CLEANUP] Finalizando nodos en ${ROS_CONTAINER}..."
         docker exec ${USER_FLAGS} "${ROS_CONTAINER}" bash -c "
-            pkill -9 -f 'pickup_approximate' 2>/dev/null || true
-            pkill -9 -f 'rl_train_node' 2>/dev/null || true
-            pkill -9 -f 'policy_node' 2>/dev/null || true
-            pkill -9 -f 'lite6_cartesian' 2>/dev/null || true
-            pkill -9 -f 'ros2_control_node' 2>/dev/null || true
-            pkill -9 -f 'pose_smoother' 2>/dev/null || true
-            pkill -9 -f 'spawner' 2>/dev/null || true
-            pkill -9 -f 'robot_state_publisher' 2>/dev/null || true
-            pkill -9 -f 'republish' 2>/dev/null || true
+            $(sim_pkill_script "${SIM_ROS_KILL_PATTERNS[@]}")
             rm -f /tmp/pickup_inst_*.done /tmp/*.pid 2>/dev/null || true
             source /opt/ros/jazzy/setup.bash 2>/dev/null && ros2 daemon stop 2>/dev/null || true
         " 2>/dev/null || true
@@ -317,6 +307,7 @@ if [ "$INSTANCES" -eq 1 ]; then
             export LD_LIBRARY_PATH=\"/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}\"
             export OMNI_KIT_ACCEPT_EULA=YES
             export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
+            export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
             /isaac-sim/isaac-sim.streaming.sh --no-window \
                 --/app/omni.graph.scriptnode/enable_opt_in=false \
                 --/app/omni.graph.scriptnode/opt_in=true \
@@ -364,6 +355,7 @@ else
                 export LD_LIBRARY_PATH=\"/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}\"
                 export OMNI_KIT_ACCEPT_EULA=YES
                 export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
+                export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
                 /isaac-sim/isaac-sim.streaming.sh --no-window \
                     --/app/livestream/port=$((8211 + k - 1)) \
                     --/exts/omni.services.transport.server.http/port=$((8011 + k - 1)) \
@@ -392,7 +384,7 @@ fi
 # ------------------------------------------------------------------------------
 echo -e "${CYAN}[3/5] Sondeando bus DDS para tópicos /rgb e /isaac/joint_states (${INSTANCES} instancia(s))...${NC}"
 
-MAX_WAIT=300
+MAX_WAIT="${SIM_TOPIC_WAIT_S:-300}"   # s; el primer arranque tras docker start o un render nuevo compila shaders
 
 for ((k=1; k<=INSTANCES; k++)); do
     CURR_DOMAIN=$((42 + k - 1))
@@ -450,11 +442,7 @@ echo -e "${CYAN}[4/5] Lanzando pila cinemática cartesiana en ${ROS_CONTAINER} (
 
 # Limpiar exhaustivamente instancias previas de controladores y nodos en ROS_CONTAINER
 docker exec ${USER_FLAGS} "${ROS_CONTAINER}" bash -c "
-    pkill -9 -f 'ros2_control_node' 2>/dev/null || true
-    pkill -9 -f 'pose_smoother' 2>/dev/null || true
-    pkill -9 -f 'spawner' 2>/dev/null || true
-    pkill -9 -f 'pickup_approximate' 2>/dev/null || true
-    pkill -9 -f 'lite6_cartesian' 2>/dev/null || true
+    $(sim_pkill_script "${SIM_ROS_PRELAUNCH_PATTERNS[@]}")
     rm -f /tmp/pickup_inst_*.done /tmp/*.pid 2>/dev/null || true
 " 2>/dev/null || true
 sleep 1
@@ -698,6 +686,7 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
                 # 1. Matar exhaustivamente todos los nodos y procesos de esa instancia por ROS_DOMAIN_ID
                 docker exec ${USER_FLAGS} "${ROS_CONTAINER}" bash -c "
                     for pid in \$(pgrep -u 1000); do
+                        [ \"\$pid\" = \"\$\$\" ] && continue
                         if [ -f \"/proc/\$pid/environ\" ] && grep -qz \"^ROS_DOMAIN_ID=${c_dom}\$\" \"/proc/\$pid/environ\" 2>/dev/null; then
                             kill -9 \"\$pid\" 2>/dev/null || true
                         fi
@@ -707,7 +696,7 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
 
                 # 3. Matar el proceso Kit de Isaac Sim en el puerto de esa instancia
                 docker exec "${ISAAC_CONTAINER}" bash -c "
-                    pkill -9 -f 'port=${c_port}' 2>/dev/null || true
+                    pkill -9 -f '[p]ort=${c_port}' 2>/dev/null || true
                 " 2>/dev/null || true
                 sleep 2
 
@@ -721,6 +710,7 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
                     export LD_LIBRARY_PATH=\"/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}\"
                     export OMNI_KIT_ACCEPT_EULA=YES
                     export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
+                    export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
                     /isaac-sim/isaac-sim.streaming.sh --no-window \
                         --/app/livestream/port=${c_port} \
                         --/exts/omni.services.transport.server.http/port=${c_http} \

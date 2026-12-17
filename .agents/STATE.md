@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-17 (Isaac Sim 6.0 instalado y verificado con Docker rootless en `practicas-Disc`, contenedor `isaac-sim-6.0-x11` `healthy`; instalador `docker/isaac/` unificado rootful/rootless con X11 por cookie; rootful intacto. Pendiente previo: evaluación en robot de los modelos T, Jetson y robot apagados).
+> **Última actualización:** 2026-12-17 (RL en simulación v2 en curso en el portátil; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,51 +13,52 @@
 
 ## 1. Qué corre ahora
 
-- **T2 (R1+5a) y T7 (R0+5a): corridas detenidas por el cuelgue (2026-12-12 noche), evaluación offline terminada y épocas elegidas (2026-12-14).**
-  - T2 quedó en la época 110 (checkpoint hasta e100; murió con `free(): corrupted unsorted chunks`) y T7 en la 110
-    (checkpoint e110; cuelgue sin mensaje en el límite de la 115). El usuario eligió no reanudar y evaluar lo guardado.
-  - Reproducción de la ruta de la Jetson (48 demos, auto-stop 0,60 × 5, semilla 0 en los 21 checkpoints; semillas 1 y 2
-    en las ganadoras; 25 replays, todos completos). **Épocas elegidas: T2 e30 y T7 e30.** Fallas s0/s1/s2: T2 e30 =
-    `10 / 11 / 14` (parada si para 17,4 / 16,6 / 18,3 mm; e20 y e10 a una falla en s0) y T7 e30 = `8 / 7 / 9`
-    (17,4 / 14,1 / 17,9 mm), el T con menos fallas. Registro: `experiments/replay_v8v9fd_T2_T7/README.md` (§7–§9),
-    `summary.md`/`summary.json`.
-  - **El equipo de escritorio es inestable:** con 2 replays en paralelo murieron 16 de 21 con SIGSEGV/SIGILL. Es un
-    i9-13900K (Raptor Lake, la familia con degradación conocida; microcódigo 0x133, BIOS 3201 del 2026-01-15).
-    Workaround que completa: un replay a la vez, 1 hilo de BLAS/OpenMP y `taskset -c 16-31` (núcleos E). Hasta revisar
-    el CPU (BIOS/Intel Default o RMA), no lanzar entrenamientos ni evaluaciones largas en paralelo en este PC.
-  - **Archivado hecho (2026-12-14):** carpetas completas de T2 y T7 en `/mnt/wdc/backup_bc/train_dec_v1/runs/`
-    (`..._R1_5a...tar`, 1 971 886 080 B; `..._R0_5a...tar`, 2 112 040 960 B; `tar -df` COMPARE OK y sha256 recomprobado
-    desde el WD, con `archivo.log`). Paquetes de despliegue en `deploy_bundles/`: **T2_e30**, **T7_e30**, **T4_e40**,
-    **T5_e40** y **T6_e40** (cada uno con `SHA256SUMS` verificado y README) para `lab.sh model-push`. Todo offline: nada
-    de T probado en el robot. T1 e35 y T3 e35 no están en el WD.
-- **Nada entrena en el equipo de escritorio (2026-12-11 19:00 -0300); `disk_watch` sigue activo en tmux.**
-  - **T6 = R2+5b, T4 = R0 y T5 = R1+5b terminaron completos (150/150 épocas, `--save_every 10`)** el 2026-12-11, se evaluaron por reproducción **offline** de la ruta de la Jetson (`experiments/replay_v8v9fd_T4_T5_T6/README.md`), se archivaron verificados (`SHA256=OK`, `COMPARE=OK`) en `/mnt/wdc/backup_bc/train_dec_v1/runs/*.tar` y se borraron de `visuomotor_core/outputs/` en este equipo a pedido del usuario para liberar `$R` (~12,4 GiB libres).
-  - **Reproducción offline de la ruta de la Jetson (48 demos, auto-stop 0,60 × 5, 3 semillas; época ganadora `epoch_40` en los tres):** **T4 e40** = `10 / 11 / 11` fallas (`19/20` paradas en v9; mediana si para `17,7 / 16,4 / 16,1 mm`), empata con `T3 e35`; **T6 e40** = `11 / 12 / 13` fallas (`19/20` en v9; `16,0 / 15,0 / 18,2 mm`; mejor en Free-Drive `14,4 mm` y alturas baja/media `10,1 / 15,5 mm`); **T5 e40** = `12 / 11 / 15` fallas (`16,9 / 13,4 / 19,0 mm`). En e70–e150 suben las demos sin parar de 2–4 a 5–6 por menor recall en la racha de 5 pasos.
-  - **Barrido offline del auto-stop (2026-12-12, `experiments/autostop_sweep_v8v9fd/README.md`):** 24 trazas de replay (T4/T6 e40/e70/e150, T5 e40/e150; 3 semillas) sobre las 48 demos. Con selección leave-one-out solo **T6 e40 0,70 × 10** mejora (12,0 → 10,3 fallas; mediana de parada 16,4 → 13,1 mm, p90 31,9 → 24,4), a costa de más demos sin parar (4–6 → 5–7) y +0,25 s de paciencia. T4 y T5: su LOO calibrado es peor que 0,60 × 5. Calibrar con 48 demos es inestable (con T1/T3 e35 el mismo barrido empeora) y la falla offline sobrecuenta. **Nada probado en el robot**; la Jetson sigue en 0,60 × 5.
-- **Épocas elegidas de toda la familia T (offline):** T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30 y T7 e30.
-  Paquetes en `deploy_bundles/` del WD; T1/T3 (elegidos desde el portátil con 3 semillas y lazo cerrado simulado,
-  `experiments/replay_v8v9fd_T1_T3/README.md`) no están en el WD y se probaron en el robot el 2026-12-07 (§3).
-- **Dataset único rearmado (2026-12-06):** veredicto LISTO (469 demos, cuadros utilizables 99,9 %). IDÉNTICO a `06b`
-  (árbol, bytes y sha256), así que su `_geom` vale para `06b`.
-- **Archivo al WD (2026-12-06, verificado):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/` (el PC pasó de 25
-  a 211 GB libres; registro en `experiments/dataset_archive/2026-12-06/README.md`). `v7_done_fixed` quedó en `respaldo/`.
-- **Isaac Sim 6.0 con Docker rootless en `practicas-Disc` (2026-12-17, verificado):**
-  - Contenedor `isaac-sim-6.0-x11` (`healthy`, perfil `gui`, `DISPLAY=:20.0`) con imagen
-    `nvcr.io/nvidia/isaac-sim:6.0.0` fijada por digest `sha256:68735a60...`; GPU RTX 4090,
-    datos en `/mnt/datadrive/hackbrian/docker_rootless/` y `robo_imitate` en
-    `/mnt/datadrive/hackbrian/robo_imitate`. GUI y headless (`new_world_3.usda`,
-    `Stage cargado exitosamente`) probados. El rootful no se tocó (`telegraf` activo,
-    `/etc/docker/daemon.json` intacto).
-  - Instalador `docker/isaac/isaac_container.sh` detecta rootful/rootless: `prepare` usa
-    `1234:1234` en rootful o `1234:0` + directorios `2775` en rootless; GUI por cookie X11
-    (`compose.x11-cookie.yaml`, `refresh-x11`, sin `xhost +local:`); `pull` por digest.
-    Documentación en `docker/isaac/README.md` y `README_DOCKER_ROOTLESS.md`; detalle en
-    conocimiento 24 y lección 61 de `context.md`.
-  - Limitación: con `slirp4netns --detach-netns`, Isaac rootless sale a internet pero no
-    comparte DDS/multicast con el daemon rootful donde está `visuomotor_ros2`; el
-    orquestador `run_headless_system.sh` completo no se probó en rootless.
-- **Jetson y robot (2026-12-07, cerrada):** código `951c115` e imagen reconstruida; apagados (brazo fuera de HOME3).
-  Próxima sesión: `lab.sh check`, `model-push` de los T elegidos, HOME3 con confirmación y `trial_tmux.sh up`.
+- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`; empezó el 2026-12-17, en curso, en el portátil `raider`).**
+  Pedido: más iteraciones, métricas rigurosas para el informe final y poses fuera de v7. Decisiones del usuario: base
+  con código corregido (la corrida vieja `dppo_v7_rl_finetuned` es solo referencia), éxito disperso y región dataset +
+  anillo exterior sin que la herramienta caiga de la placa ni quede fuera del alcance.
+  - Corrida vieja: KL sobre el límite en 195/195 iteraciones, log-prob saturado, timeout contado como éxito. Sin mejora.
+  - Cobertura v7 en `link_base` (667 demos, cierre de pinza): x 0,196–0,313 m, y −0,228–0,273 m, yaw ±180° parejo. La
+    placa termina justo en el borde de v7 al frente y a los lados: lo único nuevo factible es la franja hacia la base
+    (x 0,13–0,20). Sondas en `experiments/rl_sim_v2/feasibility/2026-12-17/` (bordes, alcance 138/138, visibilidad 374/382).
+  - **Recorte de x0:** ±1 no deja ordenar fuera de la caja de acciones de v7; el usuario eligió ±1,8, aplicado SOLO a x
+    e y (`clip_sample_range_per_dim`; en z bajaría la brida bajo la placa). Antes: equivalencia en poses ID.
+  - **Entorno vs. lazo de v7 (2026-12-17):** la base fallaba todo en headless porque el entorno no reproducía el lazo de
+    control con que se grabó v7. Corregido y medido (detalle: conocimiento 25): paso de 50 ms sim (`control_schedule.py`),
+    cámara nativa 1280×720 + INTER_AREA (`CAMERA_RESOLUTION=native`), objetivos directo a `/target_frame` (sin
+    `pose_smoother`), estado con qw ≥ 0, controlador 10/5 + `error_scale` 0,25 (identificado reproduciendo acciones de
+    v7: 1,3 mm y 0,9° p50), reset en tiempo sim con las juntas a la HOME no volteada (la muñeca se enrollaba hasta el
+    límite de J4/J6) y corte de la pinza −0,005 (v7 solo tiene 0 y −0,01).
+    **Validación:** 8/8 episodios de v7 reproducidos (acciones grabadas, objeto donde agarró el experto) agarran a
+    0,6–2,5 mm y levantan 23–31 cm. Base desde HOME, 10 poses de octubre: 4/10 (octubre: 8/10; Fisher p ≈ 0,17).
+    Brillo +15 % frente a v7 (no viene de AO/reflejos: `RENDER_PROFILE=gui` igual), efecto pequeño en lazo abierto.
+  - **Atajo en v7:** el inicio del robot (aleatorio, Halton) está correlacionado con la pose del objeto (r = 0,975 en x y
+    0,941 en y): la base puede inferir el objeto desde el estado inicial. Evaluar siempre desde HOME (como octubre) y
+    contarlo como limitación del dataset.
+  - El portátil admite UNA instancia nativa: dos más la política agotaron los 8 GB de la GPU y cayeron las dos.
+  - Hecho (commit `rl(sim v2)` del 2026-12-17): núcleo DPPO + nodo, recorte por dimensión, evaluador `tools/sim/eval_policies_sim.py` (CRN,
+    sombra de recorte, modo estocástico), poses `make_eval_poses.py` (candidatos v1: 145 test + 44 val por nivel) + sonda,
+    RL multi-entorno (`multi_domain_envs.py`, `eval_sharded.sh`), `analyze_rl_eval.py`, limpieza del lanzador sin
+    autoeliminación (`sim_cleanup_lib.sh`).
+  - Siguiente: base comparable a octubre → visibilidad con la cámara nativa (sonda ya mide en la vista de la política)
+    → `eval_poses.json` preregistrado → equivalencia del recorte → n_action_steps y ruido → piloto RL → máquina potente
+    (preguntar cuál; si es el escritorio i9-13900K, ver su inestabilidad abajo).
+  - Restaurados del WD (sha256 OK, solo lectura): `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned`, `benchmark_comparison`.
+    Temporal que se borra con registro: `datasets/_tmp_v7_done_fixed_stride10.zarr`.
+- **Isaac Sim 6.0 con Docker rootless en `practicas-Disc` (2026-12-17, verificado; RTX 4090):** contenedor
+  `isaac-sim-6.0-x11` (`healthy`), imagen fijada por digest, datos en `/mnt/datadrive/hackbrian/docker_rootless/`;
+  instalador `docker/isaac/isaac_container.sh` unificado rootful/rootless con X11 por cookie (conocimiento 24, lección 61).
+  **Limitación:** con `slirp4netns` el Isaac rootless no comparte DDS con el `visuomotor_ros2` del daemon rootful; el
+  orquestador `run_headless_system.sh` no se probó ahí (importa para llevar el RL a esa máquina).
+- **Familia T (offline, cerrada el 2026-12-14):** épocas elegidas T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30 y T7 e30.
+  Fallas s0/s1/s2 en la ruta de la Jetson (48 demos): T7 e30 `8/7/9` (la mejor), T2 e30 `10/11/14`, T4 e40 `10/11/11`,
+  T6 e40 `11/12/13`, T5 e40 `12/11/15`. Detalle: `experiments/replay_v8v9fd_T*/README.md` y
+  `experiments/autostop_sweep_v8v9fd/README.md`. Carpetas completas y paquetes en `/mnt/wdc/backup_bc/train_dec_v1/`.
+- **El escritorio i9-13900K es inestable** (16 de 21 replays en paralelo murieron con SIGSEGV/SIGILL). Un trabajo a la
+  vez, 1 hilo de BLAS y `taskset -c 16-31` hasta revisar el CPU (BIOS/Intel Default o RMA).
+- **Archivo al WD (2026-12-06):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`
+  (`experiments/dataset_archive/2026-12-06/README.md`). `v7_done_fixed` está solo en `respaldo/`.
+- **Jetson y robot:** apagados desde el 2026-12-07 (código `951c115`, brazo fuera de HOME3).
 
 ## 2. Datasets (niveles de AGENTS §2.3)
 
@@ -73,9 +74,7 @@
 | Funcional | `demonstrations_real_v8_xarm5_2026-11-27.zarr` | Entrenó `train_real_v8x5_relative_ee_e400` (época 125 desplegada) |
 | Funcional | `demonstrations_real_v7_xarm5_v2.zarr` | Entrenó el v7 desplegado y es la referencia de `verify_training_dataset.py`. Para mezclar con v8, `v7_xarm5_v3` |
 
-- **Evaluación del dataset rearmado:** `datasets/evaluations_real_v8v9fd_xarm5/` (fig1–fig9). Los planos medidos llevan
-  el sesgo conocido: mesa base 0,044 m frente a ~0,015 m con cinta (+22 mm de v8 por ArUco y ~1,5 cm comunes;
-  conocimiento 19 §10). La lista de validación nueva cambia 16 demos v9: para comparar T1/T3/T6 se usa la de T1.
+- Evaluación del dataset único: `datasets/evaluations_real_v8v9fd_xarm5/` (sesgo de los planos medidos: conocimiento 19 §10).
 - **REPETIR v8, sin marcar:** `episode_237/248/249` (180°). Límite geométrico: 6 combinaciones sin final alcanzable.
 
 ## 3. Modelos
@@ -84,36 +83,22 @@
   = v7 época 200. Ensayo del 2026-11-30: v8 8/8 estándar (8/10 con todos), v7 6/7; detalle en
   `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
 - **v8 época 125:** elegida por comportamiento (F1 del done 0,761); conocimiento 20.
-- **T1 e35 y T3 e35 en el robot (2026-12-07, preliminar):** 8/8 paradas automáticas sobre la herramienta (4/4 cada uno),
-  a su altura, lentos; latencia 71–72 ms. Después, con distractores, el done cruzó en 19/31 (T3 18/26, T1 1/5) y
-  pasado el done la política sigue bajando 3–6 cm; el intento 30 llegó a z 0,162 m (el piso 0,15 es obligatorio).
-  Detalle: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`, knowledge 16 §7 y 23 §8.
-- **Archivados al disco (2026-12-06):** las corridas de simulación viejas (`train_*`, `train_500_dataV7_fixed`,
-  `dppo_v7_rl_finetuned`, `train_v8_*`) y los pilotos v7 de 40 épocas; `policy_params.yaml` y `rl_training_params.yaml`
-  apuntan a ellas, así que hay que restaurarlas con rsync antes de usar la simulación.
+- **T1 e35 y T3 e35 en el robot (2026-12-07, preliminar):** 8/8 paradas automáticas a la altura de la herramienta; con
+  distractores el done cruzó en 19/31 y pasado el done la política sigue bajando (piso 0,15 m obligatorio).
+  `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
+- **Simulación:** `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned` y `benchmark_comparison` restaurados del WD (§1);
+  el resto de las corridas de simulación sigue archivado.
 
 ## 4. Pendientes, en orden
 
-0. **Evaluación formal en el robot de los 9 modelos: todo listo en el PC; falta encender la Jetson (J0).**
-   - Plan pre-registrado: `docs/plans/plan_evaluacion_robot_real.md` (cambio del 2026-12-14 en su §12). **Olas por
-     prioridad offline:** W1 T7, T1, T3, T4 → W2 T2, T6, T5 (+ T1, T3 comparadores) → W3 e125, T4 (+ v7 en H0). El
-     usuario puede saltar a cualquier modelo (`MODEL=<ID> run_trial_fast.sh server-switch`; regla de conteo en §4.3).
-   - Programa: `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (474 intentos, 237 por ronda, semilla
-     20261214; `tools/xarm5/real_trials/make_eval_schedule.py --check`).
-   - Modelos: `deploy/jetson/models/<ID>/` (T1_e35, T2_e30, T3_e35, T4_e40, T5_e40, T6_e40, T7_e30; pesos fuera de git,
-     índice en su `README.md`). En la Jetson se montan en `/ros_ws/models` (`docker-compose.yml`) y se copian con
-     `JETSON_REPO=... lab.sh models-sync`.
-   - **J0 al encender la Jetson:** hora, bundle de `main`, `models-sync`, recrear el contenedor con
-     `docker compose -f docker-compose.yml up -d`, `models-sync` y `lab.sh check`.
-     Después, el piloto (M5 latencia, dry-run y 1 intento real por modelo).
-   - **Sin probar en la Jetson:** `models-sync`, `server-switch`, el chequeo servidor ↔ modelo y la captura nueva de
-     profundidad y pose completa del TCP (`depth_capture.py`, `pre_depth.png`, `final_depth.png`, `tcp_pose.npy`). Se
-     validan en el piloto. Las carpetas completas siguen en `/mnt/wdc/backup_bc/train_dec_v1/runs/` (`.tar` verificados).
-1. **Más pruebas de T1/T3 en el robot (pedido del usuario, «otro día»)** con la skill `xarm5-real-robot-trials` v0.3
-   (siempre en tmux): T1 frente a T3 en posiciones fijas (`placement=grid`, `done_mode=stop`) y escenas con distractores
-   etiquetadas; opcional, barrido offline de `n_action_steps` y DDIM, y más velocidad con código nuevo (OK del usuario).
-   Después, revisar la etiqueta del final de `episode_432/434/454/468`. Opcional fase G: **T6 e40 con 0,70 × 10**
-   (evidencia offline débil, §1), checkpoint extraído del `.tar`.
+0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
+   pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,
+   T4, v7), programa `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (474 intentos), modelos en
+   `deploy/jetson/models/<ID>/`. J0: hora, bundle de `main`, `models-sync`, recrear el contenedor, `lab.sh check`;
+   después el piloto (latencia, dry-run y 1 intento por modelo). Sin probar en la Jetson: `models-sync`,
+   `server-switch` y la captura de profundidad nueva.
+1. **Más pruebas de T1/T3 en el robot («otro día»):** T1 frente a T3 en posiciones fijas y escenas con distractores
+   (skill `xarm5-real-robot-trials` v0.3, en tmux); después revisar el final de `episode_432/434/454/468`.
 2. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°), con la skill `xarm5-real-robot-trials`.
 3. **Pendientes de la revisión del 2026-12-02 (decide el usuario):** scripts de Isaac Sim sin versionar;
    `docker_ros2.sh` ignorado por git; `test_vo_collector_node_sim.py` falla a veces en la suite completa.
@@ -128,9 +113,7 @@
   de cada movimiento (los scripts lo hacen), un solo responsable del puente por sesión y sin pinza (`gripper_type:=none`).
 - **Entrenamiento:** uno pesado a la vez. Hay 31 GB de RAM, y tres a la vez cerraron la sesión gráfica.
   - Usar `--num_workers 6 --prefetch_factor 2 --max_rss_gb 12`.
-- **Créditos (2026-11-27):** en esperas largas, como un entrenamiento, dejar una espera silenciosa que avise una sola
-  vez (al terminar o si falla), no un monitor que despierte al agente en cada evaluación. El usuario mira el avance
-  en tmux.
+- **Créditos:** en esperas largas, una espera silenciosa que avise una sola vez; el usuario mira el avance en tmux.
 - **Agentes (2026-11-29):** el principal razona, decide, revisa, valida y hace git (Opus); delega la exploración en
   `lector` (Haiku) y la programación en `programador` (Sonnet, prueba en el contenedor y no hace git), definidos en
   `.claude/agents/`.
@@ -154,20 +137,12 @@
 
 ## 6. Dónde está el detalle
 
-- **v8 de punta a punta:** `.agents/knowledge/19_v8_handheld_dataset_pipeline.md` (§1–9).
-  - Métricas y revisión: `datasets/evaluations_real_v8_xarm5/README.md`.
-- **Entrenamiento v8 y elección de la época:** `.agents/knowledge/20_v8_training.md` y el `README.md` de su carpeta
-  de salida.
-- **Recolección a mano (procedimiento que funcionó):** `.agents/skills/v8-handheld-demo-collection/SKILL.md`.
-- **Ensayos en el robot (de punta a punta, con argumentos):** skill `.agents/skills/xarm5-real-robot-trials/SKILL.md`, invocable en Claude Code como `/xarm5-real-robot-trials`.
-- **xArm5 real:** `.agents/knowledge/16_xarm5_real_hardware_bringup.md`.
-- **Free-Drive:** `docs/xarm5_free_drive/README.md`, conocimiento 21 y skill `xarm5-free-drive-collection`.
-- **Curación de v7 y acciones relativas:** `.agents/knowledge/17_real_vio_dataset_curation_and_relative_actions.md`.
-- **DROID-SLAM:** `.agents/knowledge/18_vio_estimator_selection_droid_slam.md` y la skill `droid-slam-offline-vio`.
-- **Lecciones y errores:** `context.md`. **Decisiones resumidas (ADR de CBM):** `.codebase-memory/adr.md`; si discrepa
-  con las fuentes, mandan las fuentes.
-- **Isaac Sim en Docker rootful/rootless:** `docker/isaac/README.md`, `docker/isaac/README_DOCKER_ROOTLESS.md` y
-  conocimiento 24.
+- v8: conocimiento 19 y 20, `datasets/evaluations_real_v8_xarm5/README.md`, skill `v8-handheld-demo-collection`.
+- Robot: conocimiento 16, skill `xarm5-real-robot-trials`; Free-Drive: conocimiento 21 y skill `xarm5-free-drive-collection`.
+- v7 real y acciones relativas: conocimiento 17; DROID-SLAM: conocimiento 18 y skill `droid-slam-offline-vio`.
+- RL en simulación: `tools/sim/RL_SIM_README.md`, conocimiento 25 (fidelidad del entorno) y 11, y `experiments/rl_sim_v2/`.
+- Lecciones: `context.md`. ADR de CBM: `.codebase-memory/adr.md` (si discrepa con las fuentes, mandan las fuentes).
+- Isaac Sim en Docker rootful/rootless: `docker/isaac/README.md`, `README_DOCKER_ROOTLESS.md` y conocimiento 24.
 
 ## 7. Retomar en 2 minutos
 
