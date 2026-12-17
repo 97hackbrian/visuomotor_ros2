@@ -1,0 +1,26 @@
+# ==============================================================================
+# Override X11 por cookie para isaac-gui (Docker rootful y rootless; sin xhost)
+# ==============================================================================
+# Se usa junto a compose.yaml:
+#   docker compose -f docker/isaac/compose.yaml \
+#                  -f docker/isaac/compose.x11-cookie.yaml \
+#                  --profile gui up -d isaac-gui
+#
+# Normalmente lo hace automáticamente:
+#   docker/isaac/isaac_container.sh create --display x11
+#   docker/isaac/isaac_container.sh refresh-x11   # tras reiniciar la sesión X11
+#
+# Variables que deben estar exportadas (isaac_container.sh las fija solo):
+#   ISAAC_HOSTNAME    nombre que aparece en `xauth list` (p. ej. practicas-Disc)
+#   ISAAC_XAUTH_COPY  copia de ~/.Xauthority legible por el UID 1234 de Isaac
+#                     (isaac_container.sh la crea con dueño 1234:0 en rootless
+#                     o 1234:1234 en rootful y modo 640). No montar ~/.Xauthority
+#                     directamente: el UID 1234 de la imagen no puede leerlo.
+# ==============================================================================
+services:
+  isaac-gui:
+    hostname: ${ISAAC_HOSTNAME}
+    environment:
+      XAUTHORITY: /isaac-sim/.Xauthority
+    volumes:
+      - ${ISAAC_XAUTH_COPY}:/isaac-sim/.Xauthority:ro

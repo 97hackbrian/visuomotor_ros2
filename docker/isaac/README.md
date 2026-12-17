@@ -1,17 +1,28 @@
-# Réplica del contenedor de Isaac Sim 6.0
+# Isaac Sim 6.0 en Docker (rootful y rootless)
 
 Script: `docker/isaac/isaac_container.sh` (`-h` muestra la ayuda).
-Sirve para recrear en otra máquina (con X11, Wayland o solo headless) el contenedor
-`isaac-sim-6.0-wayland` que usa `tools/sim/run_headless_system.sh`.
+Recrea en otra máquina (con X11, Wayland o solo headless) los contenedores de Isaac Sim 6.0
+que usa `tools/sim/run_headless_system.sh`:
+- `isaac-sim-6.0-wayland` en la instalación rootful histórica;
+- `isaac-sim-6.0-x11` en `practicas-Disc` con Docker rootless (ver
+  [`README_DOCKER_ROOTLESS.md`](README_DOCKER_ROOTLESS.md), con la configuración del host,
+  lo verificado y los problemas propios de rootless).
 
-## 1. Qué es el contenedor actual
+El script detecta automáticamente si el daemon de Docker es **rootful o rootless** y adapta
+los permisos de las cachés. Para GUI usa siempre **X11 por cookie**
+(`compose.x11-cookie.yaml`), sin `xhost +local:`.
+
+## 1. Qué es el contenedor
 
 | Dato | Valor |
 |---|---|
-| Imagen | `nvcr.io/nvidia/isaac-sim:6.0.0`, oficial de NVIDIA (NGC), **no se construyó aquí** |
-| Id / digest | `sha256:8fb4b3a4df6f...` / `nvcr.io/nvidia/isaac-sim@sha256:68735a60b6c15c85e0dd0098570c6d2cc79e928f2d068ce2790aa43284ac165d` |
-| Imagen | creada 2026-05-30, 21,1 GB, Ubuntu 24.04, `USER isaac-sim` (UID 1234, HOME `/isaac-sim`), `ENTRYPOINT /isaac-sim/runheadless.sh`, `MIN_DRIVER_VERSION=570.169` |
-| Contenedor | `isaac-sim-6.0-wayland` (d89f6efcbc51), creado 2026-08-16, entrypoint `bash`, red host, shm 16 GB, ipc privado, sin restart |
+| Imagen base | `nvcr.io/nvidia/isaac-sim:6.0.0`, oficial de NVIDIA (NGC), **no se construyó aquí** |
+| Digest fijado | manifiesto `nvcr.io/nvidia/isaac-sim@sha256:68735a60b6c15c85e0dd0098570c6d2cc79e928f2d068ce2790aa43284ac165d` |
+| Config digest verificado (amd64) | `sha256:8fb4b3a4df6f332cae0849b972dd024c2d312c9348e24f7b38ae2f1968c007d2` (19 capas, 10.706 GB comprimidos) |
+| Imagen local | Ubuntu 24.04, `USER isaac-sim` (UID 1234, HOME `/isaac-sim`), `ENTRYPOINT /isaac-sim/runheadless.sh`, `MIN_DRIVER_VERSION=570.169`; 32,27 GB en Docker 29 (vs. 21,1 GB del registro) |
+| Imagen derivada | `visuomotor/isaac-sim:6.0.0`, la base con los puntos de montaje creados con dueño `isaac-sim`; la capa nueva pesa 0 B |
+| Contenedor rootful | `isaac-sim-6.0-wayland` (histórico), entrypoint `bash`, red host, shm 16 GB, ipc privado, sin restart |
+| Contenedor rootless | `isaac-sim-6.0-x11` en `practicas-Disc` (`bd`), perfil `gui`, `healthy`; rutas y permisos en la guía rootless |
 
 Comando original (de `robo_imitate/READMEV2.md`, línea 382): `docker run -it --entrypoint bash --gpus all
 --network=host --shm-size=16gb`, con `ACCEPT_EULA=Y PRIVACY_CONSENT=Y NVIDIA_DRIVER_CAPABILITIES=all
@@ -24,13 +35,13 @@ NVIDIA_VISIBLE_DEVICES=all DISPLAY=:0 GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb SDL_VI
 | Original | Script | Motivo |
 |---|---|---|
 | Montajes a `/root/.cache/...`, `/root/.nv`, `/root/.local/...` | Montajes a `/isaac-sim/.cache`, `.nv/ComputeCache`, `.nvidia-omniverse/{logs,config}`, `.local/share/ov/{data,pkg}` | El usuario es `isaac-sim` con HOME `/isaac-sim`, no root: los montajes a `/root` eran inefectivos (carpetas del host vacías, Kit escribió en la capa del contenedor). Solo `kit/cache` funcionaba. |
-| Solo X11 | `--display x11|wayland|headless|auto` | Replicar en cualquier sesión |
+| Solo X11 con `xhost +local:` | `--display x11|wayland|headless|auto`; cookie X11 copiada a un archivo legible por UID 1234 y `hostname` del contenedor igual al de `xauth list` | No abrir X11 a clientes locales y funcionar igual en rootful y rootless |
 | Sin etiquetas | `visuomotor.isaac.display`, `visuomotor.isaac.created_by` | Trazabilidad |
-| Carpetas del host sin dueño definido | `prepare`: `chown` al UID 1234 con un contenedor desechable | Que Kit pueda escribir |
+| Carpetas del host sin dueño definido | `prepare`: rootful `chown -R 1234:1234`; rootless `chown -R 1234:0` + directorios `2775` | Que Kit (UID 1234) pueda escribir y que `bd` conserve acceso en rootless, donde el UID 1234 se ve como subuid en el host |
 | Carpetas intermedias de los montajes creadas como root por Docker | El Dockerfile las crea con dueño `isaac-sim` | Sin arreglo post-arranque |
-| `docker run` a mano | `Dockerfile` + `compose.yaml` (una sola vía de creación) | Reproducible, con perfiles gui/headless |
+| `docker run` a mano | `Dockerfile` + `compose.yaml` + `compose.x11-cookie.yaml` | Reproducible, con perfiles gui/headless y X11 por cookie |
 
-## 2. Capa escribible del contenedor actual (no se reproduce)
+## 2. Capa escribible del contenedor rootful histórico (no se reproduce)
 
 `./isaac_container.sh inventory` la resume (solo lectura, usa `docker diff` y `docker cp`). Tiene ~190 000
 archivos agregados que **no usa el flujo de este repo**: ROS 2 Jazzy por apt (2026-09-18, para un proyecto Husky),
@@ -48,38 +59,64 @@ host, porque una máquina que solo entrena no necesita los 21 GB de Isaac, y por
 Isaac sin tocar ROS ni el entrenamiento. Por eso lo que el contenedor original tenía de más (ROS del Husky, pip de
 ReinFlow) no se reproduce.
 
-## 2b. Imagen: Dockerfile y compose
+En Docker rootless ambos contenedores deben estar en el mismo daemon rootless para compartir DDS; el contenedor
+rootful `visuomotor_ros2` no es visible desde el daemon rootless. Ver «Limitaciones de red rootless».
 
-Archivos de esta carpeta: `Dockerfile`, `compose.yaml` (servicios `isaac-gui` e `isaac-headless`) y
-`.env.example`. La imagen `visuomotor/isaac-sim:6.0.0` es la oficial de NVIDIA (fijada por digest) con los puntos de
+## 2b. Archivos de esta carpeta
+
+| Archivo | Función |
+|---|---|
+| `Dockerfile` | Imagen `visuomotor/isaac-sim:6.0.0`: base fijada por digest + puntos de montaje con dueño `isaac-sim` |
+| `compose.yaml` | Servicios `isaac-gui` (perfil `gui`) e `isaac-headless` (perfil `headless`), GPU por reserva NVIDIA, red host, shm 16 GB, cachés y `robo_imitate` |
+| `compose.x11-cookie.yaml` | Override para `isaac-gui`: `hostname: ${ISAAC_HOSTNAME}`, `XAUTHORITY=/isaac-sim/.Xauthority` y montaje read-only de `${ISAAC_XAUTH_COPY}` |
+| `.env.example` | Valores de ejemplo para `.env` (compose lee `.env` junto a `compose.yaml`) |
+| `isaac_container.sh` | Instalador: `check`, `pull`, `save`, `load`, `prepare`, `build`, `create`, `refresh-x11`, `shell`, `inventory` |
+| `README.md` | Esta guía (rootful y rootless) |
+| `README_DOCKER_ROOTLESS.md` | Guía verificada de Docker rootless en `practicas-Disc` y configuración del host |
+
+`create` no usa `xhost +local:`: prepara una copia de la cookie X11 y la monta en el contenedor. El `hostname`
+del contenedor se fija al nombre del host (`$(hostname)`) o a `ISAAC_HOSTNAME`; debe coincidir con la entrada
+que muestre `xauth list` (por ejemplo `practicas-Disc/unix:20`). La cookie original `~/.Xauthority` no se toca.
+
+## 2c. Imagen: Dockerfile y compose
+
+La imagen `visuomotor/isaac-sim:6.0.0` es la oficial de NVIDIA (fijada por digest) con los puntos de
 montaje creados con dueño `isaac-sim`; la capa nueva pesa 0 B (construida y verificada en esta máquina el 2026-12-17).
 Para una réplica exacta del contenedor original con todo lo agregado a mano: `docker commit` + `save` (sección 5).
 
 Sin internet, tras un `docker load` el digest de la base puede no conservarse: construir con
 `ISAAC_BASE_IMAGE=nvcr.io/nvidia/isaac-sim:6.0.0` (o `--build-arg ISAAC_BASE_IMAGE=...`).
 
-Uso con el script:
+Uso con el script (recomendado en ambos modos):
 
 ```bash
-docker/isaac/isaac_container.sh build
-docker/isaac/isaac_container.sh create --display wayland
+docker/isaac/isaac_container.sh check
+docker/isaac/isaac_container.sh pull      # docker pull por digest fijo + tag 6.0.0
+docker/isaac/isaac_container.sh create --display auto
 ```
 
-Uso directo con compose (antes: `isaac_container.sh prepare`, para que las carpetas del host sean del UID 1234):
+Uso directo con compose (requiere `prepare` antes):
 
 ```bash
 cd docker/isaac && cp .env.example .env   # opcional: fija ISAAC_NAME, rutas...
-docker compose -f docker/isaac/compose.yaml --profile gui up -d isaac-gui          # X11 o Wayland
+# GUI con cookie X11 (como hace el script; exportar también ISAAC_HOSTNAME e ISAAC_XAUTH_COPY)
+docker compose -f docker/isaac/compose.yaml \
+               -f docker/isaac/compose.x11-cookie.yaml \
+               --profile gui up -d isaac-gui
+# Headless (sin override de X11)
 docker compose -f docker/isaac/compose.yaml --profile headless up -d isaac-headless
 ```
 
-Los dos servicios comparten `container_name` (`ISAAC_NAME`): activar un solo perfil a la vez. `.env` está en el
-`.gitignore`.
+Si se usa `compose.yaml` solo para GUI, sigue funcionando con `xhost +local:` en el host, pero no es el método
+recomendado. Los dos servicios comparten `container_name` (`ISAAC_NAME`): activar un solo perfil a la vez.
+`.env` está en el `.gitignore`.
 
 ## 3. Paso a paso en otra máquina
 
-Requisitos: driver NVIDIA >= 570.169, Docker con `nvidia-container-toolkit`, ~25 GB libres para la imagen y
-~10 GB para caches (el script avisa si hay < 30 GB), y `zstd` (opcional) para `save/load`.
+Requisitos: driver NVIDIA >= 570.169, Docker con `nvidia-container-toolkit` (rootful o rootless), ~25 GB libres
+para la imagen y ~10 GB para caches (el script avisa si hay < 30 GB), y `zstd` (opcional) para `save/load`.
+Para **Docker rootless** hay requisitos adicionales del host (paquetes, `daemon.json`, NVIDIA CDI/sin cgroups,
+systemd de usuario, red slirp4netns) descritos en [`README_DOCKER_ROOTLESS.md`](README_DOCKER_ROOTLESS.md).
 
 1. Clonar `visuomotor_ros2` y `robo_imitate` (por defecto en `~/Documents/gits/`; `ROBO_IMITATE_DIR` cambia la ruta).
 2. **Copiar la carpeta `robo_imitate/xarm_bringup/isaac/` entera con `croc`** (decisión del usuario, 2026-12-17: esa
@@ -97,27 +134,46 @@ Requisitos: driver NVIDIA >= 570.169, Docker con `nvidia-container-toolkit`, ~25
    cd ~/Documents/gits/robo_imitate/xarm_bringup && croc <código>   # croc reemplaza archivos solo si se confirma
    ```
    `check` da ERROR si faltan los scripts o la escena, y AVISO si falta el fondo `.exr`.
-3. `docker/isaac/isaac_container.sh check` (comprueba también `docker compose`)
-4. Imagen: `... pull` (verifica el digest; si NVIDIA re-publicó el tag avisa y sugiere
-   `docker pull nvcr.io/nvidia/isaac-sim@<digest>` + `docker tag`), o sin internet:
+3. `docker/isaac/isaac_container.sh check` (comprueba Docker rootful/rootless, `docker compose`, GPU, driver,
+   espacio, imagen, `robo_imitate`, pantalla y cookie X11).
+4. Imagen: `... pull` (descarga `nvcr.io/nvidia/isaac-sim@<digest>` y le pone el tag `:6.0.0`; si NVIDIA
+   re-publicó el tag no se usa el tag, se usa siempre el digest), o sin internet:
    en la máquina origen `... save isaac-sim-6.0.0` y en la nueva `... load isaac-sim-6.0.0.tar.zst`.
-5. `... create --display auto` (o `x11`, `wayland`, `headless`; hace prepare + build + compose up;
-   `--dry-run` imprime los pasos y la salida de `docker compose config` sin ejecutar nada).
-6. Prueba GUI: `xhost +local:` en el host y `docker exec -it isaac-sim-6.0-wayland ./runapp.sh`.
-7. Prueba headless: `tools/sim/run_headless_system.sh sim-only`.
+5. `... create --display auto` (o `x11`, `wayland`, `headless`; hace prepare + cookie X11 si GUI + build +
+   compose up; `--dry-run` imprime los pasos y la salida de `docker compose config` sin ejecutar nada).
+   El script rechaza un nombre de contenedor existente y no borra ni reemplaza nada.
+6. Prueba GUI: `docker exec -it <nombre> ./runapp.sh` (el script ya dejó la cookie X11; no hace falta
+   `xhost +local:`). Si se reinicia la sesión X11/Chrome Remote Desktop (la cookie cambia):
+   `docker/isaac/isaac_container.sh refresh-x11`.
+7. Prueba headless: `tools/sim/run_headless_system.sh sim-only` en una instalación donde `visuomotor_ros2` esté en
+   el mismo daemon que Isaac. En `practicas-Disc` con rootless y ROS en rootful no se puede usar el orquestador
+   completo; se probó el arranque headless directo (ver `README_DOCKER_ROOTLESS.md`).
+
+En `practicas-Disc` (rootless, usuario `bd`) las variables usadas son:
+
+```bash
+export ISAAC_NAME=isaac-sim-6.0-x11
+export ISAAC_CACHE_ROOT=/mnt/datadrive/hackbrian/docker_rootless/isaac_sim_cache
+export ROBO_IMITATE_DIR=/mnt/datadrive/hackbrian/robo_imitate
+export DISPLAY=:20.0
+# Opcional en una instalación nueva: cookie fuera de la caché (por defecto $ISAAC_CACHE_ROOT/x11/xauthority)
+# export ISAAC_XAUTH_COPY=/mnt/datadrive/hackbrian/docker_rootless/config/xauthority
+```
 
 ## 4. Modos de pantalla
 
 | Modo | Qué agrega | Cuándo |
 |---|---|---|
-| `x11` | `DISPLAY`, `GDK_BACKEND=x11`, `QT_QPA_PLATFORM=xcb`, `SDL_VIDEODRIVER=x11`, socket `/tmp/.X11-unix` | Sesión X11 |
+| `x11` | `DISPLAY`, `GDK_BACKEND=x11`, `QT_QPA_PLATFORM=xcb`, `SDL_VIDEODRIVER=x11`, socket `/tmp/.X11-unix`; el script añade `compose.x11-cookie.yaml` (hostname + cookie) | Sesión X11 |
 | `wayland` | Lo mismo que x11: Isaac Sim (Kit) no habla Wayland nativo y corre por XWayland (exige `DISPLAY`) | Sesión Wayland |
 | `headless` | Nada de pantalla | Servidor o clúster |
 
 `auto` elige wayland si hay `WAYLAND_DISPLAY` y `DISPLAY`, x11 si solo hay `DISPLAY`, y headless si no.
-El modo queda fijo al crear el contenedor (etiqueta `visuomotor.isaac.display`). Para cambiarlo, crear otro con
-`--name` y usar `ISAAC_CONTAINER=<nombre> tools/sim/run_headless_system.sh ...`. Un contenedor creado para GUI
-también corre el flujo headless. `create` rechaza un nombre existente: nunca borra ni reemplaza.
+El modo queda fijo al crear el contenedor (etiqueta `visuomotor.isaac.display`). Para cambiarlo, retirar el
+contenedor actual (el script nunca lo hace) y crear otro con `--name` y usar
+`ISAAC_CONTAINER=<nombre> tools/sim/run_headless_system.sh ...`. Un contenedor creado para GUI también corre el
+flujo headless. `create` rechaza un nombre existente y, si el proyecto compose ya tiene otro contenedor del mismo
+servicio (el proyecto se llama `isaac-sim-6`), avisa y no reutiliza silenciosamente el anterior.
 
 ## 5. Réplica exacta (con ROS 2, pip y todo lo de la capa)
 
@@ -127,12 +183,24 @@ El script **no** lo hace; hacerlo solo con decisión del usuario.
 
 ## 6. Problemas frecuentes
 
-- **Permisos**: Kit corre como UID 1234. Si las carpetas de `ISAAC_CACHE_ROOT` son de otro usuario, `prepare` (que
-  `create` ejecuta) las corrige con un contenedor desechable (`chown -R 1234:1234`); avisa antes.
-- **Pantalla**: sin `xhost +local:` en el host, la GUI no abre ("cannot connect to display").
-- **Digest distinto**: ver paso 4; compare con `check`.
+- **Permisos en rootful**: Kit corre como UID 1234. Si `ISAAC_CACHE_ROOT` es de otro usuario, `prepare` (que
+  `create` ejecuta) la corrige con un contenedor desechable (`chown -R 1234:1234`); avisa antes.
+- **Permisos en rootless**: el UID 1234 del contenedor se ve en el host como subuid (`166769` en `practicas-Disc`)
+  y el GID 0 como el grupo del usuario (`bd`). `prepare` comprueba dentro del contenedor y ajusta a dueño `1234:0`
+  con directorios `2775` (setgid + escritura de grupo) para que escriban Kit y `bd`. No usar `chown 1234:1234` en
+  rootless: rompe la escritura de `bd`.
+- **Pantalla / X11**: se usa una copia de la cookie (dueño `1234:0` en rootless, `1234:1234` en rootful, modo 640)
+  y `hostname` del contenedor = entrada de `xauth list` (`ISAAC_HOSTNAME`, por defecto `$(hostname)`). Si la GUI no
+  abre, revisar que `ISAAC_XAUTH_SOURCE` (`$XAUTHORITY` o `~/.Xauthority`) sea legible y que el hostname coincida;
+  ejecutar `check`. Tras reiniciar la sesión gráfica: `refresh-x11` (conserva el inodo, el contenedor en marcha ve
+  la cookie nueva). Si se usa `compose.yaml` solo sin cookie: `xhost +local:` en el host.
+- **Digest distinto**: ver paso 4; compare con `check`. En Docker 29 `docker image inspect .Id` de la base puede
+  mostrar el digest de manifiesto (`68735...`) y no el config digest (`8fb4...`); el script compara `RepoDigests`.
 - **Driver viejo**: `check` da ERROR con driver < 570.169.
 - **Dos contenedores con la misma `ISAAC_CACHE_ROOT` a la vez**: Kit bloquea la instancia (locks de caché y
   logs); usar una `ISAAC_CACHE_ROOT` distinta por contenedor activo.
+- **Rootless y red**: con `slirp4netns --detach-netns` hay salida a internet (`--network=host`) pero no puertos
+  entrantes ni multicast/DDS con el host, el Docker rootful u otros equipos. El contenedor `visuomotor_ros2` debe
+  estar en el mismo daemon rootless para hablar con Isaac. Ver `README_DOCKER_ROOTLESS.md`.
 - **Variables**: `ISAAC_NAME`, `ISAAC_IMAGE`, `ISAAC_DIGEST`, `ISAAC_CACHE_ROOT`, `ROBO_IMITATE_DIR`, `ISAAC_SHM`,
-  `ISAAC_UID`, `ISAAC_BASE_IMAGE`.
+  `ISAAC_UID`, `ISAAC_BASE_IMAGE`, `ISAAC_HOSTNAME`, `ISAAC_X11_DIR`, `ISAAC_XAUTH_SOURCE`, `ISAAC_XAUTH_COPY`.

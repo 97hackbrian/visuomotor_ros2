@@ -983,6 +983,45 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       - Herramienta tmux: `trial_tmux.sh` + `stop_key.sh`.
       - Detalle: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`; skill `xarm5-real-robot-trials` v0.3.
 
+61. **Isaac Sim 6.0 con Docker rootless (y rootful) en `practicas-Disc` (2026-12-17):**
+    - *Instalación:* Isaac Sim 6.0 (`nvcr.io/nvidia/isaac-sim:6.0.0`, digest de manifiesto
+      `sha256:68735a60b6c15c85e0dd0098570c6d2cc79e928f2d068ce2790aa43284ac165d`; config digest
+      `8fb4b3a4...`) en Docker rootless 29.10.1 con GPU RTX 4090 (driver 580.196.07, CDI y runtime
+      `nvidia` con `no-cgroups = true`). Datos en `/mnt/datadrive/hackbrian/docker_rootless/`
+      (`data-root`, `TMPDIR`, `isaac_sim_cache`) y `robo_imitate` en `/mnt/datadrive/hackbrian/robo_imitate`;
+      guarda `ExecStartPre mountpoint` en el servicio rootless para no escribir en `/` si `datadrive`
+      (`nofail`) no está montado. Rootful intacto (`telegraf` activo, `/etc/docker/daemon.json` sin tocar).
+    - *Contenedor:* `isaac-sim-6.0-x11` (`healthy`, perfil `gui`, hostname `practicas-Disc`, `DISPLAY=:20.0`).
+      GUI (`Isaac Sim Full 6.0.0`) y headless directo (`new_world_3.usda`, `Stage cargado exitosamente`)
+      probados; tras cerrar `kit`, GPU en 85 MiB / 0 %. Warnings `_MarkSprimDirty` y DLSS 128×128 no
+      impiden la carga.
+    - *Rootless y permisos:* el UID 1234 del contenedor es subuid `166769` en el host (subuid de `bd`
+      165536 + 1233) y el GID 0 es `bd`. `chown 1234:1234` deja el grupo en un subgid sin escritura para
+      `bd`; la solución es comprobar dentro del contenedor y aplicar `chown -R 1234:0` + directorios `2775`
+      (host `166769:bd 2775`). `prepare` del script detecta rootless/rootful y es idempotente.
+    - *X11 sin `xhost +local:`:* cookie copiada a `ISAAC_XAUTH_COPY` (modo `640`; dueño `1234:0` en
+      rootless, `1234:1234` en rootful) y montada read-only en `/isaac-sim/.Xauthority` mediante
+      `compose.x11-cookie.yaml`, con `hostname` del contenedor = `ISAAC_HOSTNAME` (`practicas-Disc`
+      coincide con `xauth list`: `practicas-Disc/unix:20`). `refresh-x11` escribe con `>` desde un
+      contenedor desechable para conservar el inodo: un contenedor en marcha ve la cookie nueva sin
+      recrearse (verificado con `XOpenDisplay` antes y después).
+    - *Digest y compose:* `pull` tira por `ISAAC_IMAGE@ISAAC_DIGEST`, etiqueta `:6.0.0` y verifica
+      `RepoDigests` (en Docker 29 `.Id` local puede mostrar el digest de manifiesto, no el config digest).
+      `compose.yaml` fija `name: isaac-sim-6`; `COMPOSE_PROJECT_NAME` lo sobrescribe. Como
+      `--no-recreate` reutilizaría otro contenedor del mismo proyecto/servicio aunque `ISAAC_NAME` sea
+      distinto, `create` lo detecta, avisa en `--dry-run` y rechaza en real; nunca borra ni reemplaza.
+    - *Limitación de red rootless:* `slirp4netns --detach-netns` da salida a internet (`--network=host`),
+      pero no puertos entrantes ni multicast/DDS con el host, la LAN, el daemon rootful ni otros equipos;
+      los contenedores rootless solo se ven entre sí dentro de su daemon. En `practicas-Disc`,
+      `visuomotor_ros2` sigue en rootful, por eso no se corrió `run_headless_system.sh sim-only`
+      completo (sí el arranque headless directo de Isaac).
+    - *Pruebas:* `bash -n`; `check` (rootless y rootful, este último solo lectura vía
+      `DOCKER_HOST=unix:///var/run/docker.sock`); `prepare` y `refresh-x11` en caché/copia temporales
+      (inodo conservado, permisos `166769:bd`); `create --display x11` de punta a punta con
+      `COMPOSE_PROJECT_NAME=isaac-test-script`, nombre, caché y cookie temporales (`XOpenDisplay: True`),
+      contenedor temporal eliminado sin tocar `isaac-sim-6.0-x11`. Documentación: `docker/isaac/README.md`,
+      `docker/isaac/README_DOCKER_ROOTLESS.md`, `docker/README.md`; conocimiento 24.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

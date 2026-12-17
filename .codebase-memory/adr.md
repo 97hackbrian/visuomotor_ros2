@@ -494,3 +494,27 @@ v8 + v9 + Free-Drive.** e125 sigue en `/ros_ws/model` (no se reemplazó). T1 y T
 Fuente: `experiments/xarm5_real_trials/2026-12-07/NOTES.md`; AGENTS §6.27; context.md, lección 60; conocimiento 16 y
 23 §8; skill `xarm5-real-robot-trials` v0.3.
 
+## 16. Isaac Sim 6.0 en Docker rootful y rootless (2026-12-17)
+
+**ADR-142 · El instalador de Isaac Sim (`docker/isaac/`) sirve para Docker rootful y rootless y usa siempre
+X11 por cookie, sin `xhost +local:`.** La instalación verificada está en `practicas-Disc` con Docker rootless
+29.10.1, GPU RTX 4090, datos en `/mnt/datadrive/hackbrian/docker_rootless/` y contenedor `isaac-sim-6.0-x11`
+(`healthy`). El daemon rootful no se modifica (`telegraf` activo, `/etc/docker/daemon.json` intacto).
+- Detección: `docker info --format '{{.SecurityOptions}}'` contiene `name=rootless`.
+- Permisos de cachés: rootful `chown -R 1234:1234`; rootless `chown -R 1234:0` + directorios `2775`
+  comprobado dentro del contenedor (en host queda `166769:bd 2775`). Nunca usar `1234:1234` en rootless.
+- X11: `compose.x11-cookie.yaml` con `ISAAC_HOSTNAME` (debe coincidir con `xauth list`) y `ISAAC_XAUTH_COPY`
+  (modo `640`, dueño `1234:0` en rootless o `1234:1234` en rootful); `refresh-x11` trunca dentro de un
+  contenedor desechable para conservar el inodo del bind mount.
+- Imagen: `pull` fija el digest `nvcr.io/nvidia/isaac-sim@sha256:68735a60...` y verifica `RepoDigests`
+  (no comparar `.Id` en Docker 29); `create` no borra ni reemplaza y rechaza si el proyecto compose
+  `isaac-sim-6` ya tiene otro contenedor para el mismo servicio.
+- Limitación rootless: `slirp4netns --detach-netns` da internet pero no multicast/DDS ni puertos entrantes
+  hacia el host/LAN/rootful; `visuomotor_ros2` debe estar en el mismo daemon rootless para DDS con Isaac.
+- Configuración del host rootless (paquetes, `daemon.json` de usuario, `nvidia-config.toml` con
+  `no-cgroups = true`, override de systemd con guarda `mountpoint`) documentada en
+  `docker/isaac/README_DOCKER_ROOTLESS.md`; el instalador no la crea.
+
+Fuente: conocimiento 24; `docker/isaac/README.md` y `README_DOCKER_ROOTLESS.md`; AGENTS §6.28; context.md,
+lección 61.
+

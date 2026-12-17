@@ -4,9 +4,12 @@
 # ==============================================================================
 # Réplica reproducible del contenedor `isaac-sim-6.0-wayland`. Uso recomendado:
 #   docker/isaac/isaac_container.sh build
+# La imagen es la misma con Docker rootful o rootless; el script se encarga del
+# dueño de las cachés (1234:1234 en rootful, 1234:0 + 2775 en rootless) y del
+# acceso X11 por cookie (compose.x11-cookie.yaml, sin xhost +local:).
 # Solo Isaac Sim: ROS 2 y el entrenamiento van en otro contenedor (docker/dev, `visuomotor_ros2`),
 # conectados por DDS en la red del host. No mezclar sus dependencias en esta imagen.
-# Documentación: docker/isaac/README.md
+# Documentación: docker/isaac/README.md y docker/isaac/README_DOCKER_ROOTLESS.md
 #
 # Imagen base oficial de NVIDIA, fijada por digest. Sin internet, tras un
 # `docker load` el digest puede no conservarse: usar entonces

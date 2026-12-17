@@ -421,6 +421,34 @@ El nodo de inferencia implementa dos capas independientes de detención:
       (`placement=grid|free`, `done_mode=stop|free`).
     - *Detalle:* `experiments/xarm5_real_trials/2026-12-07/NOTES.md`; conocimiento 16 §7 y 23 §8.
 
+28. **Isaac Sim 6.0 en Docker rootful y rootless (2026-12-17, `practicas-Disc`):**
+    - *Instalador unificado:* `docker/isaac/isaac_container.sh` detecta el daemon con
+      `docker info --format '{{.SecurityOptions}}'` (`name=rootless`) y adapta `prepare`:
+      rootful `chown -R 1234:1234` si el UID no es 1234; rootless comprueba dentro de un
+      contenedor desechable y aplica `chown -R 1234:0` + `find -type d -exec chmod 2775`
+      (en el host el UID 1234 es subuid y el GID 0 es el grupo del usuario). No usar
+      `chown 1234:1234` en rootless: rompe la escritura del usuario en la caché.
+    - *X11 por cookie (sin `xhost +local:`):* `compose.x11-cookie.yaml` fija `hostname:
+      ${ISAAC_HOSTNAME}`, `XAUTHORITY=/isaac-sim/.Xauthority` y montaje read-only de
+      `${ISAAC_XAUTH_COPY}`. `refresh-x11` copia la cookie escribiendo con truncado
+      desde un contenedor desechable (conserva el inodo del bind mount); dueño `1234:0`
+      en rootless o `1234:1234` en rootful, modo `640`. El hostname debe coincidir con
+      `xauth list` (`practicas-Disc/unix:20`).
+    - *Imagen y compose:* `pull` usa el digest fijo
+      `nvcr.io/nvidia/isaac-sim@sha256:68735a60...` y etiqueta `:6.0.0`, verificando
+      `RepoDigests` (Docker 29: `.Id` local puede ser el digest de manifiesto, no el
+      config digest). `create` rechaza nombres existentes y otros contenedores del
+      mismo proyecto/servicio (`isaac-sim-6` salvo `COMPOSE_PROJECT_NAME`); nunca borra
+      ni reemplaza.
+    - *Rootless y red:* con `slirp4netns --detach-netns` hay salida a internet, pero sin
+      puertos entrantes ni multicast/DDS con el host, la LAN, el daemon rootful ni otros
+      equipos. Para ROS 2/DDS, `visuomotor_ros2` debe estar en el mismo daemon rootless.
+    - *Estado y documentación:* contenedor `isaac-sim-6.0-x11` `healthy` en `practicas-Disc`
+      (rootless, datos en `/mnt/datadrive/hackbrian/docker_rootless/`); rootful sin
+      cambios (`telegraf` activo, `/etc/docker/daemon.json` intacto). Guías:
+      `docker/isaac/README.md` y `docker/isaac/README_DOCKER_ROOTLESS.md` (configuración
+      del host); conocimiento 24; lección 61 de `context.md`.
+
 ---
 
 ## 7. Comandos de Referencia Rápida
@@ -461,7 +489,7 @@ pdflatex -interaction=nonstopmode informe_avance_visuomotor_cd.tex && biber info
 ./tools/sim/run_headless_system.sh benchmark    # Benchmarking pareado (--episodes N --dp_ckpt RUTA --rl_ckpt RUTA)
 ./tools/sim/run_headless_system.sh inference    # Inferencia en vivo de política (--checkpoint RUTA)
 ./tools/sim/run_headless_system.sh stop         # Detener simulación, nodos y liberar VRAM de inmediato
-docker/isaac/isaac_container.sh check|create --display auto   # Crear imagen (Dockerfile, solo Isaac; ROS 2 y entrenamiento en docker/dev) y contenedor (compose, x11/wayland/headless) de Isaac Sim 6.0 en otra máquina; README en docker/isaac/
+docker/isaac/isaac_container.sh check|pull|prepare|create --display auto # Crear imagen (Dockerfile, solo Isaac; ROS 2 y entrenamiento en docker/dev) y contenedor (compose, x11/wayland/headless) de Isaac Sim 6.0 en otra máquina; detecta Docker rootful/rootless, GUI por cookie X11 (refresh-x11); README en docker/isaac/
 
 # 11. Analizar convergencia y criterios de parada SOTA sobre curvas de entrenamiento
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/analyze_convergence.py --run_dir visuomotor_core/outputs/train_v8_continuous_convergence

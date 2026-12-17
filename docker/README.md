@@ -1,7 +1,7 @@
 # Docker en visuomotor_ros2: índice
 
 Un contenedor por función. Cada uno tiene su receta (Dockerfile y/o compose) en el repo.
-Estado de las recetas al 2026-12-17: ninguna de las nuevas se construyó ni se probó (no había cámara ni Jetson).
+Estado de las recetas al 2026-12-17: salvo la de Isaac Sim (probada en rootless en `practicas-Disc`), ninguna de las nuevas se construyó ni se probó (no había cámara ni Jetson).
 
 ## Contenedores y recetas
 
@@ -9,13 +9,19 @@ Estado de las recetas al 2026-12-17: ninguna de las nuevas se construyó ni se p
 |---|---|---|---|---|---|
 | `visuomotor_ros2` | PC (GPU NVIDIA) | `osrf/ros:jazzy-desktop-full` (hoy); `visuomotor_ros2:dev` (receta) | `docker/dev/Dockerfile` + `docker/dev/compose.yaml` | Hoy: `./docker_ros2.sh init` (script local, ignorado por git, que llama a `~/ros/ros2-cont`; ninguno de los dos está en el repo). Receta: `docker compose -f docker/dev/compose.yaml up -d --build` | Método actual a mano; receta sin probar (versiones fijadas en `docker/dev/lock/`) |
 | `visuomotor_vo_active` (cámara, RTAB-Map) | PC | `visuomotor_ros2_vo:jazzy` (congelada, `docker commit` del 2026-11-17); receta: `visuomotor_ros2:dev` | `docker/dev/compose.yaml`, servicio `visuomotor_vo` (perfil `vo`) | Hoy: `tools/hardware/run_vo_container.sh`. Receta: `docker compose -f docker/dev/compose.yaml --profile vo run --rm --name visuomotor_vo_active visuomotor_vo` | Método actual con imagen congelada; receta sin probar (mismo apt y pip que `visuomotor_ros2`, más 4 paquetes) |
-| `isaac-sim-6.0-wayland` | PC | `nvcr.io/nvidia/isaac-sim:6.0.0` | `docker/isaac/` (Dockerfile, compose.yaml, `isaac_container.sh`, README) | `docker/isaac/isaac_container.sh check\|build\|create` | Receta hecha; el contenedor del PC no se tocó |
+| `isaac-sim-6.0-wayland` (rootful); `isaac-sim-6.0-x11` (rootless, `practicas-Disc`) | PC | `nvcr.io/nvidia/isaac-sim:6.0.0` | `docker/isaac/` (Dockerfile, compose.yaml, `compose.x11-cookie.yaml`, `isaac_container.sh`, README) | `docker/isaac/isaac_container.sh check\|pull\|prepare\|create` (detecta rootful/rootless; GUI por cookie X11) | Receta hecha y probada en rootless (contenedor `isaac-sim-6.0-x11`); el rootful histórico no se recreó |
 | `visuomotor_orin_inference` | Jetson Orin Nano | `visuomotor_jetson:realsense` (base `visuomotor_jetson_base:realsense-2.59.1`) | `deploy/jetson/` (`Dockerfile.realsense_base`, `Dockerfile.jetson`, `docker-compose.yml` y overlays `freedrive`, `dev`) | Ver `deploy/jetson/README.md` | En uso en la Jetson; el compose sin overlay `realsense` no se probó |
 | Odometría offline: DROID-SLAM | PC (GPU) | `visuomotor_learned_vo:v1` | `tools/xarm5/vio_gt/frameworks/learned/Dockerfile` | `docker build -t visuomotor_learned_vo:v1 <carpeta>` | Probado (contenedores desechables `--rm`) |
 | Odometría offline: Open3D | PC | `visuomotor_open3d:0.18` | `tools/xarm5/vio_gt/frameworks/open3d/Dockerfile` | `docker build -t visuomotor_open3d:0.18 <carpeta>` | Probado |
 | Odometría offline: ORB-SLAM3 | PC | `visuomotor_orbslam3:v1` | `tools/xarm5/vio_gt/frameworks/orbslam3/Dockerfile` | `docker build -t visuomotor_orbslam3:v1 <carpeta>` | Probado |
 
 Los Dockerfile de odometría offline se quedan junto a los scripts que los usan.
+
+La configuración de Isaac Sim con Docker rootless en `practicas-Disc` (contenedor
+`isaac-sim-6.0-x11`, usuario `bd`) y la de su host están documentadas en
+[`docker/isaac/README_DOCKER_ROOTLESS.md`](isaac/README_DOCKER_ROOTLESS.md). El
+instalador `docker/isaac/isaac_container.sh` sirve para ambas variantes (rootful y
+rootless).
 
 ## Arquitectura
 

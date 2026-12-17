@@ -5,8 +5,12 @@
 # Antes de crear: preparar las carpetas del host con
 #   docker/isaac/isaac_container.sh prepare
 # (si no, Docker las crea como root y Kit, UID 1234, no puede escribir).
+# El script detecta Docker rootful o rootless y usa compose.x11-cookie.yaml
+# para GUI (X11 por cookie, sin xhost +local:).
 # Uso directo:
 #   docker compose -f docker/isaac/compose.yaml --profile gui up -d isaac-gui
+#   # con cookie X11, añadir -f docker/isaac/compose.x11-cookie.yaml y exportar
+#   # ISAAC_HOSTNAME e ISAAC_XAUTH_COPY (ver README.md)
 # Variables: ver .env.example (compose lee .env junto a este archivo).
 # ==============================================================================
 name: isaac-sim-6

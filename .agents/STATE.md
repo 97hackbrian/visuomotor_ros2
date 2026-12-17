@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-14 (los 7 T empaquetados en `deploy/jetson/models/` con sha256 verificado; plan de evaluación en el robot reordenado por olas según la prioridad offline, con saltos de modelo a pedido; modelos residentes en la Jetson con `lab.sh models-sync`; Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-17 (Isaac Sim 6.0 instalado y verificado con Docker rootless en `practicas-Disc`, contenedor `isaac-sim-6.0-x11` `healthy`; instalador `docker/isaac/` unificado rootful/rootless con X11 por cookie; rootful intacto. Pendiente previo: evaluación en robot de los modelos T, Jetson y robot apagados).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -41,6 +41,21 @@
   (árbol, bytes y sha256), así que su `_geom` vale para `06b`.
 - **Archivo al WD (2026-12-06, verificado):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/` (el PC pasó de 25
   a 211 GB libres; registro en `experiments/dataset_archive/2026-12-06/README.md`). `v7_done_fixed` quedó en `respaldo/`.
+- **Isaac Sim 6.0 con Docker rootless en `practicas-Disc` (2026-12-17, verificado):**
+  - Contenedor `isaac-sim-6.0-x11` (`healthy`, perfil `gui`, `DISPLAY=:20.0`) con imagen
+    `nvcr.io/nvidia/isaac-sim:6.0.0` fijada por digest `sha256:68735a60...`; GPU RTX 4090,
+    datos en `/mnt/datadrive/hackbrian/docker_rootless/` y `robo_imitate` en
+    `/mnt/datadrive/hackbrian/robo_imitate`. GUI y headless (`new_world_3.usda`,
+    `Stage cargado exitosamente`) probados. El rootful no se tocó (`telegraf` activo,
+    `/etc/docker/daemon.json` intacto).
+  - Instalador `docker/isaac/isaac_container.sh` detecta rootful/rootless: `prepare` usa
+    `1234:1234` en rootful o `1234:0` + directorios `2775` en rootless; GUI por cookie X11
+    (`compose.x11-cookie.yaml`, `refresh-x11`, sin `xhost +local:`); `pull` por digest.
+    Documentación en `docker/isaac/README.md` y `README_DOCKER_ROOTLESS.md`; detalle en
+    conocimiento 24 y lección 61 de `context.md`.
+  - Limitación: con `slirp4netns --detach-netns`, Isaac rootless sale a internet pero no
+    comparte DDS/multicast con el daemon rootful donde está `visuomotor_ros2`; el
+    orquestador `run_headless_system.sh` completo no se probó en rootless.
 - **Jetson y robot (2026-12-07, cerrada):** código `951c115` e imagen reconstruida; apagados (brazo fuera de HOME3).
   Próxima sesión: `lab.sh check`, `model-push` de los T elegidos, HOME3 con confirmación y `trial_tmux.sh up`.
 
@@ -151,6 +166,8 @@
 - **DROID-SLAM:** `.agents/knowledge/18_vio_estimator_selection_droid_slam.md` y la skill `droid-slam-offline-vio`.
 - **Lecciones y errores:** `context.md`. **Decisiones resumidas (ADR de CBM):** `.codebase-memory/adr.md`; si discrepa
   con las fuentes, mandan las fuentes.
+- **Isaac Sim en Docker rootful/rootless:** `docker/isaac/README.md`, `docker/isaac/README_DOCKER_ROOTLESS.md` y
+  conocimiento 24.
 
 ## 7. Retomar en 2 minutos
 
