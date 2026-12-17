@@ -47,7 +47,7 @@ from visuomotor_ros2.multi_domain_envs import (
     unpack_sampler_states,
 )
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3          # 3: rl_episodes.csv agrega spawn_rejections al final
 
 ITER_COLUMNS = [
     "schema_version", "iteration", "timestamp_utc", "wall_rollout_s", "wall_update_s", "env_steps_total",
@@ -61,7 +61,7 @@ EPISODE_COLUMNS = [
     "schema_version", "episode_id", "env_id", "iteration_start", "iteration_end", "timestamp_utc", "spawn_region",
     "spawn_x", "spawn_y", "spawn_z", "spawn_yaw", "obj_init_x", "obj_init_y", "obj_init_z", "outcome", "success",
     "env_steps", "macro_steps", "wall_s", "sparse_return", "dense_return", "min_dist_tcp_obj_m", "max_lift_m",
-    "ever_clamped", "done_flag_max",
+    "ever_clamped", "done_flag_max", "spawn_rejections",
 ]
 
 
@@ -256,6 +256,11 @@ class RLTrainNode(Node):
         self._decl("spawn_regions_file", "")
         self._decl("spawn_tolerance_xy", 0.035)
         self._decl("spawn_tolerance_z", 0.05)
+        self._decl("spawn_check_enabled", False)
+        self._decl("spawn_rest_z_m", 0.013667)
+        self._decl("spawn_rest_quat_xyzw", [0.99998, 0.000991, 0.001676, 0.006080])
+        self._decl("spawn_check_max_tilt_deg", 5.0)
+        self._decl("spawn_check_max_retries", 5)
         self._decl("spawn_x_min", -0.35)
         self._decl("spawn_x_max", -0.52)
         self._decl("spawn_y_min", -0.56)
@@ -316,7 +321,8 @@ class RLTrainNode(Node):
             "random_spawn", "respawn_mode", "spawn_x_min", "spawn_x_max",
             "spawn_y_min", "spawn_y_max", "spawn_z", "spawn_yaw_min", "spawn_yaw_max",
             "spawn_safe_margin_x", "spawn_safe_margin_y", "spawn_seed", "spawn_regions_file",
-            "spawn_tolerance_xy", "spawn_tolerance_z",
+            "spawn_tolerance_xy", "spawn_tolerance_z", "spawn_check_enabled", "spawn_rest_z_m",
+            "spawn_rest_quat_xyzw", "spawn_check_max_tilt_deg", "spawn_check_max_retries",
             "reward_mode", "reward_success", "object_drop_z_threshold_m", "workspace_max_radius_m",
             "reward_approach_weight", "reward_dist_sigma", "reward_orient_weight",
             "reward_grasp_clamped_bonus", "reward_grasp_lifted_bonus",
@@ -693,6 +699,7 @@ class RLTrainNode(Node):
             "min_dist_tcp_obj_m": "" if ep["min_dist"] == float("inf") else round(ep["min_dist"], 5),
             "max_lift_m": round(ep["max_lift"], 5), "ever_clamped": ep["ever_clamped"],
             "done_flag_max": round(ep["done_flag_max"], 4),
+            "spawn_rejections": ep.get("spawn_rejections", 0),
         }
         self._append_csv(self.episode_csv, EPISODE_COLUMNS, row)
         self.get_logger().info(

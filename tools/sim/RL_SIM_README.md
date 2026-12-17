@@ -162,3 +162,26 @@ tools/sim/rl_sim_session.sh up --run <run> --resume --iterations N
 ## Sonda de visibilidad (`probe_spawn_feasibility.py visibility|validate-poses`)
 
 La visibilidad se mide en la vista de la política (256x256 con `image_resize_interpolation` del entorno, columna/campo `image_source`); las calibraciones y CSV anteriores al 2026-12-17 (cámara 256 cruda) no valen: el script los rechaza y pide `--recalibrate` o un `--out-dir`/`--out-csv` nuevo.
+
+## Comprobación de apoyo del objeto tras el respawn (`spawn_check`)
+
+Con `|yaw|` alto cerca del borde lateral o de la base, la herramienta cae al suelo (dz ~ -0,40 m) o queda inclinada.
+Sin comprobación, esa pose caída se registraba como `initial_obj_pos` y corría un episodio imposible.
+
+- **Qué comprueba** (`check_spawn_rest` en `visuomotor_ros2/env_logic.py`, sin ROS): tras asentar el objeto, con la pose TF en
+  `link_base`, `dz = z - spawn_rest_z_m` y la inclinación (ángulo entre la vertical vista desde el objeto, referencia contra
+  medida; no depende del yaw). Acepta si `|dz| <= spawn_tolerance_z` (0,01 m) e `inclinación <= spawn_check_max_tilt_deg`
+  (5 grados, los mismos de la validación de poses). Motivos: `ok`, `fell`, `raised`, `tilted`.
+- **Parámetros** (`rl_training_params.yaml`): `spawn_check_enabled` (en código, `false`), `spawn_rest_z_m` (0,013667),
+  `spawn_rest_quat_xyzw`, `spawn_tolerance_z`, `spawn_check_max_tilt_deg`, `spawn_check_max_retries` (5).
+  `spawn_tolerance_xy` no se usa (el entorno no tiene la transformación mundo -> link_base).
+- **Origen de z_rest y q_ref:** `experiments/rl_sim_v2/feasibility/2026-12-17/world_to_link_base.json` (`z_rest`, `q_ref`),
+  medidos el 2026-12-17.
+- **Entrenamiento** (pose aleatoria): se avisa, se genera una pose nueva y se repite respawn + asentamiento + confirmación,
+  sin volver a HOME, hasta `spawn_check_max_retries`; agotados, `SpawnInvalidError`, que `reset_with_retry` convierte en
+  `SimDownError` (como una falla de reset del simulador). `rl_episodes.csv` lleva `spawn_rejections` al final
+  (`schema_version` 3; un CSV con encabezado viejo no se puede reanudar y da error claro).
+- **Evaluación** (`options["spawn_pose"]`): se repite UNA vez la misma pose; si sigue mal, `eval_policies_sim.py` escribe
+  la fila con `outcome = spawn_invalid`, `success = 0`, y sigue con la siguiente pose. `analyze_rl_eval.py` excluye
+  esos episodios igual que `sim_timeout` (conteo por modelo en el resumen; la pose sale del pareo).
+- **`info` del reset:** `spawn_rejections`, `spawn_dz_m`, `spawn_tilt_deg`, `spawn_check` (`ok`, `disabled`, `no_pose`).

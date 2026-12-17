@@ -426,7 +426,8 @@ ENV_ATTRS = ["control_period_s", "step_timeout_s", "image_resize_interpolation",
              "state_quaternion_hemisphere", "controller_node", "reset_home_tol_m", "reset_home_tol_deg",
              "reset_home_settle_s", "reset_home_timeout_s", "reset_stabilize_s", "object_pose_retry_s",
              "joint_unwind_mode", "home_joint_positions_deg", "joint_unwind_trigger_deg", "arm_joint_names", "joint_unwind_duration_s", "joint_unwind_tol_deg",
-             "joint_unwind_timeout_s", "max_episode_steps"]
+             "joint_unwind_timeout_s", "max_episode_steps", "spawn_check_enabled", "spawn_rest_z_m",
+             "spawn_tolerance_z", "spawn_check_max_tilt_deg", "spawn_check_max_retries"]
 
 
 def write_env_config(csv_path: Path, cfg: Dict[str, Any], env, n_sim_instances: Optional[int] = None) -> Path:
@@ -456,7 +457,7 @@ def run_evaluation(a, doc: Dict, models: List[LoadedModel], work: List[Tuple[Dic
     import rclpy
     from rclpy.executors import MultiThreadedExecutor
     from rosgraph_msgs.msg import Clock
-    from visuomotor_ros2.gym_ros2_env import GymROS2Env
+    from visuomotor_ros2.gym_ros2_env import GymROS2Env, SpawnInvalidError
 
     rclpy.init()
     node = rclpy.create_node("eval_policies_sim")
@@ -511,11 +512,17 @@ def run_evaluation(a, doc: Dict, models: List[LoadedModel], work: List[Tuple[Dic
                 try:
                     obs, info = env.reset(options={"spawn_pose": (p["x_w"], p["y_w"], p["z_w"], p["yaw"]),
                                                    "spawn_region": p["tier"]})
+                except SpawnInvalidError:
+                    raise                      # pose imposible (objeto caído/inclinado): no es un fallo del simulador
                 except Exception as e:
                     log.error("env.reset() falló (%r); reintento en 10 s", e)
                     time.sleep(10.0)
                     obs, info = env.reset(options={"spawn_pose": (p["x_w"], p["y_w"], p["z_w"], p["yaw"]),
                                                    "spawn_region": p["tier"]})
+            except SpawnInvalidError as e_sp:
+                log.warning("pose %s inválida tras reintento: %s", pose_id, e_sp)
+                row.update(outcome="spawn_invalid", success=0, env_steps=0)
+                outcome = "spawn_invalid"
             except Exception as e2:
                 log.error("env.reset() falló dos veces: %r", e2)
                 row.update(outcome="sim_timeout", success=0, env_steps=0)

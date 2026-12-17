@@ -19,6 +19,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import torch
 
+from visuomotor_ros2.env_logic import SpawnInvalidError
+
 _LOG = logging.getLogger("multi_domain_envs")
 
 
@@ -46,6 +48,9 @@ def reset_with_retry(env, retry_s: float = 10.0, sleep: Callable[[float], None] 
     """``env.reset()`` con un reintento tras ``retry_s``; si vuelve a fallar lanza ``SimDownError``."""
     try:
         return env.reset()
+    except SpawnInvalidError as e:
+        # los reintentos con pose nueva ya se agotaron dentro de reset(): no es un fallo transitorio del simulador
+        raise SimDownError(f"env.reset() sin pose válida tras los reintentos: {e!r}") from e
     except Exception as e:
         _LOG.error("env.reset() falló (%r); se reintenta una vez en %.0f s.", e, retry_s)
         sleep(retry_s)
@@ -222,7 +227,7 @@ def new_episode_dict(episode_id: int, itr: int, info: Dict[str, Any]) -> Dict[st
     return {
         "episode_id": episode_id, "iteration_start": itr, "t0": time.time(),
         "spawn_region": str(info.get("spawn_region", "")),
-        "spawn": list(sp), "obj_init": obj,
+        "spawn": list(sp), "obj_init": obj, "spawn_rejections": int(info.get("spawn_rejections", 0) or 0),
         "env_steps": 0, "macro_steps": 0, "sparse_return": 0.0, "dense_return": 0.0,
         "min_dist": float("inf"), "max_lift": 0.0, "ever_clamped": 0, "done_flag_max": 0.0,
     }

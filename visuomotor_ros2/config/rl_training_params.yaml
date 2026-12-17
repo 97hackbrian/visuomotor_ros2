@@ -98,9 +98,18 @@ rl_train_node:
     control_period_s: 0.05
     reset_stabilize_s: 2.0
     reset_duration_s: 4.0
-    spawn_tolerance_xy: 0.035       # Tolerancia radial XY para confirmar llegada física del objeto al respawn
+    spawn_tolerance_xy: 0.035       # NO SE USA: el entorno no tiene la transformación mundo -> link_base para comparar la pose pedida
     object_pose_retry_s: 2.0       # tras el respawn, reintenta cada 0,1 s la pose TF del objeto; sin pose, reset() falla
-    spawn_tolerance_z: 0.05        # Tolerancia vertical Z para confirmar apoyo sobre la mesa
+    spawn_tolerance_z: 0.01        # |dz| máximo (m) respecto de spawn_rest_z_m para dar por apoyado el objeto (con spawn_check_enabled)
+    # Comprobación de apoyo tras el respawn: la herramienta cae al suelo o se inclina con |yaw| alto cerca del borde lateral
+    # y de la base. Con ella, el entrenamiento remuestrea la pose y la evaluación repite una vez y marca spawn_invalid.
+    spawn_check_enabled: true
+    # Altura (z) y orientación del objeto en reposo en link_base, medidas el 2026-12-17
+    # (experiments/rl_sim_v2/feasibility/2026-12-17/world_to_link_base.json: z_rest, q_ref)
+    spawn_rest_z_m: 0.013667
+    spawn_rest_quat_xyzw: [0.99998, 0.000991, 0.001676, 0.006080]
+    spawn_check_max_tilt_deg: 5.0   # inclinación máxima (grados, invariante al yaw); los mismos 5 de la validación de poses
+    spawn_check_max_retries: 5      # reintentos con pose nueva en entrenamiento (en evaluación se repite la misma pose una vez)
 
     # ── Geometría y Objetos (Heredados de data_collection_params.yaml) ──
     object_frame: "pick_target"

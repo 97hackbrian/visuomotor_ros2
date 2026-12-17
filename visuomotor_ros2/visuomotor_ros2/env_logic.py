@@ -96,3 +96,41 @@ def validate_controller_params(names: Sequence, values: Sequence) -> List[Tuple[
     if any(not n.strip() for n in names):
         raise ValueError("controller_param_names tiene nombres vacíos")
     return list(zip([n.strip() for n in names], values))
+
+
+class SpawnInvalidError(RuntimeError):
+    """El objeto no quedó apoyado sobre la mesa tras el respawn (cayó, se alzó o se inclinó) y se agotaron los reintentos."""
+
+    def __init__(self, pose, dz_m: float, tilt_deg: float, reason: str, message: str = ""):
+        self.pose = None if pose is None else tuple(float(v) for v in pose)
+        self.dz_m = float(dz_m)
+        self.tilt_deg = float(tilt_deg)
+        self.reason = str(reason)
+        super().__init__(message or f"spawn inválido ({self.reason}): pose={self.pose} dz={self.dz_m:+.3f} m tilt={self.tilt_deg:.1f} deg")
+
+
+def _local_up(q_xyzw) -> np.ndarray:
+    """Vertical del marco base expresada en los ejes del objeto: ``R(q)^T @ [0, 0, 1]`` (q = [x, y, z, w])."""
+    x, y, z, w = (float(v) for v in np.asarray(q_xyzw, dtype=np.float64) / np.linalg.norm(q_xyzw))
+    # Tercera fila de R(q) = tercera columna de R^T: la vertical vista desde el objeto
+    return np.array([2.0 * (x * z - w * y), 2.0 * (y * z + w * x), 1.0 - 2.0 * (x * x + y * y)])
+
+
+def check_spawn_rest(pos_lb, q_xyzw, rest_z_m: float, rest_q_xyzw, max_dz_m: float,
+                     max_tilt_deg: float) -> Tuple[bool, float, float, str]:
+    """Comprueba que el objeto quedó apoyado en la mesa tras el respawn.
+
+    ``dz = pos_z - rest_z_m``; la inclinación es el ángulo entre la vertical del marco base vista desde el objeto
+    para la referencia y para la medida (invariante al giro alrededor de la vertical, es decir, al yaw).
+    Devuelve ``(ok, dz_m, tilt_deg, reason)`` con reason en {"ok", "fell", "raised", "tilted"}.
+    """
+    dz = float(np.asarray(pos_lb, dtype=np.float64)[2]) - float(rest_z_m)
+    cos = float(np.clip(np.dot(_local_up(rest_q_xyzw), _local_up(q_xyzw)), -1.0, 1.0))
+    tilt = math.degrees(math.acos(cos))
+    if dz < -float(max_dz_m):
+        return False, dz, tilt, "fell"
+    if dz > float(max_dz_m):
+        return False, dz, tilt, "raised"
+    if tilt > float(max_tilt_deg):
+        return False, dz, tilt, "tilted"
+    return True, dz, tilt, "ok"

@@ -48,7 +48,9 @@ log = logging.getLogger("analyze_rl_eval")
 
 Z95 = float(stats.norm.ppf(0.975))
 TIER_ORDER = ["id", "ood_near", "ood_far"]
-OUTCOMES = ["success", "dropped", "out_of_workspace", "time_limit", "sim_timeout"]
+OUTCOMES = ["success", "dropped", "out_of_workspace", "time_limit", "sim_timeout", "spawn_invalid"]
+# Episodios que no miden a la política (falla de infraestructura o pose imposible): se excluyen del análisis
+INVALID_OUTCOMES = {"sim_timeout", "spawn_invalid"}
 NUM_FIELDS = [
     "spawn_x", "spawn_y", "spawn_z", "spawn_yaw", "ood_dist_m", "seed",
     "env_steps", "sim_time_s", "time_to_success_s", "min_dist_tcp_obj_m",
@@ -443,7 +445,9 @@ def analyze(rows_all: List[dict], reference: str, split: str,
 
     timeouts = {m: sum(1 for r in rows if r["model_id"] == m and r["outcome"] == "sim_timeout")
                 for m in mlist}
-    valid = [r for r in rows if r["outcome"] != "sim_timeout" and r["model_id"] in mlist]
+    spawn_invalid = {m: sum(1 for r in rows if r["model_id"] == m and r["outcome"] == "spawn_invalid")
+                     for m in mlist}
+    valid = [r for r in rows if r["outcome"] not in INVALID_OUTCOMES and r["model_id"] in mlist]
     by_model = {m: [r for r in valid if r["model_id"] == m] for m in mlist}
     conditions = model_conditions(by_model)
     cond_warnings, train_used = check_conditions(conditions, train_runs, allow_mixed)
@@ -456,6 +460,7 @@ def analyze(rows_all: List[dict], reference: str, split: str,
         "meta": {"split": split, "reference": reference, "models": mlist,
                  "pose_sets": pose_sets, "tiers": tiers, "time_limit_s": limit,
                  "duplicates_removed": n_dup, "sim_timeout_by_model": timeouts,
+                 "spawn_invalid_by_model": spawn_invalid,
                  "paired_ci_method": "Newcombe (1998), metodo 10",
                  "n_rows": len(rows), "conditions_by_model": conditions,
                  "condition_warnings": cond_warnings, "allow_mixed_conditions": allow_mixed,
@@ -472,7 +477,7 @@ def analyze(rows_all: List[dict], reference: str, split: str,
                 "grasped": rate_block(rs, "grasped"),
                 "lifted": rate_block(rs, "lifted"),
                 "outcomes": {o: sum(1 for r in rs if r["outcome"] == o)
-                             for o in OUTCOMES if o != "sim_timeout"},
+                             for o in OUTCOMES if o not in INVALID_OUTCOMES},
                 "descriptive": descriptive(rs),
             }
 
@@ -495,11 +500,15 @@ def analyze(rows_all: List[dict], reference: str, split: str,
             tier_keys = {pkey(r) for r in rows
                          if s == GLOBAL or r["tier"] == s}
             dropped_to = len((tier_keys & all_m & all_ref) - set(keys))
+            inv_keys = {pkey(r) for r in rows if r["outcome"] == "spawn_invalid"
+                        and r["model_id"] in (m, reference) and (s == GLOBAL or r["tier"] == s)}
+            dropped_sp = len(inv_keys - set(keys))
             delta, lo, hi = newcombe_paired(a, b, c, d)
             res["paired"][m][s] = {
                 "n_pairs": len(keys), "table": {"both": int(a), "only_model": int(b),
                                                 "only_ref": int(c), "neither": int(d)},
                 "poses_dropped_sim_timeout": dropped_to,
+                "poses_dropped_spawn_invalid": dropped_sp,
                 "delta": delta if keys else None, "delta_lo": lo if keys else None,
                 "delta_hi": hi if keys else None,
                 "p_mcnemar": mcnemar_exact(int(b), int(c)) if keys else None,
@@ -654,6 +663,8 @@ def write_markdown(res: dict, path: str, csvs: List[str]):
     L.append(f"- Filas duplicadas descartadas (misma pose, modelo y semilla; se conserva la última): {meta['duplicates_removed']}.")
     L.append("- Episodios `sim_timeout` (fallas de infraestructura, excluidos del análisis): "
              + ", ".join(f"`{m}` {n}" for m, n in meta["sim_timeout_by_model"].items()) + ".")
+    L.append("- Episodios `spawn_invalid` (objeto caído o inclinado tras el respawn, excluidos del análisis; la pose sale del pareo): "
+             + ", ".join(f"`{m}` {n}" for m, n in meta["spawn_invalid_by_model"].items()) + ".")
     L.append("- IC al 95 %. Tasas con intervalo de Wilson; diferencias pareadas con Newcombe (método 10); "
              "p de McNemar exacto con corrección de Holm sobre modelos × tiers (el global es una familia propia). "
              f"Tiempo límite de censura: {meta['time_limit_s']:.1f} s.\n")
@@ -669,7 +680,7 @@ def write_markdown(res: dict, path: str, csvs: List[str]):
                      f"{pct(e['grasped']['rate'])} {ci_txt(e['grasped']['ci_lo'], e['grasped']['ci_hi'])} | "
                      f"{pct(e['lifted']['rate'])} {ci_txt(e['lifted']['ci_lo'], e['lifted']['ci_hi'])} |")
     L.append("\n### Desglose de outcomes (conteo)\n")
-    ocs = [o for o in OUTCOMES if o != "sim_timeout"]
+    ocs = [o for o in OUTCOMES if o not in INVALID_OUTCOMES]
     L.append("| Modelo | Tier | " + " | ".join(ocs) + " |")
     L.append("|---|---|" + "---:|" * len(ocs))
     for m in mlist:
@@ -858,7 +869,7 @@ def make_figures(res: dict, rows: List[dict], out_dir: str):
     # (b) 1 - S(t) por tier
     limit = meta["time_limit_s"]
     grid = np.linspace(0, limit, 400)
-    valid = [r for r in rows if r["outcome"] != "sim_timeout" and r["model_id"] in mlist]
+    valid = [r for r in rows if r["outcome"] not in INVALID_OUTCOMES and r["model_id"] in mlist]
     fig, axes = plt.subplots(1, len(strata), figsize=(4 * len(strata), 3.8), sharey=True)
     axes = np.atleast_1d(axes)
     for ax, s in zip(axes, strata):
@@ -904,7 +915,7 @@ def make_figures(res: dict, rows: List[dict], out_dir: str):
     _save(fig, out_dir, "fig_success_vs_ood_dist")
 
     # (d) outcomes apilados
-    ocs = [o for o in OUTCOMES if o != "sim_timeout"]
+    ocs = [o for o in OUTCOMES if o not in INVALID_OUTCOMES]
     cmap = {"success": "#2e7d32", "dropped": "#f9a825", "out_of_workspace": "#c62828",
             "time_limit": "#757575"}
     fig, axes = plt.subplots(1, len(strata), figsize=(3.6 * len(strata), 3.8), sharey=True)
@@ -964,6 +975,9 @@ def main(argv=None) -> int:
     for m, n in res["meta"]["sim_timeout_by_model"].items():
         if n:
             log.warning("modelo %s: %d episodios sim_timeout excluidos", m, n)
+    for m, n in res["meta"]["spawn_invalid_by_model"].items():
+        if n:
+            log.warning("modelo %s: %d episodios spawn_invalid excluidos", m, n)
     os.makedirs(args.out_dir, exist_ok=True)
     with open(os.path.join(args.out_dir, "summary.json"), "w") as fh:
         json.dump(_clean(res), fh, indent=2, ensure_ascii=False)

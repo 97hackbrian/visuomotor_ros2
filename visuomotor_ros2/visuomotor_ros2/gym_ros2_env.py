@@ -52,7 +52,7 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from builtin_interfaces.msg import Duration as DurationMsg
 
 from visuomotor_ros2.control_schedule import ControlSchedule
-from visuomotor_ros2.env_logic import (HomeConvergence, wrap_joint_targets, home_unwind_needed, joint_unwind_error_deg, apply_quaternion_hemisphere, quat_angle_deg, should_publish,
+from visuomotor_ros2.env_logic import (SpawnInvalidError, check_spawn_rest, HomeConvergence, wrap_joint_targets, home_unwind_needed, joint_unwind_error_deg, apply_quaternion_hemisphere, quat_angle_deg, should_publish,
                                        validate_controller_params, wall_cap_s)
 from visuomotor_ros2.spawn_sampler import SpawnSampler
 
@@ -230,7 +230,13 @@ class GymROS2Env(ENV_BASE):
         self.reset_duration_s = float(self.cfg.get("reset_duration_s", 4.0))
         self.object_pose_retry_s = float(self.cfg.get("object_pose_retry_s", 2.0))
         self.spawn_tolerance_xy = float(self.cfg.get("spawn_tolerance_xy", 0.035))
-        self.spawn_tolerance_z = float(self.cfg.get("spawn_tolerance_z", 0.05))
+        self.spawn_tolerance_z = float(self.cfg.get("spawn_tolerance_z", 0.05))   # con spawn_check: |dz| máximo
+        # Comprobación de apoyo tras el respawn (apagada por defecto: comportamiento anterior)
+        self.spawn_check_enabled = bool(self.cfg.get("spawn_check_enabled", False))
+        self.spawn_rest_z_m = float(self.cfg.get("spawn_rest_z_m", 0.013667))
+        self.spawn_rest_quat_xyzw = [float(v) for v in self.cfg.get("spawn_rest_quat_xyzw", [0.99998, 0.000991, 0.001676, 0.006080])]
+        self.spawn_check_max_tilt_deg = float(self.cfg.get("spawn_check_max_tilt_deg", 5.0))
+        self.spawn_check_max_retries = int(self.cfg.get("spawn_check_max_retries", 5))
         self.spawn_seed = int(self.cfg.get("spawn_seed", -1))
         self.spawn_regions_file = str(self.cfg.get("spawn_regions_file", "") or "")
         self.sampler = SpawnSampler.from_config(self.cfg)
@@ -792,6 +798,22 @@ class GymROS2Env(ENV_BASE):
                 raise RuntimeError(f"sin pose del objeto ({self.object_frame}) en {self.object_pose_retry_s:.1f} s tras el respawn")
             time.sleep(0.1)
 
+    def _respawn_settle_confirm(self) -> None:
+        """Pasos 3-5 del reset: respawn, asentamiento en HOME, imagen fresca, ancla del calendario y pose confirmada."""
+        self._respawn_object_in_sim()
+        self._wait_and_stabilize_at_home()
+
+        self._obs_event.clear()
+        arrived = self._obs_event.wait(timeout=2.0)
+        if not arrived:
+            self.node.get_logger().warn("Timeout esperando nuevo stream de /rgb y TF tras asentamiento.")
+
+        if self.latest_stamp is not None:
+            self.schedule.anchor(self.latest_stamp)      # T_0 = stamp de la imagen de la observación del reset
+
+        # Registrar posición inicial de reposo confirmada del objeto
+        self.initial_obj_pos = self._confirm_initial_obj_pos()
+
     def reset(self, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
              ) -> Tuple[Dict[str, np.ndarray], Dict[str, Any]]:
         """
@@ -875,25 +897,36 @@ class GymROS2Env(ENV_BASE):
                     self.node.get_logger().info(f"Home alcanzado correctamente (error residual: {err*100:.1f} cm).")
                     break
 
-        # 3. Teletransportar/Respawnear objeto en simulación (Halton QMC con Twist)
-        # Se ejecuta AHORA que el manipulador está arriba en Home y con las pinzas abiertas
-        self._respawn_object_in_sim()
-
-        # 4. Esperar el tiempo de reposo para asentamiento físico del cubo en la mesa
-        # manteniendo al robot quieto en Home antes de permitir cualquier movimiento en RL
-        self._wait_and_stabilize_at_home()
-
-        # 5. Capturar observación inicial FRESCA con el objeto ya asentado y el robot quieto en Home
-        self._obs_event.clear()
-        arrived = self._obs_event.wait(timeout=2.0)
-        if not arrived:
-            self.node.get_logger().warn("Timeout esperando nuevo stream de /rgb y TF tras asentamiento.")
-
-        if self.latest_stamp is not None:
-            self.schedule.anchor(self.latest_stamp)      # T_0 = stamp de la imagen de la observación del reset
-
-        # Registrar posición inicial de reposo confirmada del objeto
-        self.initial_obj_pos = self._confirm_initial_obj_pos()
+        # 3-5. Respawn, asentamiento y observación fresca; con spawn_check se verifica el apoyo y se reintenta sin volver a HOME
+        prereg = bool(options and "spawn_pose" in options)
+        check = self.spawn_check_enabled and self.random_spawn
+        rejections = 0
+        spawn_dz = float("nan")
+        spawn_tilt = float("nan")
+        spawn_status = "ok" if check else "disabled"
+        while True:
+            self._respawn_settle_confirm()
+            if not check:
+                break
+            obj_data = self._get_object_pose()
+            if obj_data is None:
+                self.node.get_logger().warn("spawn_check: sin pose del objeto para comprobar el apoyo; no se rechaza.")
+                spawn_status = "no_pose"
+                break
+            ok, spawn_dz, spawn_tilt, reason = check_spawn_rest(
+                obj_data[0], obj_data[1], self.spawn_rest_z_m, self.spawn_rest_quat_xyzw,
+                self.spawn_tolerance_z, self.spawn_check_max_tilt_deg)
+            if ok:
+                break
+            rejections += 1
+            limit = 1 if prereg else self.spawn_check_max_retries
+            self.node.get_logger().warn(
+                f"spawn_check: objeto mal apoyado ({reason}) pose={self.current_spawn_pose} "
+                f"dz={spawn_dz:+.3f} m tilt={spawn_tilt:.1f} deg | rechazo {rejections}")
+            if rejections > limit:
+                raise SpawnInvalidError(self.current_spawn_pose, spawn_dz, spawn_tilt, reason)
+            if not prereg:
+                self.current_spawn_pose = None        # pose NUEVA del muestreador en el reintento
 
         # Pre-llenar historial con la observación inicial confirmada
         init_img = self._format_image(self.latest_cv_img)
@@ -907,6 +940,10 @@ class GymROS2Env(ENV_BASE):
             "initial_obj_pos": self.initial_obj_pos,
             "spawn_pose": spawn_pose,
             "spawn_region": self.current_spawn_region,
+            "spawn_rejections": rejections,
+            "spawn_dz_m": spawn_dz,
+            "spawn_tilt_deg": spawn_tilt,
+            "spawn_check": spawn_status,
             **self._reset_diag,
         }
 
