@@ -16,7 +16,6 @@ ISAAC_DIGEST="${ISAAC_DIGEST:-sha256:68735a60b6c15c85e0dd0098570c6d2cc79e928f2d0
 ISAAC_CACHE_ROOT="${ISAAC_CACHE_ROOT:-$HOME/docker/isaac-sim}"
 ROBO_IMITATE_DIR="${ROBO_IMITATE_DIR:-$HOME/Documents/gits/robo_imitate}"
 ISAAC_SHM="${ISAAC_SHM:-16gb}"
-ISAAC_TARGET="${ISAAC_TARGET:-base}"
 ISAAC_BASE_IMAGE="${ISAAC_BASE_IMAGE:-$ISAAC_IMAGE@$ISAAC_DIGEST}"
 ISAAC_UID="${ISAAC_UID:-1234}"
 MIN_DRIVER_VERSION="${MIN_DRIVER_VERSION:-570.169}"
@@ -41,9 +40,8 @@ Subcomandos:
   save ARCHIVO               Exporta la imagen (zstd si existe, si no gzip).
   load ARCHIVO               Importa la imagen desde un archivo de save (.zst/.gz/.tar).
   prepare                    Crea las carpetas de caché del host con dueño UID $ISAAC_UID.
-  build [--target base|ros|full]
-                             Construye la imagen visuomotor/isaac-sim:6.0.0-<target> (Dockerfile).
-  create [--display auto|x11|wayland|headless] [--target base|ros|full] [--name N] [--dry-run]
+  build                      Construye la imagen visuomotor/isaac-sim:6.0.0 (Dockerfile).
+  create [--display auto|x11|wayland|headless] [--name N] [--dry-run]
                              prepare + build + compose up. Rechaza si el nombre existe.
   shell [--name N]           Inicia el contenedor si hace falta y abre bash.
   inventory [NOMBRE]         Resume imagen, montajes y capa escribible (solo lectura).
@@ -54,7 +52,7 @@ Variables (valor por defecto):
   ISAAC_DIGEST=$ISAAC_DIGEST
   ISAAC_CACHE_ROOT=$ISAAC_CACHE_ROOT
   ROBO_IMITATE_DIR=$ROBO_IMITATE_DIR
-  ISAAC_SHM=$ISAAC_SHM   ISAAC_UID=$ISAAC_UID   ISAAC_TARGET=$ISAAC_TARGET
+  ISAAC_SHM=$ISAAC_SHM   ISAAC_UID=$ISAAC_UID
   ISAAC_BASE_IMAGE=$ISAAC_BASE_IMAGE
 EOF
 }
@@ -65,7 +63,7 @@ need_docker() {
 
 # Exporta las variables que lee compose.yaml.
 export_compose_env() {
-    export ISAAC_TARGET ISAAC_NAME ISAAC_CACHE_ROOT ROBO_IMITATE_DIR ISAAC_SHM ISAAC_BASE_IMAGE
+    export ISAAC_NAME ISAAC_CACHE_ROOT ROBO_IMITATE_DIR ISAAC_SHM ISAAC_BASE_IMAGE
 }
 
 container_exists() { docker container inspect "$1" >/dev/null 2>&1; }
@@ -241,22 +239,9 @@ cmd_prepare() {
     ok "carpetas listas en $ISAAC_CACHE_ROOT"
 }
 
-check_target() {
-    case "$1" in
-        base|ros|full) ;;
-        *) echo "[ERROR]  --target debe ser base|ros|full (recibido: $1)" >&2; exit 1 ;;
-    esac
-}
-
 cmd_build() {
     need_docker
-    while (( $# )); do
-        case "$1" in
-            --target) ISAAC_TARGET="${2:-}"; shift 2 ;;
-            *) echo "[ERROR]  opción desconocida: $1" >&2; exit 1 ;;
-        esac
-    done
-    check_target "$ISAAC_TARGET"
+    (( $# == 0 )) || { echo "[ERROR]  build no acepta opciones: $*" >&2; exit 1; }
     export_compose_env
     docker compose -f "$COMPOSE_FILE" build isaac-headless
 }
@@ -267,13 +252,11 @@ cmd_create() {
     while (( $# )); do
         case "$1" in
             --display) mode="${2:-}"; shift 2 ;;
-            --target)  ISAAC_TARGET="${2:-}"; shift 2 ;;
             --name)    ISAAC_NAME="${2:-}"; shift 2 ;;
             --dry-run) dry=1; shift ;;
             *) echo "[ERROR]  opción desconocida: $1" >&2; exit 1 ;;
         esac
     done
-    check_target "$ISAAC_TARGET"
     [[ "$mode" == auto ]] && mode="$(detect_display)"
     local profile service
     case "$mode" in
@@ -287,13 +270,13 @@ cmd_create() {
         *) echo "[ERROR]  --display debe ser auto|x11|wayland|headless (recibido: $mode)" >&2; exit 1 ;;
     esac
     export_compose_env
-    local name="$ISAAC_NAME" tag="visuomotor/isaac-sim:6.0.0-$ISAAC_TARGET"
+    local name="$ISAAC_NAME" tag="visuomotor/isaac-sim:6.0.0"
 
     local exists=0
     container_exists "$name" && exists=1
 
     if (( dry )); then
-        echo "== create --dry-run (pantalla: $mode, target: $ISAAC_TARGET, contenedor: $name) =="
+        echo "== create --dry-run (pantalla: $mode, contenedor: $name) =="
         (( exists )) && warn "ya existe un contenedor llamado $name: el create real lo rechazaría"
         docker image inspect "$ISAAC_IMAGE" >/dev/null 2>&1 || warn "la imagen $ISAAC_IMAGE no está local (usar pull o load antes)"
         echo "Pasos:"
@@ -316,7 +299,7 @@ cmd_create() {
     docker compose -f "$COMPOSE_FILE" build isaac-headless
     docker compose -f "$COMPOSE_FILE" --profile "$profile" up -d --no-recreate "$service"
 
-    echo "[OK]     contenedor $name creado e iniciado (pantalla: $mode, target: $ISAAC_TARGET)"
+    echo "[OK]     contenedor $name creado e iniciado (pantalla: $mode)"
     echo "Siguientes pasos:"
     if [[ "$mode" != headless ]]; then
         echo "  GUI:       xhost +local:          (en el host)"

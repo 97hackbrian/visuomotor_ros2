@@ -16,10 +16,9 @@ x-isaac-common: &isaac-common
   build:
     context: .
     dockerfile: Dockerfile
-    target: ${ISAAC_TARGET:-base}
     args:
       ISAAC_BASE_IMAGE: ${ISAAC_BASE_IMAGE:-nvcr.io/nvidia/isaac-sim:6.0.0@sha256:68735a60b6c15c85e0dd0098570c6d2cc79e928f2d068ce2790aa43284ac165d}
-  image: visuomotor/isaac-sim:6.0.0-${ISAAC_TARGET:-base}
+  image: visuomotor/isaac-sim:6.0.0
   container_name: ${ISAAC_NAME:-isaac-sim-6.0-wayland}
   entrypoint: ["bash"]
   stdin_open: true
