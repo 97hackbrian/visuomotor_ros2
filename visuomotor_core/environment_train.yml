@@ -1,5 +1,5 @@
 # Entorno conda SOLO para entrenar con visuomotor_core (sin ROS), con las versiones del contenedor `visuomotor_ros2`
-# que entrenó T1, T3 y T6 (leídas el 2026-12-11). Las versiones de PyPI son las de docker/dev/requirements-train.txt.
+# que entrenó T1, T3 y T6 (leídas el 2026-12-11). Las versiones de PyPI son las de docker/dev/lock/requirements.lock.
 #
 # Requisitos: Linux x86_64, GPU NVIDIA con driver >= 580 (torch 2.14.0 trae CUDA 13.0 y cuDNN 9.24 en sus ruedas;
 # no hace falta instalar CUDA aparte).

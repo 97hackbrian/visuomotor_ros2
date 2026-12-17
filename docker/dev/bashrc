@@ -1,0 +1,43 @@
+# Plantilla de /ros/.bashrc: docker/dev/compose.yaml la instala en /ros/.bashrc si no existe (copia de la del PC original).
+# --- DOCKER_ROS2_SETUP_BLOCK ---
+# Si ves esta linea, el script de inicializacion ya configuro este archivo.
+
+source /opt/ros/jazzy/setup.bash
+export TERM=xterm-256color
+
+# Alias útiles
+alias cb='colcon build --symlink-install'
+alias s='source install/setup.bash'
+alias rt='ros2 topic list'
+alias rn='ros2 node list'
+
+# Colores
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+
+# Prompt: (distro) usuario@ROBOT(rojo): ruta $
+parse_git_branch() { git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/(\1)/'; }
+PS1='\[\033[01;33m\](jazzy) \[\033[01;32m\]\u@\[\033[01;31m\]\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]$ '
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+
+export QT_QPA_PLATFORMTHEME=qt5ct
+
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+source /opt/ros/jazzy/setup.bash
+if [ -f /opt/xarm_ws/install/setup.bash ]; then
+  source /opt/xarm_ws/install/setup.bash
+elif [ -f /tmp/xarm_ws/install/setup.bash ]; then
+  source /tmp/xarm_ws/install/setup.bash
+fi
+source /ros/install/setup.bash
+
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+# export ROS_LOCALHOST_ONLY=1
+export ROS_DOMAIN_ID=42
+export CYCLONEDDS_URI=file:///ros/cyclonedds.xml
+
+# Autodetección dinámica del Peer de la Jetson (cero hardcoding, lectura directa de ARP kernel)
+if [ -z "$DDS_PEER" ] && [ -f /proc/net/arp ]; then
+  export DDS_PEER=$(grep -E "172\.16\." /proc/net/arp 2>/dev/null | grep -v "172.16.32.1" | head -n1 | awk '{print $1}')
+fi

@@ -41,7 +41,7 @@ que importa `omni/pxr/isaacsim/carb` y el `rclpy` interno de Isaac (`/isaac-sim/
 imagen). Los `source /opt/ros/jazzy` de `run_headless_system.sh` corren en el contenedor `visuomotor_ros2`.
 
 **Arquitectura: dos contenedores, no uno.** Isaac Sim va solo en esta imagen; ROS 2 y el entrenamiento van en
-`visuomotor_ros2`, definido en `docker/dev/` (Dockerfile + compose + `requirements-train.txt`). Se comunican por DDS
+`visuomotor_ros2`, definido en `docker/dev/` (Dockerfile + compose + `lock/`, versiones exactas de apt y pip). Se comunican por DDS
 en la red del host (`ROS_DOMAIN_ID=42`, `ROS_LOCALHOST_ONLY=1`). No se mezclan porque Isaac trae su propio Python,
 torch y librerías de ROS (choques de versiones), porque Isaac corre como UID 1234 y `visuomotor_ros2` con el UID del
 host, porque una máquina que solo entrena no necesita los 21 GB de Isaac, y porque `run_headless_system.sh` reinicia

@@ -77,6 +77,16 @@ services:
         chmod 0440 /etc/sudoers.d/init_user
         chmod 1777 /dev/shm
         rm -rf "/home/$$U" && ln -s /ros "/home/$$U"
+        # /ros/.bashrc (alias, RMW, dominio 42, source de los workspaces): está ignorado por git, el clon no lo trae
+        if [ ! -e /ros/.bashrc ]; then
+          install -o 1000 -g 1000 -m 644 /ros/docker/dev/bashrc /ros/.bashrc
+        fi
+        # visuomotor_core editable (el original lo instaló con pip install -e); `pip3 show` y no `import`, porque
+        # desde /ros el import encontraría la carpeta como paquete de espacio de nombres
+        if ! pip3 show visuomotor_core >/dev/null 2>&1; then
+          pip3 install -q --no-deps --no-build-isolation -e /ros/visuomotor_core
+          chown -R 1000:1000 /ros/visuomotor_core/visuomotor_core.egg-info
+        fi
         exec sleep infinity
 
   # Cámara RealSense + RTAB-Map (y recolección con la D435i/D415). Mismos parámetros que run_vo_container.sh.
@@ -131,4 +141,8 @@ services:
         for dev in /sys/bus/iio/devices/iio:device*/buffer/enable; do [ -f "$$dev" ] && echo 0 > "$$dev" 2>/dev/null || true; done
         mkdir -p /tmp/.ros/log && chmod -R 777 /tmp/.ros 2>/dev/null || true
         trap 'for dev in /sys/bus/iio/devices/iio:device*/buffer/enable; do [ -f "$$dev" ] && echo 0 > "$$dev" 2>/dev/null || true; done; chown -R 1000:1000 /ros/datasets /ros/build /ros/install 2>/dev/null || true' EXIT
+        if ! pip3 show visuomotor_core >/dev/null 2>&1; then
+          pip3 install -q --no-deps --no-build-isolation -e /ros/visuomotor_core
+          chown -R 1000:1000 /ros/visuomotor_core/visuomotor_core.egg-info
+        fi
         source /opt/ros/jazzy/setup.bash && source install/setup.bash && eval "$${VO_CMD:-bash}"
