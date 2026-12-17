@@ -35,7 +35,12 @@ source /ros/install/setup.bash
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 # export ROS_LOCALHOST_ONLY=1
 export ROS_DOMAIN_ID=42
-export CYCLONEDDS_URI=file:///ros/cyclonedds.xml
+# cyclonedds.xml fija la interfaz wlo1 del PC original. En Docker rootless
+# (practicas-Disc) el netns de slirp no la tiene: CycloneDDS usa lo/tap0 y no
+# debe cargarse el XML (VISUOMOTOR_DDS_PROFILE=rootless en compose.rootless.yaml).
+if [ "${VISUOMOTOR_DDS_PROFILE:-host}" != "rootless" ]; then
+  export CYCLONEDDS_URI=file:///ros/cyclonedds.xml
+fi
 
 # Autodetección dinámica del Peer de la Jetson (cero hardcoding, lectura directa de ARP kernel)
 if [ -z "$DDS_PEER" ] && [ -f /proc/net/arp ]; then

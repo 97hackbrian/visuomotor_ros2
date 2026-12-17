@@ -103,7 +103,7 @@ Detalle completo y comandos en `docker/isaac/README_DOCKER_ROOTLESS.md` §2. Res
   `systemctl --user is-active docker`, `docker context show` (`rootless`) y
   `docker info --format '{{.DockerRootDir}}'`.
 
-## 7. Limitación de red rootless (importante para ROS 2)
+## 7. Red rootless y conexión DDS con `visuomotor_ros2` ($N \ge 2$)
 
 Con `slirp4netns --detach-netns`, `--network=host` permite salida a internet desde el
 contenedor (DNS y descarga de assets de NVIDIA verificados con HTTP 200), pero:
@@ -111,11 +111,23 @@ contenedor (DNS y descarga de assets de NVIDIA verificados con HTTP 200), pero:
 - no comparte multicast/DDS con el host, el daemon rootful ni otros equipos;
 - los contenedores rootless solo son visibles dentro de su daemon.
 
-En `practicas-Disc` el contenedor `visuomotor_ros2` está en el daemon rootful, por
-eso no se ejecutó completo `tools/sim/run_headless_system.sh sim-only`; sí se validó
-el arranque headless directo de Isaac (`new_world_3.usda`, `Stage cargado exitosamente`).
-Para ROS 2/DDS con Isaac en rootless, `visuomotor_ros2` debe estar en el mismo daemon
-rootless (o usar Docker rootful).
+**Solución verificada el 2026-12-17:** construir y levantar `visuomotor_ros2` (`visuomotor_ros2:dev`)
+en el **mismo daemon rootless** con `docker/dev/compose.yaml` + `docker/dev/compose.rootless.yaml`.
+Ambos contenedores comparten el netns de `slirp4netns` (`lo`/`tap0`):
+- En rootless el UID 0 del contenedor se mapea a `bd` (1001) y el UID 1000 a un subuid sin permiso
+  en `/ros`; por eso el contenedor corre como UID 0 y los comandos se lanzan sin `-u 1000`.
+  `run_headless_system.sh`, `rl_sim_session.sh` y `eval_sharded.sh` detectan rootless automáticamente.
+- `VISUOMOTOR_DDS_PROFILE=rootless` evita cargar `cyclonedds.xml` (que fija `wlo1`, ausente en slirp).
+- **Verificación $N = 2$ (dominios 42 y 43, `ROS_LOCALHOST_ONLY=1`, `rmw_cyclonedds_cpp`, `CAMERA_RESOLUTION=native`):**
+  con `ISAAC_CONTAINER=isaac-sim-6.0-x11 CAMERA_RESOLUTION=native ./tools/sim/run_headless_system.sh sim-only --instances 2 --stage object_picking.usda`,
+  el único `visuomotor_ros2` vio `/clock` (28,0 / 27,4 Hz), `/rgb` (19,4 / 19,4 Hz a 1280×720 `rgb8`),
+  `/isaac/joint_states` y la pila cartesiana (`/joint_states`, `/current_pose`, `/target_frame`) en ambos
+  dominios, con dominio 44 aislado (cero fuga) y 8,7 GiB / 24,6 GiB de VRAM en la RTX 4090.
+- **Dependencia faltante de `new_world_3.usda`:** `others/husky_A200_robot.usd` referencia
+  `@/isaac-sim/husky_standalone_5/payloads/base.usda@` y `Physics/physx.usda` (de la capa escribible de
+  `isaac-sim-6.0-wayland` en el portátil). Sin `/isaac-sim/husky_standalone_5/`, `Geometry` queda sin
+  definir y `lite6_cam` (brazo, `/rgb` e `/isaac/joint_states`) no se instancia aunque `/clock` sí
+  publiques a ~57 Hz. Copiar esa carpeta desde el portátil antes de lanzar RL con `new_world_3.usda`.
 
 ## 8. Comandos y pruebas
 

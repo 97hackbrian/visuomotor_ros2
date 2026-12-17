@@ -1,0 +1,45 @@
+# ==============================================================================
+# Ajustes del contenedor de desarrollo para Docker rootless (practicas-Disc, bd)
+# ==============================================================================
+# Se usa junto con compose.yaml:
+#
+#   docker compose -f docker/dev/compose.yaml -f docker/dev/compose.rootless.yaml up -d
+#   docker exec -w /ros visuomotor_ros2 bash -c "colcon build --symlink-install"
+#
+# Por qué:
+#   - En rootless, el UID 0 del contenedor se mapea al usuario del host (bd, 1001)
+#     y el UID 1000 a un subuid (166535), que no puede escribir en /ros (propiedad
+#     de bd). Por eso el contenedor arranca como root (dueño real bd en el host) y
+#     los comandos se lanzan SIN `-u 1000` (o con `-u 0`).
+#   - El contenedor comparte el netns de slirp4netns con Isaac Sim (mismo daemon
+#     rootless, network_mode: host): DDS por CycloneDDS en el dominio 42, sin
+#     CYCLONEDDS_URI. El cyclonedds.xml del repo fija la interfaz wlo1 del PC
+#     original, que no existe en ese netns; el .bashrc solo lo carga fuera de
+#     rootless (VISUOMOTOR_DDS_PROFILE=rootless).
+#   - `ipc: host`, `privileged` y `runtime: nvidia` funcionan en este rootless
+#     (probado con la RTX 4090 y el driver NVIDIA de practicas-Disc).
+#
+# Requisito: la imagen se construye en el mismo daemon rootless (ver docker/README.md y
+# docker/isaac/README_DOCKER_ROOTLESS.md §2.1).
+# ==============================================================================
+services:
+  visuomotor_ros2:
+    environment:
+      - HOST_USER=${HOST_USER:-bd}
+      - HOST_UID=0
+      - HOST_GID=0
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - VISUOMOTOR_DDS_PROFILE=rootless
+    # Sin /dev/input: en rootless, bd no está en el grupo `input` (995) y runc no
+    # puede crear los nodos de /dev/input/event* (el contenedor no lo usa; el
+    # mando no se usa en la simulación/entrenamiento). `!override` reemplaza la
+    # lista de compose.yaml en vez de fusionarla.
+    group_add: !override []
+    volumes: !override
+      - ../..:/ros
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /dev/shm:/dev/shm
+      - /etc/passwd:/etc/passwd:ro
+      - /etc/group:/etc/group:ro
+      - /etc/shadow:/etc/shadow:ro

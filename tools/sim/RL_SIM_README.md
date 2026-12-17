@@ -66,6 +66,33 @@ tools/sim/rl_sim_session.sh up --run rl_v2 --instances 2 --no-sim           # si
 # a mano: ros2 launch visuomotor_ros2 rl_training.launch.py env_domain_ids:=42,43 ...
 ```
 
+### En Docker rootless (`practicas-Disc`, RTX 4090)
+
+Tanto Isaac Sim (`isaac-sim-6.0-x11`) como `visuomotor_ros2` (`docker/dev/compose.yaml` +
+`docker/dev/compose.rootless.yaml`) corren en el mismo daemon rootless (`network_mode: host`,
+`VISUOMOTOR_DDS_PROFILE=rootless`). `run_headless_system.sh`, `rl_sim_session.sh` y
+`eval_sharded.sh` detectan rootless y omiten `-u 1000` (en rootless el UID 0 del contenedor
+se mapea al usuario del host). Pasar `ISAAC_CONTAINER=isaac-sim-6.0-x11`:
+
+```bash
+# Probar DDS con N=2 instancias (dominios 42 y 43, ROS_LOCALHOST_ONLY=1, CycloneDDS):
+ISAAC_CONTAINER=isaac-sim-6.0-x11 CAMERA_RESOLUTION=native \
+    ./tools/sim/run_headless_system.sh sim-only --instances 2
+
+# Desde el único contenedor visuomotor_ros2, verificar /clock y /rgb en cada dominio:
+for d in 42 43; do
+  docker exec visuomotor_ros2 bash -c \
+    "source /opt/ros/jazzy/setup.bash && export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$d && timeout 6 ros2 topic hz /clock && timeout 7 ros2 topic hz /rgb"
+done
+
+# Lanzar sesión RL con N=2 en rootless:
+ISAAC_CONTAINER=isaac-sim-6.0-x11 tools/sim/rl_sim_session.sh up --run rl_v2 --instances 2 --iterations 100
+```
+
+Verificado el 2026-12-17 con `object_picking.usda` (`/clock` 28,0 / 27,4 Hz, `/rgb` 19,4 / 19,4 Hz
+a 1280×720, dominio 44 aislado, 8,7 GiB / 24,6 GiB VRAM; ver `docker/isaac/README_DOCKER_ROOTLESS.md` §2.1).
+Para `new_world_3.usda` se requiere además `/isaac-sim/husky_standalone_5/` dentro del contenedor de Isaac.
+
 - Elegir N: cada instancia headless usa ~2,4 GB de VRAM y su propia RAM (Kit + ROS); el entrenamiento suma el modelo
   y el buffer en la misma GPU. Con 8 GB de VRAM caben 2 instancias con holgura; 3 solo si `nvidia-smi` deja margen
   tras el modelo. Medir con `rl_sim_session.sh up ... --instances N` y mirar la ventana `status` (VRAM y `free -m`).

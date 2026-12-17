@@ -12,7 +12,12 @@ set -u
 ROS_CONTAINER="${ROS_CONTAINER:-visuomotor_ros2}"
 EVAL_SCRIPT="${EVAL_SCRIPT:-tools/sim/eval_policies_sim.py}"
 MERGE_SCRIPT="${MERGE_SCRIPT:-tools/sim/merge_eval_csv.py}"
-DOCKER_EXEC=(docker exec -u 1000 -w /ros "$ROS_CONTAINER")
+# En Docker rootless, UID 0 del contenedor es el usuario del host y UID 1000 un subuid sin permiso en /ros.
+if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'name=rootless'; then
+    DOCKER_EXEC=(docker exec -w /ros "$ROS_CONTAINER")
+else
+    DOCKER_EXEC=(docker exec -u 1000 -w /ros "$ROS_CONTAINER")
+fi
 BASE_DOMAIN="${RL_ROS_DOMAIN_ID:-42}"
 N=1; OUT_DIR=""; DRY=0; PASS=()
 die() { echo "[eval_sharded] ERROR: $*" >&2; exit 1; }

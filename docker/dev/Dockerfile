@@ -77,9 +77,12 @@ RUN set -eux; \
 
 # 2. Python con la versión exacta del lock (torch 2.14.0 con CUDA 13.0, diffusers, zarr, ...). Sin resolver
 #    dependencias: el lock ya las trae todas. `pip check` debe dar solo el conflicto conocido del original.
+#    `--ignore-installed`: PyYAML 6.0.1 lo instaló Debian (apt, sin RECORD) y pip 25.x se niega a desinstalarlo;
+#    con --ignore-installed la versión del lock (6.0.3) queda en /usr/local/lib/python3.12/dist-packages, que va
+#    delante de /usr/lib/python3/dist-packages en sys.path. Las dependencias de apt no se tocan.
 COPY lock/requirements.lock /tmp/requirements.lock
 RUN set -eux; \
-    pip3 install --no-cache-dir --no-deps -r /tmp/requirements.lock; \
+    pip3 install --no-cache-dir --no-deps --ignore-installed -r /tmp/requirements.lock; \
     rm /tmp/requirements.lock; \
     out="$(pip3 check || true)"; \
     rest="$(printf '%s\n' "${out}" | grep -vxF 'colcon-core 0.21.1 has requirement setuptools<80,>=30.3.0, but you have setuptools 84.0.0.' || true)"; \
@@ -100,6 +103,8 @@ ARG TOPIC_BASED_COMMIT=aa9f9ef9525a60f8becea322537dd1d6d1bf9123
 ARG XARM_ROS2_OPT_COMMIT=d837f2e17f7f36043103b367fca3af8172626245
 
 # 3a. /tmp/xarm_ws: driver, MoveIt y descripción del xArm (rama jazzy) + controladores cartesianos + ros2_control por tópicos
+#     No se compilan `cartesian_controller_simulation` ni `cartesian_controller_tests`: dependen de MuJoCo 3.0.0 en
+#     /root/mujoco-3.0.0 (no está en la imagen ni se usa en este proyecto; la simulación es Isaac Sim).
 RUN mkdir -p /tmp/xarm_ws/src && cd /tmp/xarm_ws/src && \
     git init -q xarm_ros2 && cd xarm_ros2 && \
     git remote add origin https://github.com/xArm-Developer/xarm_ros2.git && \
@@ -116,9 +121,8 @@ RUN /bin/bash -c "source /opt/ros/jazzy/setup.bash && cd /tmp/xarm_ws && \
         colcon build --packages-select xarm_api xarm_sdk xarm_msgs xarm_description xarm_controller xarm_gazebo \
             xarm_moveit_config xarm_moveit_servo xarm_planner uf_ros_lib mbot_demo realsense_gazebo_plugin \
             cartesian_controller_base cartesian_controller_handles cartesian_controller_utilities \
-            cartesian_controller_simulation cartesian_controller_tests cartesian_motion_controller \
-            cartesian_compliance_controller cartesian_force_controller topic_based_ros2_control \
-            --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF" && \
+            cartesian_motion_controller cartesian_compliance_controller cartesian_force_controller \
+            topic_based_ros2_control --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF" && \
     rm -rf /tmp/xarm_ws/build /tmp/xarm_ws/log /tmp/xarm_ws/src
 
 # 3b. /opt/xarm_ws: solo la descripción (URDF/mallas) del xArm, en otro commit de xarm_ros2 (la usa RViz2 remoto y

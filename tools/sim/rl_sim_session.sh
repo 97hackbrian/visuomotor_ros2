@@ -31,7 +31,12 @@ LAUNCH_FILE="${RL_LAUNCH_FILE:-rl_training.launch.py}"
 TRAIN_PROC_PATTERN="${RL_TRAIN_PROC_PATTERN:-rl_train_node}"
 SIM_SCRIPT="${RL_SIM_SCRIPT:-tools/sim/run_headless_system.sh}"
 TZ_OFFSET="${RL_TZ_OFFSET:-$(date +%z)}"   # zona del HOST (el contenedor está en UTC)
-DOCKER_EXEC=(docker exec -u 1000 -w /ros "$ROS_CONTAINER")
+# En Docker rootless, UID 0 del contenedor es el usuario del host y UID 1000 un subuid sin permiso en /ros.
+if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'name=rootless'; then
+    DOCKER_EXEC=(docker exec -w /ros "$ROS_CONTAINER")
+else
+    DOCKER_EXEC=(docker exec -u 1000 -w /ros "$ROS_CONTAINER")
+fi
 
 # Entorno ROS dentro del contenedor (una sola línea para poder citarlo con %q).
 ROS_ENV="source /opt/ros/jazzy/setup.bash; if [ -f /tmp/xarm_ws/install/setup.bash ]; then source /tmp/xarm_ws/install/setup.bash; fi; source /ros/install/setup.bash; export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=${ROS_DOMAIN}"
@@ -146,7 +151,10 @@ cmd_up() {
         local cam_res="${CAMERA_RESOLUTION:-native}"
         info "CAMERA_RESOLUTION=${cam_res}"
         [[ $DRY -eq 1 ]] || echo "$cam_res" > "$hrun/camera_resolution.txt"
-        open_window sim "cd $(printf %q "$REPO_DIR") && CAMERA_RESOLUTION=$(printf %q "$cam_res") ./${SIM_SCRIPT} ${sim_args}"
+        local sim_env="CAMERA_RESOLUTION=$(printf %q "$cam_res")"
+        [[ -n "${ISAAC_CONTAINER:-}" ]] && sim_env+=" ISAAC_CONTAINER=$(printf %q "$ISAAC_CONTAINER")"
+        [[ -n "${RENDER_PROFILE:-}" ]] && sim_env+=" RENDER_PROFILE=$(printf %q "$RENDER_PROFILE")"
+        open_window sim "cd $(printf %q "$REPO_DIR") && ${sim_env} ./${SIM_SCRIPT} ${sim_args}"
         for d in "${DOMAIN_IDS[@]}"; do
             wait_joint_states "$d" || { info "abortando; la ventana 'sim' sigue abierta para revisar"; exit 2; }
         done

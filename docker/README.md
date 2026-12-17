@@ -1,13 +1,13 @@
 # Docker en visuomotor_ros2: índice
 
 Un contenedor por función. Cada uno tiene su receta (Dockerfile y/o compose) en el repo.
-Estado de las recetas al 2026-12-17: salvo la de Isaac Sim (probada en rootless en `practicas-Disc`), ninguna de las nuevas se construyó ni se probó (no había cámara ni Jetson).
+Estado de las recetas al 2026-12-17: `docker/isaac/` y `docker/dev/` (`visuomotor_ros2:dev`) construidas y probadas en Docker rootless en `practicas-Disc` (RTX 4090, `colcon build`, pytest y DDS $N=2$ con Isaac Sim); `visuomotor_vo` y Jetson siguen sin recrear aquí (no había cámara ni Jetson).
 
 ## Contenedores y recetas
 
 | Contenedor | Máquina | Imagen | Receta | Cómo crearlo | Estado |
 |---|---|---|---|---|---|
-| `visuomotor_ros2` | PC (GPU NVIDIA) | `osrf/ros:jazzy-desktop-full` (hoy); `visuomotor_ros2:dev` (receta) | `docker/dev/Dockerfile` + `docker/dev/compose.yaml` | Hoy: `./docker_ros2.sh init` (script local, ignorado por git, que llama a `~/ros/ros2-cont`; ninguno de los dos está en el repo). Receta: `docker compose -f docker/dev/compose.yaml up -d --build` | Método actual a mano; receta sin probar (versiones fijadas en `docker/dev/lock/`) |
+| `visuomotor_ros2` | PC (GPU NVIDIA) | `osrf/ros:jazzy-desktop-full` (rootful histórico); `visuomotor_ros2:dev` (receta) | `docker/dev/Dockerfile` + `docker/dev/compose.yaml` (+ `compose.rootless.yaml` en rootless) | Rootful: `docker compose -f docker/dev/compose.yaml up -d --build`. Rootless (`practicas-Disc`): `docker compose -f docker/dev/compose.yaml -f docker/dev/compose.rootless.yaml up -d --build` | Receta construida y verificada en rootless (`colcon build`, DDS $N=2$ con `isaac-sim-6.0-x11`, pytest) |
 | `visuomotor_vo_active` (cámara, RTAB-Map) | PC | `visuomotor_ros2_vo:jazzy` (congelada, `docker commit` del 2026-11-17); receta: `visuomotor_ros2:dev` | `docker/dev/compose.yaml`, servicio `visuomotor_vo` (perfil `vo`) | Hoy: `tools/hardware/run_vo_container.sh`. Receta: `docker compose -f docker/dev/compose.yaml --profile vo run --rm --name visuomotor_vo_active visuomotor_vo` | Método actual con imagen congelada; receta sin probar (mismo apt y pip que `visuomotor_ros2`, más 4 paquetes) |
 | `isaac-sim-6.0-wayland` (rootful); `isaac-sim-6.0-x11` (rootless, `practicas-Disc`) | PC | `nvcr.io/nvidia/isaac-sim:6.0.0` | `docker/isaac/` (Dockerfile, compose.yaml, `compose.x11-cookie.yaml`, `isaac_container.sh`, README) | `docker/isaac/isaac_container.sh check\|pull\|prepare\|create` (detecta rootful/rootless; GUI por cookie X11) | Receta hecha y probada en rootless (contenedor `isaac-sim-6.0-x11`); el rootful histórico no se recreó |
 | `visuomotor_orin_inference` | Jetson Orin Nano | `visuomotor_jetson:realsense` (base `visuomotor_jetson_base:realsense-2.59.1`) | `deploy/jetson/` (`Dockerfile.realsense_base`, `Dockerfile.jetson`, `docker-compose.yml` y overlays `freedrive`, `dev`) | Ver `deploy/jetson/README.md` | En uso en la Jetson; el compose sin overlay `realsense` no se probó |
@@ -69,8 +69,7 @@ la tenga (o mover `UBUNTU_SNAPSHOT`) en `docker/dev/Dockerfile`. Todo esto sigue
 
 ## Pendientes de prueba
 
-1. Construir `docker/dev`: entrenamiento corto, `colcon build` y verificaciones con `/tmp/xarm_ws` (compilado desde commits
-   fijos; los cambios locales que tuviera el original no se pudieron verificar).
+1. Construir `docker/dev` en rootful (en rootless ya se construyó y pasó `colcon build`, pytest y DDS $N=2$ con `/tmp/xarm_ws` el 2026-12-17). Falta probar entrenamiento corto en esa imagen.
 2. Servicio `visuomotor_vo` con la cámara; después retirar `visuomotor_ros2_vo:jazzy` y apuntar `run_vo_container.sh` a la receta.
 3. Jetson: `docker compose -f docker-compose.yml up -d` (sin el overlay `realsense`, que ya no existe) reutilizando `visuomotor_jetson:realsense`.
 4. Unificar las dos copias de `xarm_ros2` (`/tmp/xarm_ws` y `/opt/xarm_ws`) en un solo commit, cuando se pueda probar.

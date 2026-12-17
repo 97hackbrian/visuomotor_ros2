@@ -22,7 +22,7 @@ resueltos por el instalador:
 | `create` + `xhost +local:` | No se usó `xhost`. `create` prepara una copia de la cookie X11 y añade `compose.x11-cookie.yaml` (`hostname` + `XAUTHORITY` + montaje read-only); funciona en rootful y rootless. |
 | Rutas por defecto `~/docker/isaac-sim` y `~/Documents/gits/robo_imitate` | En esta máquina se exportaron `ISAAC_CACHE_ROOT=/mnt/datadrive/hackbrian/docker_rootless/isaac_sim_cache` y `ROBO_IMITATE_DIR=/mnt/datadrive/hackbrian/robo_imitate` para no llenar `/`. |
 | Nombre `isaac-sim-6.0-wayland` | El contenedor de esta máquina se llama `isaac-sim-6.0-x11` (perfil GUI/X11); `ISAAC_CONTAINER=isaac-sim-6.0-x11` para `tools/sim/run_headless_system.sh`. El valor por defecto del script sigue siendo `isaac-sim-6.0-wayland`. |
-| `tools/sim/run_headless_system.sh sim-only` completo | No se ejecutó: el contenedor ROS `visuomotor_ros2` está en el daemon rootful y el rootless no lo ve ni comparte DDS. Sí se probó el arranque headless directo de Isaac y `Stage cargado exitosamente`. |
+| `tools/sim/run_headless_system.sh sim-only` completo | Verificado el 2026-12-17 con `visuomotor_ros2` creado en el mismo daemon rootless (`docker/dev/compose.rootless.yaml`) y $N = 2$ instancias (dominios 42 y 43, `ROS_LOCALHOST_ONLY=1`, CycloneDDS; ver §2.1). |
 
 Estado al terminar la sesión:
 
@@ -186,6 +186,66 @@ la LAN ni comparte multicast/DDS con el host, con el Docker rootful ni con otros
 Isaac Sim con descarga de assets funciona; para ROS 2/DDS entre Isaac y
 `visuomotor_ros2` ambos deben estar en el mismo daemon rootless, o usar el daemon rootful.
 
+### 2.1 Conexión DDS con `visuomotor_ros2` en Docker rootless ($N \ge 2$ para RL)
+
+Para que un único contenedor `visuomotor_ros2` vea todas las instancias de Isaac Sim
+(dominios `ROS_DOMAIN_ID` 42, 43, … con `ROS_LOCALHOST_ONLY=1` y `rmw_cyclonedds_cpp`),
+ambos contenedores se ejecutan en el **mismo daemon rootless** con `network_mode: host`
+(comparten el netns de `slirp4netns`, incluido `lo`).
+
+```bash
+cd /mnt/datadrive/hackbrian/visuomotor_ros2
+# 1. Construir la imagen de desarrollo en el daemon rootless y levantar visuomotor_ros2
+docker compose -f docker/dev/compose.yaml -f docker/dev/compose.rootless.yaml up -d --build
+# 2. Compilar el workspace ROS 2 (sin `-u 1000`: en rootless UID 0 del contenedor = bd en el host)
+docker exec -w /ros visuomotor_ros2 bash -c \
+    "source /opt/ros/jazzy/setup.bash && source /tmp/xarm_ws/install/setup.bash && colcon build --symlink-install"
+```
+
+Detalles clave del perfil rootless (`docker/dev/compose.rootless.yaml`):
+- **UID/GID:** en rootless el UID 0 del contenedor es `bd` (1001) y el UID 1000 es un subuid
+  (`166535`) sin permiso de escritura en `/ros`. Por eso el contenedor corre como UID 0 y
+  los comandos usan `docker exec -w /ros visuomotor_ros2 ...` (sin `-u 1000`).
+  `run_headless_system.sh`, `rl_sim_session.sh` y `eval_sharded.sh` detectan rootless
+  automáticamente.
+- **Sin `CYCLONEDDS_URI`:** `cyclonedds.xml` fija la interfaz `wlo1` del equipo original, que
+  no existe en el netns de `slirp4netns`. `VISUOMOTOR_DDS_PROFILE=rootless` evita que
+  `/ros/.bashrc` lo exporte; con `ROS_LOCALHOST_ONLY=1`, CycloneDDS usa `lo` limpiamente.
+
+**Verificación con $N = 2$ instancias (dominios 42 y 43, 2026-12-17):**
+
+```bash
+# Terminal 1 (o en tmux): lanzar 2 instancias de Isaac Sim con cámara nativa (1280x720) + pila cartesiana
+ISAAC_CONTAINER=isaac-sim-6.0-x11 CAMERA_RESOLUTION=native \
+    ./tools/sim/run_headless_system.sh sim-only --instances 2 --stage object_picking.usda
+
+# Terminal 2: comprobar /clock y /rgb en cada dominio desde el único contenedor visuomotor_ros2
+for d in 42 43; do
+  echo "=== Domain $d ==="
+  docker exec visuomotor_ros2 bash -c \
+    "source /opt/ros/jazzy/setup.bash && export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$d && timeout 6 ros2 topic hz /clock"
+  docker exec visuomotor_ros2 bash -c \
+    "source /opt/ros/jazzy/setup.bash && export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$d && timeout 7 ros2 topic hz /rgb"
+done
+
+# Detener limpio y liberar VRAM
+ISAAC_CONTAINER=isaac-sim-6.0-x11 ./tools/sim/run_headless_system.sh stop
+```
+
+Resultados medidos en `practicas-Disc` (RTX 4090, `object_picking.usda`, `CAMERA_RESOLUTION=native`):
+- **Dominio 42:** `/clock` 28,0 Hz (ventana 144), `/rgb` 19,4 Hz (1280×720 `rgb8`, ventana 100), pila cartesiana (`/joint_states`, `/current_pose`, `/target_frame`) activa.
+- **Dominio 43:** `/clock` 27,4 Hz (ventana 140), `/rgb` 19,4 Hz (1280×720 `rgb8`, ventana 102), pila cartesiana activa.
+- **Aislamiento (Dominio 44):** solo `/parameter_events` y `/rosout` (cero fuga entre dominios).
+- **VRAM:** 8,7 GiB / 24,6 GiB con las 2 instancias nativas activas; 86 MiB tras `stop`.
+
+**Dependencia faltante para `new_world_3.usda` (`/isaac-sim/husky_standalone_5/`):** con
+`new_world_3.usda`, `/clock` publicó a ~57 Hz en ambos dominios, pero `/rgb` e `/isaac/joint_states`
+no aparecieron porque `others/husky_A200_robot.usd` referencia `@/isaac-sim/husky_standalone_5/payloads/base.usda@`
+y `Physics/physx.usda` (que vivían en la capa escribible de `isaac-sim-6.0-wayland` en el portátil).
+Sin esa carpeta, `/World/husky_A200_robot/Geometry` queda sin definir y `lite6_cam` no se instancia.
+Una vez copiada `/isaac-sim/husky_standalone_5/` al contenedor, el comando de arriba funciona sin
+`--stage object_picking.usda` (usando `new_world_3.usda` por defecto).
+
 ## 3. Instalación de Isaac con el instalador del repo
 
 Comandos para esta máquina (rootless, `bd`). El contenedor `isaac-sim-6.0-x11` ya existe:
@@ -332,10 +392,10 @@ Problemas y soluciones:
   contenedor del mismo proyecto/servicio con otro `ISAAC_NAME`, `docker compose up
   --no-recreate` lo reutilizaría; el script ahora lo detecta y se niega a crear nada con
   un nombre distinto mientras exista el anterior (no borra ni reemplaza).
-- **`run_headless_system.sh` completo:** no se probó en rootless porque también arranca
-  el contenedor ROS `visuomotor_ros2`, que en esta máquina está en el daemon rootful y
-  no es visible desde el daemon rootless. Además `slirp4netns` no comparte multicast/DDS
-  con el host/LAN. El arranque headless directo de Isaac sí se probó.
+- **`run_headless_system.sh` completo:** verificado el 2026-12-17 con `visuomotor_ros2` en el
+  mismo daemon rootless (`docker/dev/compose.rootless.yaml`) y $N = 2$ instancias (dominios 42
+  y 43; ver §2.1). Pendiente copiar `/isaac-sim/husky_standalone_5/` desde el portátil para
+  que `new_world_3.usda` instancie `lite6_cam`.
 - **Tamaño en disco:** el README histórico cita 21,1 GB (registro); `docker images` en
   Docker 29 muestra 32,27 GB locales (19 capas comprimidas: 10,706 GB). `docker system
   df` al terminar: imágenes 32,27 GB, contenedor 169 MB, caché de build 10,75 GB

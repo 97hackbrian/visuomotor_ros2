@@ -44,9 +44,18 @@ NVIDIA_VISIBLE_DEVICES=all DISPLAY=:0 GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb SDL_VI
 ## 2. Capa escribible del contenedor rootful histórico (no se reproduce)
 
 `./isaac_container.sh inventory` la resume (solo lectura, usa `docker diff` y `docker cp`). Tiene ~190 000
-archivos agregados que **no usa el flujo de este repo**: ROS 2 Jazzy por apt (2026-09-18, para un proyecto Husky),
-paquetes pip en el Python de Kit (torch 2.14, diffusers, zarr, hydra-core, wandb, opencv, etc., para ReinFlow),
-`/isaac-sim/husky*` y `/workspace/ReinFlow`. Dentro de Isaac solo corre
+archivos agregados que casi en su totalidad **no usa el flujo de este repo**: ROS 2 Jazzy por apt (2026-09-18, para un
+proyecto Husky), paquetes pip en el Python de Kit (torch 2.14, diffusers, zarr, hydra-core, wandb, opencv, etc., para
+ReinFlow) y `/workspace/ReinFlow`.
+
+**Excepción crítica descubierta el 2026-12-17 (`/isaac-sim/husky_standalone_5/`):** la escena `new_world_3.usda`
+carga `others/husky_A200_robot.usd`, que a su vez referencia `@/isaac-sim/husky_standalone_5/payloads/base.usda@` y
+`Physics/physx.usda`. Sin `/isaac-sim/husky_standalone_5/` dentro del contenedor de Isaac, `Geometry/base_link/top_plate_link`
+queda sin definir y `lite6_cam` (brazo, cámara `/rgb` e `/isaac/joint_states`) no se instancia en `new_world_3.usda`.
+Copiar esa carpeta desde `isaac-sim-6.0-wayland` (`docker cp isaac-sim-6.0-wayland:/isaac-sim/husky_standalone_5 .`)
+antes de usar `new_world_3.usda` en una máquina nueva.
+
+Dentro de Isaac solo corre
 `/isaac-sim/isaac-sim.streaming.sh --no-window ... --exec /workspace/robo_imitate/xarm_bringup/isaac/headless_autorun.py`,
 que importa `omni/pxr/isaacsim/carb` y el `rclpy` interno de Isaac (`/isaac-sim/setup_ros_env.sh` viene en la
 imagen). Los `source /opt/ros/jazzy` de `run_headless_system.sh` corren en el contenedor `visuomotor_ros2`.
@@ -59,8 +68,11 @@ host, porque una máquina que solo entrena no necesita los 21 GB de Isaac, y por
 Isaac sin tocar ROS ni el entrenamiento. Por eso lo que el contenedor original tenía de más (ROS del Husky, pip de
 ReinFlow) no se reproduce.
 
-En Docker rootless ambos contenedores deben estar en el mismo daemon rootless para compartir DDS; el contenedor
-rootful `visuomotor_ros2` no es visible desde el daemon rootless. Ver «Limitaciones de red rootless».
+En Docker rootless ambos contenedores deben estar en el mismo daemon rootless para compartir DDS: `visuomotor_ros2`
+se levanta con `docker compose -f docker/dev/compose.yaml -f docker/dev/compose.rootless.yaml up -d` (ver
+[`README_DOCKER_ROOTLESS.md`](README_DOCKER_ROOTLESS.md) §2.1). Así un único contenedor `visuomotor_ros2` ve
+simultáneamente las $N$ instancias de Isaac Sim en sus dominios aislados (`ROS_DOMAIN_ID` 42, 43, …, con
+`ROS_LOCALHOST_ONLY=1` y `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`).
 
 ## 2b. Archivos de esta carpeta
 
@@ -145,9 +157,26 @@ systemd de usuario, red slirp4netns) descritos en [`README_DOCKER_ROOTLESS.md`](
 6. Prueba GUI: `docker exec -it <nombre> ./runapp.sh` (el script ya dejó la cookie X11; no hace falta
    `xhost +local:`). Si se reinicia la sesión X11/Chrome Remote Desktop (la cookie cambia):
    `docker/isaac/isaac_container.sh refresh-x11`.
-7. Prueba headless: `tools/sim/run_headless_system.sh sim-only` en una instalación donde `visuomotor_ros2` esté en
-   el mismo daemon que Isaac. En `practicas-Disc` con rootless y ROS en rootful no se puede usar el orquestador
-   completo; se probó el arranque headless directo (ver `README_DOCKER_ROOTLESS.md`).
+7. Prueba headless y DDS multi-instancia ($N = 2$, dominios 42 y 43):
+   ```bash
+   # En rootless (practicas-Disc), levantar primero visuomotor_ros2 en el mismo daemon:
+   docker compose -f docker/dev/compose.yaml -f docker/dev/compose.rootless.yaml up -d
+   # Lanzar N=2 instancias de Isaac Sim (dominios 42 y 43, cámara nativa 1280x720) + pila cartesiana:
+   ISAAC_CONTAINER=isaac-sim-6.0-x11 CAMERA_RESOLUTION=native \
+       ./tools/sim/run_headless_system.sh sim-only --instances 2   # (--stage object_picking.usda si falta husky_standalone_5)
+   # Verificar desde el único visuomotor_ros2 que ambos dominios responden en /clock y /rgb:
+   for d in 42 43; do
+     docker exec visuomotor_ros2 bash -c \
+       "source /opt/ros/jazzy/setup.bash && RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$d timeout 6 ros2 topic hz /clock"
+     docker exec visuomotor_ros2 bash -c \
+       "source /opt/ros/jazzy/setup.bash && RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$d timeout 7 ros2 topic hz /rgb"
+   done
+   # Detener limpio:
+   ISAAC_CONTAINER=isaac-sim-6.0-x11 ./tools/sim/run_headless_system.sh stop
+   ```
+   (En Docker rootful, añadir `-u 1000` al `docker exec` y omitir `ISAAC_CONTAINER` si el contenedor se llama
+   `isaac-sim-6.0-wayland`.) Verificado el 2026-12-17 en `practicas-Disc` con `object_picking.usda` (detalles en
+   `README_DOCKER_ROOTLESS.md` §2.1).
 
 En `practicas-Disc` (rootless, usuario `bd`) las variables usadas son:
 

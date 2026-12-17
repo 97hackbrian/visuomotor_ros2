@@ -45,11 +45,11 @@
     (preguntar cuál; si es el escritorio i9-13900K, ver su inestabilidad abajo).
   - Restaurados del WD (sha256 OK, solo lectura): `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned`, `benchmark_comparison`.
     Temporal que se borra con registro: `datasets/_tmp_v7_done_fixed_stride10.zarr`.
-- **Isaac Sim 6.0 con Docker rootless en `practicas-Disc` (2026-12-17, verificado; RTX 4090):** contenedor
-  `isaac-sim-6.0-x11` (`healthy`), imagen fijada por digest, datos en `/mnt/datadrive/hackbrian/docker_rootless/`;
-  instalador `docker/isaac/isaac_container.sh` unificado rootful/rootless con X11 por cookie (conocimiento 24, lección 61).
-  **Limitación:** con `slirp4netns` el Isaac rootless no comparte DDS con el `visuomotor_ros2` del daemon rootful; el
-  orquestador `run_headless_system.sh` no se probó ahí (importa para llevar el RL a esa máquina).
+- **Isaac Sim 6.0 + `visuomotor_ros2` en Docker rootless en `practicas-Disc` (2026-12-17, RTX 4090):**
+  `isaac-sim-6.0-x11` y `visuomotor_ros2` (`visuomotor_ros2:dev`, `compose.rootless.yaml`) comparten daemon rootless
+  (sin `-u 1000`, `VISUOMOTOR_DDS_PROFILE=rootless`). DDS $N=2$ verificado (`object_picking.usda`, dominios 42/43,
+  `ROS_LOCALHOST_ONLY=1`, CycloneDDS, cámara nativa): `/clock` ~28 Hz, `/rgb` 19,4 Hz (1280×720), 8,7 GiB VRAM.
+  `headless_autorun.py` (`69e3f8e1`) y `train_500_dataV7_fixed` (`b25e4ceb`) instalados; falta `/isaac-sim/husky_standalone_5/` para `new_world_3.usda`.
 - **Familia T (offline, cerrada el 2026-12-14):** épocas elegidas T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30 y T7 e30.
   Fallas s0/s1/s2 en la ruta de la Jetson (48 demos): T7 e30 `8/7/9` (la mejor), T2 e30 `10/11/14`, T4 e40 `10/11/11`,
   T6 e40 `11/12/13`, T5 e40 `12/11/15`. Detalle: `experiments/replay_v8v9fd_T*/README.md` y

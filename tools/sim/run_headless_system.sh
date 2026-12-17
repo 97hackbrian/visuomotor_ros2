@@ -22,18 +22,26 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m' # Sin color
 
+# En practicas-Disc (rootless) el contenedor es isaac-sim-6.0-x11:
+#   ISAAC_CONTAINER=isaac-sim-6.0-x11 ./tools/sim/run_headless_system.sh ...
 ISAAC_CONTAINER="${ISAAC_CONTAINER:-isaac-sim-6.0-wayland}"  # sobreescribible por entorno
 ROS_CONTAINER="visuomotor_ros2"
 DEFAULT_STAGE="new_world_3.usda"
 STAGE="$DEFAULT_STAGE"
 MODE=""
 EXTRA_ARGS=()
-USER_FLAGS="-u $(id -u):$(id -g)"
+# En rootless, el UID 0 del contenedor es el usuario del host (bd) y el UID 1000
+# un subuid sin permiso en /ros: se ejecuta sin `-u`. En rootful se conserva el
+# UID/GID del host (hackbrian, 1000). Ver docker/dev/compose.rootless.yaml.
+if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'name=rootless'; then
+    USER_FLAGS=""
+else
+    USER_FLAGS="-u $(id -u):$(id -g)"
+fi
 DOCKER_IT="-i"
 if [ -t 0 ]; then
     DOCKER_IT="-it"
 fi
-xhost +local:root >/dev/null 2>&1 || true
 
 show_help() {
     local code="${1:-0}"
@@ -685,8 +693,8 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
 
                 # 1. Matar exhaustivamente todos los nodos y procesos de esa instancia por ROS_DOMAIN_ID
                 docker exec ${USER_FLAGS} "${ROS_CONTAINER}" bash -c "
-                    for pid in \$(pgrep -u 1000); do
-                        [ \"\$pid\" = \"\$\$\" ] && continue
+                    for pid in \$(pgrep -u \"\$(id -u)\"); do
+                        [ \"\$pid\" = \"\$\$\" ] || [ \"\$pid\" = \"1\" ] && continue
                         if [ -f \"/proc/\$pid/environ\" ] && grep -qz \"^ROS_DOMAIN_ID=${c_dom}\$\" \"/proc/\$pid/environ\" 2>/dev/null; then
                             kill -9 \"\$pid\" 2>/dev/null || true
                         fi

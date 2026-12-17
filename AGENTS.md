@@ -443,6 +443,20 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Rootless y red:* con `slirp4netns --detach-netns` hay salida a internet, pero sin
       puertos entrantes ni multicast/DDS con el host, la LAN, el daemon rootful ni otros
       equipos. Para ROS 2/DDS, `visuomotor_ros2` debe estar en el mismo daemon rootless.
+    - *Contenedor de desarrollo rootless (2026-12-17):* `docker/dev/compose.yaml` +
+      `docker/dev/compose.rootless.yaml` crean `visuomotor_ros2` en el daemon rootless
+      (imagen `visuomotor_ros2:dev`). En rootless el UID 0 del contenedor es `bd` y el
+      UID 1000 un subuid: se trabaja como root y **sin `-u 1000`** (o con `-u 0`), o los
+      archivos de `/ros` quedan de un subuid. DDS: CycloneDDS (`ROS_LOCALHOST_ONLY=1`), sin
+      `CYCLONEDDS_URI` (`cyclonedds.xml` fija `wlo1`, ausente en el netns de slirp);
+      `VISUOMOTOR_DDS_PROFILE=rootless` evita que el `.bashrc` lo cargue. El compose de
+      Isaac fija `RMW_IMPLEMENTATION`/`ROS_DOMAIN_ID`, y `run_headless_system.sh`,
+      `rl_sim_session.sh` y `eval_sharded.sh` detectan rootless y omiten `-u`. Verificado
+      con $N = 2$ instancias (dominios 42 y 43, cámara nativa 1280×720, `object_picking.usda`):
+      `/clock` ~28 Hz, `/rgb` 19,4 Hz y pila cartesiana activos en ambos dominios desde el
+      único `visuomotor_ros2` (dominio 44 aislado, 8,7 GiB VRAM). Para `new_world_3.usda` falta
+      copiar `/isaac-sim/husky_standalone_5/` desde el contenedor del portátil (referenciado por
+      `others/husky_A200_robot.usd`).
     - *Estado y documentación:* contenedor `isaac-sim-6.0-x11` `healthy` en `practicas-Disc`
       (rootless, datos en `/mnt/datadrive/hackbrian/docker_rootless/`); rootful sin
       cambios (`telegraf` activo, `/etc/docker/daemon.json` intacto). Guías:

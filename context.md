@@ -1022,6 +1022,38 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
       contenedor temporal eliminado sin tocar `isaac-sim-6.0-x11`. Documentación: `docker/isaac/README.md`,
       `docker/isaac/README_DOCKER_ROOTLESS.md`, `docker/README.md`; conocimiento 24.
 
+62. **DDS entre Isaac Sim y `visuomotor_ros2` en Docker rootless (2026-12-17):**
+    - *Problema:* con `slirp4netns --detach-netns`, `--network=host` en rootless es el
+      netns de slirp, no el del host. Isaac (rootless) y `visuomotor_ros2` (rootful)
+      no se ven por DDS aunque ambos usen `network_mode: host`. La solución es crear
+      también `visuomotor_ros2` en el daemon rootless (`docker/dev/compose.rootless.yaml`).
+    - *UID:* en rootless el UID 0 del contenedor es `bd` (1001) y el UID 1000 es el subuid
+      `166535`; `-u 1000` no puede escribir en `/ros` (propiedad de `bd`) y deja archivos
+      de subuid. El contenedor de desarrollo arranca como root y se usa sin `-u 1000`
+      (o con `-u 0`). Docker no tiene `--userns=keep-id` (eso es Podman); no intentarlo.
+    - *Compose:* los `${VAR}` del bloque `command` los expande Compose en el host, no el
+      shell del contenedor. Para que `HOST_USER`/`HOST_UID`/`HOST_GID` del `environment`
+      lleguen al comando hay que escaparlos (`$${VAR}`); si no, el contenedor arranca
+      con los valores por defecto (1000/hackbrian) y crea archivos de subuid.
+    - *DDS:* CycloneDDS, dominio 42. El `cyclonedds.xml` del repo fija `wlo1` (PC
+      original), que no existe en el netns de slirp: en rootless no se carga
+      (`VISUOMOTOR_DDS_PROFILE=rootless`) y CycloneDDS usa `lo`/`tap0`. El compose de
+      Isaac fija `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` y `ROS_DOMAIN_ID=42`.
+    - *Verificación:* primero pub/sub 30/30 en contenedor desechable contra el `rclpy` interno de Isaac;
+      luego construida la imagen `visuomotor_ros2:dev` (`docker/dev/Dockerfile`), levantado
+      `visuomotor_ros2` con `compose.yaml + compose.rootless.yaml`, compilado con `colcon build` y
+      probado $N = 2$ con `ISAAC_CONTAINER=isaac-sim-6.0-x11 CAMERA_RESOLUTION=native ./tools/sim/run_headless_system.sh sim-only --instances 2 --stage object_picking.usda`:
+      desde el único `visuomotor_ros2` con `ROS_LOCALHOST_ONLY=1` y `rmw_cyclonedds_cpp`, dominio 42
+      (`/clock` 28,0 Hz, `/rgb` 19,4 Hz a 1280×720) y dominio 43 (`/clock` 27,4 Hz, `/rgb` 19,4 Hz
+      a 1280×720) + pila cartesiana (`/joint_states`) activos, dominio 44 aislado, 8,7 GiB VRAM en RTX 4090.
+      `rl_sim_session.sh` y `eval_sharded.sh` también detectan rootless (omiten `-u 1000`).
+    - *Dependencia oculta de `new_world_3.usda`:* `others/husky_A200_robot.usd` referencia
+      `@/isaac-sim/husky_standalone_5/payloads/base.usda@` y `Physics/physx.usda` (de la capa escribible
+      del contenedor del portátil). Sin `/isaac-sim/husky_standalone_5/`, `Geometry` queda sin definir y
+      `lite6_cam` (`/rgb`, `/isaac/joint_states`) no se instancia en `new_world_3.usda` (solo `/clock` ~57 Hz).
+    - *Documentación:* `docker/isaac/README_DOCKER_ROOTLESS.md` §2.1, `docker/isaac/README.md`,
+      `tools/sim/RL_SIM_README.md`, `docker/dev/compose.rootless.yaml`, `docker/README.md`; conocimiento 24.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

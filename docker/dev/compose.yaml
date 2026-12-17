@@ -2,6 +2,8 @@
 #
 #   visuomotor_ros2  : equivalente a `docker_ros2.sh init` + ~/ros/ros2-cont (que no están en git). Desarrollo,
 #                      entrenamiento, colcon y verificaciones. Se usa con `docker exec -u 1000 -w /ros visuomotor_ros2 ...`.
+#                      En Docker rootless (practicas-Disc) se añade compose.rootless.yaml: el UID 0 del contenedor
+#                      es el usuario del host y el UID 1000 un subuid, así que se ejecuta sin `-u 1000`.
 #   visuomotor_vo    : (perfil `vo`) contenedor de la cámara RealSense + RTAB-Map; reproduce el `docker run` de
 #                      tools/hardware/run_vo_container.sh. HOY ese script sigue usando la imagen congelada
 #                      visuomotor_ros2_vo:jazzy; no se reemplaza hasta probar este servicio con la cámara.
@@ -45,6 +47,13 @@ services:
     environment:
       - DISPLAY=${DISPLAY:-:0}
       - HOME=/ros
+      # Usuario y UID/GID con los que arranca el contenedor (rootful: 1000/hackbrian; rootless: 0/bd).
+      - HOST_USER=${HOST_USER:-hackbrian}
+      - HOST_UID=${HOST_UID:-1000}
+      - HOST_GID=${HOST_GID:-1000}
+      # Mismo middleware y dominio que Isaac Sim y el resto de la simulación (ver docker/README.md).
+      - RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
       - QT_QPA_PLATFORM=xcb
@@ -72,20 +81,22 @@ services:
       - bash
       - -c
       - |
-        U="${HOST_USER:-hackbrian}"
+        U="$${HOST_USER:-hackbrian}"
+        U_ID="$${HOST_UID:-1000}"
+        G_ID="$${HOST_GID:-1000}"
         echo "$$U ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/init_user
         chmod 0440 /etc/sudoers.d/init_user
-        chmod 1777 /dev/shm
+        chmod 1777 /dev/shm 2>/dev/null || true
         rm -rf "/home/$$U" && ln -s /ros "/home/$$U"
         # /ros/.bashrc (alias, RMW, dominio 42, source de los workspaces): está ignorado por git, el clon no lo trae
         if [ ! -e /ros/.bashrc ]; then
-          install -o 1000 -g 1000 -m 644 /ros/docker/dev/bashrc /ros/.bashrc
+          install -o "$$U_ID" -g "$$G_ID" -m 644 /ros/docker/dev/bashrc /ros/.bashrc
         fi
         # visuomotor_core editable (el original lo instaló con pip install -e); `pip3 show` y no `import`, porque
         # desde /ros el import encontraría la carpeta como paquete de espacio de nombres
         if ! pip3 show visuomotor_core >/dev/null 2>&1; then
           pip3 install -q --no-deps --no-build-isolation -e /ros/visuomotor_core
-          chown -R 1000:1000 /ros/visuomotor_core/visuomotor_core.egg-info
+          chown -R "$$U_ID:$$G_ID" /ros/visuomotor_core/visuomotor_core.egg-info
         fi
         exec sleep infinity
 
