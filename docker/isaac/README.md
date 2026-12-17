@@ -53,7 +53,11 @@ carga `others/husky_A200_robot.usd`, que a su vez referencia `@/isaac-sim/husky_
 `Physics/physx.usda`. Sin `/isaac-sim/husky_standalone_5/` dentro del contenedor de Isaac, `Geometry/base_link/top_plate_link`
 queda sin definir y `lite6_cam` (brazo, cámara `/rgb` e `/isaac/joint_states`) no se instancia en `new_world_3.usda`.
 Copiar esa carpeta desde `isaac-sim-6.0-wayland` (`docker cp isaac-sim-6.0-wayland:/isaac-sim/husky_standalone_5 .`)
-antes de usar `new_world_3.usda` en una máquina nueva.
+antes de usar `new_world_3.usda` en una máquina nueva. Dejarla en una ruta permanente del host y apuntar
+`ISAAC_HUSKY_DIR` a ella: `compose.yaml` la monta en solo lectura en `/isaac-sim/husky_standalone_5`, así sobrevive a
+recrear el contenedor (en un contenedor ya creado, `docker cp <copia> <contenedor>:/isaac-sim/husky_standalone_5`).
+En `practicas-Disc` (2026-12-17, llegó por `croc` con `SHA256SUMS`, 9 archivos):
+`/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (+ `husky_standalone_5.SHA256SUMS`).
 
 Dentro de Isaac solo corre
 `/isaac-sim/isaac-sim.streaming.sh --no-window ... --exec /workspace/robo_imitate/xarm_bringup/isaac/headless_autorun.py`,
@@ -184,6 +188,7 @@ En `practicas-Disc` (rootless, usuario `bd`) las variables usadas son:
 export ISAAC_NAME=isaac-sim-6.0-x11
 export ISAAC_CACHE_ROOT=/mnt/datadrive/hackbrian/docker_rootless/isaac_sim_cache
 export ROBO_IMITATE_DIR=/mnt/datadrive/hackbrian/robo_imitate
+export ISAAC_HUSKY_DIR=/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5
 export DISPLAY=:20.0
 # Opcional en una instalación nueva: cookie fuera de la caché (por defecto $ISAAC_CACHE_ROOT/x11/xauthority)
 # export ISAAC_XAUTH_COPY=/mnt/datadrive/hackbrian/docker_rootless/config/xauthority
@@ -231,6 +236,6 @@ El script **no** lo hace; hacerlo solo con decisión del usuario.
 - **Rootless y red**: con `slirp4netns --detach-netns` hay salida a internet (`--network=host`) pero no puertos
   entrantes ni multicast/DDS con el host, el Docker rootful u otros equipos. El contenedor `visuomotor_ros2` debe
   estar en el mismo daemon rootless para hablar con Isaac. Ver `README_DOCKER_ROOTLESS.md`.
-- **Variables**: `ISAAC_NAME`, `ISAAC_IMAGE`, `ISAAC_DIGEST`, `ISAAC_CACHE_ROOT`, `ROBO_IMITATE_DIR`, `ISAAC_SHM`,
+- **Variables**: `ISAAC_NAME`, `ISAAC_IMAGE`, `ISAAC_DIGEST`, `ISAAC_CACHE_ROOT`, `ROBO_IMITATE_DIR`, `ISAAC_HUSKY_DIR`, `ISAAC_SHM`,
   `ISAAC_UID`, `ISAAC_BASE_IMAGE`, `ISAAC_HOSTNAME`, `ISAAC_X11_DIR`, `ISAAC_XAUTH_SOURCE`, `ISAAC_XAUTH_COPY`.
 - **Resolución de la cámara ROS**: `CAMERA_RESOLUTION` (`256x256` por defecto, `native` o `WxH`) la lee `headless_autorun.py` dentro de Isaac; `run_headless_system.sh` la exporta (ver `tools/sim/RL_SIM_README.md`).
