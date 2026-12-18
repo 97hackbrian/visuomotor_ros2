@@ -388,3 +388,29 @@ def test_power_caps_show_and_unit(tmp_path):
     assert "cpu0 5800000" in r.stdout and "long_term" in r.stdout
     u = caps(tmp_path, "print-unit").stdout
     assert "Type=oneshot" in u and "ExecStart=" in u and "restore" in u
+
+
+def test_finished_job_chains_to_next_job(box):
+    make_train_run(box.root / "visuomotor_core/outputs/runx", last_iter=3)
+    nxt = write_job(box, kind="eval")
+    r = sup(box, "run", "--job", str(write_job(box, NEXT_JOB=str(nxt))), "--dry-run")
+    assert r.returncode == 0 and "TERMINADO" in r.stdout and f"sigue el trabajo {nxt}" in r.stdout
+
+
+def test_train_deadline_passed_and_node_gone_counts_as_finished(box):
+    make_train_run(box.root / "visuomotor_core/outputs/runx", last_iter=1, live_age=5, with_last=True)
+    r = sup(box, "run", "--job", str(write_job(box, TRAIN_DEADLINE="2000-01-01 00:00")), "--dry-run",
+            env_extra={"STUB_PROC_COUNT": "0"})
+    assert r.returncode == 0 and "plazo TRAIN_DEADLINE" in r.stdout and "rl_sim_session" not in r.stdout
+
+
+def test_train_deadline_passed_node_alive_writes_stop(box):
+    make_train_run(box.root / "visuomotor_core/outputs/runx", last_iter=1, live_age=5, with_last=True)
+    r = sup(box, "run", "--job", str(write_job(box, TRAIN_DEADLINE="now - 60 seconds")), "--dry-run")
+    assert r.returncode == 0 and "+ touch" in r.stdout and "/STOP" in r.stdout and "relanzando" not in r.stdout
+
+
+def test_train_deadline_in_future_is_ignored(box):
+    make_train_run(box.root / "visuomotor_core/outputs/runx", last_iter=1, live_age=5, with_last=True)
+    r = sup(box, "run", "--job", str(write_job(box, TRAIN_DEADLINE="2099-01-01 00:00")), "--dry-run")
+    assert r.returncode == 0 and "vivo" in r.stdout and "plazo" not in r.stdout

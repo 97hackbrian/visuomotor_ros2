@@ -8,7 +8,12 @@
 #
 # ARCHIVO: env de bash; ejemplos comentados en tools/sim/jobs/. Variables: JOB_KIND=train|eval, INSTANCES,
 # ISAAC_CONTAINER, ROS_CONTAINER, RENDER_PROFILE, CAMERA_RESOLUTION, CHECK_PERIOD_S, STALE_S, MAX_RESTARTS_24H,
-# BOOT_GRACE_S, WAIT_SIM_S, SUPERVISOR_LOG; train: RUN, ITERATIONS, REGIONS, SEED; eval: EVAL_OUT_DIR, EVAL_ARGS.
+# BOOT_GRACE_S, WAIT_SIM_S, SUPERVISOR_LOG, NEXT_JOB; train: RUN, ITERATIONS, REGIONS, SEED, TRAIN_DEADLINE,
+# DEADLINE_GRACE_S; eval: EVAL_OUT_DIR, EVAL_ARGS.
+# NEXT_JOB: archivo de trabajo que sigue al terminar este (cadena base -> entrenamiento -> evaluación final). Tras un
+# reinicio, la unidad vuelve a empezar por el primero: cada trabajo terminado se reconoce en un ciclo y pasa al siguiente.
+# TRAIN_DEADLINE (fecha que entienda `date -d`): al llegar, se crea STOP (el nodo termina la iteración en curso) y el
+# entrenamiento cuenta como terminado; si sigue vivo DEADLINE_GRACE_S después, se detiene. Se evalúa last/.
 set -u
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -70,12 +75,23 @@ if [[ "$JOB_KIND" == train ]]; then
     : "${RUN:?falta RUN en el archivo de trabajo}" "${ITERATIONS:?falta ITERATIONS}"
     [[ "$RUN" != */* ]] || die "RUN es un nombre, no una ruta"
     SEED="${SEED:-}"; REGIONS="${REGIONS:-}"
+    TRAIN_DEADLINE="${TRAIN_DEADLINE:-}"; DEADLINE_GRACE_S="${DEADLINE_GRACE_S:-1800}"
+    DEADLINE_TS=""
+    if [[ -n "$TRAIN_DEADLINE" ]]; then
+        DEADLINE_TS="$(date -d "$TRAIN_DEADLINE" +%s 2>/dev/null)" || die "TRAIN_DEADLINE no es una fecha válida: $TRAIN_DEADLINE"
+    fi
     JOB_DIR_HOST="${REPO_DIR}/${OUT_BASE_REL}/${RUN}"; JOB_DIR_CONT="/ros/${OUT_BASE_REL}/${RUN}"
 else
     : "${EVAL_OUT_DIR:?falta EVAL_OUT_DIR en el archivo de trabajo}" "${EVAL_ARGS:?falta EVAL_ARGS}"
     JOB_DIR_HOST="$(to_host "$EVAL_OUT_DIR")"; JOB_DIR_CONT="$(to_cont "$EVAL_OUT_DIR")"
 fi
 SUPERVISOR_LOG="${SUPERVISOR_LOG:-${JOB_DIR_HOST}/supervisor.log}"
+NEXT_JOB="${NEXT_JOB:-}"
+if [[ -n "$NEXT_JOB" ]]; then
+    [[ "$NEXT_JOB" == /* ]] || NEXT_JOB="${REPO_DIR}/${NEXT_JOB}"
+    [[ -f "$NEXT_JOB" ]] || die "NEXT_JOB no existe: $NEXT_JOB"
+    [[ "$NEXT_JOB" != "$JOB_FILE" ]] || die "NEXT_JOB apunta al mismo trabajo"
+fi
 RESTARTS_FILE="${RESTARTS_FILE:-$(dirname "$SUPERVISOR_LOG")/supervisor_restarts.txt}"
 
 # Los lanzadores leen estas variables del entorno; las vacías no se exportan (valen sus propios valores por defecto).
@@ -261,6 +277,24 @@ cycle() {
         log "trabajo TERMINADO (${JOB_KIND}); el supervisor sale con 0"
         return 10
     fi
+    # Plazo del entrenamiento: STOP al llegar; terminado cuando el nodo sale (o DEADLINE_GRACE_S después).
+    if [[ "$JOB_KIND" == train && -n "${DEADLINE_TS:-}" ]] && (( $(date +%s) >= DEADLINE_TS )); then
+        local np; np="$(proc_count)"; np="${np:-0}"
+        if (( np == 0 )); then
+            log "plazo TRAIN_DEADLINE (${TRAIN_DEADLINE}) cumplido y el nodo no corre: entrenamiento terminado en la iteración ${ST[last_iteration]:-?} (se evalúa last/)"
+            return 10
+        fi
+        if (( $(date +%s) >= DEADLINE_TS + DEADLINE_GRACE_S )); then
+            log "plazo cumplido hace más de ${DEADLINE_GRACE_S}s y el nodo sigue: se detiene (last/ es seguro ante cortes)"
+            teardown
+            return 10
+        fi
+        if [[ "${ST[stop_requested]:-0}" != 1 ]]; then
+            log "plazo TRAIN_DEADLINE (${TRAIN_DEADLINE}) cumplido: STOP (el nodo termina la iteración en curso)"
+            act touch "${JOB_DIR_HOST}/STOP"
+        fi
+        return 0
+    fi
     if [[ "${ST[stop_requested]:-0}" == 1 ]]; then log "STOP presente en ${JOB_DIR_HOST}: se espera, no se relanza"; return 0; fi
 
     local now; now=$(date +%s)
@@ -300,7 +334,14 @@ cmd_run() {
     log "inicio: ${JOB_KIND} (${JOB_FILE}) instancias=${INSTANCES} periodo=${CHECK_PERIOD_S}s stale=${STALE_S}s grace=${BOOT_GRACE_S}s dry_run=${DRY}"
     while true; do
         cycle; local rc=$?
-        if (( rc == 10 )); then exit 0; fi
+        if (( rc == 10 )); then
+            if [[ -n "$NEXT_JOB" ]]; then
+                log "sigue el trabajo ${NEXT_JOB}"
+                [[ $DRY -eq 1 ]] && exit 0
+                exec /bin/bash "$SELF" run --job "$NEXT_JOB"
+            fi
+            exit 0
+        fi
         [[ $DRY -eq 1 ]] && exit 0
         sleep "$CHECK_PERIOD_S" & wait $!
     done

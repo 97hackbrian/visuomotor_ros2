@@ -263,6 +263,16 @@ bucle) y `KillMode=process` (al detenerla no se matan la simulación ni el entre
   el proceso caído y lo relanza (con `STOP` presente espera, pero al consumirlo el nodo lo relanzaría).
 - **Detener todo:** lo anterior + `tools/sim/run_headless_system.sh stop`.
 
+### Cadena de trabajos y plazo del entrenamiento
+
+- `NEXT_JOB` encadena trabajos: `eval_base_test.env` -> `train_dppo_v7_sim_v2.env` -> `eval_final_test.env`. Al
+  terminar uno, el supervisor sigue con el próximo sin intervención. La unidad se instala con el primero: tras un
+  reinicio, cada trabajo terminado se reconoce en un ciclo y se pasa al siguiente.
+- `TRAIN_DEADLINE` (fecha para `date -d`, fijada antes de empezar): al llegar, el supervisor crea `STOP`, el nodo
+  termina la iteración en curso y el entrenamiento cuenta como terminado. Si el nodo sigue vivo `DEADLINE_GRACE_S`
+  después, se detiene. La evaluación final usa `last/`, es decir, la última iteración completa, sin elegir checkpoint
+  mirando la prueba.
+
 ### Qué se pierde en un corte
 
 - Entrenamiento: la iteración en curso (hasta ~1 h de rollout) y, si el corte cae entre dos `last/`, la anterior; los CSV se
