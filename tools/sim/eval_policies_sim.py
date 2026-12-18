@@ -384,6 +384,21 @@ class EpisodeTracker:
 
 
 # --------------------------------------------------------------------------- plan
+def visibility_status(doc: Dict) -> Tuple[str, Optional[int]]:
+    """Estado del filtro de visibilidad de un conjunto de poses.
+
+    ``visibility_unknown`` describe la etapa de candidatos (sin ``visibility.csv``). En la etapa final, la validación en
+    simulación descarta las poses no visibles y deja el conteo en ``validation.discards.*.not_visible``.
+    Devuelve ("validated_in_sim", descartes no visibles), ("prefiltered", None) o ("unknown", None).
+    """
+    disc = (doc.get("validation") or {}).get("discards") or {}
+    if doc.get("stage") == "final" and disc and all("not_visible" in d for d in disc.values()):
+        return "validated_in_sim", int(sum(int(d["not_visible"]) for d in disc.values()))
+    if doc.get("visibility_unknown"):
+        return "unknown", None
+    return "prefiltered", None
+
+
 def select_poses(doc: Dict, split: str, tiers: Optional[Sequence[str]], shard: int, num_shards: int) -> List[Dict]:
     ps = [p for p in doc["poses"] if split == "all" or p["split"] == split]
     if tiers:
@@ -671,8 +686,11 @@ def main(argv=None) -> int:
     if a.n_sim_instances < 1:
         raise SystemExit("--n-sim-instances debe ser un entero >= 1")
     doc = json.loads(Path(a.poses).read_text())
-    if doc.get("visibility_unknown"):
-        log.warning("*** el conjunto de poses se generó SIN filtro de visibilidad (visibility_unknown) ***")
+    vis_state, vis_drop = visibility_status(doc)
+    if vis_state == "unknown":
+        log.warning("*** el conjunto de poses no pasó ningún filtro de visibilidad (visibility_unknown) ***")
+    elif vis_state == "validated_in_sim":
+        log.info("visibilidad comprobada en la validación en simulación (%d poses no visibles descartadas)", vis_drop)
     tiers = [t for t in a.tiers.split(",") if t]
     poses = select_poses(doc, a.split, tiers, a.shard, a.num_shards)
     import torch

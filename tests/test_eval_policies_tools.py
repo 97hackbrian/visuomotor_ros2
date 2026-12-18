@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools", "sim")
 import eval_policies_sim as E  # noqa: E402
 import make_eval_poses as M  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[1]
+
 REPO = Path(__file__).resolve().parents[1]
 FEAS = REPO / "experiments/rl_sim_v2/feasibility/2026-12-17"
 COV = REPO / "experiments/rl_sim_v2/v7_coverage/coverage.json"
@@ -372,3 +374,23 @@ def test_stochastic_sampling_differs_and_repeatable():
     sm = E.sampling_from_args(ns)
     assert sm["eta"] == 0.5 and sm["min_sampling_std"] == 0.04 and sm["explore_dims"] == [0, 1, 2, 7]
     assert E.sampling_from_args(E.build_parser().parse_args(["--models", "b=x", "--poses", "p"])) is None
+
+
+def test_visibility_status_final_validated_overrides_candidate_flag():
+    disc = {"id/test": {"not_visible": 0, "unstable": 1}, "ood_far/test": {"not_visible": 2, "unstable": 20}}
+    doc = {"stage": "final", "visibility_unknown": True, "validation": {"discards": disc}}
+    assert E.visibility_status(doc) == ("validated_in_sim", 2)
+
+
+def test_visibility_status_unknown_and_prefiltered():
+    assert E.visibility_status({"stage": "candidates", "visibility_unknown": True}) == ("unknown", None)
+    assert E.visibility_status({"stage": "final", "visibility_unknown": True}) == ("unknown", None)
+    assert E.visibility_status({"stage": "final", "visibility_unknown": False}) == ("prefiltered", None)
+
+
+def test_visibility_status_real_pose_set():
+    p = ROOT / "experiments/rl_sim_v2/eval_poses/v1/eval_poses.json"
+    if not p.exists():
+        pytest.skip("conjunto de poses no disponible")
+    state, n = E.visibility_status(json.loads(p.read_text()))
+    assert state == "validated_in_sim" and n == 0
