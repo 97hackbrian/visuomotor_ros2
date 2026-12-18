@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-18 madrugada (RL en simulación v2 corriendo en `practicas-Disc` con la cadena supervisada; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-18 07:30 (cadena de RL en simulación v2 pausada 06:32–~07:20 para medir la velocidad y reanudada sin cambios, opción A del usuario; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -16,7 +16,10 @@
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`), CORRIENDO en `practicas-Disc` desde el 2026-12-17
   21:59 (unidad systemd de usuario `visuomotor-rl-supervisor.service`, cadena `tools/sim/jobs/`).** Entrega del informe:
   **2026-12-20** (`informe_final_visuomotor_cd.tex`, compila; quedan marcas `\pend` que esperan resultados).
-  - Cadena: `eval_base_test` (300 poses test, 100 por nivel, N = 3; ~22 episodios/h, fin ~12:00 del 12-18) ->
+  - **Pausa 2026-12-18 06:32 → reanudación pedida ~07:20** (opción A del usuario: misma configuración y código `f931be0`
+    en `practicas-Disc` hasta el final de la cadena). Al pausar, base 188/300 (id 100 completa, 30 éxitos; ood_near 88,
+    2 éxitos; ood_far 0); reanuda desde sus CSV. Confirmar la reanudación con la sesión de `practicas-Disc`.
+  - Cadena: `eval_base_test` (300 poses test, 100 por nivel, N = 3; ~22 episodios/h, fin ~12:30 del 12-18) ->
     `train_dppo_v7_sim_v2` (300 iteraciones o hasta el **2026-12-19 12:00 -03**; ~5 min por iteración; 5 de calentamiento
     del crítico con el actor congelado) -> `eval_final_test` (`dppo_v7_sim_v2/last`, mismas poses y semillas; ~02:00 del
     12-20). El supervisor relanza ante cortes (reanuda desde `last/`), une los fragmentos de cada evaluación y pasa al
@@ -31,28 +34,24 @@
     ood_far 19 %, franja 10 %; las fija el trabajo con `REGIONS`, el YAML sigue con `train_v1` 1:2 como valor por
     defecto). Cambiado el 2026-12-18 antes de empezar, con los fallos de la base en la prueba: en ID se acerca y no
     levanta; a > 5 mm del casco no se acerca, sin señal con éxito disperso. `respawn_mode always`; una semilla; se evalúa `last/`, sin elegir punto de control por resultados.
-  - Pruebas en el portátil: `smoke_dppo_v2_20261217` encontró que el nodo moría al cerrar el primer episodio (firma de
-    `_close_episode`; arreglado en `16b67a7` con prueba de contrato); `smoke2_dppo_v2_20261217` cerró episodios y
-    reanudó desde `last/`. Ambas salidas son de prueba: se borran con registro cuando el usuario lo pida.
-  - Base en las 30 poses ID de validación (portátil, N = 1): 8/30 = 26,7 % (Wilson 14,2–44,4 %); las 22 fallas son de
-    aproximación (pinza a 60 mm de mediana, nunca levanta). El recorte ±1 no habría cambiado ninguna de 7440 acciones.
-    `grasped` (`is_clamped`) se activa también al cerrar en el aire: no se reporta como agarre.
+  - Salidas de prueba `smoke_dppo_v2_20261217` y `smoke2_dppo_v2_20261217` (lección 63): se borran con registro cuando
+    el usuario lo pida.
+  - Base en las 30 poses ID de validación (portátil): 8/30 (Wilson 14–44 %). `grasped` no mide agarre (conocimiento 25 §5).
   - Atajo en v7: el inicio del robot está correlacionado con la pose del objeto (r = 0,975 en x y 0,941 en y); se evalúa
     desde HOME y se cuenta como limitación. Entorno vs. lazo de v7 y sondas: conocimiento 25.
   - Temporal que se borra con registro (pendiente del OK): `datasets/_tmp_v7_done_fixed_stride10.zarr`.
+- **Velocidad de la simulación (conocimiento 25 §7):** ~0,30–0,36× en headless y con ventana; un paso de física por
+  cuadro y un hilo de render de Kit al 100 %; DLSS/eco/resolución no la cambian. Pasar a ≥ 1× (separar render y física,
+  sincronizar controladores) queda para después del informe. Videos de la base: `experiments/rl_sim_v2/videos/2026-12-18/`.
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
   Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
   RTF por instancia ~0,26 con N = 2–3 (gui/nativa ≈ fast/640×360: el render no es el cuello); N = 3 usa 14,9 GB.
   **Se reinició solo el 2026-12-17 20:48 bajo carga** (journal volátil: sin causa confirmada; CPU inestable, ver abajo).
-  Topes aplicados a mano (se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W; valores previos en
-  `/mnt/datadrive/hackbrian/power_caps_prev_2026-12-17.txt`; `tools/sim/host_power_caps.sh print-unit` da la unidad de
-  arranque (sudo, decisión del usuario). Git por `git bundle` + croc (allí falta `ssh-add`); sus sondas de
-  render/RTF/latencia están en `9080c04` (latencia de la base con la GPU libre: p50 28,3 ms).
-- **Familia T (offline, cerrada el 2026-12-14):** épocas elegidas T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30 y T7 e30.
-  Fallas s0/s1/s2 en la ruta de la Jetson (48 demos): T7 e30 `8/7/9` (la mejor), T2 e30 `10/11/14`, T4 e40 `10/11/11`,
-  T6 e40 `11/12/13`, T5 e40 `12/11/15`. Detalle: `experiments/replay_v8v9fd_T*/README.md` y
-  `experiments/autostop_sweep_v8v9fd/README.md`. Carpetas completas y paquetes en `/mnt/wdc/backup_bc/train_dec_v1/`.
+  Topes a mano (se pierden al reiniciar; `tools/sim/host_power_caps.sh`): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
+  Git por `git bundle` + croc; latencia de la base con la GPU libre: p50 28,3 ms (`9080c04`).
+- **Familia T (offline, cerrada el 2026-12-14):** T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30, T7 e30 (la mejor en
+  la ruta de la Jetson: fallas 8/7/9 de 48). `experiments/replay_v8v9fd_T*/README.md`; carpetas en `/mnt/wdc/backup_bc/train_dec_v1/`.
 - **El escritorio i9-13900K es inestable** (16 de 21 replays en paralelo murieron con SIGSEGV/SIGILL). Un trabajo a la
   vez, 1 hilo de BLAS y `taskset -c 16-31` hasta revisar el CPU (BIOS/Intel Default o RMA).
 - **Archivo al WD (2026-12-06):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`
@@ -85,8 +84,7 @@
 - **T1 e35 y T3 e35 en el robot (2026-12-07, preliminar):** 8/8 paradas automáticas a la altura de la herramienta; con
   distractores el done cruzó en 19/31 y pasado el done la política sigue bajando (piso 0,15 m obligatorio).
   `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
-- **Simulación:** `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned` y `benchmark_comparison` restaurados del WD (§1);
-  el resto de las corridas de simulación sigue archivado.
+- **Simulación:** `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned` y `benchmark_comparison` restaurados del WD; el resto, archivado.
 
 ## 4. Pendientes, en orden
 
@@ -102,7 +100,7 @@
    `server-switch` y la captura de profundidad nueva.
 1. **Más pruebas de T1/T3 en el robot («otro día»):** T1 frente a T3 en posiciones fijas y escenas con distractores
    (skill `xarm5-real-robot-trials` v0.3, en tmux); después revisar el final de `episode_432/434/454/468`.
-2. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°), con la skill `xarm5-real-robot-trials`.
+2. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°).
 3. **Pendientes de la revisión del 2026-12-02 (decide el usuario):** scripts de Isaac Sim sin versionar;
    `docker_ros2.sh` ignorado por git; `test_vo_collector_node_sim.py` falla a veces en la suite completa.
 4. **Decisión pendiente:** `gripper_type: "none"` permanente en `xarm5_real_params.yaml` (no hay pinza).

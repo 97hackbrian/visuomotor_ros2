@@ -78,3 +78,59 @@ reportarlo como limitación del dataset. Empezar en la posición "correlacionada
   (0 descartes por visibilidad). `eval_policies_sim.visibility_status()` lo distingue.
 - **Ritmo con la política (N = 3, RTX 4090):** RTF efectivo ~0,22 por instancia (120 s simulados ≈ 525–581 s de pared),
   ~22 episodios de evaluación por hora. Sin la política, ~0,26 (`experiments/rl_sim_v2/render_matrix/README.md`).
+
+## 6. Fallos de la base y reparto de regiones del entrenamiento (2026-12-18)
+
+- **Diagnóstico** (fragmentos de `eval_base_test` a las ~05:40, 175/300; columna de distancia al casco: `ood_dist_m`):
+  - ID (70 fallos: 69 por tiempo, 1 caída): `min_dist_tcp_obj_m` p10/p50/p90 = 13,5 / 39,3 / 111,9 mm; 24 a < 3 cm. Solo
+    3 de 70 levantan el objeto: la base se acerca y falla al tomar o levantar.
+  - OOD-cerca: hasta 5 mm del casco se comporta como ID (11 de 17 a < 3 cm, incluido el único éxito); a más de 5 mm casi
+    nunca se acerca (1 de 58 a < 3 cm). Con éxito disperso, esas poses y las OOD-lejos no dan señal.
+  - La distancia ya es desde el TCP (brida + 79 mm) hasta `pick_target`, el punto de agarre del experto. Éxitos de la
+    validación: 0,7–20 mm; fracasos: desde 18 mm.
+- **Decisión** (pedida al agente por el usuario, tomada antes de empezar el entrenamiento y sin resultados del RL):
+  pesos 2:1 caja de v7 : anillo (`experiments/rl_sim_v2/regions/train_v2.yaml`, mismo generador `make_train_v1.py`):
+  id 56 %, ood_near 15 %, ood_far 19 %, franja 10 % (train_v1 1:2: 28/27/40/5). Éxitos esperados en el entrenamiento a
+  las tasas de la base: ~100 frente a ~45. El informe lo declara (sección de poses de entrenamiento).
+
+## 7. Velocidad de la simulación (2026-12-18)
+
+- **Medido** (portátil RTX 4060, una instancia, sin política; `experiments/rl_sim_v2/speed_probe/2026-12-18/`):
+  0,30× con el lanzador actual (streaming + eco/DLSS/frame generation forzados), 0,33× con `isaac-sim.sh --no-window`
+  sin esos flags, 0,32× con la ventana de Isaac (GUI). Apagar la vista principal: +6 a +8 %; DLSS-FG, eco y
+  `useFixedTimeStepping` False: ±3 % (ruido). En la RTX 4090, 0,26× por instancia con N = 2 o 3
+  (`render_matrix/README.md`).
+- **Mecánica:** cada actualización de Kit avanza exactamente un paso de física de 1/60 s (también en la GUI y con el
+  paso fijo apagado, porque `playEveryFrame` sigue activo); RTF = actualizaciones por segundo / 60. El límite es un hilo
+  de CPU, "Render Async" de Kit, al 100 %; la GPU queda al 55–76 %. Los cuadros que inventa DLSS-FG no avanzan la
+  simulación: el contador de la ventana puede subir sin que la simulación acelere.
+- **Historia** (`experiments/experiments.db`, tabla `dataset_episodes`): la recolección headless de v8 (1000 episodios,
+  2026-11-01/02) corrió a 0,261× (13,7 s simulados en 52,7 s de pared por episodio). Nunca hubo headless a 1×; la
+  impresión de tiempo real viene de la grabación de v7 con GUI, que no quedó registrada. Con la escena y la cámara
+  actuales, la GUI tampoco llega a 1×. Las afirmaciones anteriores de que RTPT, DLSS y eco aceleraban la simulación no
+  se sostienen con estas mediciones.
+- **Consistencia temporal** (por segundo simulado): `/clock` 60/s con Δt constante y `/rgb` ~45/s en todas las fases.
+  `/isaac/joint_states` sale a 18–22 por segundo simulado y sigue al RTF: su publicador (`lite6.usda`,
+  `ros2_publish_joint_state`) no tiene conectada la entrada `timeStamp`. Revisarlo antes de cambiar la velocidad.
+- **Camino a ≥ 1× (sin implementar):** que la física dé 3 pasos de 1/60 s por cada imagen (cámara a 20 Hz, lo que usa
+  la política) y que el reloj, las juntas y los comandos pasen a `OnPhysicsStep`. Para que los programas vean el tiempo
+  como real, el controlador cartesiano (otro proceso) debe actuar en cada paso: la simulación tiene que esperarlo
+  (avance sincronizado) y la política también (hoy la inferencia no pausa la simulación: 28 ms de pared son ~7 ms
+  simulados a 0,27×, pero serían 28–56 ms a 1–2×). Cualquier cambio así obliga a rehacer la evaluación de la base.
+- **Decisión del usuario (2026-12-18):** la cadena del informe sigue con la configuración actual (opción A); el modo
+  rápido queda para después.
+- **Herramientas:** `run_headless_system.sh` acepta `ISAAC_LAUNCHER=streaming|nowindow|gui` y `FORCE_RTX_FLAGS=0|1`
+  (por defecto, lo de antes) y propaga `SPEED_PROBE*` y `VIEW_CAM*`; `headless_autorun.py` (no versionado; copia en
+  `experiments/rl_sim_v2/speed_probe/2026-12-18/headless_autorun_2026-12-18.py`) tiene la sonda `[SPEED]` con fases en
+  vivo; `measure_sim_rtf.py --sim-rates` cuenta tópicos por segundo simulado.
+
+## 8. Videos de episodios (2026-12-18)
+
+- Ya existía un grabador de la cámara de la muñeca con HUD (`tools/evaluate_convergence_checkpoints.py`;
+  `tools/visualize_dataset.py --save-video --h264` para datasets). La cámara de la muñeca no ve los dedos de la pinza,
+  así que se agregó una vista externa: `VIEW_CAMERA=1` crea `/World/ViewCam_Recorder` y la publica en `rgb_view`
+  (`VIEW_CAM_POS=-0.42,-1.40,0.85 VIEW_CAM_TARGET=-0.42,-0.80,0.50`, 640x480).
+- `tools/sim/record_policy_videos.sh` + `record_episode_video.py`: externa | muñeca con distancia TCP–objeto, elevación y
+  pinza; H.264 y GIF. Resultados en `experiments/rl_sim_v2/videos/2026-12-18/README.md`.
+- Al crear la cámara, Isaac escribe ~300 avisos `_MarkSprimDirty` (sin caída). Falta ver si salen sin `VIEW_CAMERA`.
+- La simulación no repite un episodio exactamente: `id_val_004` falló en la validación y tuvo éxito al grabarla.

@@ -25,6 +25,22 @@ NC='\033[0m' # Sin color
 # En practicas-Disc (rootless) el contenedor es isaac-sim-6.0-x11:
 #   ISAAC_CONTAINER=isaac-sim-6.0-x11 ./tools/sim/run_headless_system.sh ...
 ISAAC_CONTAINER="${ISAAC_CONTAINER:-isaac-sim-6.0-wayland}"  # sobreescribible por entorno
+
+# Variantes de lanzamiento de Kit para MEDIR la velocidad de simulación (apagadas por defecto: sin variables, igual que antes).
+#   ISAAC_LAUNCHER=streaming (defecto: isaac-sim.streaming.sh --no-window) | nowindow (isaac-sim.sh --no-window) | gui (isaac-sim.sh, con ventana)
+#   FORCE_RTX_FLAGS=1 (defecto: eco/DLSS/frame generation por línea de comandos) | 0 (no pasarlos)
+#   SPEED_PROBE=1 [SPEED_PROBE_PERIOD_S SPEED_PHASES SPEED_PHASE_S]: sonda "[SPEED]" dentro de Kit (headless_autorun.py)
+case "${ISAAC_LAUNCHER:-streaming}" in
+    streaming) ISAAC_LAUNCH_CMD="/isaac-sim/isaac-sim.streaming.sh --no-window" ;;
+    nowindow)  ISAAC_LAUNCH_CMD="/isaac-sim/isaac-sim.sh --no-window" ;;
+    gui)       ISAAC_LAUNCH_CMD="/isaac-sim/isaac-sim.sh" ;;
+    *) echo "ISAAC_LAUNCHER inválido: ${ISAAC_LAUNCHER} (streaming|nowindow|gui)" >&2; exit 1 ;;
+esac
+if [ "${FORCE_RTX_FLAGS:-1}" = "0" ]; then
+    ISAAC_RTX_FLAGS=""
+else
+    ISAAC_RTX_FLAGS="--/rtx/ecoMode/enabled=true --/rtx/rt/ecoMode/enabled=true --/rtx/post/aa/op=3 --/rtx/post/dlss/execMode=0 --/rtx/dlss/frameGeneration=true --/rtx-transient/dlssg/enabled=true --/rtx-transient/internal/dlssg/rtpt/interpolatedFrameCount=1"
+fi
 ROS_CONTAINER="visuomotor_ros2"
 DEFAULT_STAGE="new_world_3.usda"
 STAGE="$DEFAULT_STAGE"
@@ -316,20 +332,16 @@ if [ "$INSTANCES" -eq 1 ]; then
             export OMNI_KIT_ACCEPT_EULA=YES
             export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
             export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
-            /isaac-sim/isaac-sim.streaming.sh --no-window \
+            export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\"
+            export VIEW_CAMERA=\"${VIEW_CAMERA:-0}\" VIEW_CAM_POS=\"${VIEW_CAM_POS:-}\" VIEW_CAM_TARGET=\"${VIEW_CAM_TARGET:-}\" VIEW_CAM_RES=\"${VIEW_CAM_RES:-}\"
+            ${ISAAC_LAUNCH_CMD} \
                 --/app/omni.graph.scriptnode/enable_opt_in=false \
                 --/app/omni.graph.scriptnode/opt_in=true \
                 --/app/runLoops/main/rateLimitEnabled=false \
                 --/app/runLoops/rendering/rateLimitEnabled=false \
                 --/app/player/playEveryFrame=true \
                 --/persistent/simulation/minFrameRate=0 \
-                --/rtx/ecoMode/enabled=true \
-                --/rtx/rt/ecoMode/enabled=true \
-                --/rtx/post/aa/op=3 \
-                --/rtx/post/dlss/execMode=0 \
-                --/rtx/dlss/frameGeneration=true \
-                --/rtx-transient/dlssg/enabled=true \
-                --/rtx-transient/internal/dlssg/rtpt/interpolatedFrameCount=1 \
+                ${ISAAC_RTX_FLAGS} \
                 --exec /workspace/robo_imitate/xarm_bringup/isaac/headless_autorun.py > /tmp/isaac_headless.log 2>&1
         "
         echo -e "  ✔ Isaac Sim Headless lanzado (Domain 42). Registro en /tmp/isaac_headless.log"
@@ -364,7 +376,9 @@ else
                 export OMNI_KIT_ACCEPT_EULA=YES
                 export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
                 export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
-                /isaac-sim/isaac-sim.streaming.sh --no-window \
+                export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\"
+                export VIEW_CAMERA=\"${VIEW_CAMERA:-0}\" VIEW_CAM_POS=\"${VIEW_CAM_POS:-}\" VIEW_CAM_TARGET=\"${VIEW_CAM_TARGET:-}\" VIEW_CAM_RES=\"${VIEW_CAM_RES:-}\"
+                ${ISAAC_LAUNCH_CMD} \
                     --/app/livestream/port=$((8211 + k - 1)) \
                     --/exts/omni.services.transport.server.http/port=$((8011 + k - 1)) \
                     --/app/omni.graph.scriptnode/enable_opt_in=false \
@@ -373,13 +387,7 @@ else
                     --/app/runLoops/rendering/rateLimitEnabled=false \
                     --/app/player/playEveryFrame=true \
                     --/persistent/simulation/minFrameRate=0 \
-                    --/rtx/ecoMode/enabled=true \
-                    --/rtx/rt/ecoMode/enabled=true \
-                    --/rtx/post/aa/op=3 \
-                    --/rtx/post/dlss/execMode=0 \
-                    --/rtx/dlss/frameGeneration=true \
-                    --/rtx-transient/dlssg/enabled=true \
-                    --/rtx-transient/internal/dlssg/rtpt/interpolatedFrameCount=1 \
+                    ${ISAAC_RTX_FLAGS} \
                     --exec /workspace/robo_imitate/xarm_bringup/isaac/headless_autorun.py > ${CURR_LOG} 2>&1
             "
             echo -e "  ✔ Instancia #${k} lanzada (Domain ${CURR_DOMAIN}). Registro en ${CURR_LOG}"
@@ -719,7 +727,9 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
                     export OMNI_KIT_ACCEPT_EULA=YES
                     export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
                     export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
-                    /isaac-sim/isaac-sim.streaming.sh --no-window \
+                    export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\"
+                    export VIEW_CAMERA=\"${VIEW_CAMERA:-0}\" VIEW_CAM_POS=\"${VIEW_CAM_POS:-}\" VIEW_CAM_TARGET=\"${VIEW_CAM_TARGET:-}\" VIEW_CAM_RES=\"${VIEW_CAM_RES:-}\"
+                    ${ISAAC_LAUNCH_CMD} \
                         --/app/livestream/port=${c_port} \
                         --/exts/omni.services.transport.server.http/port=${c_http} \
                         --/app/omni.graph.scriptnode/enable_opt_in=false \
@@ -728,13 +738,7 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
                         --/app/runLoops/rendering/rateLimitEnabled=false \
                         --/app/player/playEveryFrame=true \
                         --/persistent/simulation/minFrameRate=0 \
-                        --/rtx/ecoMode/enabled=true \
-                        --/rtx/rt/ecoMode/enabled=true \
-                        --/rtx/post/aa/op=3 \
-                        --/rtx/post/dlss/execMode=0 \
-                        --/rtx/dlss/frameGeneration=true \
-                        --/rtx-transient/dlssg/enabled=true \
-                        --/rtx-transient/internal/dlssg/rtpt/interpolatedFrameCount=1 \
+                        ${ISAAC_RTX_FLAGS} \
                         --exec /workspace/robo_imitate/xarm_bringup/isaac/headless_autorun.py > \"${c_kit_log}\" 2>&1
                 "
 

@@ -1068,6 +1068,19 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *Comunicación:* los avisos falsos (visibilidad desconocida, "misma pose (reintento por fallo)") confunden al que
       vigila otra máquina: corregirlos aunque no cambien el resultado.
 
+64. **Velocidad de la simulación: medir antes de suponer (2026-12-18):**
+    - *Lo que parecía tiempo real no lo era:* el usuario recordaba la GUI a 60 fps en tiempo real. Medido con la misma
+      escena y cámara nativa, la GUI va a 0,32× y el headless a 0,30–0,36×. La recolección headless de v8 ya iba a 0,261×
+      (`experiments.db`, `dataset_episodes`). Se mide con el reloj de la simulación, nunca con el contador de fps: los
+      cuadros que inventa DLSS-FG no avanzan la simulación.
+    - *Causa:* un paso de física por cuadro de Kit y un hilo de CPU de render al 100 %. Los ajustes de render (DLSS,
+      eco, resolución, perfil) mueven ±3–8 %. Acelerar exige separar el render de la física y sincronizar los
+      controladores, y cambia las condiciones de la comparación: no se hace a mitad de una cadena de evaluación.
+    - *Buscar lo que ya existe:* antes de encargar una herramienta nueva, buscar con el MCP de CBM. El grabador de
+      episodios con HUD ya existía (`evaluate_convergence_checkpoints.py`); solo faltaba la vista externa.
+    - *Pausar sin perder:* el supervisor se detiene con `systemctl --user stop` sin pasar al siguiente trabajo, y la
+      evaluación reanuda desde sus CSV (se repiten solo los episodios en curso).
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

@@ -1,0 +1,44 @@
+top - 06:58:03 up 1 day,  2:01,  0 user,  load average: 8.19, 8.01, 7.98
+Tasks:   7 total,   2 running,   4 sleeping,   0 stopped,   1 zombie
+%Cpu(s): 24.5 us,  5.3 sy,  0.0 ni, 69.3 id,  0.9 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  31784.7 total,   3814.7 free,  14478.8 used,  15166.2 buff/cache     
+MiB Swap:   9536.0 total,   6800.2 free,   2735.8 used.  17305.9 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+     51 isaac-s+  20   0  111.6g   7.0g   2.2g R 620.0  22.6   7:42.87 kit
+      1 isaac-s+  20   0    4600   4044   3416 S   0.0   0.0   0:00.03 bash
+     43 isaac-s+  20   0    4336   3424   3132 S   0.0   0.0   0:00.02 bash
+    261 isaac-s+  20   0 1240912  27504  11888 S   0.0   0.1   0:00.63 omni.telemetry.
+    608 isaac-s+  20   0       0      0      0 Z   0.0   0.0   0:00.06 carb.tasking9
+    662 isaac-s+  20   0    2740   1684   1580 S   0.0   0.0   0:00.02 tail
+    722 isaac-s+  20   0    8944   5120   3008 R   0.0   0.0   0:00.01 top
+
+top - 06:58:13 up 1 day,  2:02,  0 user,  load average: 7.55, 7.88, 7.93
+Tasks:   7 total,   2 running,   4 sleeping,   0 stopped,   1 zombie
+%Cpu(s): 18.5 us,  5.4 sy,  0.0 ni, 75.0 id,  1.0 wa,  0.0 hi,  0.1 si,  0.0 st 
+MiB Mem :  31784.7 total,   3907.1 free,  14447.7 used,  15105.4 buff/cache     
+MiB Swap:   9536.0 total,   6800.2 free,   2735.8 used.  17336.9 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+     51 isaac-s+  20   0  111.6g   7.0g   2.2g R 524.4  22.6   8:35.41 kit
+      1 isaac-s+  20   0    4600   4044   3416 S   0.0   0.0   0:00.03 bash
+     43 isaac-s+  20   0    4336   3424   3132 S   0.0   0.0   0:00.02 bash
+    261 isaac-s+  20   0 1240912  27504  11888 S   0.0   0.1   0:00.63 omni.telemetry.
+    608 isaac-s+  20   0       0      0      0 Z   0.0   0.0   0:00.06 carb.tasking9
+    662 isaac-s+  20   0    2740   1684   1580 S   0.0   0.0   0:00.02 tail
+    722 isaac-s+  20   0    8912   5244   3120 R   0.0   0.0   0:00.01 top
+
+top - 06:58:23 up 1 day,  2:02,  0 user,  load average: 8.03, 7.97, 7.96
+Tasks:   7 total,   2 running,   4 sleeping,   0 stopped,   1 zombie
+%Cpu(s): 18.5 us,  4.8 sy,  0.0 ni, 75.6 id,  1.0 wa,  0.0 hi,  0.1 si,  0.0 st 
+MiB Mem :  31784.7 total,   3873.4 free,  14539.2 used,  15048.0 buff/cache     
+MiB Swap:   9536.0 total,   6800.2 free,   2735.8 used.  17245.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+     51 isaac-s+  20   0  111.6g   7.0g   2.2g R 524.4  22.6   9:27.90 kit
+      1 isaac-s+  20   0    4600   4044   3416 S   0.0   0.0   0:00.03 bash
+     43 isaac-s+  20   0    4336   3424   3132 S   0.0   0.0   0:00.02 bash
+    261 isaac-s+  20   0 1240912  27504  11888 S   0.0   0.1   0:00.63 omni.telemetry.
+    608 isaac-s+  20   0       0      0      0 Z   0.0   0.0   0:00.06 carb.tasking9
+    662 isaac-s+  20   0    2740   1684   1580 S   0.0   0.0   0:00.02 tail
+    722 isaac-s+  20   0    8912   5244   3120 R   0.0   0.0   0:00.01 top

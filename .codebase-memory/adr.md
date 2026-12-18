@@ -539,3 +539,17 @@ lección 61.
 - **Métrica descartada:** `grasped` (`is_clamped`) se activa al cerrar en el aire; no se reporta como agarre.
 - **Informe:** `informe_final_visuomotor_cd.tex`, entrega 2026-12-20. Detalle: `.agents/STATE.md` §1, conocimiento 25,
   `tools/sim/RL_SIM_README.md`, lección 63 de `context.md`.
+
+## 18. Velocidad de la simulación y decisión de no cambiarla antes del informe (2026-12-18)
+
+- Medido (portátil, una instancia, sin política; `experiments/rl_sim_v2/speed_probe/2026-12-18/`): 0,30× con el lanzador
+  actual, 0,33× sin los flags RTX forzados, 0,32× con la ventana de Isaac. Cada actualización de Kit avanza un paso de
+  física de 1/60 s; el límite es el hilo "Render Async" de Kit (CPU al 100 %), no la GPU. DLSS-FG, eco, resolución y
+  `useFixedTimeStepping` no cambian el RTF. La recolección headless de v8 ya iba a 0,261× (`experiments.db`).
+- Decisión del usuario (opción A): la cadena del informe (base, entrenamiento, evaluación final) sigue con la
+  configuración y el código de `f931be0` en `practicas-Disc`, para que la base y el modelo afinado se midan igual.
+- Camino a ≥ 1× (después): física 3 pasos por imagen (cámara a 20 Hz), reloj/juntas/comandos en `OnPhysicsStep`, avance
+  sincronizado con el controlador cartesiano y pausa durante la inferencia; corregir antes el `timeStamp` de
+  `/isaac/joint_states` en `lite6.usda`, que hoy sigue al RTF. Exige rehacer la evaluación de la base.
+- Lanzador: `ISAAC_LAUNCHER=streaming|nowindow|gui`, `FORCE_RTX_FLAGS`, `SPEED_PROBE*`, `VIEW_CAMERA`; por defecto, igual
+  que antes. Detalle: conocimiento 25 §6–§8, lección 64.
