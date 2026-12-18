@@ -59,8 +59,11 @@ def test_z95_y_wilson():
     assert sc.Z95 == float(stats.norm.ppf(0.975))
     for k, n in [(0, 0), (0, 10), (5, 10), (10, 10), (3, 7), (1, 1), (0, -2)]:
         a, b = sc.wilson(k, n), _wilson_old(k, n)
-        assert all(_same(x, y) for x, y in zip(a, b)), (k, n)
+        assert all(_same(x, y) or abs(x - y) < 1e-12 for x, y in zip(a, b)), (k, n)
     assert all(math.isnan(x) for x in sc.wilson(0, 0))
+    # Límites exactos en los extremos (antes ~1e-18 con k = 0: yerr negativo en matplotlib)
+    for n in (10, 98, 100, 300):
+        assert sc.wilson(0, n)[1] == 0.0 and sc.wilson(n, n)[2] == 1.0
 
 
 def test_wilson_ci_de_rl_status_conserva_su_contrato():

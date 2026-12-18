@@ -30,7 +30,10 @@ def wilson(k: int, n: int, z: float = Z95) -> Tuple[float, float, float]:
     den = 1 + z * z / n
     c = (p + z * z / (2 * n)) / den
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-    return p, max(0.0, c - h), min(1.0, c + h)
+    # Con k = 0 (o k = n) el límite es exactamente 0 (o 1); la resta en coma flotante deja ~1e-18 y un yerr negativo
+    lo = 0.0 if k == 0 else max(0.0, c - h)
+    hi = 1.0 if k == n else min(1.0, c + h)
+    return p, lo, hi
 
 
 def mtime(path) -> Optional[float]:

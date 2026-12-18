@@ -1,12 +1,12 @@
 {
- "phase": "running",
- "n_total": 34,
- "n_done": 2,
+ "phase": "finished",
+ "n_total": 38,
+ "n_done": 38,
  "model": "base_clipxy1.8",
- "pose_id": "ood_far_test_005",
+ "pose_id": "ood_far_test_117",
  "tier": "ood_far",
- "eta_s": 17938,
- "updated_utc": "2026-12-18T10:38:28Z",
- "instance_id": "43",
+ "eta_s": 0,
+ "updated_utc": "2026-12-18T16:16:58Z",
+ "instance_id": "44",
  "pose_set": "rl_sim_v2_eval_v1"
 }

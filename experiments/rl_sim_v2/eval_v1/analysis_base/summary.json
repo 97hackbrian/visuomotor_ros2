@@ -1,0 +1,371 @@
+{
+  "meta": {
+    "split": "test",
+    "reference": "base_clipxy1.8",
+    "models": [
+      "base_clipxy1.8"
+    ],
+    "pose_sets": [
+      "rl_sim_v2_eval_v1"
+    ],
+    "tiers": [
+      "id",
+      "ood_near",
+      "ood_far"
+    ],
+    "time_limit_s": 120.783,
+    "duplicates_removed": 0,
+    "sim_timeout_by_model": {
+      "base_clipxy1.8": 2
+    },
+    "spawn_invalid_by_model": {
+      "base_clipxy1.8": 0
+    },
+    "paired_ci_method": "Newcombe (1998), metodo 10",
+    "n_rows": 300,
+    "conditions_by_model": {
+      "base_clipxy1.8": [
+        {
+          "host": "robot_dev",
+          "n_sim_instances": 3
+        }
+      ]
+    },
+    "condition_warnings": [],
+    "allow_mixed_conditions": false,
+    "train_runs_used": []
+  },
+  "per_model": {
+    "base_clipxy1.8": {
+      "id": {
+        "success": {
+          "n": 100,
+          "k": 30,
+          "rate": 0.3,
+          "ci_lo": 0.2189488529493276,
+          "ci_hi": 0.3958485463334666
+        },
+        "grasped": {
+          "n": 100,
+          "k": 67,
+          "rate": 0.67,
+          "ci_lo": 0.5730534379509052,
+          "ci_hi": 0.7543687726587197
+        },
+        "lifted": {
+          "n": 100,
+          "k": 33,
+          "rate": 0.33,
+          "ci_lo": 0.24563122734128034,
+          "ci_hi": 0.4269465620490947
+        },
+        "outcomes": {
+          "success": 30,
+          "dropped": 1,
+          "out_of_workspace": 0,
+          "time_limit": 69
+        },
+        "descriptive": {
+          "sim_time_s": {
+            "n": 100,
+            "median": 120.10849999999999,
+            "q1": 59.366749999999996,
+            "q3": 120.233,
+            "p90": 120.383
+          },
+          "path_length_m": {
+            "n": 100,
+            "median": 1.28675,
+            "q1": 0.92875,
+            "q3": 1.818575,
+            "p90": 2.361770000000001
+          },
+          "min_dist_tcp_obj_m": {
+            "n": 100,
+            "median": 0.0279,
+            "q1": 0.009739999999999999,
+            "q3": 0.061665,
+            "p90": 0.10421100000000001
+          },
+          "time_to_success_s": {
+            "n": 30,
+            "median": 25.825,
+            "q1": 20.025,
+            "q3": 43.375,
+            "p90": 73.76330000000003
+          }
+        }
+      },
+      "ood_near": {
+        "success": {
+          "n": 98,
+          "k": 2,
+          "rate": 0.02040816326530612,
+          "ci_lo": 0.0056146141550348985,
+          "ci_hi": 0.07138211106371997
+        },
+        "grasped": {
+          "n": 98,
+          "k": 35,
+          "rate": 0.35714285714285715,
+          "ci_lo": 0.2693153421722757,
+          "ci_hi": 0.4557475121482044
+        },
+        "lifted": {
+          "n": 98,
+          "k": 2,
+          "rate": 0.02040816326530612,
+          "ci_lo": 0.0056146141550348985,
+          "ci_hi": 0.07138211106371997
+        },
+        "outcomes": {
+          "success": 2,
+          "dropped": 0,
+          "out_of_workspace": 0,
+          "time_limit": 96
+        },
+        "descriptive": {
+          "sim_time_s": {
+            "n": 98,
+            "median": 120.167,
+            "q1": 120.071,
+            "q3": 120.25,
+            "p90": 120.383
+          },
+          "path_length_m": {
+            "n": 98,
+            "median": 1.4912,
+            "q1": 1.0949,
+            "q3": 2.207625,
+            "p90": 3.13799
+          },
+          "min_dist_tcp_obj_m": {
+            "n": 98,
+            "median": 0.06615499999999999,
+            "q1": 0.0400175,
+            "q3": 0.08915999999999999,
+            "p90": 0.104719
+          },
+          "time_to_success_s": {
+            "n": 2,
+            "median": 36.1085,
+            "q1": 31.92925,
+            "q3": 40.28775,
+            "p90": 42.7953
+          }
+        }
+      },
+      "ood_far": {
+        "success": {
+          "n": 100,
+          "k": 0,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.03699349820698568
+        },
+        "grasped": {
+          "n": 100,
+          "k": 28,
+          "rate": 0.28,
+          "ci_lo": 0.20139685211186212,
+          "ci_hi": 0.3748802870992116
+        },
+        "lifted": {
+          "n": 100,
+          "k": 0,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.03699349820698568
+        },
+        "outcomes": {
+          "success": 0,
+          "dropped": 0,
+          "out_of_workspace": 0,
+          "time_limit": 100
+        },
+        "descriptive": {
+          "sim_time_s": {
+            "n": 100,
+            "median": 120.225,
+            "q1": 120.117,
+            "q3": 120.383,
+            "p90": 120.51859999999999
+          },
+          "path_length_m": {
+            "n": 100,
+            "median": 1.2917,
+            "q1": 0.95785,
+            "q3": 1.622675,
+            "p90": 2.3237500000000013
+          },
+          "min_dist_tcp_obj_m": {
+            "n": 100,
+            "median": 0.104455,
+            "q1": 0.09139749999999999,
+            "q3": 0.123945,
+            "p90": 0.133893
+          },
+          "time_to_success_s": {
+            "n": 0,
+            "median": null,
+            "q1": null,
+            "q3": null,
+            "p90": null
+          }
+        }
+      },
+      "global": {
+        "success": {
+          "n": 298,
+          "k": 32,
+          "rate": 0.10738255033557047,
+          "ci_lo": 0.07709692568432622,
+          "ci_hi": 0.1476616581290215
+        },
+        "grasped": {
+          "n": 298,
+          "k": 130,
+          "rate": 0.436241610738255,
+          "ci_lo": 0.38110120733661446,
+          "ci_hi": 0.4930048874706813
+        },
+        "lifted": {
+          "n": 298,
+          "k": 35,
+          "rate": 0.1174496644295302,
+          "ci_lo": 0.08567272369501394,
+          "ci_hi": 0.15896384514876075
+        },
+        "outcomes": {
+          "success": 32,
+          "dropped": 1,
+          "out_of_workspace": 0,
+          "time_limit": 265
+        },
+        "descriptive": {
+          "sim_time_s": {
+            "n": 298,
+            "median": 120.15,
+            "q1": 120.033,
+            "q3": 120.317,
+            "p90": 120.45
+          },
+          "path_length_m": {
+            "n": 298,
+            "median": 1.36505,
+            "q1": 0.9551499999999999,
+            "q3": 1.8327,
+            "p90": 2.57382
+          },
+          "min_dist_tcp_obj_m": {
+            "n": 298,
+            "median": 0.079205,
+            "q1": 0.0327525,
+            "q3": 0.10247,
+            "p90": 0.123175
+          },
+          "time_to_success_s": {
+            "n": 32,
+            "median": 26.15,
+            "q1": 20.075000000000003,
+            "q3": 44.116749999999996,
+            "p90": 72.29
+          }
+        }
+      }
+    }
+  },
+  "paired": {},
+  "time": {
+    "base_clipxy1.8": {
+      "id": {
+        "n": 100,
+        "events": 30,
+        "km_median_s": null,
+        "km_median_lo": null,
+        "km_median_hi": null
+      },
+      "ood_near": {
+        "n": 98,
+        "events": 2,
+        "km_median_s": null,
+        "km_median_lo": null,
+        "km_median_hi": null
+      },
+      "ood_far": {
+        "n": 100,
+        "events": 0,
+        "km_median_s": null,
+        "km_median_lo": null,
+        "km_median_hi": null
+      },
+      "global": {
+        "n": 298,
+        "events": 32,
+        "km_median_s": null,
+        "km_median_lo": null,
+        "km_median_hi": null
+      }
+    }
+  },
+  "ood": {
+    "base_clipxy1.8": {
+      "bins": [
+        {
+          "lo": null,
+          "hi": 0.0,
+          "n": 100,
+          "k": 30,
+          "rate": 0.3,
+          "ci_lo": 0.2189488529493276,
+          "ci_hi": 0.3958485463334666
+        },
+        {
+          "lo": 0.0,
+          "hi": 0.05,
+          "n": 148,
+          "k": 2,
+          "rate": 0.013513513513513514,
+          "ci_lo": 0.00371374962448039,
+          "ci_hi": 0.04792866004147199
+        },
+        {
+          "lo": 0.05,
+          "hi": 0.1,
+          "n": 50,
+          "k": 0,
+          "rate": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.07134759913335872
+        }
+      ],
+      "logistic": {
+        "n": 298,
+        "intercept": -2.6195415621817184,
+        "coef": -4.802397301555916,
+        "se": 0.8518120220881871,
+        "ci_lo": -6.471918186447,
+        "ci_hi": -3.132876416664833,
+        "p": 1.7217595412344518e-08,
+        "odds_ratio": 0.008210041493131918
+      },
+      "logistic_unit_m": 0.1
+    }
+  },
+  "done_signal": {
+    "base_clipxy1.8": {
+      "n_success": 32,
+      "done_at_success": 0,
+      "rate": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.1071791982550706,
+      "false_done": {
+        "n": 298,
+        "median": 0.0,
+        "q1": 0.0,
+        "q3": 0.0,
+        "p90": 0.0
+      }
+    }
+  }
+}
