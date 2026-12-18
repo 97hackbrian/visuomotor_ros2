@@ -302,3 +302,20 @@ Por variables de entorno: `CPU_MAX_FREQ_KHZ` (4500000, `scaling_max_freq` de cad
 aplicarlos al arrancar hay que instalar la unidad que imprime `print-unit` (decisión del usuario).
 
 Pruebas: `tests/test_rl_supervisor.py` (sin Docker ni root: stubs de `docker`/`tmux`/`systemctl` y un sysfs falso).
+
+## Videos de episodios y medición de velocidad (2026-12-18)
+
+- **Videos de una política en poses concretas** (vista externa + cámara de la muñeca, HUD con tiempo simulado,
+  distancia TCP–objeto, elevación y pinza; MP4 H.264 y GIF):
+  ```bash
+  VIEW_CAMERA=1 VIEW_CAM_POS=-0.42,-1.40,0.85 VIEW_CAM_TARGET=-0.42,-0.80,0.50 RENDER_PROFILE=gui CAMERA_RESOLUTION=native \
+    tools/sim/run_headless_system.sh sim-only
+  tools/sim/record_policy_videos.sh --out-dir experiments/rl_sim_v2/videos/<fecha> --poses id_val_007,id_val_019
+  ```
+  Usa `record_episode_video.py` y `eval_policies_sim.py` (misma configuración que la evaluación). Ejemplo y resultados:
+  `experiments/rl_sim_v2/videos/2026-12-18/README.md`.
+- **Velocidad:** `ISAAC_LAUNCHER=streaming|nowindow|gui` y `FORCE_RTX_FLAGS=0|1` eligen el lanzador de Kit (por defecto,
+  el de siempre); `SPEED_PROBE=1 SPEED_PHASES=warm,base,viewport_off,...` imprime `[SPEED]` en el log de Kit;
+  `measure_sim_rtf.py --sim-rates` cuenta `/clock`, `/rgb` y las juntas por segundo simulado. Resultados y comandos:
+  `experiments/rl_sim_v2/speed_probe/2026-12-18/README.md`; conclusiones: conocimiento 25 §7.
+- Funciones comunes de las herramientas de `tools/sim/` (Wilson, sha256, TCP desde la pose): `sim_common.py`.

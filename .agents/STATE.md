@@ -92,6 +92,12 @@
   analizarlos y llenar las marcas `\pend` (resumen, RTF y latencia en el equipo final, poses rechazadas y episodios
   inválidos, iteraciones alcanzadas, curvas, tabla por nivel, figuras, discusión, presupuesto de interacción y
   conclusiones). Reportar lo que digan los datos, incluido "sin evidencia de mejora" si así sale.
+  - Durante la corrida: chequeos de entrenamiento (EV, KL, éxito por nivel) y `iter_80` por croc para evaluarlo en las
+    30 poses ID de validación del portátil (base 8/30).
+  - Al terminar la cadena: poner al día el árbol de `practicas-Disc` con `main` (hoy solo `refs/remotes/github/main`).
+  - Menores de la sesión del 2026-12-18: grabar los videos de fracasos (`id_val_019`, `id_val_012`) y regrabar los de un
+    cuadro; ver si los `_MarkSprimDirty` salen sin `VIEW_CAMERA`; `timeStamp` de `/isaac/joint_states` en `lite6.usda`;
+    arreglar `grasped` en su origen; modo ≥ 1× (conocimiento 25 §7), después del informe.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
    pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,
    T4, v7), programa `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (474 intentos), modelos en
