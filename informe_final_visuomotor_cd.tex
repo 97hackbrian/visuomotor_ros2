@@ -311,13 +311,19 @@ al robot, sin mover el robot ni cambiar las luces. Con ella se definió, antes d
 en las 30 poses ID de validación, en un mismo equipo: modelo (base y DPPO) por escena (actual y de v7), con McNemar
 exacto pareado y corrección de Holm para tres contrastes: el efecto de la escena en la base y el de DPPO en cada
 escena (\texttt{experiments/rl\_sim\_v2/eval\_2x2\_val/README.md}).
-\pend{vista en HOME de la escena reconstruida frente a v7; tabla 2x2 con éxitos, IC de Wilson y los tres contrastes}
+
+La escena reconstruida recupera la vista de las demostraciones (Figura~\ref{fig:escena}, tercera fila): vuelve la reja
+de arriba a la derecha y desaparece la franja de sol sobre el pasto. La luminancia media queda en 45,6, frente a 45,7 en
+v7 y 54,6 en la escena actual, y el color medio coincide con el de v7 dentro de 0,2 niveles por canal. Persiste una
+diferencia en el borde derecho, donde la reja ocupa más de la imagen que en v7.
+\pend{tabla 2x2 con éxitos, IC de Wilson y los tres contrastes}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.78\linewidth]{experiments/rl_sim_v2/diagnostics/2026-12-18_scene_light/fig_scene_v7_vs_now.pdf}
-\caption{Primer cuadro de la cámara de muñeca en demostraciones de v7 (fila superior) y en la escena actual con el robot
-en HOME (fila central). Abajo: luminancia media de 12 demostraciones y de 10 vistas actuales, y su diferencia.}
+\includegraphics[width=0.74\linewidth]{experiments/rl_sim_v2/diagnostics/2026-12-18_scene_v7layout/fig_scene_rebuilt.pdf}
+\caption{Primer cuadro de la cámara de muñeca en demostraciones de v7 (primera fila), en la escena actual con el robot
+en HOME (segunda) y en la escena reconstruida con la disposición de v7 (tercera), con el objeto en las mismas poses.
+Abajo: luminancia media de 12 demostraciones y de 10 vistas de cada escena, y la diferencia entre la reconstruida y v7.}
 \label{fig:escena}
 \end{figure}
 
