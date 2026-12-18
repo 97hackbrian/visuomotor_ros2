@@ -332,6 +332,9 @@ El robot no tiene sensor de fuerza. La sujeción se estima con la diferencia ent
 la pinza: si el objeto impide el cierre, la diferencia supera 0,7~mm (punto medio entre cierre en vacío, $\sim$0~mm, y
 cierre sobre el objeto, $\sim$1,4~mm). El episodio es exitoso si hay sujeción, el objeto subió al menos 8~cm y el objeto
 está a menos de 8~cm de su posición esperada en HOME (o el efector a menos de 6~cm de HOME).
+La estimación de sujeción por sí sola no sirve como tasa de agarre: en la validación de la base se activó en 11 de los
+22 fracasos, con la pinza a entre 18 y 113~mm del objeto. Por eso no se reporta. El criterio de éxito no se ve afectado,
+porque exige además la elevación de 8~cm.
 
 \subsection{Poses de entrenamiento}
 Las poses del objeto en entrenamiento se muestrean con secuencias de Halton en dos regiones: la caja que contiene la
