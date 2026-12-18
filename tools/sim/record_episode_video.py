@@ -243,8 +243,8 @@ def main(argv=None) -> int:
         sim_t = t - st["t0"]
         frame = compose_frame(st["ext"], wrist, overlay_lines(sim_t, dist, lf, st["grip"], a.label), a.height,
                               with_external=st["use_ext"], ext_width=st["ext_w"], wrist_width=st["wrist_w"])
+        h, w = frame.shape[:2]
         if st["writer"] is None:
-            h, w = frame.shape[:2]
             st["size"] = (w, h)
             st["writer"] = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), a.fps, (w, h))
             if not st["writer"].isOpened():

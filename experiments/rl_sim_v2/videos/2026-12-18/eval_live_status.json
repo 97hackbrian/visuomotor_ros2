@@ -3,10 +3,10 @@
  "n_total": 1,
  "n_done": 1,
  "model": "base_clipxy1.8",
- "pose_id": "id_val_019",
+ "pose_id": "id_val_012",
  "tier": "id",
  "eta_s": 0,
- "updated_utc": "2026-12-18T09:31:08Z",
+ "updated_utc": "2026-12-18T13:47:05Z",
  "instance_id": "0",
  "pose_set": "rl_sim_v2_eval_v1"
 }

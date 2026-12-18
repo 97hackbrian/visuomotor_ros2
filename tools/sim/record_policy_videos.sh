@@ -57,6 +57,15 @@ for POSE in "${POSE_LIST[@]}"; do
     FILT="$OUT_DIR/${POSE}_poses.json"
     CSV="$OUT_DIR/${POSE}_eval.csv"
     rm -f "${REPO:?}/${RAW:?}" "${REPO:?}/${OUT_DIR:?}/${POSE:?}_raw.csv" "${REPO:?}/${OUT_DIR:?}/${POSE:?}_raw_mindist.png"
+    # Un episodio nuevo por llamada: el CSV de una grabación anterior se aparta (no se borra); si no, la evaluación
+    # reanudaría desde él y no correría nada.
+    if [ -f "$REPO/$CSV" ]; then
+        STAMP=$(date +%Y%m%d_%H%M%S)
+        for f in "$REPO/$CSV" "$REPO/${CSV%.csv}_env_config.json" "$REPO/$OUT_DIR/${POSE}_eval.log"; do
+            [ -f "$f" ] && mv "$f" "${f%.*}_prev_${STAMP}.${f##*.}"
+        done
+        echo "  CSV anterior apartado con sufijo _prev_${STAMP}"
+    fi
 
     # JSON de poses con una sola pose (mismo conjunto, misma semilla)
     dexec "python3 - <<PY
@@ -73,7 +82,7 @@ PY" || exit 1
     docker exec -d ${USER_FLAGS} -w /ros "$ROS_CONTAINER" bash -c "${ENVSETUP} && echo \$\$ > ${PIDF} && exec python3 tools/sim/record_episode_video.py --out $RAW --label '$POSE' $RECORDER_ARGS > $OUT_DIR/${POSE}_recorder.log 2>&1"
     sleep 6
 
-    # Evaluación de esa pose (reanuda si el CSV ya existe)
+    # Evaluación de esa pose (CSV nuevo)
     dexec "${ENVSETUP} && python3 tools/sim/eval_policies_sim.py --models $MODELS --poses $FILT --split $SPLIT --tiers $TIER --n-sim-instances 1 --out-csv $CSV $EVAL_ARGS 2>&1 | tee $OUT_DIR/${POSE}_eval.log | grep -E 'INFO \[|ERROR|Traceback'"
     RC=$?
 
