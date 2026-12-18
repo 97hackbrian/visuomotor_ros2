@@ -208,7 +208,7 @@ def sup(box, *args, env_extra=None):
 
 
 def test_scripts_syntax():
-    for f in ("rl_supervisor.sh", "host_power_caps.sh"):
+    for f in ("rl_supervisor.sh", "rl_sim_session.sh", "host_power_caps.sh"):
         assert subprocess.run(["bash", "-n", str(SIM / f)]).returncode == 0
 
 
@@ -240,7 +240,10 @@ def test_train_dead_resumes_when_last_exists(box):
 
 
 def test_train_dead_without_state_no_resume(box):
-    make_train_run(box.root / "visuomotor_core/outputs/runx", last_iter=0, live_age=5)
+    run = box.root / "visuomotor_core/outputs/runx"
+    run.mkdir(parents=True)
+    (run / "supervisor.log").write_text("x\n")          # el log del supervisor no cuenta como run iniciado
+    (run / "supervisor_restarts.txt").write_text("1\n")
     r = sup(box, "run", "--job", str(write_job(box)), "--dry-run", env_extra={"STUB_PROC_COUNT": "0"})
     up = [l for l in r.stdout.splitlines() if "rl_sim_session.sh up" in l and l.startswith("+")]
     assert len(up) == 1 and "--resume" not in up[0]
@@ -414,3 +417,78 @@ def test_train_deadline_in_future_is_ignored(box):
     make_train_run(box.root / "visuomotor_core/outputs/runx", last_iter=1, live_age=5, with_last=True)
     r = sup(box, "run", "--job", str(write_job(box, TRAIN_DEADLINE="2099-01-01 00:00")), "--dry-run")
     assert r.returncode == 0 and "vivo" in r.stdout and "plazo" not in r.stdout
+
+
+def test_run_started_ignores_supervisor_files(tmp_path):
+    run = tmp_path / "r"
+    assert not lg.run_started(run)
+    run.mkdir()
+    for n in ("supervisor.log", "supervisor_restarts.txt", "train.log", "camera_resolution.txt", "STOP"):
+        (run / n).write_text("x")
+    (run / "rl_iterations.csv").write_text("")           # vacío: aún sin datos
+    assert not lg.run_started(run)
+    (run / "rl_iterations.csv").write_text("schema_version,iteration\n")
+    assert lg.run_started(run)
+    assert lg.run_started(make_run_with(tmp_path / "r2", "run_config.json"))
+    assert lg.run_started(make_run_with(tmp_path / "r3", "checkpoints/"))
+
+
+def make_run_with(run: Path, name: str) -> Path:
+    run.mkdir()
+    (run / name).mkdir() if name.endswith("/") else (run / name).write_text("{}")
+    return run
+
+
+def test_session_up_accepts_run_with_only_supervisor_log(box):
+    run = box.root / "visuomotor_core/outputs/runy"
+    run.mkdir(parents=True)
+    (run / "supervisor.log").write_text("x\n")
+    env = dict(box.env)
+    r = subprocess.run(["bash", str(box.root / "tools/sim/rl_sim_session.sh"), "up", "--run", "runy", "--dry-run"],
+                       env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    make_train_run(run, last_iter=1)                       # ya con CSV de iteraciones: sin --resume se niega
+    r = subprocess.run(["bash", str(box.root / "tools/sim/rl_sim_session.sh"), "up", "--run", "runy", "--dry-run"],
+                       env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 1 and "ya existe" in r.stderr
+
+
+def test_supervisor_resumes_only_with_saved_state(box):
+    # Run iniciado (CSV) pero sin last/ ni checkpoints: no hay de dónde reanudar; la regla de --resume no cambia
+    make_train_run(box.root / "visuomotor_core/outputs/runx", last_iter=1, live_age=5)
+    r = sup(box, "run", "--job", str(write_job(box)), "--dry-run", env_extra={"STUB_PROC_COUNT": "0"})
+    up = [l for l in r.stdout.splitlines() if "rl_sim_session.sh up" in l and l.startswith("+")]
+    assert len(up) == 1 and "--resume" not in up[0]
+
+
+def test_lock_not_inherited_by_background_children(tmp_path):
+    """Reproduce el bug del NEXT_JOB: un hijo de larga vida (servidor tmux) heredaba el fd 9 y retenía el lock."""
+    lock = tmp_path / "lock"
+
+    pidfile = tmp_path / "child.pid"
+
+    def kill_child():
+        # Solo el hijo de esta prueba, por su PID (nunca por nombre)
+        if pidfile.exists():
+            subprocess.run(["kill", pidfile.read_text().strip()], check=False, stderr=subprocess.DEVNULL)
+            pidfile.unlink()
+            time.sleep(0.3)
+
+    def second_lock_ok(redirect: str) -> bool:
+        script = (f'exec 9>"{lock}"; flock -n 9 || exit 9; '
+                  f'sleep 30 {redirect} & echo $! > "{pidfile}"; sleep 0.3; exec 9>&-')
+        holder = subprocess.run(["bash", "-c", script], timeout=20)
+        assert holder.returncode == 0
+        return subprocess.run(["flock", "-n", str(lock), "true"]).returncode == 0
+
+    try:
+        assert second_lock_ok("") is False             # patrón viejo: el hijo retiene el lock
+        kill_child()
+        assert second_lock_ok("9>&-") is True          # patrón nuevo: el lock se libera al soltar el supervisor
+    finally:
+        kill_child()
+
+
+def test_supervisor_launches_with_lock_fd_closed():
+    text = (SIM / "rl_supervisor.sh").read_text()
+    assert 'else "$@" 9>&-; fi' in text and text.count("9>&-") >= 6

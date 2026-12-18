@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-18 07:30 (cadena de RL en simulación v2 pausada 06:32–~07:20 para medir la velocidad y reanudada sin cambios, opción A del usuario; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-18 13:50 (base de RL en simulación v2 terminada y analizada; entrenamiento DPPO corriendo desde las 13:20; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -16,13 +16,21 @@
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`), CORRIENDO en `practicas-Disc` desde el 2026-12-17
   21:59 (unidad systemd de usuario `visuomotor-rl-supervisor.service`, cadena `tools/sim/jobs/`).** Entrega del informe:
   **2026-12-20** (`informe_final_visuomotor_cd.tex`, compila; quedan marcas `\pend` que esperan resultados).
-  - **Pausa 2026-12-18 06:32 → reanudación pedida ~07:20** (opción A del usuario: misma configuración y código `f931be0`
-    en `practicas-Disc` hasta el final de la cadena). Al pausar, base 188/300 (id 100 completa, 30 éxitos; ood_near 88,
-    2 éxitos; ood_far 0). Reanudada a las 07:17:03 (190/300; RTF con la política 0,22–0,24 por dominio; fin de la base
-    ~12:45–13:30). La pausa dejó 2 episodios `sim_timeout` (d43 `ood_near_test_101`, d44 `ood_near_test_088`): no se
-    repiten; son fallas de infraestructura, fuera de los dos brazos de la comparación pareada (ood_near con 98 pares).
-  - `experiments/rl_sim_v2/eval_v1/` en git es una instantánea PARCIAL de la base (07:41, 196/300); la final llega por
-    croc al terminar la cadena y la reemplaza.
+  - **Base TERMINADA 2026-12-18 13:17:48; entrenamiento DPPO corriendo desde las 13:20:57** (run `dppo_v7_sim_v2`,
+    `train_v2` confirmado en `run_config.json`, N = 3, sin `--resume`). Código `f931be0` en `practicas-Disc` hasta el fin
+    de la cadena (opción A del usuario tras la pausa de velocidad 06:32–07:17).
+  - **Base en test (final, `experiments/rl_sim_v2/eval_v1/base_test/`, análisis en `analysis_base/`):** id 30/100
+    (Wilson 21,9–39,6 %), ood_near 2/98 válidos (0,6–7,1 %), ood_far 0/100 (0–3,7 %). 2 `sim_timeout` de la pausa
+    excluidos (fallas de infraestructura); 0 `spawn_invalid`; 1 `dropped` en id. Distancia mínima en fracasos: mediana
+    39 / 67 / 104 mm. RTF por episodio 0,22 (p10–p90 0,19–0,23). 190 filas con `9080c04` y 110 con `f931be0`: entre
+    ambos solo cambian mensajes de log de la evaluación.
+  - **Dos bugs del supervisor en el paso eval → train** (arreglados en main, NO en `practicas-Disc` hasta el fin de la
+    cadena): la tmux del trabajo heredaba el fd 9 del lock y el `exec` al NEXT_JOB fallaba; y `supervisor.log` dentro
+    del run hacía que `rl_sim_session.sh up` lo diera por existente. En `practicas-Disc` hay un drop-in
+    (`SUPERVISOR_LOG=experiments/rl_sim_v2/chain_logs/train_supervisor.log`) y una recuperación automática de un solo
+    uso para el paso train → eval_final (`OnFailure=visuomotor-rl-recover.service`, `~/.config/visuomotor/rl_recover.sh`;
+    actúa solo si el log dice "sigue el trabajo …eval_final_test.env", la unidad salió con 1, una tmux retiene el lock y
+    no corre `rl_train_node`; registro en `chain_logs/recover.log`).
   - Cadena: `eval_base_test` (300 poses test, 100 por nivel, N = 3; ~22 episodios/h, fin ~12:30 del 12-18) ->
     `train_dppo_v7_sim_v2` (300 iteraciones o hasta el **2026-12-19 12:00 -03**; ~5 min por iteración; 5 de calentamiento
     del crítico con el actor congelado) -> `eval_final_test` (`dppo_v7_sim_v2/last`, mismas poses y semillas; ~02:00 del

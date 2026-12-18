@@ -108,7 +108,8 @@ log() {
     if [[ $DRY -eq 0 && "$SUB" == run ]]; then mkdir -p "$(dirname "$SUPERVISOR_LOG")" 2>/dev/null; echo "$line" >> "$SUPERVISOR_LOG" 2>/dev/null; fi
 }
 # Ejecuta o, con --dry-run, solo imprime.
-act() { if [[ $DRY -eq 1 ]]; then echo "+ $*"; else "$@"; fi; }
+# 9>&-: lo que se lanza (tmux, ventanas, segundo plano) no hereda el lock del supervisor (fd 9) y no lo retiene al morir este.
+act() { if [[ $DRY -eq 1 ]]; then echo "+ $*"; else "$@" 9>&-; fi; }
 
 # Con Docker rootless, la unidad de systemd no hereda DOCKER_HOST: si `docker info` falla sin él, se prueba el socket del usuario.
 setup_docker_env() {
@@ -188,16 +189,16 @@ teardown() {
         echo "+ ${REPO_DIR}/${SIM_SCRIPT} stop"
         return 0
     fi
-    if session_exists; then tmux kill-session -t "$TMUX_SESSION" 2>/dev/null || true; fi
+    if session_exists; then tmux kill-session -t "$TMUX_SESSION" 2>/dev/null 9>&- || true; fi
     "${DOCKER_EXEC[@]}" pkill -TERM -f "$pat" 2>/dev/null || true
     sleep 5
     "${DOCKER_EXEC[@]}" pkill -9 -f "$pat" 2>/dev/null || true
-    "${REPO_DIR}/${SIM_SCRIPT}" stop >/dev/null 2>&1 || true
+    "${REPO_DIR}/${SIM_SCRIPT}" stop >/dev/null 2>&1 9>&- || true
 }
 
 launch_train() {
     local resume=() seed=() reg=()
-    [[ "${ST[has_state]:-0}" == 1 ]] && resume=(--resume)
+    [[ "${ST[has_state]:-0}" == 1 ]] && resume=(--resume)   # solo con estado guardado (last/ o checkpoints/)
     [[ -n "$SEED" ]] && seed=(--seed "$SEED")
     [[ -n "$REGIONS" ]] && reg=(--regions "$REGIONS")
     log "relanzando entrenamiento: rl_sim_session.sh up --run ${RUN} ${resume[*]:-(sin --resume: no hay last/ ni checkpoints)}"
@@ -229,12 +230,12 @@ launch_eval() {
     fi
     mkdir -p "$JOB_DIR_HOST"
     if ! session_exists; then
-        tmux new-session -d -s "$TMUX_SESSION" -n main -c "$REPO_DIR" || return 1
+        tmux new-session -d -s "$TMUX_SESSION" -n main -c "$REPO_DIR" 9>&- || return 1   # 9>&-: el servidor tmux no hereda el lock
         tmux set-option -t "$TMUX_SESSION" remain-on-exit on >/dev/null
     fi
-    tmux new-window -t "$TMUX_SESSION" -n sim "cd $(printf %q "$REPO_DIR") && ${sim_env} ./${SIM_SCRIPT} ${sim_args}" || return 1
+    tmux new-window -t "$TMUX_SESSION" -n sim "cd $(printf %q "$REPO_DIR") && ${sim_env} ./${SIM_SCRIPT} ${sim_args}" 9>&- || return 1
     wait_joint_states_all || return 1
-    tmux new-window -t "$TMUX_SESSION" -n eval "$eval_cmd" || return 1
+    tmux new-window -t "$TMUX_SESSION" -n eval "$eval_cmd" 9>&- || return 1
 }
 
 relaunch() {  # $1 = motivo
@@ -265,7 +266,7 @@ cycle() {
     setup_docker_env
     local c
     for c in "$ISAAC_CONTAINER" "$ROS_CONTAINER"; do
-        if [[ -n "$c" ]] && ! container_running "$c"; then log "contenedor ${c} detenido: docker start"; if [[ $DRY -eq 1 ]]; then act docker start "$c"; else docker start "$c" >/dev/null; fi; fi
+        if [[ -n "$c" ]] && ! container_running "$c"; then log "contenedor ${c} detenido: docker start"; if [[ $DRY -eq 1 ]]; then act docker start "$c"; else docker start "$c" >/dev/null 9>&-; fi; fi
     done
     job_state || return 0                       # estado desconocido: no se relanza a ciegas
 
@@ -338,6 +339,11 @@ cmd_run() {
             if [[ -n "$NEXT_JOB" ]]; then
                 log "sigue el trabajo ${NEXT_JOB}"
                 [[ $DRY -eq 1 ]] && exit 0
+                # Estado limpio para el siguiente: solo la sesión tmux, el nodo y la simulación de ESTE trabajo (teardown).
+                # Su sesión tmux se creó sin el fd 9, pero se desmonta igual para no heredar ventanas del anterior.
+                log "desmontando el trabajo terminado antes del siguiente"
+                teardown
+                exec 9>&-                      # libera el lock: el nuevo proceso lo vuelve a tomar
                 exec /bin/bash "$SELF" run --job "$NEXT_JOB"
             fi
             exit 0

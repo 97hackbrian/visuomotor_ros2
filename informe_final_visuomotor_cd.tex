@@ -247,11 +247,14 @@ política recibe la imagen de la cámara de la muñeca (1280$\times$720 reducida
 igual que en las demostraciones) y el estado del efector, y envía poses objetivo al controlador cartesiano cada 50~ms de
 tiempo simulado.
 
-La simulación no espera a la política: avanza a una fracción del tiempo real (factor de tiempo real, RTF, entre 0,26 y
+La simulación no espera a la política: avanza a una fracción del tiempo real (factor de tiempo real, RTF, entre 0,22 y
 0,30 en los equipos usados) mientras la política calcula. El retardo de cada acción, medido en tiempo simulado, es la
 latencia de inferencia multiplicada por el RTF; depende del equipo. Por eso el entrenamiento y la evaluación final de
 ambos modelos se hacen en el mismo equipo y con el mismo número de simulaciones en paralelo.
-\pend{latencia y RTF medidos en el equipo final; retardo en tiempo simulado}
+En el equipo final (RTX~4090, 3 simulaciones en paralelo), la inferencia de la política base tarda 28,3~ms de pared
+(mediana, 10 pasos de DDIM, medida con la GPU libre) y el RTF por simulación durante la evaluación de la base fue de
+0,22 (mediana por episodio; 0,19--0,23 entre los percentiles 10 y 90). El retardo de cada acción es entonces de unos
+6~ms simulados, el 12~\% del período de control.
 
 \subsection{Diferencias con el lazo de las demostraciones}
 La política base fallaba todos los episodios en el entorno de refuerzo, pero sobre cuadros grabados de las
@@ -291,7 +294,10 @@ compara la altura y la inclinación del objeto con las de reposo medidas (tolera
 la pose no pasa la comprobación, se muestrea otra; en evaluación se repite una vez la misma pose y, si vuelve a fallar,
 el episodio se registra como inválido y se excluye. Si la política empuja el objeto fuera de la mesa durante el episodio
 (caída de más de 10~cm), el episodio termina como falla (``objeto caído'').
-\pend{número de poses rechazadas en entrenamiento y episodios inválidos en evaluación}
+En la evaluación de la base ninguna pose falló la comprobación. Dos episodios de OOD-cerca se perdieron por una
+falla de infraestructura: la simulación se detuvo durante una pausa de la corrida. Se excluyen del análisis y sus
+poses salen del pareo, con lo que OOD-cerca queda con 98 poses.
+\pend{número de poses rechazadas en entrenamiento}
 
 % =========================================================================
 \section{Método}
@@ -409,6 +415,17 @@ En las 30 poses ID de validación (una simulación, en el portátil), la políti
 En ninguna el objeto subió más de 1,3~cm, y la distancia mínima entre la pinza y el objeto fue de 60~mm en la mediana
 (34--85~mm entre los cuartiles): la política no llega al objeto. Estas cifras son de validación y de otro equipo; no se
 comparan con la evaluación final.
+
+\subsection{Política base en las poses de prueba}
+En el equipo final, la base completó la tarea en 30 de las 100 poses ID (30,0~\%; IC de Wilson 21,9--39,6~\%), en 2
+de las 98 de OOD-cerca (2,0~\%; 0,6--7,1~\%) y en ninguna de las 100 de OOD-lejos (0~\%; 0--3,7~\%). Por distancia fuera de la envolvente de las demostraciones, la tasa es de 30~\% dentro
+de ella, 1,4~\% hasta 5~cm fuera (148 poses) y 0~\% entre 5 y 10~cm (50 poses).
+
+Los éxitos ID tardaron entre 15 y 116~s de tiempo simulado (mediana 26~s). Como menos de la mitad de los episodios
+termina con éxito, la mediana de Kaplan-Meier del tiempo hasta el éxito no está definida. De los 70 fracasos ID, 69
+llegaron al límite de 120~s y en uno el objeto cayó. Solo 3 fracasos levantaron el objeto 8~cm o más. La distancia
+mínima entre la pinza y el objeto en los fracasos crece con el nivel: mediana de 39~mm en ID, 67~mm en OOD-cerca y
+104~mm en OOD-lejos. Fuera de la envolvente, la política base casi nunca llega al objeto.
 
 \subsection{Entrenamiento con DPPO}
 \pend{curvas: tasa de éxito móvil, KL, fracción recortada, varianza explicada del crítico; episodios totales; poses rechazadas}

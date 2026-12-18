@@ -5,6 +5,7 @@ Solo lee archivos (no escribe nada) y no necesita ROS. Cada subcomando imprime l
 supervisor lee en bash (los valores son números, 0/1 o palabras simples).
 
     python3 tools/sim/rl_supervisor_logic.py train-state --run-dir DIR --iterations N --stale-s S
+    python3 tools/sim/rl_supervisor_logic.py run-started --run-dir DIR      # exit 0 si el run ya empezó, 1 si no
     python3 tools/sim/rl_supervisor_logic.py eval-state  --out-dir DIR --stale-s S --eval-args "<args de eval_sharded.sh>"
 """
 import argparse
@@ -75,6 +76,24 @@ def has_resume_state(run_dir) -> bool:
     return False
 
 
+def run_started(run_dir) -> bool:
+    """Definición ÚNICA de "run iniciado" (la usan el supervisor y ``rl_sim_session.sh``): hay artefactos que escribe
+    ``rl_train_node.py`` (``run_config.json``, estado ``last/``/``last.old/``, ``checkpoints/`` o un CSV de iteraciones
+    o episodios con datos; con datos, el nodo sin ``resume`` se niega a mezclarlos). Ignora lo que ponen los
+    lanzadores (``supervisor.log``, ``supervisor_restarts.txt``, ``train.log``, ``camera_resolution.txt``, STOP)."""
+    run = Path(run_dir)
+    if not run.is_dir():
+        return False
+    if (run / "run_config.json").exists() or (run / "last").exists() or (run / "last.old").exists() \
+            or (run / "checkpoints").exists():
+        return True
+    for name in ("rl_iterations.csv", "rl_episodes.csv"):
+        f = run / name
+        if f.exists() and f.stat().st_size > 0:
+            return True
+    return False
+
+
 # --------------------------------------------------------------------------- entrenamiento
 def train_state(run_dir, iterations: int, stale_s: float, now: Optional[float] = None) -> Dict[str, object]:
     """Estado del entrenamiento RL. ``finished``: la última iteración registrada en ``rl_iterations.csv`` llegó a
@@ -93,6 +112,7 @@ def train_state(run_dir, iterations: int, stale_s: float, now: Optional[float] =
     return {
         "finished": int(finished),
         "has_state": int(has_resume_state(run)),
+        "started": int(run_started(run)),
         "run_exists": int(run.is_dir()),
         "last_iteration": last_it,
         "phase": phase or "none",
@@ -177,6 +197,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     t.add_argument("--run-dir", required=True)
     t.add_argument("--iterations", type=int, required=True)
     t.add_argument("--stale-s", type=float, required=True)
+    r = sub.add_parser("run-started")
+    r.add_argument("--run-dir", required=True)
     e = sub.add_parser("eval-state")
     e.add_argument("--out-dir", required=True)
     e.add_argument("--stale-s", type=float, required=True)
@@ -185,6 +207,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         if a.cmd == "train-state":
             _print(train_state(a.run_dir, a.iterations, a.stale_s))
+        elif a.cmd == "run-started":
+            return 0 if run_started(a.run_dir) else 1
         else:
             _print(eval_state(a.out_dir, a.stale_s, a.eval_args))
     except Exception as ex:  # el supervisor trata el error como "estado desconocido" y no relanza

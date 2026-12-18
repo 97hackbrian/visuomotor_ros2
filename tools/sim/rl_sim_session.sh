@@ -78,6 +78,8 @@ DOMAIN_CSV="$(IFS=,; echo "${DOMAIN_IDS[*]}")"
 need_run() { [[ -n "$RUN" ]] || die "falta --run NOMBRE"; [[ "$RUN" != */* ]] || die "--run es un nombre, no una ruta"; }
 host_run_dir() { echo "${REPO_DIR}/${OUT_BASE_REL}/${RUN}"; }
 cont_run_dir() { echo "/ros/${OUT_BASE_REL}/${RUN}"; }
+# "Run iniciado": una sola definición, la de rl_supervisor_logic.py (la usa también el supervisor). Ignora supervisor.log.
+run_started() { python3 "${REPO_DIR}/tools/sim/rl_supervisor_logic.py" run-started --run-dir "$(host_run_dir)"; }
 session_exists() { tmux has-session -t "$TMUX_SESSION" 2>/dev/null; }
 window_exists() { tmux list-windows -t "$TMUX_SESSION" -F '#W' 2>/dev/null | grep -qx "$1"; }
 
@@ -119,11 +121,11 @@ wait_joint_states() {
 cmd_up() {
     need_run
     local hrun crun; hrun="$(host_run_dir)"; crun="$(cont_run_dir)"
-    if [[ -e "$hrun" && $RESUME -eq 0 ]]; then
+    if run_started && [[ $RESUME -eq 0 ]]; then
         die "el run '$RUN' ya existe (${hrun}). Use --resume para continuarlo o elija otro --run (no se sobrescriben corridas)."
     fi
-    if [[ $RESUME -eq 1 && ! -e "$hrun" && $DRY -eq 0 ]]; then
-        die "--resume pedido pero '$hrun' no existe"
+    if [[ $RESUME -eq 1 && $DRY -eq 0 ]] && ! run_started; then
+        die "--resume pedido pero '$hrun' no tiene un run iniciado (run_config.json, last/, checkpoints/ o CSV de iteraciones)"
     fi
     if [[ $DRY -eq 0 ]]; then
         command -v tmux >/dev/null || die "tmux no está instalado en el host"
