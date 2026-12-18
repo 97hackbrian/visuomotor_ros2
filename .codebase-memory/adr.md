@@ -518,3 +518,23 @@ X11 por cookie, sin `xhost +local:`.** La instalación verificada está en `prac
 Fuente: conocimiento 24; `docker/isaac/README.md` y `README_DOCKER_ROOTLESS.md`; AGENTS §6.28; context.md,
 lección 61.
 
+
+## 17. RL en simulación v2 (DPPO, 2026-12-17)
+
+- **Decisión:** ajustar con DPPO la DP base `train_500_dataV7_fixed` (entorno corregido, conocimiento 25), con éxito
+  disperso, poses de entrenamiento en la caja de v7 más un anillo exterior (`experiments/rl_sim_v2/regions/train_v1.yaml`)
+  y recorte de x0 ±1,8 solo en x e y (`clip_sample_range_per_dim`).
+- **Diseño experimental:** poses de evaluación preregistradas (`experiments/rl_sim_v2/eval_poses/v1/eval_poses.json`:
+  100 test + 30 val por nivel id / ood_near / ood_far, validadas en simulación), números aleatorios comunes por
+  (semilla, pose, paso), McNemar exacto, Newcombe pareado y Holm sobre los 3 niveles (`tools/sim/analyze_rl_eval.py`).
+  Una semilla de entrenamiento; se evalúa `last/`.
+- **Condición de comparación:** mismo equipo (`practicas-Disc`, RTX 4090) y mismo N = 3 en el entrenamiento y en las dos
+  evaluaciones, porque la simulación no espera a la política (RTF ~0,22 con la política).
+- **Operación:** `tools/sim/rl_supervisor.sh` (systemd de usuario) encadena `tools/sim/jobs/eval_base_test.env` ->
+  `train_dppo_v7_sim_v2.env` (300 iteraciones o hasta el 2026-12-19 12:00 -03) -> `eval_final_test.env`; relanza y
+  reanuda desde `last/`.
+- **Resumen para el informe:** `tools/sim/summarize_rl_training.py` (episodios por nivel, poses rechazadas, KL, macros
+  LaTeX, figura 2x2).
+- **Métrica descartada:** `grasped` (`is_clamped`) se activa al cerrar en el aire; no se reporta como agarre.
+- **Informe:** `informe_final_visuomotor_cd.tex`, entrega 2026-12-20. Detalle: `.agents/STATE.md` §1, conocimiento 25,
+  `tools/sim/RL_SIM_README.md`, lección 63 de `context.md`.
