@@ -522,7 +522,8 @@ lección 61.
 ## 17. RL en simulación v2 (DPPO, 2026-12-17)
 
 - **Decisión:** ajustar con DPPO la DP base `train_500_dataV7_fixed` (entorno corregido, conocimiento 25), con éxito
-  disperso, poses de entrenamiento en la caja de v7 más un anillo exterior (`experiments/rl_sim_v2/regions/train_v1.yaml`)
+  disperso, poses de entrenamiento en la caja de v7 más un anillo exterior (pesos 2:1, `experiments/rl_sim_v2/regions/train_v2.yaml`;
+  el 1:2 de `train_v1` se cambió el 2026-12-18 antes de empezar: la base no se acerca a más de ~5 mm del casco y esas poses no dan señal)
   y recorte de x0 ±1,8 solo en x e y (`clip_sample_range_per_dim`).
 - **Diseño experimental:** poses de evaluación preregistradas (`experiments/rl_sim_v2/eval_poses/v1/eval_poses.json`:
   100 test + 30 val por nivel id / ood_near / ood_far, validadas en simulación), números aleatorios comunes por

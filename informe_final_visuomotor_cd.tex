@@ -338,11 +338,17 @@ porque exige además la elevación de 8~cm.
 
 \subsection{Poses de entrenamiento}
 Las poses del objeto en entrenamiento se muestrean con secuencias de Halton en dos regiones: la caja que contiene la
-envolvente de las demostraciones (peso 1) y el resto de la mesa alcanzable, sin esa caja (peso 2). La mesa se recorta a
-$x \ge 0{,}13$~m (más cerca de la base, el brazo tapa la vista). Con esos pesos, el 28~\% de las poses de entrenamiento
-cae en el nivel ID de evaluación, el 27~\% en OOD-cerca y el 40~\% en OOD-lejos (el 5~\% restante cae en la franja sin
+envolvente de las demostraciones (peso 2) y el resto de la mesa alcanzable, sin esa caja (peso 1). La mesa se recorta a
+$x \ge 0{,}13$~m (más cerca de la base, el brazo tapa la vista). Con esos pesos, el 56~\% de las poses de entrenamiento
+cae en el nivel ID de evaluación, el 15~\% en OOD-cerca y el 19~\% en OOD-lejos (el 10~\% restante cae en la franja sin
 usar del borde de la envolvente). Las poses de evaluación no se usan en entrenamiento; ambas son muestras distintas de la
 misma región.
+
+El reparto previsto era el inverso (pesos 1 y 2: 28, 27 y 40~\%). Se cambió antes de empezar el entrenamiento, con los
+fracasos de la base en la prueba que había al decidir (las 100 poses ID y 75 de las 100 OOD-cerca); no se usó ningún
+resultado del modelo ajustado. En el nivel ID la pinza llega a una mediana de 3,9~cm del objeto y no lo levanta. A más
+de 5~mm de la envolvente, en cambio, la base casi nunca se acerca: 1 de 58 poses OOD-cerca a menos de 3~cm. Con
+recompensa dispersa, las poses donde la base no tiene éxitos no aportan señal al ajuste.
 
 % =========================================================================
 \section{Diseño experimental}

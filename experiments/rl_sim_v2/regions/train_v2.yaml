@@ -1,0 +1,38 @@
+# Regiones de aparición del RL largo (DPPO, sim v2), generado por make_train_v1.py; no editar a mano.
+# Misma geometría que las poses de evaluación v1 (polígono de la placa, casco de v7, x_lb >= 0.13 m).
+# id = caja del casco de v7 (peso 2.0); ring = caja de la placa sin la caja del casco (peso 1.0).
+# Sin exclusión de las poses de evaluación por distancia xy: con 390 poses a >= 8 mm, un radio de 1-2 cm
+# taparía casi toda la placa. Entrenamiento y evaluación son muestras distintas de la misma distribución
+# (las poses de evaluación quedan fijas y nunca se usan para entrenar). Las caídas y vuelcos al aparecer los
+# rechaza el entorno (spawn_check_*) y vuelve a muestrear.
+frame: world
+spawn_z: 0.44
+regions:
+- name: id
+  weight: 2.0
+  x: &id001 [-0.4408, -0.3226]
+  y: &id002 [-1.0676, -0.5667]
+  yaw: [-3.141592653589793, 3.141592653589793]
+- name: ring
+  weight: 1.0
+  x: [-0.5071, -0.3176]
+  y: [-1.0739, -0.556]
+  yaw: [-3.141592653589793, 3.141592653589793]
+  exclude_boxes:
+  - x: *id001
+    y: *id002
+feasible_polygon:
+- [-0.3395, -0.825]
+- [-0.3379, -0.7993]
+- [-0.3287, -0.7537]
+- [-0.328, -0.6512]
+- [-0.4, -0.5562]
+- [-0.5071, -0.558]
+- [-0.5056, -1.0734]
+- [-0.5028, -1.0733]
+- [-0.4, -1.0736]
+- [-0.3177, -1.0236]
+- [-0.3287, -0.8963]
+- [-0.3379, -0.8507]
+exclude_points: {file: '', min_dist_m: 0.0}
+max_rejections: 1000

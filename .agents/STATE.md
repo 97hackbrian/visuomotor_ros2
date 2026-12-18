@@ -27,8 +27,10 @@
     test --reference base_clipxy1.8 --train-run rl_clipxy1.8=<run>` (McNemar exacto, Newcombe, Holm sobre los 3
     niveles, Kaplan-Meier) y el resumen del entrenamiento para el informe.
   - Configuración (`rl_training_params.yaml`): recorte de x0 ±1,8 solo en x e y, `n_action_steps` 8, 150 macro-pasos por
-    entorno e iteración, lote 256, `gamma_macro` 0,999, regiones `train_v1` (id 28 %, ood_near 27 %, ood_far 40 %,
-    franja 5 %), `respawn_mode always`; una semilla; se evalúa `last/`, sin elegir punto de control por resultados.
+    entorno e iteración, lote 256, `gamma_macro` 0,999, regiones `train_v2` (pesos 2:1, id 56 %, ood_near 15 %,
+    ood_far 19 %, franja 10 %; las fija el trabajo con `REGIONS`, el YAML sigue con `train_v1` 1:2 como valor por
+    defecto). Cambiado el 2026-12-18 antes de empezar, con los fallos de la base en la prueba: en ID se acerca y no
+    levanta; a > 5 mm del casco no se acerca, sin señal con éxito disperso. `respawn_mode always`; una semilla; se evalúa `last/`, sin elegir punto de control por resultados.
   - Pruebas en el portátil: `smoke_dppo_v2_20261217` encontró que el nodo moría al cerrar el primer episodio (firma de
     `_close_episode`; arreglado en `16b67a7` con prueba de contrato); `smoke2_dppo_v2_20261217` cerró episodios y
     reanudó desde `last/`. Ambas salidas son de prueba: se borran con registro cuando el usuario lo pida.
