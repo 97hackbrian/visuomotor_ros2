@@ -1,0 +1,4 @@
+Pasos de acción ejecutados por inferencia: 3 (valor del YAML de RL) frente a 8 (lo medido hasta ahora). Base
+train_500_dataV7_fixed, determinista, recorte por dimensión (x,y 1,8; resto 1,0), 30 poses ID de validación,
+misma semilla. La corrida con 8 pasos es la de experiments/rl_sim_v2/equivalence/2026-12-17/. Una instancia de Isaac
+(n_sim_instances 1), RENDER_PROFILE=gui, entorno corregido del 2026-12-17 (conocimiento 25).

@@ -1,0 +1,426 @@
+\documentclass[11pt, a4paper]{article}
+
+% =========================================================================
+% 1. GEOMETRÍA Y IDIOMA
+% =========================================================================
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-tabla, es-noindentfirst]{babel}
+\usepackage{csquotes}
+
+% =========================================================================
+% 2. TIPOGRAFÍA Y FORMATO PROFESIONAL
+% =========================================================================
+\usepackage{mathpazo}          % Fuente Palatino para texto y matemáticas
+\usepackage[scaled=0.95]{helvet} % Helvetica para sans-serif
+\usepackage{courier}           % Courier para código
+\usepackage{setspace}          % Control de interlineado
+\singlespacing                 % Espaciado simple global
+\usepackage{microtype}         % Ajuste micro-tipográfico
+\usepackage{ragged2e}
+\usepackage{enumitem}
+
+% =========================================================================
+% 3. MATEMÁTICAS Y CIENCIAS
+% =========================================================================
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{siunitx}
+\usepackage{bm}
+
+% =========================================================================
+% 4. TABLAS Y ALGORITMOS
+% =========================================================================
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+
+% =========================================================================
+% 5. CÓDIGO FUENTE (LISTINGS)
+% =========================================================================
+\usepackage{listings}
+\definecolor{backColour}{rgb}{0.96,0.96,0.96}
+\definecolor{codeGreen}{rgb}{0,0.6,0}
+\definecolor{codeGray}{rgb}{0.5,0.5,0.5}
+\definecolor{codePurple}{rgb}{0.58,0,0.82}
+\lstdefinestyle{professionalStyle}{
+	language=Python,
+	backgroundcolor=\color{backColour},   
+	commentstyle=\color{codeGreen},
+	keywordstyle=\color{blue},
+	numberstyle=\tiny\color{codeGray},
+	stringstyle=\color{codePurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=4,
+	frame=single,                    
+	rulecolor=\color{black!30},      
+	escapeinside={\%*}{*)},          
+}
+\lstset{style=professionalStyle}
+
+% =========================================================================
+% 6. ENCABEZADOS Y PIES DE PÁGINA
+% =========================================================================
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\setlength{\headheight}{14.5pt}
+\fancyhf{} 
+\fancyhead[L]{\footnotesize \textsc{\leftmark}} 
+\fancyhead[R]{\textbf{\thepage}}                
+\renewcommand{\headrulewidth}{0.4pt}
+
+% =========================================================================
+% 7. TIKZ Y ESTILOS GRÁFICOS
+% =========================================================================
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc, shadows, patterns}
+
+% Definición de Estilos Gráficos TikZ Consistentes y Espaciosos
+\tikzstyle{block} = [rectangle, draw=blue!75!black, fill=blue!8, rounded corners=4pt, text centered, minimum height=2.8em, text width=3.3cm, font=\footnotesize, line width=0.8pt]
+\tikzstyle{process} = [rectangle, draw=black!75, fill=gray!10, rounded corners=3pt, text centered, minimum height=2.6em, text width=3.2cm, font=\footnotesize, line width=0.8pt]
+\tikzstyle{sensor} = [rectangle, draw=green!60!black, fill=green!8, rounded corners=3pt, text centered, minimum height=2.6em, text width=3.2cm, font=\footnotesize, line width=0.8pt]
+\tikzstyle{storage} = [cylinder, draw=purple!80!black, fill=purple!8, shape border rotate=90, aspect=0.22, text centered, minimum height=2.8em, text width=3.0cm, font=\footnotesize, line width=0.8pt]
+\tikzstyle{decision} = [diamond, draw=red!70!black, fill=red!10, text centered, inner sep=2pt, font=\scriptsize, line width=0.8pt]
+\tikzstyle{line} = [draw, -{Stealth[length=5pt]}, line width=0.9pt]
+\tikzstyle{dashedline} = [draw, dashed, -{Stealth[length=5pt]}, line width=0.9pt]
+
+% =========================================================================
+% 8. BIBLIOGRAFÍA E HIPERVÍNCULOS
+% =========================================================================
+\usepackage[backend=biber, style=ieee, url=false]{biblatex}
+\addbibresource{references.bib}
+
+\usepackage{hyperref}
+\hypersetup{
+	colorlinks=true,
+	linkcolor=black,    
+	citecolor=black,    
+	urlcolor=blue,      
+	pdfauthor={Brayan Gerson Duran Toconas},
+	pdftitle={Proyecto: Ciencia de Datos. Informe final},
+	pdfpagemode=UseNone,
+}
+
+\usepackage[nameinlink, noabbrev]{cleveref}
+\usepackage{environ}
+\NewEnviron{comment}{}
+\setlength{\marginparwidth}{2cm}
+\usepackage{todonotes}
+
+% Marca de contenido pendiente: debe desaparecer antes de entregar (grep PENDIENTE).
+\newcommand{\pend}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
+
+% =========================================================================
+% ENCABEZADO Y TÍTULO
+% =========================================================================
+\title{
+    \vspace{-1.5cm}
+    \Large \textbf{Proyecto del curso: Ciencia de Datos} \\
+    \large Universidad Católica del Norte --- Departamento de Ingeniería de Sistemas y Computación \\
+    \vspace{0.3cm}
+    \huge \textbf{Fine-Tuning Visuomotor DDIM Policies with Online Reinforcement Learning for Robotic Object Approaching} \\
+    \vspace{0.25cm}
+    \LARGE \textbf{Informe final}
+}
+\author{\textbf{Brayan Gerson Duran Toconas}}
+\date{20 de diciembre de 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent Este informe evalúa si el ajuste por aprendizaje por refuerzo en línea (DPPO) cambia la tasa de éxito de una
+política de difusión (Diffusion Policy, muestreo DDIM) entrenada por imitación para tomar una herramienta desde una mesa
+con un brazo xArm Lite 6 simulado en NVIDIA Isaac Sim. La comparación del informe de avance (10 episodios por modelo,
+8/10 frente a 8/10) no permite concluir nada: no hubo ningún par discordante y la prueba de McNemar da $p = 1$. Antes de
+repetir el experimento se revisó el entorno de simulación y se encontraron siete diferencias con el lazo de control con
+que se grabaron las demostraciones; se corrigieron y se verificaron reproduciendo episodios grabados. La evaluación
+final usa 300 poses de prueba fijadas antes de entrenar, repartidas en tres niveles según su distancia a la zona cubierta
+por las demostraciones, con diseño pareado y la prueba exacta de McNemar con corrección de Holm.
+\pend{resultado principal en una o dos frases, con la diferencia y su intervalo por nivel}
+\end{abstract}
+
+% =========================================================================
+\section{Introducción}
+% =========================================================================
+
+Las políticas de difusión generan una secuencia de acciones mediante un proceso iterativo de eliminación de ruido
+condicionado en la observación \cite{Chi2024DiffusionDiffusion}. Entrenadas solo por imitación, reproducen la
+distribución de las demostraciones y no tienen un mecanismo para corregirse cuando el estado se aleja de ella. DPPO
+\cite{Ren2025DPPO} trata los pasos de eliminación de ruido como decisiones de un proceso de Markov y ajusta la política
+con PPO \cite{Schulman2017Proximal} usando la recompensa del entorno.
+
+El informe de avance aplicó DPPO a una política entrenada con 667 demostraciones sintéticas y comparó ambos modelos en 10
+episodios. La revisión de ese trabajo (sección~\ref{sec:avance}) mostró que la muestra no basta para detectar
+diferencias, que el entrenamiento por refuerzo no estaba funcionando como se esperaba y que el entorno de simulación no
+reproducía el lazo de control de las demostraciones. Este informe repite el experimento con esos problemas corregidos y
+con un diseño estadístico fijado de antemano.
+
+\subsection{Pregunta de investigación e hipótesis}
+\begin{quote}
+\textit{¿Cambia la tasa de éxito de la política de difusión base al ajustarla con DPPO en simulación, dentro de la zona
+cubierta por las demostraciones y fuera de ella?}
+\end{quote}
+Para cada nivel de poses $t \in \{\text{ID}, \text{OOD-cerca}, \text{OOD-lejos}\}$ (sección~\ref{sec:poses}) se contrasta
+$H_0^{(t)}: p^{(t)}_{\text{RL}} = p^{(t)}_{\text{base}}$ frente a la alternativa bilateral, donde $p$ es la probabilidad de
+éxito de un episodio.
+
+\subsection{Variables}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Independientes:} modelo (base o ajustado con DPPO) y nivel de la pose inicial del objeto.
+    \item \textbf{Dependiente principal:} éxito del episodio (binaria). Un episodio es exitoso si, antes de 120~s de
+    tiempo simulado, la pinza sujeta el objeto (estimador de pseudo-fuerza, sección~\ref{sec:exito}), lo eleva al menos
+    8~cm y lo lleva a la pose de inicio (HOME).
+    \item \textbf{Secundarias:} tiempo hasta el éxito, distancia mínima entre el punto central de la pinza (TCP) y el
+    objeto, elevación máxima y motivo de término (éxito, objeto caído, límite de tiempo).
+\end{itemize}
+
+% =========================================================================
+\section{Lectura del informe de avance}\label{sec:avance}
+% =========================================================================
+
+La campaña del informe de avance obtuvo 8/10 éxitos con cada modelo, en los mismos 10 episodios. Con datos pareados la
+información está en los pares discordantes (éxito con un modelo y falla con el otro); no hubo ninguno, y la prueba exacta
+de McNemar da $p = 1$. El intervalo de Wilson al 95~\% para una tasa de 8/10 es $[49~\%, 94~\%]$: los datos son
+compatibles con diferencias grandes en cualquier dirección. La conclusión correcta es que no hay evidencia de mejora ni de
+deterioro; las diferencias en el error de seguimiento (30,97 frente a 29,70~mm) tampoco son interpretables con esa muestra.
+
+La revisión del entrenamiento y del entorno encontró además tres problemas:
+\begin{enumerate}[leftmargin=1.5em]
+    \item En la corrida de DPPO, la divergencia KL superó el límite en todas las iteraciones, por lo que la actualización
+    del actor se detenía siempre de forma anticipada; el logaritmo de la probabilidad de las cadenas de difusión estaba
+    saturado y el límite de tiempo se contaba como éxito.
+    \item El entorno usado para el refuerzo no reproducía el lazo de control con que se grabaron las demostraciones
+    (sección~\ref{sec:entorno}). Con el entorno sin corregir, la política base fallaba todos los episodios en modo sin
+    interfaz gráfica.
+    \item El recolector de demostraciones aleatorizaba la pose inicial del robot y la del objeto con secuencias que
+    avanzan juntas (sección~\ref{sec:atajo}).
+\end{enumerate}
+Por estas razones los resultados anteriores se descartan y el experimento se repite desde la política base.
+
+% =========================================================================
+\section{Datos}
+% =========================================================================
+
+La política base se entrenó con \texttt{demonstrations\_v7\_done\_fixed.zarr}: 667 demostraciones de un experto
+programado (máquina de estados con control cartesiano) grabadas a 20~Hz en Isaac Sim, con 416\,575 cuadros. Cada cuadro
+contiene la imagen de la cámara de la muñeca ($256 \times 256$), el estado de 8 dimensiones (posición y cuaternión del
+efector, apertura de la pinza) y la acción de 9 dimensiones (pose objetivo, comando de la pinza y señal de término). El
+tratamiento de los datos (extensión de la señal de término a 20 cuadros, relleno por copia del último cuadro al final de
+cada episodio, hemisferio del cuaternión y normalización) se describe en el informe de avance.
+
+En el marco de la base del robot, los objetos de las demostraciones cubren $x \in [0{,}196;\,0{,}313]$~m,
+$y \in [-0{,}228;\,0{,}273]$~m y todos los giros del objeto. La envolvente convexa de esas posiciones define la zona
+``dentro de la distribución'' de este estudio.
+
+\subsection{Correlación entre la pose inicial del robot y la del objeto}\label{sec:atajo}
+El recolector aleatorizaba la pose inicial del robot ($x \pm 5$~cm, $y \pm 10$~cm, giros $\pm 0{,}1$~rad) y la del
+objeto con secuencias de Halton que avanzan juntas. En 60 episodios revisados, la posición inicial del robot y la del
+objeto tienen correlación $r = 0{,}975$ en $x$ y $r = 0{,}941$ en $y$. Una política entrenada con estos datos puede
+inferir la posición del objeto a partir del estado inicial, sin usar la imagen. Por eso todos los episodios de este
+estudio comienzan en la misma pose (HOME, el centro de la distribución de inicios). El costo es que la política base se
+evalúa en una condición algo distinta de la de entrenamiento; se reporta como limitación del conjunto de datos.
+
+% =========================================================================
+\section{Entorno de simulación y su verificación}\label{sec:entorno}
+% =========================================================================
+
+El entorno (\texttt{GymROS2Env}) conecta la política con Isaac Sim~6.0 sin interfaz gráfica a través de ROS~2 Jazzy. La
+política recibe la imagen de la cámara de la muñeca (1280$\times$720 reducida a $256 \times 256$ por promedio de área,
+igual que en las demostraciones) y el estado del efector, y envía poses objetivo al controlador cartesiano cada 50~ms de
+tiempo simulado.
+
+La simulación no espera a la política: avanza a una fracción del tiempo real (factor de tiempo real, RTF, entre 0,26 y
+0,30 en los equipos usados) mientras la política calcula. El retardo de cada acción, medido en tiempo simulado, es la
+latencia de inferencia multiplicada por el RTF; depende del equipo. Por eso el entrenamiento y la evaluación final de
+ambos modelos se hacen en el mismo equipo y con el mismo número de simulaciones en paralelo.
+\pend{latencia y RTF medidos en el equipo final; retardo en tiempo simulado}
+
+\subsection{Diferencias con el lazo de las demostraciones}
+La política base fallaba todos los episodios en el entorno de refuerzo, pero sobre cuadros grabados de las
+demostraciones predecía las acciones con 3 a 5~mm de error. El problema estaba en el entorno. La
+Tabla~\ref{tab:entorno} resume las diferencias encontradas; cada corrección es un parámetro de configuración.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Diferencias entre el entorno de refuerzo y el lazo con que se grabaron las demostraciones.}
+\label{tab:entorno}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspecto} & \textbf{Antes} & \textbf{Corrección} \\ \midrule
+Período de control & una acción por imagen (cámara a $\sim$45~Hz): 2,2 veces más rápido que las demostraciones & 50~ms de tiempo simulado \\
+Cámara & 256$\times$256 nativa (otro campo visual) & 1280$\times$720 reducida por promedio de área \\
+Tópico de la pose objetivo & pasaba por un suavizador (hasta 46~mm de atraso) & directo al controlador, como el experto \\
+Cuaternión del estado & signo crudo ($q_w < 0$ en el 75~\% de los pasos) & hemisferio $q_w \ge 0$, como en los datos \\
+Controlador cartesiano & ganancias cambiadas después de grabar & ganancias de la grabación (10/5), verificadas en cada reinicio \\
+Reinicio & solo cartesiano: la muñeca acumulaba vueltas & trayectoria articular a HOME, como el recolector \\
+Umbral de cierre de la pinza & $-0{,}001$ (cerraba en el aire) & $-0{,}005$, punto medio entre abierto y cerrado \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Verificación.} Se reprodujeron en el entorno 8 demostraciones con sus acciones grabadas, con el objeto donde lo
+tomó el experto: en las 8 la pinza tomó el objeto a 0,6--2,5~mm y lo levantó 23--31~cm. El controlador, identificado
+con las mismas acciones, sigue los estados grabados con 1,3~mm y 0,9° de error mediano (antes de corregirlo: 5,4~mm y
+10°). La imagen sin interfaz gráfica es en promedio un 15~\% más clara que la de las demostraciones; aplicar esa ganancia
+a los cuadros grabados cambia poco el error de la política (percentil 90 de 8,0 a 9,9~mm cerca del agarre).
+
+\subsection{Comprobación del objeto tras aparecer}
+El objeto es una herramienta alargada. En algunas poses cerca del borde lateral de la mesa, con la herramienta girada más
+de $\sim$140°, cae al suelo o queda inclinada; cerca de la base del robot, con giros de más de 120°, queda inclinada
+7--14°. Un episodio así es imposible y no debe contarse como falla de la política. Tras cada aparición, el entorno
+compara la altura y la inclinación del objeto con las de reposo medidas (tolerancias de 1~cm y 5°). En entrenamiento, si
+la pose no pasa la comprobación, se muestrea otra; en evaluación se repite una vez la misma pose y, si vuelve a fallar,
+el episodio se registra como inválido y se excluye. Si la política empuja el objeto fuera de la mesa durante el episodio
+(caída de más de 10~cm), el episodio termina como falla (``objeto caído'').
+\pend{número de poses rechazadas en entrenamiento y episodios inválidos en evaluación}
+
+% =========================================================================
+\section{Método}
+% =========================================================================
+
+\subsection{Política base}
+La política base (\texttt{train\_500\_dataV7\_fixed}) es una Diffusion Policy con codificador visual ResNet-18 con
+normalización por grupos y \textit{spatial softmax}, U-Net temporal condicionada por FiLM, dos observaciones de entrada y
+un horizonte de 16 acciones de 9 dimensiones. Se entrenó 100 épocas con AdamW (tasa de aprendizaje $10^{-4}$ con
+decaimiento coseno, lote de 64). En inferencia usa 10 pasos de DDIM \cite{Song2020Denoising}.
+
+\subsection{Ajuste con DPPO}
+DPPO \cite{Ren2025DPPO} trata cada paso de eliminación de ruido como una acción con distribución gaussiana. Para que la
+política explore, el muestreo DDIM usa $\eta = 0{,}5$ con una desviación mínima de 0,04, solo en las dimensiones de
+posición y de la pinza. Se ajustan los 10 pasos de DDIM. La función objetivo es la de PPO sobre la cadena de
+eliminación de ruido, con coeficiente de recorte creciente entre 0,001 y 0,01 a lo largo de la cadena, más un término de
+imitación (peso 0,02) que mantiene la política cerca de la base. La actualización del actor se detiene si la divergencia
+KL aproximada supera 0,05. El crítico es un ViT pequeño sobre la imagen y el estado; las ventajas se calculan con GAE
+($\lambda = 0{,}95$, descuento 0,999 por macro-paso). Tasas de aprendizaje: $10^{-5}$ (actor) y $5 \times 10^{-4}$
+(crítico); las primeras 5 iteraciones solo entrenan el crítico.
+
+La recompensa es dispersa: 1 al completar la tarea y 0 en cualquier otro caso. Una recompensa con términos de forma
+(acercamiento, orientación, agarre) puede llevar a la política a optimizar esos términos en vez de la tarea; con
+recompensa dispersa, lo que se optimiza es lo mismo que se mide.
+
+\pend{n\_action\_steps, iteraciones, simulaciones en paralelo, macro-pasos por iteración y duración total}
+
+\subsection{Criterio de éxito}\label{sec:exito}
+El robot no tiene sensor de fuerza. La sujeción se estima con la diferencia entre la posición medida y la comandada de
+la pinza: si el objeto impide el cierre, la diferencia supera 0,7~mm (punto medio entre cierre en vacío, $\sim$0~mm, y
+cierre sobre el objeto, $\sim$1,4~mm). El episodio es exitoso si hay sujeción, el objeto subió al menos 8~cm y el objeto
+está a menos de 8~cm de su posición esperada en HOME (o el efector a menos de 6~cm de HOME).
+
+\subsection{Poses de entrenamiento}
+Las poses del objeto en entrenamiento se muestrean con secuencias de Halton en dos regiones: la caja que contiene la
+envolvente de las demostraciones (peso 1) y el resto de la mesa alcanzable, sin esa caja (peso 2). La mesa se recorta a
+$x \ge 0{,}13$~m (más cerca de la base, el brazo tapa la vista). Con esos pesos, el 28~\% de las poses de entrenamiento
+cae en el nivel ID de evaluación, el 27~\% en OOD-cerca y el 40~\% en OOD-lejos (el 5~\% restante cae en la franja sin
+usar del borde de la envolvente). Las poses de evaluación no se usan en entrenamiento; ambas son muestras distintas de la
+misma región.
+
+% =========================================================================
+\section{Diseño experimental}
+% =========================================================================
+
+\subsection{Poses de evaluación}\label{sec:poses}
+Las poses se fijaron antes de entrenar y quedaron registradas en el repositorio. Se definen tres niveles según la
+distancia firmada $d$ de la posición del objeto a la envolvente de las demostraciones:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{ID:} dentro de la envolvente, a más de 1~cm del borde ($d \le -1$~cm).
+    \item \textbf{OOD-cerca:} fuera de la envolvente, pero dentro de la caja que alcanzan las acciones de la política
+    base (mínimo y máximo de las acciones de entrenamiento).
+    \item \textbf{OOD-lejos:} fuera de esa caja. Para llegar, la salida de la política debe superar el rango de
+    entrenamiento; por eso el recorte de la muestra se amplió de $\pm 1$ a $\pm 1{,}8$ en $x$ e $y$ (en unidades
+    normalizadas). En la región de las demostraciones el recorte ampliado no cambió ninguna acción
+    \pend{cifra final de pasos comparados}.
+\end{itemize}
+Cada nivel tiene 100 poses de prueba y 30 de validación, con giro uniforme. Se generaron candidatos con secuencias de
+Halton y se validaron en la simulación: que el objeto quede estable (sin caer, sin inclinarse más de 5°, sin desplazarse
+más de 1~cm) y visible desde HOME. Se descartaron 38 de 567 candidatos; 5 porque la herramienta caía de la mesa. De cada
+nivel se tomaron los primeros candidatos válidos en el orden de la secuencia, sin mirar resultados de ninguna política.
+La validación deja un sesgo: en OOD-lejos solo 16 de las 100 poses de prueba tienen giros entre 135° y 180° (en ID, 25),
+porque cerca de la base esos giros desplazan o inclinan la herramienta.
+
+\subsection{Protocolo}
+Cada modelo se evalúa una vez en cada pose de prueba, comenzando en HOME, con un límite de 120~s de tiempo simulado. La
+evaluación usa muestreo DDIM determinista y la misma semilla de ruido inicial para ambos modelos en cada pose (números
+aleatorios comunes), de modo que las diferencias se deben al modelo. Los episodios en que la simulación deja de publicar
+imágenes (falla de infraestructura) o en que el objeto no queda en reposo al aparecer se excluyen y la pose sale del
+pareo. Se evalúa el modelo de la última iteración de entrenamiento, fijado de antemano; no se eligen puntos de control
+con las poses de prueba.
+
+\subsection{Análisis estadístico}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Éxito (principal):} por nivel, prueba exacta de McNemar sobre los pares discordantes y diferencia de
+    tasas con el intervalo de Newcombe para proporciones pareadas \cite{Newcombe1998Improved}. Las tres pruebas por nivel
+    se corrigen con el método de Holm. Las tasas se reportan con intervalos de Wilson al 95~\%.
+    \item \textbf{Tiempo hasta el éxito:} curvas de Kaplan-Meier con las fallas censuradas en 120~s y prueba de log-rank.
+    \item \textbf{Pares con éxito en ambos modelos:} diferencia de tiempos con la prueba de rangos con signo de Wilcoxon y
+    el estimador de Hodges-Lehmann.
+    \item \textbf{Éxito frente a la distancia a la envolvente:} regresión logística con $d$ como covariable continua.
+\end{itemize}
+
+\textbf{Potencia.} La potencia de McNemar depende de la fracción de pares discordantes. Con 100 pares por nivel y el
+nivel de Holm más exigente ($\alpha = 0{,}05/3$), una diferencia de 20 puntos se detecta con potencia de 0,91 si el
+30~\% de los pares es discordante y de 1,00 si lo es el 20~\%; una de 15 puntos, con 0,59 y 0,84; una de 10 puntos, con
+menos de 0,35. Con los 300 pares juntos ($\alpha = 0{,}05$), una diferencia de 10 puntos se detecta con potencia de
+0,87--0,97. Diferencias menores que esas pueden pasar sin detectarse.
+
+% =========================================================================
+\section{Resultados}
+% =========================================================================
+
+\subsection{Política base en las poses de validación}
+\pend{base en ID validación (N = 30): éxitos, Wilson, tiempos, motivos de falla}
+
+\subsection{Entrenamiento con DPPO}
+\pend{curvas: tasa de éxito móvil, KL, fracción recortada, varianza explicada del crítico; episodios totales; poses rechazadas}
+
+\subsection{Evaluación final}
+\pend{tabla por nivel: éxitos base y RL, Wilson, pares discordantes, diferencia con IC de Newcombe, p de McNemar y de Holm}
+
+\pend{figura: tasas por nivel con IC; Kaplan-Meier; éxito frente a d}
+
+% =========================================================================
+\section{Discusión y limitaciones}
+% =========================================================================
+\pend{discusión según resultados}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Una sola corrida de entrenamiento.} El resultado describe esta corrida de DPPO, no el método en
+    general: no se midió la variación entre semillas de entrenamiento.
+    \item \textbf{Fuera de distribución respecto de las demostraciones.} Las poses OOD están fuera de la zona de las
+    demostraciones, pero el refuerzo se entrenó también en esa zona. Una mejora en OOD indicaría que el refuerzo extiende
+    la zona donde la política funciona, no que generaliza a regiones nunca vistas.
+    \item \textbf{Inicio en HOME.} Por la correlación entre la pose inicial del robot y la del objeto en las
+    demostraciones, la base se evalúa en una condición distinta de la de entrenamiento.
+    \item \textbf{Simulación sin sincronización con la política.} El retardo de las acciones depende del equipo; los
+    resultados valen para el equipo y el número de simulaciones usados.
+    \item \textbf{Presupuesto de interacción.} \pend{episodios de entrenamiento totales}; DPPO se ha reportado con
+    presupuestos mucho mayores \cite{Ren2025DPPO}.
+    \item \textbf{Sesgo de giros en OOD-lejos} y diferencia de brillo de la imagen sin interfaz gráfica (sección~\ref{sec:entorno}).
+\end{itemize}
+
+% =========================================================================
+\section{Conclusiones}
+% =========================================================================
+\pend{conclusiones}
+
+\printbibliography[title={Referencias}]
+
+\end{document}
