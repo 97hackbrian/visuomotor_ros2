@@ -18,7 +18,9 @@
   **2026-12-20** (`informe_final_visuomotor_cd.tex`, compila; quedan marcas `\pend` que esperan resultados).
   - **Pausa 2026-12-18 06:32 → reanudación pedida ~07:20** (opción A del usuario: misma configuración y código `f931be0`
     en `practicas-Disc` hasta el final de la cadena). Al pausar, base 188/300 (id 100 completa, 30 éxitos; ood_near 88,
-    2 éxitos; ood_far 0); reanuda desde sus CSV. Confirmar la reanudación con la sesión de `practicas-Disc`.
+    2 éxitos; ood_far 0). Reanudada a las 07:17:03 (190/300; RTF con la política 0,22–0,24 por dominio; fin de la base
+    ~12:45–13:30). La pausa dejó 2 episodios `sim_timeout` (d43 `ood_near_test_101`, d44 `ood_near_test_088`): no se
+    repiten; son fallas de infraestructura, fuera de los dos brazos de la comparación pareada (ood_near con 98 pares).
   - Cadena: `eval_base_test` (300 poses test, 100 por nivel, N = 3; ~22 episodios/h, fin ~12:30 del 12-18) ->
     `train_dppo_v7_sim_v2` (300 iteraciones o hasta el **2026-12-19 12:00 -03**; ~5 min por iteración; 5 de calentamiento
     del crítico con el actor congelado) -> `eval_final_test` (`dppo_v7_sim_v2/last`, mismas poses y semillas; ~02:00 del
