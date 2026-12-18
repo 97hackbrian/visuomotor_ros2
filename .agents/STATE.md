@@ -21,6 +21,8 @@
     2 éxitos; ood_far 0). Reanudada a las 07:17:03 (190/300; RTF con la política 0,22–0,24 por dominio; fin de la base
     ~12:45–13:30). La pausa dejó 2 episodios `sim_timeout` (d43 `ood_near_test_101`, d44 `ood_near_test_088`): no se
     repiten; son fallas de infraestructura, fuera de los dos brazos de la comparación pareada (ood_near con 98 pares).
+  - `experiments/rl_sim_v2/eval_v1/` en git es una instantánea PARCIAL de la base (07:41, 196/300); la final llega por
+    croc al terminar la cadena y la reemplaza.
   - Cadena: `eval_base_test` (300 poses test, 100 por nivel, N = 3; ~22 episodios/h, fin ~12:30 del 12-18) ->
     `train_dppo_v7_sim_v2` (300 iteraciones o hasta el **2026-12-19 12:00 -03**; ~5 min por iteración; 5 de calentamiento
     del crítico con el actor congelado) -> `eval_final_test` (`dppo_v7_sim_v2/last`, mismas poses y semillas; ~02:00 del
