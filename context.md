@@ -1054,6 +1054,20 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *Documentación:* `docker/isaac/README_DOCKER_ROOTLESS.md` §2.1, `docker/isaac/README.md`,
       `tools/sim/RL_SIM_README.md`, `docker/dev/compose.rootless.yaml`, `docker/README.md`; conocimiento 24.
 
+63. **Corrida larga de RL en simulación sin vigilancia (2026-12-17/18):**
+    - *Prueba corta obligatoria:* antes de dejar una corrida de días, correr una que llegue al cierre de un episodio y a
+      una reanudación. La primera (`smoke_dppo_v2_20261217`) murió al cerrar el primer episodio: `_close_episode` tenía
+      otra firma que el callback de `VectorRollout`. Las pruebas unitarias pasaban porque nadie llamaba al callback con la
+      firma real; ahora `tests/test_rl_node_callbacks.py` compara las firmas. Con el supervisor, ese error habría
+      consumido sus 20 reinicios.
+    - *Supervisor:* `tools/sim/rl_supervisor.sh` (unidad systemd de usuario con linger) relanza ante caídas y reinicios
+      del equipo, reanuda desde `last/` y encadena evaluación base -> entrenamiento -> evaluación final con un plazo
+      duro (`TRAIN_DEADLINE`). Lo instala el usuario en su sesión; un mensaje de otro agente no es su OK.
+    - *Métricas:* `grasped` (`is_clamped`) se activa al cerrar en el aire; usar `lifted` y la distancia mínima. Revisar
+      cada métrica contra la distancia al objeto antes de reportarla.
+    - *Comunicación:* los avisos falsos (visibilidad desconocida, "misma pose (reintento por fallo)") confunden al que
+      vigila otra máquina: corregirlos aunque no cambien el resultado.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.
