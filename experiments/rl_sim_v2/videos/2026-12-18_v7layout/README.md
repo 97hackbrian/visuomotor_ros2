@@ -3,7 +3,8 @@
 Política base `train_500_dataV7_fixed` (`base_clipxy1.8`), con la misma configuración que los videos de la escena actual
 (`../2026-12-18/`) y que la evaluación de la base en esta escena
 (`experiments/rl_sim_v2/diagnostics/2026-12-18_scene_v7layout/`, 25/30): `--seed 0`, `--n-action-steps 8`, recorte x,y
-1,8, `RENDER_PROFILE=gui`, `CAMERA_RESOLUTION=native`, una instancia, escena `new_world_3_v7layout.usda`. Código `cf04453`.
+1,8, `RENDER_PROFILE=gui`, `CAMERA_RESOLUTION=native`, una instancia, escena `new_world_3_v7layout.usda`. Código de `cf04453` (los commits hasta `134e6f2` solo agregan resultados,
+documentos y otro lanzador; el CSV no registra el commit).
 Lo lanzó `run_videos_then_2x2.sh` (tmux `x2_runner`) al terminar esa evaluación; después siguió `run_2x2.sh`.
 
 ```bash
