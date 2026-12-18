@@ -117,6 +117,13 @@ reportarlo como limitación del dataset. Empezar en la posición "correlacionada
   como real, el controlador cartesiano (otro proceso) debe actuar en cada paso: la simulación tiene que esperarlo
   (avance sincronizado) y la política también (hoy la inferencia no pausa la simulación: 28 ms de pared son ~7 ms
   simulados a 0,27×, pero serían 28–56 ms a 1–2×). Cualquier cambio así obliga a rehacer la evaluación de la base.
+- **Modo "Play de la GUI" probado (R4, 2026-12-18):** sin paso fijo ni play-every-frame (también al arrancar Kit), el
+  timeline sigue avanzando 1/60 s por cuadro (RTF 0,29–0,30). Revertido.
+- **Por qué en octubre "tardaba máximo 120 s":** el benchmark de octubre (`compare_models.py`, GUI) medía la duración y
+  el límite con el reloj de pared: éxitos de 43–62 s de pared, fracasos cortados a ~120 s de pared. Hoy el límite es
+  de 120 s simulados; a 0,22–0,27× un fracaso cuesta 8–9 min. Acelerar el brazo no ayuda: los fracasos (~75 %) duran
+  el límite completo, y cambiaría la tarea frente a las demos. Los éxitos de la base tardan 11–116 s simulados
+  (mediana ~26; 33 de 40 antes de 60 s).
 - **Decisión del usuario (2026-12-18):** la cadena del informe sigue con la configuración actual (opción A); el modo
   rápido queda para después. Pausa de 06:32 a 07:17: al detener Isaac, los dominios 43 y 44 escribieron `sim_timeout`
   para el episodio en curso (`ood_near_test_101` y `ood_near_test_088`), y `load_done_keys` no los repite. Se dejan así:

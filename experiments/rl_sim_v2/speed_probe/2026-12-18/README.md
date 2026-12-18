@@ -29,3 +29,19 @@ Archivos: `<run>_phase<i>_<fase>.{rtf,top,gpu,threads}` y `<run>_launcher.log`. 
   con la sonda `[SPEED]` y la vista externa (`VIEW_CAMERA`), ambas apagadas por defecto.
 - Conclusiones y camino a ≥ 1×: `.agents/knowledge/25_rl_sim_v2_env_fidelity.md` §7. Decisión del usuario: la cadena del
   informe sigue con la configuración actual.
+
+## R4: modo "como Play en la GUI" (11:55–12:05, portátil)
+
+Prueba: `timeline.set_play_every_frame(False)`, `set_fast_mode(False)`, `useFixedTimeStepping` y `useFastMode` en
+False (en tiempo de ejecución y por línea de comandos al arrancar Kit), `minFrameRate` 5. Resultado igual que el modo
+fijo: RTF 0,29–0,30, 1,0 paso de física por actualización, ~18 actualizaciones/s, `/clock` 60 por s simulado. En esta
+instalación (Isaac Sim 6.0, `isaac-sim.streaming.sh`, escena `new_world_3.usda`) el timeline sigue avanzando 1/60 s por
+cuadro aunque se le quite el paso fijo; no se encontró qué lo fija. Se revirtió (sin opción nueva en el lanzador);
+el script probado está en el scratchpad de la sesión y no quedó en uso.
+
+**Octubre, para comparar** (`visuomotor_core/outputs/benchmark_comparison/benchmark_episodes.csv`, GUI, 2026-10-10):
+`compare_models.py` medía la duración y el límite del episodio con el reloj de PARED (`time.time()`). Éxitos de 43 a
+62 s de pared (mediana 50); fracasos cortados a ~120 s de pared, sin importar cuánto tiempo simulado había pasado. Hoy
+el límite es de 120 s SIMULADOS (lo que vive la política): a 0,22–0,27×, un fracaso cuesta 8–9 min de pared y un éxito
+(mediana 26 s simulados) ~1,5–2 min. La impresión de "antes tardaba máximo 120 s" viene sobre todo de ese cambio de
+reloj; la velocidad de la GUI de octubre no quedó medida.
