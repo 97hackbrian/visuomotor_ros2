@@ -256,7 +256,7 @@ En el equipo final (RTX~4090, 3 simulaciones en paralelo), la inferencia de la p
 0,22 (mediana por episodio; 0,19--0,23 entre los percentiles 10 y 90). El retardo de cada acción es entonces de unos
 6~ms simulados, el 12~\% del período de control.
 
-\subsection{Diferencias con el lazo de las demostraciones}
+\subsection{Diferencias con el lazo de las demostraciones}\label{sec:lazo}
 La política base fallaba todos los episodios en el entorno de refuerzo, pero sobre cuadros grabados de las
 demostraciones predecía las acciones con 3 a 5~mm de error. El problema estaba en el entorno. La
 Tabla~\ref{tab:entorno} resume las diferencias encontradas; cada corrección es un parámetro de configuración.
@@ -450,6 +450,12 @@ En las 30 poses ID de validación (una simulación, en el portátil), la políti
 En ninguna el objeto subió más de 1,3~cm, y la distancia mínima entre la pinza y el objeto fue de 60~mm en la mediana
 (34--85~mm entre los cuartiles): la política no llega al objeto. Estas cifras son de validación y de otro equipo; no se
 comparan con la evaluación final.
+
+En las mismas 30 poses se probó también el lazo de control anterior a las correcciones de la
+Sección~\ref{sec:lazo}, en Isaac Sim con ventana y con el controlador en tiempo real, como en las
+pruebas manuales de octubre. La base completó 2 de 30. Las 6 poses que cambiaron de resultado fueron éxitos solo con el
+entorno corregido (McNemar exacto, $p = 0{,}031$). El modo sin ventana y el reloj del controlador no explican, entonces,
+que la base rinda menos que en octubre, y las correcciones del entorno mejoran su desempeño.
 
 \subsection{Política base en las poses de prueba}
 En el equipo final, la base completó la tarea en 30 de las 100 poses ID (30,0~\%; IC de Wilson 21,9--39,6~\%), en 2

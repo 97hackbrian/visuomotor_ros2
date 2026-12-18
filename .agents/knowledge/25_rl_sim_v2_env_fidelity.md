@@ -153,3 +153,8 @@ reportarlo como limitación del dataset. Empezar en la posición "correlacionada
   pinza; H.264 y GIF. Resultados en `experiments/rl_sim_v2/videos/2026-12-18/README.md`.
 - Al crear la cámara, Isaac escribe ~300 avisos `_MarkSprimDirty` (sin caída). Falta ver si salen sin `VIEW_CAMERA`.
 - La simulación no repite un episodio exactamente: `id_val_004` falló en la validación y tuvo éxito al grabarla.
+
+**Lazo de octubre con ventana (2026-12-18, `experiments/rl_sim_v2/gui_october_check/2026-12-18/`):** con el lazo
+previo a las correcciones, Isaac con ventana y el controlador con reloj de pared, la base logra 2/30 en las 30 poses
+ID de validación frente a 8/30 con el entorno v2 (6 discordantes, todas a favor de v2; McNemar exacto p = 0,031). La
+ventana y el reloj no explican la diferencia con el 8/10 de octubre.
