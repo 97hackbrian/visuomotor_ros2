@@ -40,7 +40,7 @@ deja `node.executor` puesto y la segunda llamada quedaba sin respuesta.
   No viene de AO/reflejos (`RENDER_PROFILE=gui` da lo mismo): **viene de la escena** (2026-12-18, a partir de lo que
   recordó el usuario). `new_world_3.usda` se guardó por última vez el 2026-10-26, después de v7 (copia del 11-10); la
   versión de la grabación no se conservó. **Después de v7 el robot se trasladó dentro de la escena:** la base Husky con
-  el brazo pasó de (0, −0,917, 0,20) a (−0,734, −0,836, 0,129) y la mesa con ella (límites de aparición del recolector:
+  el brazo pasó de (0, −0,917, 0,20) a (−0,734, −0,836, 0,129) y la mesa con ella (la mesa es la placa superior del Husky) (límites de aparición del recolector:
   x 0,25..0,365 / y −0,64..−1,14 en `86057cb` del 11-10; x −0,35..−0,52 / y −0,56..−1,08 desde `6f5750c` del 28-10).
   Las plantas (`mini_farm_1`, `_34991_GEO_2`) y las luces no se movieron; el terreno se aplanó (`surface` z 0,4 → 0,11)
   y se reagruparon objetos (`others`). El benchmark de octubre (27-10) y v8 (01-11) ya son de la posición nueva. En el primer cuadro,

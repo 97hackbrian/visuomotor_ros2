@@ -1,0 +1,48 @@
+{
+ "src": "/home/hackbrian/Documents/gits/robo_imitate/xarm_bringup/isaac/new_world_3.usda",
+ "src_sha256": "ae6faa0056f9f3464fdd59eefc8fb9de65f2255b4b1b0f8bde5458b0e82cd8e5",
+ "dst": "/home/hackbrian/Documents/gits/robo_imitate/xarm_bringup/isaac/new_world_3_v7layout.usda",
+ "dst_sha256": "ee396c9ec9d26056b351bf35a96b56f7b9d5711742c12876c64a1137d54c0060",
+ "husky_xy_now": [
+  -0.7342829493402465,
+  -0.8364980393994622
+ ],
+ "husky_xy_v7": [
+  0.0,
+  -0.9168271046204326
+ ],
+ "shift_xy": [
+  -0.7342829493402465,
+  0.08032906522097039
+ ],
+ "changed": [
+  {
+   "prim": "World/Static_obs",
+   "line": 1038,
+   "old": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "new": [
+    -0.7342829493402465,
+    0.08032906522097039,
+    0.0
+   ]
+  },
+  {
+   "prim": "World/_34991_GEO_2",
+   "line": 5286,
+   "old": [
+    0.32200707059251565,
+    1.0183384734076324,
+    0.10270620616233725
+   ],
+   "new": [
+    -0.41227587874773086,
+    1.098667538628603,
+    0.10270620616233725
+   ]
+  }
+ ]
+}
