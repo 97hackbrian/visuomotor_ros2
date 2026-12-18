@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-17 (RL en simulación v2 en curso en el portátil; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-17 noche (RL en simulación v2: configuración fijada, cadena supervisada lista para `practicas-Disc`; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -23,33 +23,39 @@
     (x 0,13–0,20). Sondas en `experiments/rl_sim_v2/feasibility/2026-12-17/` (bordes, alcance 138/138, visibilidad 374/382).
   - **Recorte de x0:** ±1 no deja ordenar fuera de la caja de acciones de v7; el usuario eligió ±1,8, aplicado SOLO a x
     e y (`clip_sample_range_per_dim`; en z bajaría la brida bajo la placa). Antes: equivalencia en poses ID.
-  - **Entorno vs. lazo de v7 (2026-12-17):** la base fallaba todo en headless porque el entorno no reproducía el lazo de
-    control con que se grabó v7. Corregido y medido (detalle: conocimiento 25): paso de 50 ms sim (`control_schedule.py`),
-    cámara nativa 1280×720 + INTER_AREA (`CAMERA_RESOLUTION=native`), objetivos directo a `/target_frame` (sin
-    `pose_smoother`), estado con qw ≥ 0, controlador 10/5 + `error_scale` 0,25 (identificado reproduciendo acciones de
-    v7: 1,3 mm y 0,9° p50), reset en tiempo sim con las juntas a la HOME no volteada (la muñeca se enrollaba hasta el
-    límite de J4/J6) y corte de la pinza −0,005 (v7 solo tiene 0 y −0,01).
-    **Validación:** 8/8 episodios de v7 reproducidos (acciones grabadas, objeto donde agarró el experto) agarran a
-    0,6–2,5 mm y levantan 23–31 cm. Base desde HOME, 10 poses de octubre: 4/10 (octubre: 8/10; Fisher p ≈ 0,17).
-    Brillo +15 % frente a v7 (no viene de AO/reflejos: `RENDER_PROFILE=gui` igual), efecto pequeño en lazo abierto.
+  - **Entorno vs. lazo de v7 (2026-12-17, detalle en el conocimiento 25):** paso de 50 ms sim, cámara nativa
+    1280×720 + INTER_AREA, objetivos directo a `/target_frame`, qw ≥ 0, controlador 10/5 + `error_scale` 0,25, reset
+    con las juntas a la HOME no volteada, pinza −0,005. Validación: 8/8 reproducciones de v7 agarran y levantan.
   - **Atajo en v7:** el inicio del robot (aleatorio, Halton) está correlacionado con la pose del objeto (r = 0,975 en x y
     0,941 en y): la base puede inferir el objeto desde el estado inicial. Evaluar siempre desde HOME (como octubre) y
     contarlo como limitación del dataset.
-  - El portátil admite UNA instancia nativa: dos más la política agotaron los 8 GB de la GPU y cayeron las dos.
-  - Hecho (commit `rl(sim v2)` del 2026-12-17): núcleo DPPO + nodo, recorte por dimensión, evaluador `tools/sim/eval_policies_sim.py` (CRN,
-    sombra de recorte, modo estocástico), poses `make_eval_poses.py` (candidatos v1: 145 test + 44 val por nivel) + sonda,
-    RL multi-entorno (`multi_domain_envs.py`, `eval_sharded.sh`), `analyze_rl_eval.py`, limpieza del lanzador sin
-    autoeliminación (`sim_cleanup_lib.sh`).
-  - Siguiente: base comparable a octubre → visibilidad con la cámara nativa (sonda ya mide en la vista de la política)
-    → `eval_poses.json` preregistrado → equivalencia del recorte → n_action_steps y ruido → piloto RL → máquina potente
-    (preguntar cuál; si es el escritorio i9-13900K, ver su inestabilidad abajo).
+  - El portátil admite UNA instancia nativa (dos + política agotan los 8 GB).
+  - **Hecho (commits del 2026-12-17 hasta `d1a0d46`):** DPPO + evaluador con CRN y sombra de recorte, poses
+    preregistradas v1 (100 test + 30 val por nivel; 38/567 candidatas rechazadas por caída o giro al asentarse),
+    chequeo de la pose asentada en el entorno (`spawn_check_*`, `SpawnInvalidError`), regiones `train_v1`
+    (id 28 %, ood_near 27 %, ood_far 40 %, franja 5 %), guardado seguro ante cortes (`io_utils.py`, `last` -> `last.old`
+    -> `iter_N`, estado cada 10 iteraciones) y supervisor `tools/sim/rl_supervisor.sh` (systemd de usuario, relanza y
+    reanuda, cadena `tools/sim/jobs/`: base_test -> `dppo_v7_sim_v2` -> evaluación final de `last/`).
+  - **Equivalencia del recorte (29 poses ID val, 8 pasos):** el recorte ±1 no habría cambiado ninguna de 7140 acciones
+    (dif. máx. 0). Base 8/29 = 27,6 % (Wilson 14,7–45,7 %); éxitos a 11–78 s sim, fallas a 120 s.
+  - **Configuración fijada para la corrida larga** (`rl_training_params.yaml`): recorte x/y 1,8, `n_action_steps` 8,
+    150 macro-pasos por entorno e iteración (60 s sim), N = 3 en `practicas-Disc` (mismo N y equipo en el
+    entrenamiento y las dos evaluaciones), 300 iteraciones o hasta el 2026-12-19 18:00 -03 (lo que ocurra primero).
+  - **Siguiente:** prueba corta del entrenamiento en el portátil (`smoke_dppo_v2_20261217`); con el OK del usuario en
+    la sesión de `practicas-Disc`, instalar la unidad (`rl_supervisor.sh install-unit --job tools/sim/jobs/eval_base_test.env`)
+    -> resultados por croc -> `analyze_rl_eval.py` -> `informe_final_visuomotor_cd.tex` (sin commitear; marcas `\pend`,
+    falta `Newcombe1998Improved` en `references.bib`). **Entrega: 2026-12-20.**
   - Restaurados del WD (sha256 OK, solo lectura): `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned`, `benchmark_comparison`.
     Temporal que se borra con registro: `datasets/_tmp_v7_done_fixed_stride10.zarr`.
-- **Isaac Sim 6.0 + `visuomotor_ros2` en Docker rootless en `practicas-Disc` (2026-12-17, RTX 4090):**
-  `isaac-sim-6.0-x11` y `visuomotor_ros2` (`visuomotor_ros2:dev`, `compose.rootless.yaml`) comparten daemon rootless
-  (sin `-u 1000`, `VISUOMOTOR_DDS_PROFILE=rootless`). DDS $N=2$ verificado (`object_picking.usda`, dominios 42/43,
-  `ROS_LOCALHOST_ONLY=1`, CycloneDDS, cámara nativa): `/clock` ~28 Hz, `/rgb` 19,4 Hz (1280×720), 8,7 GiB VRAM.
-  `headless_autorun.py` (`69e3f8e1`) y `train_500_dataV7_fixed` (`b25e4ceb`) instalados; falta `/isaac-sim/husky_standalone_5/` para `new_world_3.usda`.
+- **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
+  Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
+  `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
+  RTF por instancia ~0,26 con N = 2–3 (gui/nativa ≈ fast/640×360: el render no es el cuello); N = 3 usa 14,9 GB.
+  **Se reinició solo el 2026-12-17 20:48 bajo carga** (journal volátil: sin causa confirmada; CPU inestable, ver abajo).
+  Topes aplicados a mano (se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W; valores previos en
+  `/mnt/datadrive/hackbrian/power_caps_prev_2026-12-17.txt`; `tools/sim/host_power_caps.sh print-unit` da la unidad de
+  arranque (sudo, decisión del usuario). Git por `git bundle` + croc (allí falta `ssh-add`); su commit local `50b930b`
+  (sondas de render/RTF/latencia, montaje Husky) no está subido.
 - **Familia T (offline, cerrada el 2026-12-14):** épocas elegidas T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30 y T7 e30.
   Fallas s0/s1/s2 en la ruta de la Jetson (48 demos): T7 e30 `8/7/9` (la mejor), T2 e30 `10/11/14`, T4 e40 `10/11/11`,
   T6 e40 `11/12/13`, T5 e40 `12/11/15`. Detalle: `experiments/replay_v8v9fd_T*/README.md` y
