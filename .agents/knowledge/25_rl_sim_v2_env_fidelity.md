@@ -59,3 +59,22 @@ reportarlo como limitación del dataset. Empezar en la posición "correlacionada
 - `install/visuomotor_ros2` es una copia aunque se use `--symlink-install`: recompilar tras cada cambio.
 - El portátil admite una sola instancia con la cámara nativa; dos más la política agotaron los 8 GB de la GPU.
 - Toda evaluación headless de modelos de simulación posterior al 2026-11-01 sin estos arreglos es sospechosa.
+
+## 5. Corrida larga y lecciones de operación (2026-12-17/18)
+
+- **Cadena supervisada en `practicas-Disc`** (`tools/sim/rl_supervisor.sh`, unidad systemd de usuario, trabajos en
+  `tools/sim/jobs/`): evaluación base (300 poses test) -> entrenamiento `dppo_v7_sim_v2` (300 iteraciones o hasta el
+  2026-12-19 12:00) -> evaluación final de `last/`. Mismo equipo y N = 3 en las tres etapas. Detalle de uso:
+  `tools/sim/RL_SIM_README.md`.
+- **Prueba corta antes de lanzar una corrida larga:** `smoke_dppo_v2_20261217` mostró que el nodo moría con
+  `TypeError` al cerrar el PRIMER episodio (la firma de `_close_episode` no coincidía con `VectorRollout`). Ninguna
+  prueba unitaria lo cubría; ahora `tests/test_rl_node_callbacks.py` compara las firmas de los callbacks. Sin la prueba
+  corta, el supervisor habría relanzado hasta su tope de 20 reinicios. La prueba debe llegar al cierre de un episodio y
+  a una reanudación (`smoke2_dppo_v2_20261217`: episodio cerrado en la iteración 2, reanudó en la 3).
+- **`grasped` no mide agarre:** es `is_clamped` en algún paso, y se activa también al cerrar la pinza en el aire. En
+  la validación ID de la base, 11 de 22 fracasos lo marcaron con la pinza a 18–113 mm del objeto. El éxito no se ve
+  afectado (exige además 8 cm de elevación). Para el contacto: `lifted` y `min_dist_tcp_obj_m`.
+- **`visibility_unknown` en `eval_poses.json`** describe la etapa de candidatos; la etapa final se validó en simulación
+  (0 descartes por visibilidad). `eval_policies_sim.visibility_status()` lo distingue.
+- **Ritmo con la política (N = 3, RTX 4090):** RTF efectivo ~0,22 por instancia (120 s simulados ≈ 525–581 s de pared),
+  ~22 episodios de evaluación por hora. Sin la política, ~0,26 (`experiments/rl_sim_v2/render_matrix/README.md`).
