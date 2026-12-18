@@ -37,7 +37,13 @@ deja `node.executor` puesto y la segunda llamada quedaba sin respuesta.
   (GUI, reloj de pared, `pose_smoother`): 8/10, con agarres a 0,9–6,8 mm. Hoy los éxitos agarran a 4–15 mm y las
   fallas quedan a 11–69 mm. Con N = 10, 4/10 frente a 8/10 no es una diferencia significativa (Fisher p ≈ 0,17).
 - **Brillo:** la imagen headless sale ~15 % más clara que v7 (RGB 61/51/51 frente a 52/44/45, +2,4 a +2,6 desviaciones).
-  No viene de AO/reflejos (`RENDER_PROFILE=gui` da lo mismo). En lazo abierto sobre v7 con esa ganancia, el error de la
+  No viene de AO/reflejos (`RENDER_PROFILE=gui` da lo mismo): **viene de la escena** (2026-12-18, a partir de lo que
+  recordó el usuario). `new_world_3.usda` se guardó por última vez el 2026-10-26, después de v7 (copia del 11-10); la
+  versión de la grabación no se conservó. Frente a la del 26-09 (git de `robo_imitate`, 40940e6) se movieron objetos,
+  se agregó el grupo `others` y bajó el terreno (`surface` z 0,4 → 0,11); las luces son iguales. En el primer cuadro,
+  la reja de arriba a la derecha de v7 ya no aparece y la mesa recibe más luz (luminancia +19 %; +34 % abajo a la
+  izquierda). `experiments/rl_sim_v2/diagnostics/2026-12-18_scene_light/` (figura y `compare_scene_frames.py`). En el
+  informe: la base se evalúa en otra escena y una mejora con DPPO incluye adaptarse a ella. En lazo abierto sobre v7 con esa ganancia, el error de la
   política apenas cambia (p90 6,4 → 7,9 mm lejos del agarre; 8,0 → 9,9 cerca). Nitidez igual a v7 (DLSS no difumina).
 
 ## 3. Atajo en el dataset v7

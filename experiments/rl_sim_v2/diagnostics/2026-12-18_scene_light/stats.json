@@ -1,0 +1,32 @@
+{
+ "n_v7": 12,
+ "n_now": 10,
+ "mean_rgb_v7": [
+  50.9,
+  43.2,
+  45.4
+ ],
+ "mean_rgb_now": [
+  62.1,
+  51.5,
+  51.2
+ ],
+ "luminance_by_quadrant": {
+  "top_left": {
+   "v7": 40.2,
+   "now": 43.3
+  },
+  "top_right": {
+   "v7": 39.5,
+   "now": 52.5
+  },
+  "bottom_left": {
+   "v7": 52.0,
+   "now": 69.5
+  },
+  "bottom_right": {
+   "v7": 51.2,
+   "now": 53.2
+  }
+ }
+}

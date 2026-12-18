@@ -283,8 +283,33 @@ Umbral de cierre de la pinza & $-0{,}001$ (cerraba en el aire) & $-0{,}005$, pun
 \textbf{Verificación.} Se reprodujeron en el entorno 8 demostraciones con sus acciones grabadas, con el objeto donde lo
 tomó el experto: en las 8 la pinza tomó el objeto a 0,6--2,5~mm y lo levantó 23--31~cm. El controlador, identificado
 con las mismas acciones, sigue los estados grabados con 1,3~mm y 0,9° de error mediano (antes de corregirlo: 5,4~mm y
-10°). La imagen sin interfaz gráfica es en promedio un 15~\% más clara que la de las demostraciones; aplicar esa ganancia
-a los cuadros grabados cambia poco el error de la política (percentil 90 de 8,0 a 9,9~mm cerca del agarre).
+10°).
+
+\subsection{Escena de las demostraciones y escena actual}\label{sec:escena}
+La escena de Isaac Sim (\texttt{new\_world\_3.usda}) se guardó por última vez el 26 de octubre, después de grabar v7
+(la copia corregida del dataset es del 11 de octubre). La versión de la escena con que se grabó v7 no se conservó.
+Frente a la versión guardada el 26 de septiembre, varios objetos cambiaron de posición, se agregó un grupo de objetos y
+bajó la altura del terreno; las luces tienen los mismos parámetros y la misma orientación.
+
+La Figura~\ref{fig:escena} compara el primer cuadro de la cámara en 12 demostraciones con la vista actual en HOME. En las
+demostraciones, el inicio del robot varía unos centímetros alrededor de HOME, por lo que se compara la vista media. Hay
+dos diferencias. El fondo cambió: la reja que se ve arriba a la derecha en todas las demostraciones ya no aparece. Y la
+mesa recibe más luz: la luminancia media sube un 19~\%, un 34~\% en el cuadrante inferior izquierdo y un 33~\% en el
+superior derecho. La diferencia no viene del modo sin interfaz gráfica: con el perfil de render de la GUI la imagen es
+igual. Aplicar una ganancia uniforme del 15~\% a los cuadros grabados cambia poco el error de la política (percentil 90
+de 8,0 a 9,9~mm cerca del agarre), pero esa prueba no reproduce el cambio de fondo ni la distribución de la luz.
+
+Por lo tanto, la política base se evalúa en una escena visualmente distinta de la de sus demostraciones. Esa diferencia
+puede explicar parte de su tasa de éxito; no se midió cuánto, porque la escena original no está disponible. DPPO se
+entrena y se evalúa en la escena actual.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{experiments/rl_sim_v2/diagnostics/2026-12-18_scene_light/fig_scene_v7_vs_now.pdf}
+\caption{Primer cuadro de la cámara de muñeca en demostraciones de v7 (fila superior) y en la escena actual con el robot
+en HOME (fila central). Abajo: luminancia media de 12 demostraciones y de 10 vistas actuales, y su diferencia.}
+\label{fig:escena}
+\end{figure}
 
 \subsection{Comprobación del objeto tras aparecer}
 El objeto es una herramienta alargada. En algunas poses cerca del borde lateral de la mesa, con la herramienta girada más
@@ -452,7 +477,10 @@ mínima entre la pinza y el objeto en los fracasos crece con el nivel: mediana d
     resultados valen para el equipo y el número de simulaciones usados.
     \item \textbf{Presupuesto de interacción.} \pend{episodios de entrenamiento totales}; DPPO se ha reportado con
     presupuestos mucho mayores \cite{Ren2025DPPO}.
-    \item \textbf{Sesgo de giros en OOD-lejos} y diferencia de brillo de la imagen sin interfaz gráfica (sección~\ref{sec:entorno}).
+    \item \textbf{Escena distinta de la de las demostraciones} (sección~\ref{sec:escena}). La comparación entre la base
+    y DPPO es válida porque ambas se evalúan en la misma escena. Pero una mejora con DPPO mezclaría dos efectos: aprender
+    mejor la tarea y adaptarse a la escena nueva. Separarlos exigiría evaluar en la escena original, que no se conservó.
+    \item \textbf{Sesgo de giros en OOD-lejos} (sección~\ref{sec:entorno}).
 \end{itemize}
 
 % =========================================================================
