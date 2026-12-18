@@ -316,7 +316,7 @@ La escena reconstruida recupera la vista de las demostraciones (Figura~\ref{fig:
 de arriba a la derecha y desaparece la franja de sol sobre el pasto. La luminancia media queda en 45,6, frente a 45,7 en
 v7 y 54,6 en la escena actual, y el color medio coincide con el de v7 dentro de 0,2 niveles por canal. Persiste una
 diferencia en el borde derecho, donde la reja ocupa más de la imagen que en v7. En esta escena la política base
-completó 25 de las 30 poses de validación, frente a 8 en la escena actual (Sección~\ref{sec:base_val}).
+completó 25 de las 30 poses de validación, frente a 8 y 9 en dos corridas en la escena actual (Sección~\ref{sec:base_val}).
 \pend{tabla 2x2 con éxitos, IC de Wilson y los tres contrastes}
 
 \begin{figure}[htbp]
@@ -470,9 +470,11 @@ En la escena reconstruida con la disposición de v7 (Sección~\ref{sec:escena}),
 la mediana del tiempo hasta el éxito bajó de 37 a 21~s, y fue menor en 7 de ellas. De los 5 fracasos, 3 tomaron el objeto y 2
 lo levantaron; la distancia mínima entre la pinza y el objeto no pasó de 60~mm. El robot, el objeto y sus poses son
 los mismos en ambas escenas; cambian el fondo y la luz sobre la mesa. La mayor parte de la caída de la base se explica,
-entonces, por la diferencia visual entre la escena actual y la de sus demostraciones. Esta comparación usa código de
-dos días distintos: entre ambas corridas se agregó la comprobación de apoyo del objeto tras aparecer, que no descartó
-ninguna pose. La celda de la base en la escena actual del diseño $2\times2$ la repite con el mismo código.
+entonces, por la diferencia visual entre la escena actual y la de sus demostraciones. La escena actual se repitió con
+el mismo código que la reconstruida, como celda del diseño $2\times2$: 9 de 30 (30,0~\%; IC de Wilson 16,7--47,9~\%).
+Frente a la reconstruida hay 16 poses discordantes, todas a favor de esta (McNemar exacto, $p = 3{,}1\times10^{-5}$;
+$p = 9{,}2\times10^{-5}$ con Holm para los tres contrastes del diseño). Frente a la corrida del 17 de diciembre cambiaron 5
+poses, 3 en un sentido y 2 en el otro ($p = 1$): la simulación no repite cada episodio, pero la tasa se mantiene.
 
 \subsection{Política base en las poses de prueba}
 En el equipo final, la base completó la tarea en 30 de las 100 poses ID (30,0~\%; IC de Wilson 21,9--39,6~\%), en 2

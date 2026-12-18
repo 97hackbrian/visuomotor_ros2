@@ -55,7 +55,8 @@ deja `node.executor` puesto y la segunda llamada quedaba sin respuesta.
   25/30 (Wilson 66–93 %) frente a 8/30 en la escena actual; 17 discordantes, todas a favor de la reconstruida (McNemar
   exacto p = 1,5e-5); mediana hasta el éxito 21 s frente a 37 s en las 8 comunes.** La caída de la base es sobre todo
   visual (fondo y luz sobre la mesa). Salvedad: la escena actual se midió el 12-17 con `36168d6` (antes de la
-  comprobación de apoyo); la celda `base_now` del 2×2 la repite con el mismo código.
+  comprobación de apoyo); la celda `base_now` del 2×2 la repitió con el mismo código: **9/30** (16,7–47,9 %), 16
+  discordantes todas a favor de la reconstruida (p = 3,1e-5; Holm ×3 = 9,2e-5); frente al 12-17, 3 vs 2 (p = 1).
 
 ## 3. Atajo en el dataset v7
 
