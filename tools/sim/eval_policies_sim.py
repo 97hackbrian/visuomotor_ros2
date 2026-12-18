@@ -38,6 +38,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_eval_poses import signed_distance_to_polygon  # noqa: E402
+from visuomotor_ros2.io_utils import repair_csv_tail  # noqa: E402
 
 log = logging.getLogger("eval_policies_sim")
 
@@ -273,6 +274,7 @@ def append_shadow_row(path: Path, row: Dict[str, Any]) -> None:
             w.writeheader()
         w.writerow({c: row.get(c, "") for c in SHADOW_COLUMNS})
         fh.flush()
+        os.fsync(fh.fileno())
 
 
 def shadow_csv_path(out_csv: Path) -> Path:
@@ -296,6 +298,7 @@ def load_done_keys(csv_path: Path) -> set:
     """Claves ya escritas; valida que el encabezado sea el esperado."""
     if not csv_path.exists() or csv_path.stat().st_size == 0:
         return set()
+    repair_csv_tail(csv_path, log.warning)  # última línea truncada por un corte: se descarta
     with open(csv_path, newline="") as fh:
         rd = csv.DictReader(fh)
         if rd.fieldnames != COLUMNS:

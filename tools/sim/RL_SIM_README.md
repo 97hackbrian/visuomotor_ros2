@@ -185,3 +185,12 @@ Sin comprobación, esa pose caída se registraba como `initial_obj_pos` y corrí
   la fila con `outcome = spawn_invalid`, `success = 0`, y sigue con la siguiente pose. `analyze_rl_eval.py` excluye
   esos episodios igual que `sim_timeout` (conteo por modelo en el resumen; la pose sale del pareo).
 - **`info` del reset:** `spawn_rejections`, `spawn_dz_m`, `spawn_tilt_deg`, `spawn_check` (`ok`, `disabled`, `no_pose`).
+
+## Cortes de energía
+
+- **Cada iteración** se guarda `last/` (export + `rl_state.pt`): se escribe en `last.tmp`, se hace fsync de cada archivo y de los directorios, se renombra (`last` -> `last.old`, `last.tmp` -> `last`), se hace fsync del directorio padre y solo entonces se borra `last.old`.
+- **Cada 10 iteraciones** (`save_state_every_iterations`) se guarda `checkpoints/iter_N` con `rl_state.pt` (~396 MB c/u; 300 iteraciones = 30 copias, ~12 GB), también con fsync.
+- **Los CSV** (`rl_episodes.csv`, `rl_iterations.csv`, `eval_episodes.csv`, el CSV sombra) hacen flush + fsync tras cada fila.
+- **Orden de recuperación** con `resume:=true`: `last/` -> `last.old/` -> `checkpoints/iter_N` más alto con `rl_state.pt`. Si uno no existe o `torch.load` falla, se pasa al siguiente con un warning que dice cuál se usó. Sin ninguno, error. Los CSV se recortan a la iteración cargada (copia `.pre_resume_<fecha>.csv`).
+- **Última línea truncada** de un CSV (sin salto de línea final o con menos campos que el encabezado): se descarta con warning y se reescribe el archivo, con copia `.pre_repair_<fecha>.csv`. Aplica al reanudar el entrenamiento y a `load_done_keys` del evaluador (al relanzarlo con el mismo `--out-csv`).
+- **Reanudar:** relanzar el mismo comando con `resume:=true` (entrenamiento) o con el mismo `--out-csv` (evaluación).

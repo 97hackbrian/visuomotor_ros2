@@ -42,6 +42,7 @@ import torch
 from visuomotor_core.models.dppo_adapter import DPPOConfig, DPPOPolicyAdapter
 from visuomotor_core.models.dppo_buffer import PPODiffusionBuffer
 from visuomotor_ros2.gym_ros2_env import GymROS2Env
+from visuomotor_ros2.io_utils import fsync_file_handle, fsync_path, fsync_tree, pick_resume_dir, repair_csv_tail
 from visuomotor_ros2.multi_domain_envs import (
     DomainEnvPool, EnvPool, SimDownError, VectorRollout, new_episode_dict, pack_sampler_states,
     unpack_sampler_states,
@@ -115,7 +116,7 @@ class RLTrainNode(Node):
         self._decl("checkpoint_path", "")
         self._decl("output_dir", "/ros/visuomotor_core/outputs/dppo_finetuned")
         self._decl("save_every_iterations", 10)
-        self._decl("save_state_every_iterations", 50)
+        self._decl("save_state_every_iterations", 10)
         self._decl("plot_every_iterations", 5)
         self._decl("critic_type", "vit")
         self._decl("seed", 0)
@@ -488,7 +489,7 @@ class RLTrainNode(Node):
         with self._csv_lock:
             with open(path, "a", newline="") as f:
                 csv.DictWriter(f, fieldnames=columns).writerow({c: row.get(c, "") for c in columns})
-                f.flush()
+                fsync_file_handle(f)  # una fila cada varios segundos: el costo es despreciable
 
     @staticmethod
     def _read_csv(path: Path) -> List[Dict[str, str]]:
@@ -505,6 +506,7 @@ class RLTrainNode(Node):
     def _trim_csv_for_resume(self, path: Path, key: str, saved_iter: int) -> List[Dict[str, str]]:
         """Respalda el CSV y deja solo las filas con ``key`` <= saved_iter (el CSV de una iteración se escribe
         antes de guardar last/; si el proceso murió entre ambos, esas filas se rehacen al reanudar)."""
+        repair_csv_tail(path, self.get_logger().warning)
         rows = self._read_csv(path)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         shutil.copy(path, path.with_name(f"{path.stem}.pre_resume_{stamp}.csv"))
@@ -515,6 +517,7 @@ class RLTrainNode(Node):
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else (ITER_COLUMNS if key == "iteration" else EPISODE_COLUMNS))
             w.writeheader()
             w.writerows(kept)
+            fsync_file_handle(f)
         return kept
 
     def _write_live(self, force: bool = False, **updates) -> None:
@@ -588,22 +591,21 @@ class RLTrainNode(Node):
                 shutil.rmtree(d)
         self.dppo.export_pretrained(tmp)
         torch.save(self._rl_state(iteration), tmp / "rl_state.pt")
+        fsync_tree(tmp)  # datos a disco antes de renombrar (ext4 puede dejar vacío un archivo renombrado sin fsync)
         if final.exists():
             os.rename(final, old)
         os.rename(tmp, final)
+        fsync_path(self.output_dir)
         if old.exists():
             shutil.rmtree(old)
+            fsync_path(self.output_dir)
 
     def _load_state(self) -> None:
-        last = self.output_dir / "last"
-        if not (last / "rl_state.pt").exists() and (self.output_dir / "last.old" / "rl_state.pt").exists():
-            last = self.output_dir / "last.old"
+        # last -> last.old -> checkpoints/iter_N más alto con rl_state.pt (avisa cuál usó)
+        last, source, st = pick_resume_dir(
+            self.output_dir, lambda p: torch.load(p, map_location=self.device, weights_only=False),
+            self.get_logger().warning)
         path = last / "rl_state.pt"
-        if not path.exists():
-            msg = f"resume:=true pero no hay {self.output_dir / 'last' / 'rl_state.pt'}"
-            self.get_logger().error(msg)
-            raise RuntimeError(msg)
-        st = torch.load(path, map_location=self.device, weights_only=False)
         self.dppo.actor_ft.load_state_dict(st["actor_ft"])
         self.dppo.critic.load_state_dict(st["critic"])
         self.actor_optimizer.load_state_dict(st["actor_optimizer"])
@@ -651,6 +653,8 @@ class RLTrainNode(Node):
         self.dppo.export_pretrained(d)
         if do_state:
             torch.save(self._rl_state(itr), d / "rl_state.pt")
+        fsync_tree(d)
+        fsync_path(d.parent)
         self.get_logger().info(f"Checkpoint periódico guardado en: {d}")
 
     # ------------------------------------------------------------------
