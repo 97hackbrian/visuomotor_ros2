@@ -74,7 +74,32 @@ con gemelo digital, aleatorización y datos reales, y se decide con ensayos en e
 6. **Robot real.** Procedimiento de siempre (`xarm5-real-robot-trials`: tmux, tecla S, piso de 0,15 m), base frente a
    ajustada con DPPO en las mismas posiciones.
 
-## 5. Riesgos y decisiones abiertas
+## 5. Plan B: más instancias en paralelo en vez de una simulación más rápida
+
+Si la medición de B (render a 20 Hz) no da la ganancia esperada, el rendimiento se sube con más simulaciones a la vez.
+Es lo que ya hace la cadena actual (N = 3 en la RTX 4090).
+
+| Recurso | Medido | Límite |
+|---|---|---|
+| RTF por instancia al pasar de N = 2 a N = 3 | 0,257 → 0,265 (sin pérdida) | N = 4–5 sin medir: el equipo se reinició al relanzar la matriz |
+| VRAM | 14,9 GB con N = 3 sin política; 16,9 GB con N = 3 + aprendiz | 24 GB: cabe una 4.ª instancia (~5 GB), no una 5.ª |
+| CPU | un hilo de render de Kit al 100 % por instancia, más los nodos de ROS de cada una | i9-13900K inestable bajo carga (STATE) |
+| Portátil | 1 instancia (8 GB) | 0,26–0,30× |
+
+- **Recolección de demos:** escala sin trabajo extra. Cada instancia graba su lote y `merge_zarr_batches.py` los une;
+  sirve igual con instancias en otros equipos (por croc, con `SHA256SUMS`).
+- **DPPO en un equipo:** ya funciona con N instancias. Pasar de 3 a 4 da ~+30 %; más allá, VRAM y CPU lo impiden.
+- **DPPO con varios equipos:** las simulaciones de otros equipos tendrían que conectarse al aprendiz por la red. Con
+  Docker rootless (`practicas-Disc`) no hay puertos entrantes ni multicast (conocimiento 24): requiere un puente
+  propio (p. ej. un servidor de pasos por TCP) o Docker rootful. Es trabajo de días.
+- **Varias instancias exigen igual el avance sincronizado (A):** sin él, más instancias bajan el RTF de cada una, el
+  retardo de las acciones cambia y los resultados dependen de N (por eso el informe fija N = 3). Con A, N y la carga
+  del equipo dejan de importar.
+- **Ganancia realista del plan B solo:** ~1,3× con una 4.ª instancia; ~1,7× sumando el portátil a la recolección.
+  Factores de 10× o más solo con más equipos o con Isaac Lab (I). El plan B no ayuda con la transferencia al robot
+  real (H).
+
+## 6. Riesgos y decisiones abiertas
 
 - **H (transferencia visual)** es el riesgo principal. Si el paso 6 falla, el valor del refuerzo queda en simulación;
   la alternativa es refuerzo residual sobre la política real (conocimiento 10, ResiP/TRANSIC).
