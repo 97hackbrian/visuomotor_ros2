@@ -1,12 +1,12 @@
 {
- "phase": "running",
+ "phase": "finished",
  "n_total": 1,
- "n_done": 0,
+ "n_done": 1,
  "model": "base_clipxy1.8",
  "pose_id": "id_val_000",
  "tier": "id",
- "eta_s": null,
- "updated_utc": "2026-12-18T00:47:17Z",
+ "eta_s": 0,
+ "updated_utc": "2026-12-18T00:54:58Z",
  "instance_id": "0",
  "pose_set": "rl_sim_v2_eval_v1"
 }

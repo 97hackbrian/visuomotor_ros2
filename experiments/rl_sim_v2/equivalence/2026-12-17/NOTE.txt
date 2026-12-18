@@ -5,8 +5,8 @@ ejecutarla la acción con el recorte original ±1,0 (shadow). Si la diferencia e
 cambia a la base en ID. Entorno corregido del 2026-12-17 (conocimiento 25), RENDER_PROFILE=gui, una instancia.
 
 Resultado (2026-12-17 21:46 -03, commit 21d5bfe, portátil raider, N = 1):
-- Sombra: 0 de 7140 macro-pasos cambiarían con el recorte ±1,0 (diferencia máxima 0,0 m). En ID, el recorte
+- Sombra: 0 de 7140 macro-pasos (7440 con la repetición de id_val_000) cambiarían con el recorte ±1,0 (diferencia máxima 0,0 m). En ID, el recorte
   x,y 1,8 es equivalente al original.
 - Base: 8 éxitos en 29 poses válidas = 27,6 % (Wilson 95 %: 14,7–45,7 %); 21 time_limit (120 s) y 1 sim_timeout
-  (id_val_000, repetida aparte en eval_episodes_rerun.csv). Éxitos a 11,1–78,3 s de simulación.
+  (id_val_000, repetida aparte en eval_episodes_rerun.csv: time_limit). Con la repetición: 8/30 = 26,7 % (Wilson 14,2–44,4 %). Éxitos a 11,1–78,3 s de simulación.
 - Esta cifra es de validación y de otro equipo (N = 1): no se compara con la evaluación final (practicas-Disc, N = 3).

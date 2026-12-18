@@ -317,7 +317,15 @@ La recompensa es dispersa: 1 al completar la tarea y 0 en cualquier otro caso. U
 (acercamiento, orientación, agarre) puede llevar a la política a optimizar esos términos en vez de la tarea; con
 recompensa dispersa, lo que se optimiza es lo mismo que se mide.
 
-\pend{n\_action\_steps, iteraciones, simulaciones en paralelo, macro-pasos por iteración y duración total}
+Cada inferencia predice 16 acciones y se ejecutan 8 antes de volver a inferir (0,4~s de tiempo simulado), como en
+la Diffusion Policy original \cite{Chi2024DiffusionDiffusion} y en todas las evaluaciones de este informe. Se usan 3
+simulaciones en paralelo con un único aprendiz. Cada iteración recoge 150 inferencias por simulación (60~s de tiempo
+simulado); los episodios continúan entre iteraciones. Con 10 pasos de eliminación de ruido por inferencia, cada
+iteración aporta $150 \times 3 \times 10 = 4500$ muestras, que se recorren en 8 épocas con lotes de 256. El
+entrenamiento termina en la iteración 300 o el 19 de diciembre a las 12:00, lo que ocurra primero; ese límite se fijó
+antes de empezar. Se evalúa la última iteración completa: no se elige un punto de control mirando resultados. Hay una
+sola semilla de entrenamiento.
+\pend{iteraciones alcanzadas, episodios de entrenamiento y duración total}
 
 \subsection{Criterio de éxito}\label{sec:exito}
 El robot no tiene sensor de fuerza. La sujeción se estima con la diferencia entre la posición medida y la comandada de
@@ -346,8 +354,8 @@ distancia firmada $d$ de la posición del objeto a la envolvente de las demostra
     base (mínimo y máximo de las acciones de entrenamiento).
     \item \textbf{OOD-lejos:} fuera de esa caja. Para llegar, la salida de la política debe superar el rango de
     entrenamiento; por eso el recorte de la muestra se amplió de $\pm 1$ a $\pm 1{,}8$ en $x$ e $y$ (en unidades
-    normalizadas). En la región de las demostraciones el recorte ampliado no cambió ninguna acción
-    \pend{cifra final de pasos comparados}.
+    normalizadas). En las 30 poses ID de validación, el recorte original habría dado la misma acción que el ampliado
+    en los 7440 pasos de inferencia comparados (diferencia máxima 0).
 \end{itemize}
 Cada nivel tiene 100 poses de prueba y 30 de validación, con giro uniforme. Se generaron candidatos con secuencias de
 Halton y se validaron en la simulación: que el objeto quede estable (sin caer, sin inclinarse más de 5°, sin desplazarse
@@ -386,7 +394,12 @@ menos de 0,35. Con los 300 pares juntos ($\alpha = 0{,}05$), una diferencia de 1
 % =========================================================================
 
 \subsection{Política base en las poses de validación}
-\pend{base en ID validación (N = 30): éxitos, Wilson, tiempos, motivos de falla}
+En las 30 poses ID de validación (una simulación, en el portátil), la política base completó la tarea en 8:
+26,7~\% (intervalo de Wilson al 95~\%: 14,2--44,4~\%). Los éxitos tardaron entre 11 y 78~s de tiempo simulado
+(mediana 37~s; las demostraciones duran 30~s de mediana y 47~s como máximo). Las 22 fallas llegaron al límite de 120~s.
+En ninguna el objeto subió más de 1,3~cm, y la distancia mínima entre la pinza y el objeto fue de 60~mm en la mediana
+(34--85~mm entre los cuartiles): la política no llega al objeto. Estas cifras son de validación y de otro equipo; no se
+comparan con la evaluación final.
 
 \subsection{Entrenamiento con DPPO}
 \pend{curvas: tasa de éxito móvil, KL, fracción recortada, varianza explicada del crítico; episodios totales; poses rechazadas}
