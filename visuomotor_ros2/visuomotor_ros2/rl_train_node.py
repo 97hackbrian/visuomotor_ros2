@@ -686,14 +686,14 @@ class RLTrainNode(Node):
         top = dict(env_steps_in_episode=ep["env_steps"]) if env_id == 0 else {}
         self._write_live(iteration=self._cur_itr, phase="rollout", **top)
 
-    def _close_episode(self, ep: Dict[str, Any], itr: int, outcome: str) -> Dict[str, Any]:
+    def _close_episode(self, env_id: int, ep: Dict[str, Any], itr: int, outcome: str) -> Dict[str, Any]:
+        """Callback ``close_episode(env_id, ep, itr, outcome)`` de ``VectorRollout`` (multi_domain_envs.py)."""
         success = int(outcome == "success")
         self.episodes_total += 1
         self.recent_success.append(success)
-        env_id = ep.get("env_id", 0)
         sp, obj = ep["spawn"], ep["obj_init"]
         row = {
-            "schema_version": SCHEMA_VERSION, "episode_id": ep["episode_id"], "env_id": ep.get("env_id", 0),
+            "schema_version": SCHEMA_VERSION, "episode_id": ep["episode_id"], "env_id": env_id,
             "iteration_start": ep["iteration_start"], "iteration_end": itr, "timestamp_utc": _utc_now(),
             "spawn_region": ep["spawn_region"], "spawn_x": sp[0], "spawn_y": sp[1], "spawn_z": sp[2],
             "spawn_yaw": sp[3], "obj_init_x": obj[0], "obj_init_y": obj[1], "obj_init_z": obj[2],
