@@ -40,7 +40,7 @@
     (dif. máx. 0). Base 8/29 = 27,6 % (Wilson 14,7–45,7 %); éxitos a 11–78 s sim, fallas a 120 s.
   - **Configuración fijada para la corrida larga** (`rl_training_params.yaml`): recorte x/y 1,8, `n_action_steps` 8,
     150 macro-pasos por entorno e iteración (60 s sim), N = 3 en `practicas-Disc` (mismo N y equipo en el
-    entrenamiento y las dos evaluaciones), 300 iteraciones o hasta el 2026-12-19 18:00 -03 (lo que ocurra primero).
+    entrenamiento y las dos evaluaciones), 300 iteraciones o hasta el 2026-12-19 12:00 -03 (lo que ocurra primero).
   - **Siguiente:** prueba corta del entrenamiento en el portátil (`smoke_dppo_v2_20261217`); con el OK del usuario en
     la sesión de `practicas-Disc`, instalar la unidad (`rl_supervisor.sh install-unit --job tools/sim/jobs/eval_base_test.env`)
     -> resultados por croc -> `analyze_rl_eval.py` -> `informe_final_visuomotor_cd.tex` (sin commitear; marcas `\pend`,
