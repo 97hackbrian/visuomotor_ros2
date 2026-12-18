@@ -265,7 +265,7 @@ cycle() {
     setup_docker_env
     local c
     for c in "$ISAAC_CONTAINER" "$ROS_CONTAINER"; do
-        if [[ -n "$c" ]] && ! container_running "$c"; then log "contenedor ${c} detenido: docker start"; act docker start "$c" >/dev/null; fi
+        if [[ -n "$c" ]] && ! container_running "$c"; then log "contenedor ${c} detenido: docker start"; if [[ $DRY -eq 1 ]]; then act docker start "$c"; else docker start "$c" >/dev/null; fi; fi
     done
     job_state || return 0                       # estado desconocido: no se relanza a ciegas
 
