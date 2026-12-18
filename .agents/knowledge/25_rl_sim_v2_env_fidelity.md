@@ -48,6 +48,14 @@ deja `node.executor` puesto y la segunda llamada quedaba sin respuesta.
   izquierda). `experiments/rl_sim_v2/diagnostics/2026-12-18_scene_light/` (figura y `compare_scene_frames.py`). En el
   informe: la base se evalúa en otra escena y una mejora con DPPO incluye adaptarse a ella. En lazo abierto sobre v7 con esa ganancia, el error de la
   política apenas cambia (p90 6,4 → 7,9 mm lejos del agarre; 8,0 → 9,9 cerca). Nitidez igual a v7 (DLSS no difumina).
+- **Escena reconstruida con la disposición de v7 (2026-12-18):** `xarm_bringup/isaac/new_world_3_v7layout.usda` (sin
+  versionar en robo_imitate; copia y generador en `experiments/rl_sim_v2/diagnostics/2026-12-18_scene_v7layout/`):
+  `Static_obs` y `_34991_GEO_2` trasladados en xy por (Husky_ahora − Husky_v7); el robot no se mueve, así que las poses
+  en mundo valen igual. Vuelve la reja, luminancia 45,6 (v7 45,7; actual 54,6). **Base en las 30 poses ID de validación:
+  25/30 (Wilson 66–93 %) frente a 8/30 en la escena actual; 17 discordantes, todas a favor de la reconstruida (McNemar
+  exacto p = 1,5e-5); mediana hasta el éxito 21 s frente a 37 s en las 8 comunes.** La caída de la base es sobre todo
+  visual (fondo y luz sobre la mesa). Salvedad: la escena actual se midió el 12-17 con `36168d6` (antes de la
+  comprobación de apoyo); la celda `base_now` del 2×2 la repite con el mismo código.
 
 ## 3. Atajo en el dataset v7
 

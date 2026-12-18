@@ -315,7 +315,8 @@ escena (\texttt{experiments/rl\_sim\_v2/eval\_2x2\_val/README.md}).
 La escena reconstruida recupera la vista de las demostraciones (Figura~\ref{fig:escena}, tercera fila): vuelve la reja
 de arriba a la derecha y desaparece la franja de sol sobre el pasto. La luminancia media queda en 45,6, frente a 45,7 en
 v7 y 54,6 en la escena actual, y el color medio coincide con el de v7 dentro de 0,2 niveles por canal. Persiste una
-diferencia en el borde derecho, donde la reja ocupa más de la imagen que en v7.
+diferencia en el borde derecho, donde la reja ocupa más de la imagen que en v7. En esta escena la política base
+completó 25 de las 30 poses de validación, frente a 8 en la escena actual (Sección~\ref{sec:base_val}).
 \pend{tabla 2x2 con éxitos, IC de Wilson y los tres contrastes}
 
 \begin{figure}[htbp]
@@ -449,7 +450,7 @@ menos de 0,35. Con los 300 pares juntos ($\alpha = 0{,}05$), una diferencia de 1
 \section{Resultados}
 % =========================================================================
 
-\subsection{Política base en las poses de validación}
+\subsection{Política base en las poses de validación}\label{sec:base_val}
 En las 30 poses ID de validación (una simulación, en el portátil), la política base completó la tarea en 8:
 26,7~\% (intervalo de Wilson al 95~\%: 14,2--44,4~\%). Los éxitos tardaron entre 11 y 78~s de tiempo simulado
 (mediana 37~s; las demostraciones duran 30~s de mediana y 47~s como máximo). Las 22 fallas llegaron al límite de 120~s.
@@ -462,6 +463,16 @@ Sección~\ref{sec:lazo}, en Isaac Sim con ventana y con el controlador en tiempo
 pruebas manuales de octubre. La base completó 2 de 30. Las 6 poses que cambiaron de resultado fueron éxitos solo con el
 entorno corregido (McNemar exacto, $p = 0{,}031$). El modo sin ventana y el reloj del controlador no explican, entonces,
 que la base rinda menos que en octubre, y las correcciones del entorno mejoran su desempeño.
+
+En la escena reconstruida con la disposición de v7 (Sección~\ref{sec:escena}), la base completó 25 de las 30 poses
+(83,3~\%; IC de Wilson 66,4--92,7~\%). Las 17 poses que cambiaron de resultado respecto de la escena actual fueron
+éxitos solo en la reconstruida (McNemar exacto, $p = 1{,}5\times10^{-5}$). En las 8 poses resueltas en ambas escenas,
+la mediana del tiempo hasta el éxito bajó de 37 a 21~s, y fue menor en 7 de ellas. De los 5 fracasos, 3 tomaron el objeto y 2
+lo levantaron; la distancia mínima entre la pinza y el objeto no pasó de 60~mm. El robot, el objeto y sus poses son
+los mismos en ambas escenas; cambian el fondo y la luz sobre la mesa. La mayor parte de la caída de la base se explica,
+entonces, por la diferencia visual entre la escena actual y la de sus demostraciones. Esta comparación usa código de
+dos días distintos: entre ambas corridas se agregó la comprobación de apoyo del objeto tras aparecer, que no descartó
+ninguna pose. La celda de la base en la escena actual del diseño $2\times2$ la repite con el mismo código.
 
 \subsection{Política base en las poses de prueba}
 En el equipo final, la base completó la tarea en 30 de las 100 poses ID (30,0~\%; IC de Wilson 21,9--39,6~\%), en 2
