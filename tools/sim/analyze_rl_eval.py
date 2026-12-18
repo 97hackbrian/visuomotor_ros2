@@ -670,7 +670,9 @@ def write_markdown(res: dict, path: str, csvs: List[str]):
              f"Tiempo límite de censura: {meta['time_limit_s']:.1f} s.\n")
 
     L.append("## 1. Tasas por modelo y tier\n")
-    L.append("| Modelo | Tier | n | Éxito % [IC] | Agarre % [IC] | Elevación % [IC] |")
+    L.append("Cierre = `is_clamped` del entorno: se activa también al cerrar la pinza en el aire, lejos del objeto. "
+             "No es una tasa de agarre: para el contacto, ver la elevación (>= 8 cm) y `min_dist_tcp_obj_m`.\n")
+    L.append("| Modelo | Tier | n | Éxito % [IC] | Cierre % [IC] | Elevación % [IC] |")
     L.append("|---|---|---:|---|---|---|")
     for m in mlist:
         for s in strata:
