@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-17 noche (RL en simulación v2: configuración fijada, cadena supervisada lista para `practicas-Disc`; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-18 madrugada (RL en simulación v2 corriendo en `practicas-Disc` con la cadena supervisada; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,40 +13,31 @@
 
 ## 1. Qué corre ahora
 
-- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`; empezó el 2026-12-17, en curso, en el portátil `raider`).**
-  Pedido: más iteraciones, métricas rigurosas para el informe final y poses fuera de v7. Decisiones del usuario: base
-  con código corregido (la corrida vieja `dppo_v7_rl_finetuned` es solo referencia), éxito disperso y región dataset +
-  anillo exterior sin que la herramienta caiga de la placa ni quede fuera del alcance.
-  - Corrida vieja: KL sobre el límite en 195/195 iteraciones, log-prob saturado, timeout contado como éxito. Sin mejora.
-  - Cobertura v7 en `link_base` (667 demos, cierre de pinza): x 0,196–0,313 m, y −0,228–0,273 m, yaw ±180° parejo. La
-    placa termina justo en el borde de v7 al frente y a los lados: lo único nuevo factible es la franja hacia la base
-    (x 0,13–0,20). Sondas en `experiments/rl_sim_v2/feasibility/2026-12-17/` (bordes, alcance 138/138, visibilidad 374/382).
-  - **Recorte de x0:** ±1 no deja ordenar fuera de la caja de acciones de v7; el usuario eligió ±1,8, aplicado SOLO a x
-    e y (`clip_sample_range_per_dim`; en z bajaría la brida bajo la placa). Antes: equivalencia en poses ID.
-  - **Entorno vs. lazo de v7 (2026-12-17, detalle en el conocimiento 25):** paso de 50 ms sim, cámara nativa
-    1280×720 + INTER_AREA, objetivos directo a `/target_frame`, qw ≥ 0, controlador 10/5 + `error_scale` 0,25, reset
-    con las juntas a la HOME no volteada, pinza −0,005. Validación: 8/8 reproducciones de v7 agarran y levantan.
-  - **Atajo en v7:** el inicio del robot (aleatorio, Halton) está correlacionado con la pose del objeto (r = 0,975 en x y
-    0,941 en y): la base puede inferir el objeto desde el estado inicial. Evaluar siempre desde HOME (como octubre) y
-    contarlo como limitación del dataset.
-  - El portátil admite UNA instancia nativa (dos + política agotan los 8 GB).
-  - **Hecho (commits del 2026-12-17 hasta `d1a0d46`):** DPPO + evaluador con CRN y sombra de recorte, poses
-    preregistradas v1 (100 test + 30 val por nivel; 38/567 candidatas rechazadas por caída o giro al asentarse),
-    chequeo de la pose asentada en el entorno (`spawn_check_*`, `SpawnInvalidError`), regiones `train_v1`
-    (id 28 %, ood_near 27 %, ood_far 40 %, franja 5 %), guardado seguro ante cortes (`io_utils.py`, `last` -> `last.old`
-    -> `iter_N`, estado cada 10 iteraciones) y supervisor `tools/sim/rl_supervisor.sh` (systemd de usuario, relanza y
-    reanuda, cadena `tools/sim/jobs/`: base_test -> `dppo_v7_sim_v2` -> evaluación final de `last/`).
-  - **Equivalencia del recorte (29 poses ID val, 8 pasos):** el recorte ±1 no habría cambiado ninguna de 7140 acciones
-    (dif. máx. 0). Base 8/29 = 27,6 % (Wilson 14,7–45,7 %); éxitos a 11–78 s sim, fallas a 120 s.
-  - **Configuración fijada para la corrida larga** (`rl_training_params.yaml`): recorte x/y 1,8, `n_action_steps` 8,
-    150 macro-pasos por entorno e iteración (60 s sim), N = 3 en `practicas-Disc` (mismo N y equipo en el
-    entrenamiento y las dos evaluaciones), 300 iteraciones o hasta el 2026-12-19 12:00 -03 (lo que ocurra primero).
-  - **Siguiente:** prueba corta del entrenamiento en el portátil (`smoke_dppo_v2_20261217`); con el OK del usuario en
-    la sesión de `practicas-Disc`, instalar la unidad (`rl_supervisor.sh install-unit --job tools/sim/jobs/eval_base_test.env`)
-    -> resultados por croc -> `analyze_rl_eval.py` -> `informe_final_visuomotor_cd.tex` (sin commitear; marcas `\pend`,
-    falta `Newcombe1998Improved` en `references.bib`). **Entrega: 2026-12-20.**
-  - Restaurados del WD (sha256 OK, solo lectura): `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned`, `benchmark_comparison`.
-    Temporal que se borra con registro: `datasets/_tmp_v7_done_fixed_stride10.zarr`.
+- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`), CORRIENDO en `practicas-Disc` desde el 2026-12-17
+  21:59 (unidad systemd de usuario `visuomotor-rl-supervisor.service`, cadena `tools/sim/jobs/`).** Entrega del informe:
+  **2026-12-20** (`informe_final_visuomotor_cd.tex`, compila; quedan marcas `\pend` que esperan resultados).
+  - Cadena: `eval_base_test` (300 poses test, 100 por nivel, N = 3; ~22 episodios/h, fin ~12:00 del 12-18) ->
+    `train_dppo_v7_sim_v2` (300 iteraciones o hasta el **2026-12-19 12:00 -03**; ~5 min por iteración; 5 de calentamiento
+    del crítico con el actor congelado) -> `eval_final_test` (`dppo_v7_sim_v2/last`, mismas poses y semillas; ~02:00 del
+    12-20). El supervisor relanza ante cortes (reanuda desde `last/`), une los fragmentos de cada evaluación y pasa al
+    siguiente trabajo; tras un reinicio del equipo vuelve a partir por el primer trabajo y salta lo terminado.
+  - Seguimiento: la sesión de Claude de `practicas-Disc` informa cada ~2 h (o al instante ante reinicio, error o
+    `spawn_invalid`). Resultados pesados por croc a `/mnt/datadrive/hackbrian/croc_inbox/<fecha>/` con `SHA256SUMS`.
+  - Al terminar: `tools/sim/analyze_rl_eval.py --csv <base_test>/eval_episodes.csv <rl_test>/eval_episodes.csv --split
+    test --reference base_clipxy1.8 --train-run rl_clipxy1.8=<run>` (McNemar exacto, Newcombe, Holm sobre los 3
+    niveles, Kaplan-Meier) y el resumen del entrenamiento para el informe.
+  - Configuración (`rl_training_params.yaml`): recorte de x0 ±1,8 solo en x e y, `n_action_steps` 8, 150 macro-pasos por
+    entorno e iteración, lote 256, `gamma_macro` 0,999, regiones `train_v1` (id 28 %, ood_near 27 %, ood_far 40 %,
+    franja 5 %), `respawn_mode always`; una semilla; se evalúa `last/`, sin elegir punto de control por resultados.
+  - Pruebas en el portátil: `smoke_dppo_v2_20261217` encontró que el nodo moría al cerrar el primer episodio (firma de
+    `_close_episode`; arreglado en `16b67a7` con prueba de contrato); `smoke2_dppo_v2_20261217` cerró episodios y
+    reanudó desde `last/`. Ambas salidas son de prueba: se borran con registro cuando el usuario lo pida.
+  - Base en las 30 poses ID de validación (portátil, N = 1): 8/30 = 26,7 % (Wilson 14,2–44,4 %); las 22 fallas son de
+    aproximación (pinza a 60 mm de mediana, nunca levanta). El recorte ±1 no habría cambiado ninguna de 7440 acciones.
+    `grasped` (`is_clamped`) se activa también al cerrar en el aire: no se reporta como agarre.
+  - Atajo en v7: el inicio del robot está correlacionado con la pose del objeto (r = 0,975 en x y 0,941 en y); se evalúa
+    desde HOME y se cuenta como limitación. Entorno vs. lazo de v7 y sondas: conocimiento 25.
+  - Temporal que se borra con registro (pendiente del OK): `datasets/_tmp_v7_done_fixed_stride10.zarr`.
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
   Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
@@ -54,8 +45,8 @@
   **Se reinició solo el 2026-12-17 20:48 bajo carga** (journal volátil: sin causa confirmada; CPU inestable, ver abajo).
   Topes aplicados a mano (se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W; valores previos en
   `/mnt/datadrive/hackbrian/power_caps_prev_2026-12-17.txt`; `tools/sim/host_power_caps.sh print-unit` da la unidad de
-  arranque (sudo, decisión del usuario). Git por `git bundle` + croc (allí falta `ssh-add`); su commit local `50b930b`
-  (sondas de render/RTF/latencia, montaje Husky) no está subido.
+  arranque (sudo, decisión del usuario). Git por `git bundle` + croc (allí falta `ssh-add`); sus sondas de
+  render/RTF/latencia están en `9080c04` (latencia de la base con la GPU libre: p50 28,3 ms).
 - **Familia T (offline, cerrada el 2026-12-14):** épocas elegidas T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30 y T7 e30.
   Fallas s0/s1/s2 en la ruta de la Jetson (48 demos): T7 e30 `8/7/9` (la mejor), T2 e30 `10/11/14`, T4 e40 `10/11/11`,
   T6 e40 `11/12/13`, T5 e40 `12/11/15`. Detalle: `experiments/replay_v8v9fd_T*/README.md` y
@@ -97,6 +88,10 @@
 
 ## 4. Pendientes, en orden
 
+- **Prioridad hasta el 2026-12-20: informe final de Ciencia de Datos** (§1). Traer los CSV de cada etapa por croc,
+  analizarlos y llenar las marcas `\pend` (resumen, RTF y latencia en el equipo final, poses rechazadas y episodios
+  inválidos, iteraciones alcanzadas, curvas, tabla por nivel, figuras, discusión, presupuesto de interacción y
+  conclusiones). Reportar lo que digan los datos, incluido "sin evidencia de mejora" si así sale.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
    pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,
    T4, v7), programa `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (474 intentos), modelos en
