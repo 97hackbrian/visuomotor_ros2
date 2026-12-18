@@ -286,15 +286,19 @@ con las mismas acciones, sigue los estados grabados con 1,3~mm y 0,9° de error 
 10°).
 
 \subsection{Escena de las demostraciones y escena actual}\label{sec:escena}
-La escena de Isaac Sim (\texttt{new\_world\_3.usda}) se guardó por última vez el 26 de octubre, después de grabar v7
-(la copia corregida del dataset es del 11 de octubre). La versión de la escena con que se grabó v7 no se conservó.
-Frente a la versión guardada el 26 de septiembre, varios objetos cambiaron de posición, se agregó un grupo de objetos y
-bajó la altura del terreno; las luces tienen los mismos parámetros y la misma orientación.
+Después de grabar v7 (9 al 11 de octubre), el robot se trasladó dentro de la escena de Isaac Sim
+(\texttt{new\_world\_3.usda}, guardada por última vez el 26 de octubre). La base móvil con el brazo pasó de
+$(0;\,-0{,}917)$~m a $(-0{,}734;\,-0{,}836)$~m y bajó 7~cm, y la mesa de trabajo se movió con ella: los límites de
+aparición del objeto en el recolector se desplazaron lo mismo, $x \in [0{,}25;\,0{,}365]$~m al grabar v7 y $[-0{,}52;\,-0{,}35]$~m desde el 28 de
+octubre. Las plantas del entorno y las luces no se movieron, y también se aplanó el relieve del terreno. La versión de la
+escena usada para grabar v7 no se conservó; la comparación se apoya en la versión guardada el 26 de septiembre, en el
+historial de la configuración del recolector y en las imágenes.
 
 La Figura~\ref{fig:escena} compara el primer cuadro de la cámara en 12 demostraciones con la vista actual en HOME. En las
 demostraciones, el inicio del robot varía unos centímetros alrededor de HOME, por lo que se compara la vista media. Hay
-dos diferencias. El fondo cambió: la reja que se ve arriba a la derecha en todas las demostraciones ya no aparece. Y la
-mesa recibe más luz: la luminancia media sube un 19~\%, un 34~\% en el cuadrante inferior izquierdo y un 33~\% en el
+dos diferencias, coherentes con el traslado. El fondo cambió: la reja que se ve arriba a la derecha en todas las
+demostraciones ya no aparece. Y la mesa recibe más luz, como se espera si en la nueva posición las plantas ya no le dan
+sombra parcial: la luminancia media sube un 19~\%, un 34~\% en el cuadrante inferior izquierdo y un 33~\% en el
 superior derecho. La diferencia no viene del modo sin interfaz gráfica: con el perfil de render de la GUI la imagen es
 igual. Aplicar una ganancia uniforme del 15~\% a los cuadros grabados cambia poco el error de la política (percentil 90
 de 8,0 a 9,9~mm cerca del agarre), pero esa prueba no reproduce el cambio de fondo ni la distribución de la luz.

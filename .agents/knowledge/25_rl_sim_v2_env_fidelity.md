@@ -39,8 +39,11 @@ deja `node.executor` puesto y la segunda llamada quedaba sin respuesta.
 - **Brillo:** la imagen headless sale ~15 % más clara que v7 (RGB 61/51/51 frente a 52/44/45, +2,4 a +2,6 desviaciones).
   No viene de AO/reflejos (`RENDER_PROFILE=gui` da lo mismo): **viene de la escena** (2026-12-18, a partir de lo que
   recordó el usuario). `new_world_3.usda` se guardó por última vez el 2026-10-26, después de v7 (copia del 11-10); la
-  versión de la grabación no se conservó. Frente a la del 26-09 (git de `robo_imitate`, 40940e6) se movieron objetos,
-  se agregó el grupo `others` y bajó el terreno (`surface` z 0,4 → 0,11); las luces son iguales. En el primer cuadro,
+  versión de la grabación no se conservó. **Después de v7 el robot se trasladó dentro de la escena:** la base Husky con
+  el brazo pasó de (0, −0,917, 0,20) a (−0,734, −0,836, 0,129) y la mesa con ella (límites de aparición del recolector:
+  x 0,25..0,365 / y −0,64..−1,14 en `86057cb` del 11-10; x −0,35..−0,52 / y −0,56..−1,08 desde `6f5750c` del 28-10).
+  Las plantas (`mini_farm_1`, `_34991_GEO_2`) y las luces no se movieron; el terreno se aplanó (`surface` z 0,4 → 0,11)
+  y se reagruparon objetos (`others`). El benchmark de octubre (27-10) y v8 (01-11) ya son de la posición nueva. En el primer cuadro,
   la reja de arriba a la derecha de v7 ya no aparece y la mesa recibe más luz (luminancia +19 %; +34 % abajo a la
   izquierda). `experiments/rl_sim_v2/diagnostics/2026-12-18_scene_light/` (figura y `compare_scene_frames.py`). En el
   informe: la base se evalúa en otra escena y una mejora con DPPO incluye adaptarse a ella. En lazo abierto sobre v7 con esa ganancia, el error de la
