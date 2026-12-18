@@ -107,6 +107,13 @@
   conclusiones). Reportar lo que digan los datos, incluido "sin evidencia de mejora" si así sale.
   - Durante la corrida: chequeos de entrenamiento (EV, KL, éxito por nivel) y `iter_80` por croc para evaluarlo en las
     30 poses ID de validación del portátil (base 8/30).
+  - **Escena de v7 y diseño 2×2 (aprobado por el usuario el 2026-12-18; `experiments/rl_sim_v2/eval_2x2_val/README.md`).**
+    Base y DPPO `last/` × escena actual y `new_world_3_v7layout.usda` (entorno de vuelta a su posición relativa al robot
+    en v7), 30 poses ID de validación en el portátil. Cadena: `run_v7layout.sh` (tmux `v7l_runner`: tras la prueba con
+    GUI, vista en HOME + base en la escena de v7) → `run_2x2.sh` (tmux `x2_runner`: base en la actual; espera
+    `model_ready.txt`; DPPO en las dos). Revisar `fig_scene_rebuilt` antes de aceptar la columna v7. El sábado, al
+    terminar el entrenamiento: `last/` por croc (sin `rl_state.pt`), verificar SHA256, escribir la ruta en
+    `model_ready.txt`.
   - Al terminar la cadena: poner al día el árbol de `practicas-Disc` con `main` (hoy solo `refs/remotes/github/main`).
   - Menores de la sesión del 2026-12-18 (videos de éxito y fracaso hechos: `experiments/rl_sim_v2/videos/2026-12-18/`):
     ver si los `_MarkSprimDirty` salen sin `VIEW_CAMERA`; `timeStamp` de `/isaac/joint_states` en `lite6.usda`;

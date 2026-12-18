@@ -304,8 +304,14 @@ igual. Aplicar una ganancia uniforme del 15~\% a los cuadros grabados cambia poc
 de 8,0 a 9,9~mm cerca del agarre), pero esa prueba no reproduce el cambio de fondo ni la distribución de la luz.
 
 Por lo tanto, la política base se evalúa en una escena visualmente distinta de la de sus demostraciones. Esa diferencia
-puede explicar parte de su tasa de éxito; no se midió cuánto, porque la escena original no está disponible. DPPO se
-entrena y se evalúa en la escena actual.
+puede explicar parte de su tasa de éxito. DPPO se entrena y se evalúa en la escena actual, así que una mejora de DPPO
+puede deberse a que aprende mejor la tarea o a que se adapta a la escena nueva. Para separar ambos efectos se
+reconstruyó la disposición de v7 en una copia de la escena: el entorno se trasladó de vuelta a su posición relativa
+al robot, sin mover el robot ni cambiar las luces. Con ella se definió, antes de tener resultados, un diseño $2\times2$
+en las 30 poses ID de validación, en un mismo equipo: modelo (base y DPPO) por escena (actual y de v7), con McNemar
+exacto pareado y corrección de Holm para tres contrastes: el efecto de la escena en la base y el de DPPO en cada
+escena (\texttt{experiments/rl\_sim\_v2/eval\_2x2\_val/README.md}).
+\pend{vista en HOME de la escena reconstruida frente a v7; tabla 2x2 con éxitos, IC de Wilson y los tres contrastes}
 
 \begin{figure}[htbp]
 \centering
