@@ -850,6 +850,8 @@ class RLTrainNode(Node):
                 self._plot_curves()
 
         self._plot_curves()
+        # Marca explícita de fin para el supervisor (tools/sim/rl_supervisor.sh)
+        self._write_live(force=True, phase="finished")
         self.get_logger().info("Entrenamiento DPPO completado.")
 
     # ------------------------------------------------------------------

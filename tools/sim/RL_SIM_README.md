@@ -194,3 +194,101 @@ Sin comprobación, esa pose caída se registraba como `initial_obj_pos` y corrí
 - **Orden de recuperación** con `resume:=true`: `last/` -> `last.old/` -> `checkpoints/iter_N` más alto con `rl_state.pt`. Si uno no existe o `torch.load` falla, se pasa al siguiente con un warning que dice cuál se usó. Sin ninguno, error. Los CSV se recortan a la iteración cargada (copia `.pre_resume_<fecha>.csv`).
 - **Última línea truncada** de un CSV (sin salto de línea final o con menos campos que el encabezado): se descarta con warning y se reescribe el archivo, con copia `.pre_repair_<fecha>.csv`. Aplica al reanudar el entrenamiento y a `load_done_keys` del evaluador (al relanzarlo con el mismo `--out-csv`).
 - **Reanudar:** relanzar el mismo comando con `resume:=true` (entrenamiento) o con el mismo `--out-csv` (evaluación).
+
+## Supervisor y relanzamiento automático
+
+Para trabajos largos en un equipo con CPU inestable (`practicas-Disc`: reinicios bajo carga, procesos muertos por
+SIGSEGV/SIGILL). `tools/sim/rl_supervisor.sh` corre en el HOST, vigila UN trabajo y, si el equipo se reinició o un
+proceso cayó, lo relanza y lo reanuda solo (el estado en disco ya es seguro ante cortes, ver «Cortes de energía»).
+
+### Archivo de trabajo
+
+Un env de bash en `tools/sim/jobs/` (ejemplos comentados: `train_dppo_v7_sim_v2.env`, `eval_final_test.env`).
+Comunes: `JOB_KIND=train|eval`, `INSTANCES`, `ISAAC_CONTAINER`, `ROS_CONTAINER` (`visuomotor_ros2`), `RENDER_PROFILE`,
+`CAMERA_RESOLUTION`, `CHECK_PERIOD_S` (60), `STALE_S` (1200), `MAX_RESTARTS_24H` (20), `BOOT_GRACE_S` (900),
+`WAIT_SIM_S` (900), `SUPERVISOR_LOG` (`<carpeta del trabajo>/supervisor.log`). Train: `RUN`, `ITERATIONS`, `REGIONS`,
+`SEED`. Eval: `EVAL_OUT_DIR` y `EVAL_ARGS` (los de `eval_sharded.sh`, sin `--out-dir` ni `--instances`).
+
+```bash
+tools/sim/rl_supervisor.sh run --job tools/sim/jobs/<trabajo>.env --dry-run   # un ciclo: imprime lo que haría
+tools/sim/rl_supervisor.sh run --job tools/sim/jobs/<trabajo>.env             # bucle (a mano, en tmux)
+tools/sim/rl_supervisor.sh status --job tools/sim/jobs/<trabajo>.env          # log, unidad, reinicios y estado del trabajo
+tools/sim/rl_supervisor.sh install-unit --job tools/sim/jobs/<trabajo>.env    # escribe la unidad; no activa nada
+```
+
+### Qué hace cada ciclo (cada `CHECK_PERIOD_S`)
+
+1. Si el daemon de Docker no responde, espera. Si `docker info` falla sin `DOCKER_HOST`, prueba
+   `unix://$XDG_RUNTIME_DIR/docker.sock` (Docker rootless desde systemd). `docker start` de los dos contenedores si no corren.
+2. **¿Terminó?** (`rl_supervisor_logic.py`, en el contenedor). Train: la última iteración de `rl_iterations.csv` >=
+   `ITERATIONS`, o `live_status.json` con `phase="finished"` (lo escribe `rl_train_node` al completar el bucle) y su
+   iteración >= `ITERATIONS`. Eval: cada modelo tiene tantas filas únicas en los `eval_d*.csv` como poses del conjunto
+   (se calcula con `--poses/--split/--tiers/--models` de `EVAL_ARGS`); si falta `eval_episodes.csv`, corre
+   `merge_eval_csv.py`. Terminado: registra y sale con 0.
+3. Si existe `STOP` en la carpeta del run, no relanza nada (ver «Detener»).
+4. Dentro del margen `BOOT_GRACE_S` tras un relanzamiento no evalúa la vida.
+5. **¿Vivo?** Señal dura: no hay proceso `rl_train_node` / `eval_policies_sim` en el contenedor: relanza ya. Señales
+   blandas: `live_status.json` (o status, CSV y log de los fragmentos, en eval) sin tocarse más de `STALE_S`, o algún dominio
+   `42..42+N-1` sin `/joint_states`: se exigen `UNHEALTHY_CYCLES` (2) ciclos seguidos para no relanzar por una sonda fallida.
+6. **Relanzar:** (a) cuenta reinicios en 24 h (`supervisor_restarts.txt`); si supera `MAX_RESTARTS_24H`, error y salida 1;
+   (b) detiene solo lo de este trabajo: sesión tmux (`RL_TMUX_SESSION`, `rl_sim`), `pkill` del proceso en el contenedor ROS
+   (TERM, 5 s, KILL) y `run_headless_system.sh stop` (no crea `STOP` ni usa `down`: un nodo colgado no lo atendería);
+   (c) train: `rl_sim_session.sh up --run RUN --iterations N --instances N --regions R [--seed S]` con `--resume` si hay
+   `last/`, `last.old/` o algún `checkpoints/iter_N/rl_state.pt`; eval: ventana `sim` (`run_headless_system.sh sim-only
+   --instances N`), espera `/joint_states` en todos los dominios y ventana `eval` (`eval_sharded.sh --out-dir ... --instances N`),
+   que reanuda porque cada fragmento salta las filas ya escritas en su `eval_d<dominio>.csv` (partición determinista: exige el
+   MISMO `INSTANCES`). Cada decisión queda en `supervisor.log` con fecha y hora. `flock` impide dos supervisores a la vez.
+
+### Instalar como servicio
+
+```bash
+tools/sim/rl_supervisor.sh install-unit --job tools/sim/jobs/train_dppo_v7_sim_v2.env   # ~/.config/systemd/user/visuomotor-rl-supervisor.service
+systemctl --user enable --now visuomotor-rl-supervisor.service
+loginctl enable-linger "$USER"        # una vez: arranca al iniciar el equipo sin sesión abierta
+journalctl --user -u visuomotor-rl-supervisor -f
+```
+
+La unidad lleva `After/Wants=docker.service` (la unidad de usuario de Docker rootless), `Restart=on-failure`,
+`RestartSec=60`, `RestartPreventExitStatus=1` (salida 1 = demasiados reinicios: queda `failed` en vez de entrar en
+bucle) y `KillMode=process` (al detenerla no se matan la simulación ni el entrenamiento).
+
+### Cambiar de trabajo y detener
+
+- **Cambiar** (evaluación de la base -> entrenamiento -> evaluación final): `systemctl --user disable --now ...`, esperar a
+  que el trabajo anterior termine o detenerlo (abajo), `install-unit --job <otro>.env` y `enable --now` de nuevo. La unidad es
+  una sola (`visuomotor-rl-supervisor`); el lock impide dos supervisores a la vez. Entre trabajos, mismo `INSTANCES` en
+  entrenamiento y evaluación final (ver «Mismo N de instancias»).
+- **Detener un trabajo:** primero el supervisor (`systemctl --user disable --now visuomotor-rl-supervisor.service`; no toca la
+  simulación), luego `rl_sim_session.sh stop-train --run RUN` y `down --run RUN --yes`. Si se hace al revés, el supervisor ve
+  el proceso caído y lo relanza (con `STOP` presente espera, pero al consumirlo el nodo lo relanzaría).
+- **Detener todo:** lo anterior + `tools/sim/run_headless_system.sh stop`.
+
+### Qué se pierde en un corte
+
+- Entrenamiento: la iteración en curso (hasta ~1 h de rollout) y, si el corte cae entre dos `last/`, la anterior; los CSV se
+  recortan a la iteración cargada. Un corte antes de la primera iteración no deja estado: el run existe pero sin `last/` (ver abajo).
+- Evaluación: el episodio en curso (cada fila se escribe con fsync al terminar).
+- Cada relanzamiento reinicia Isaac Sim y todas sus instancias (minutos; el primer arranque con `gui` > 300 s).
+- Limitación conocida: si el run existe pero aún no tiene `last/` ni checkpoints (caída en la iteración 1), `up` sin `--resume`
+  se niega a sobrescribirlo y con `--resume` el nodo no tiene estado: el supervisor agota `MAX_RESTARTS_24H` y sale con 1; hay
+  que mover esa carpeta a mano.
+- `eval_policies_sim.py` escribe `eval_live_status.json` en la carpeta del CSV, con el mismo nombre para todos los fragmentos
+  (se pisan), y un fragmento sin trabajo pendiente no lo escribe; por eso el supervisor decide con los CSV y su actividad,
+  no con `phase="finished"`.
+
+### Topes de potencia del host (`tools/sim/host_power_caps.sh`, requiere root)
+
+```bash
+tools/sim/host_power_caps.sh show
+sudo tools/sim/host_power_caps.sh apply --dry-run      # solo imprime
+sudo tools/sim/host_power_caps.sh apply                # guarda lo previo en /var/tmp/visuomotor_power_caps.prev y aplica
+sudo tools/sim/host_power_caps.sh restore              # vuelve a lo guardado
+tools/sim/host_power_caps.sh print-unit                # unidad oneshot de ejemplo para aplicarlos al arrancar
+```
+
+Por variables de entorno: `CPU_MAX_FREQ_KHZ` (4500000, `scaling_max_freq` de cada CPU), `RAPL_PL1_W` (125) y `RAPL_PL2_W`
+(180) sobre `intel-rapl:0` (`constraint_0/1_power_limit_uw`), `GPU_POWER_LIMIT_W` (350, `nvidia-smi -pl`; 0 = no tocar),
+`PREV_FILE`, `SYSFS_ROOT`. Un segundo `apply` conserva los valores originales. Los topes no sobreviven a un reinicio: para
+aplicarlos al arrancar hay que instalar la unidad que imprime `print-unit` (decisión del usuario).
+
+Pruebas: `tests/test_rl_supervisor.py` (sin Docker ni root: stubs de `docker`/`tmux`/`systemctl` y un sysfs falso).

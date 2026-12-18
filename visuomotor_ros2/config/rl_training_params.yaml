@@ -47,7 +47,9 @@ rl_train_node:
     # Recorte de x0 POR DIMENSIÓN (9 valores; excluyente con clip_sample_range > 0). [0.0] = apagado. Sirve para
     # ampliar solo x e y (p. ej. [1.8, 1.8, 1, 1, 1, 1, 1, 1, 1]) sin dejar que z salga de la caja de acciones de v7
     # (con un escalar 1.8 la brida podría ordenarse bajo la placa).
-    clip_sample_range_per_dim: [0.0]
+    # 2026-12-17: x e y a 1,8 (las poses OOD-lejos quedan fuera de la caja de acciones de v7). Equivalencia en 29 poses ID
+    # de validación (experiments/rl_sim_v2/equivalence/2026-12-17): el recorte ±1 no habría cambiado ninguna acción.
+    clip_sample_range_per_dim: [1.8, 1.8, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
     # Recorte de ventajas por cuantiles (0.0 y 1.0 = sin recorte): con recompensa dispersa los extremos son los
     # pasos informativos (el éxito), recortarlos borraría la señal.
     adv_clip_lower_quantile: 0.0
@@ -64,9 +66,10 @@ rl_train_node:
     n_iterations: 300
     # macro-pasos POR ENTORNO por iteración (muestras por iteración = n_steps_per_iteration x n_envs);
     # los episodios continúan entre iteraciones
-    n_steps_per_iteration: 400
+    # 150 x 8 sub-pasos = 1200 pasos de 50 ms = 60 s de simulación por entorno e iteración (~4 min de pared con RTF 0,27)
+    n_steps_per_iteration: 150
     update_epochs: 8
-    batch_size: 256                 # antes 80; con ~4000 muestras (400 x 10 pasos) da ~16 minilotes por época
+    batch_size: 256                 # con N = 3: 150 x 3 x 10 pasos de difusión = 4500 muestras, ~17 minilotes por época
     target_kl: 0.05
     n_critic_warmup_itr: 5
     vf_coef: 0.5
@@ -83,12 +86,13 @@ rl_train_node:
 
     # ── GAE & Descuento Temporal ──
     gamma: 0.99
-    gamma_macro: 0.999              # descuento por macro-paso (3 sub-pasos); -1 usa gamma ** n_action_steps
+    gamma_macro: 0.999              # descuento por macro-paso (8 sub-pasos); -1 usa gamma ** n_action_steps
     gae_lambda: 0.95
 
     # ── Control Temporal y Receding Horizon ──
     n_obs_steps: 2
-    n_action_steps: 3
+    # 8 de los 16 del horizonte, como la Diffusion Policy original y como todas las evaluaciones de la base (2026-12-17)
+    n_action_steps: 8
     max_episode_steps: 2400
     # Tiempo de PARED máximo esperando la imagen del paso. 5,0 (antes 1,5): con dos instancias la simulación se
     # atasca > 1,5 s de pared y daba sim_timeout falsos.
@@ -214,7 +218,8 @@ rl_train_node:
     random_spawn: true
     respawn_mode: "always"          # "always": pose nueva en cada episodio (con on_success se repetía la pose tras fallar)
     spawn_seed: 0                   # semilla del muestreador de poses (-1 = sin semilla)
-    spawn_regions_file: ""          # YAML de regiones de aparición ("" = caja de los parámetros spawn_*)
+    # YAML de regiones de aparición ("" = caja de los parámetros spawn_*); train_v1 = casco de v7 + resto de la placa
+    spawn_regions_file: "experiments/rl_sim_v2/regions/train_v1.yaml"
     spawn_x_min: -0.38              # Límite mínimo en el eje X (Profundidad)
     spawn_x_max: -0.42              # Límite máximo en el eje X
     spawn_y_min: -0.56              # Límite derecho de la mesa en Y
