@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from sim_common import mtime as _mtime  # noqa: E402
 
 
 def _read_json(path) -> dict:
@@ -28,13 +30,6 @@ def _read_json(path) -> dict:
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
-
-
-def _mtime(path) -> Optional[float]:
-    try:
-        return os.path.getmtime(path)
-    except OSError:
-        return None
 
 
 def _newest_mtime(paths: Sequence[str]) -> Optional[float]:

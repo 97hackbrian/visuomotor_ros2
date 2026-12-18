@@ -19,6 +19,9 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sim_common import mtime as _mtime, wilson as _wilson  # noqa: E402
+
 OUTCOME_LETTER = {
     "success": "S", "time_limit": "T", "dropped": "D",
     "out_of_workspace": "W", "sim_timeout": "X",
@@ -66,11 +69,8 @@ def wilson_ci(k: int, n: int, z: float = 1.96):
     """Intervalo de Wilson al 95 % para una proporción; (None, None) si n = 0."""
     if n <= 0:
         return (None, None)
-    p = k / n
-    den = 1 + z * z / n
-    centro = (p + z * z / (2 * n)) / den
-    mitad = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-    return (max(0.0, centro - mitad), min(1.0, centro + mitad))
+    _, lo, hi = _wilson(k, n, z)
+    return (lo, hi)
 
 
 def parse_tz_offset(text: Optional[str]) -> timezone:
@@ -101,13 +101,6 @@ def parse_ts(s) -> Optional[float]:
             d = d.replace(tzinfo=timezone.utc)
         return d.timestamp()
     except ValueError:
-        return None
-
-
-def _mtime(path: str) -> Optional[float]:
-    try:
-        return os.path.getmtime(path)
-    except OSError:
         return None
 
 

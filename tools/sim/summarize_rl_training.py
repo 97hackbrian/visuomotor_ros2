@@ -43,6 +43,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from analyze_rl_eval import _clean, wilson  # noqa: E402
+from sim_common import to_float as _f  # noqa: E402
 from make_eval_poses import in_box, signed_distance_to_polygon, tier_of  # noqa: E402
 
 log = logging.getLogger("summarize_rl_training")
@@ -54,19 +55,6 @@ TIER_MACRO = {"id": "Id", "ood_near": "OodNear", "ood_far": "OodFar", "margin": 
 
 
 # --------------------------------------------------------------------------- lectura
-def _f(v) -> float:
-    """Convierte a float; vacío o 'nan' -> NaN."""
-    if v is None:
-        return float("nan")
-    s = str(v).strip()
-    if s == "" or s.lower() == "nan":
-        return float("nan")
-    try:
-        return float(s)
-    except ValueError:
-        return float("nan")
-
-
 def _b(v) -> bool:
     """Booleano desde 0/1 o True/False."""
     s = str(v).strip().lower()

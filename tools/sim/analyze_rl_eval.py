@@ -44,6 +44,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sim_common import to_float as _f, wilson  # noqa: E402,F401  (nombres públicos que usan otros módulos)
+
 log = logging.getLogger("analyze_rl_eval")
 
 Z95 = float(stats.norm.ppf(0.975))
@@ -63,14 +66,6 @@ GLOBAL = "global"
 # ----------------------------------------------------------------------------
 # Lectura y depuración
 # ----------------------------------------------------------------------------
-def _f(v) -> float:
-    """Convierte a float; NaN si está vacío o no es número."""
-    try:
-        return float(v)
-    except (TypeError, ValueError):
-        return float("nan")
-
-
 def load_rows(paths: Sequence[str]) -> List[dict]:
     """Lee los CSV en orden y convierte los campos numéricos."""
     rows = []
@@ -108,17 +103,6 @@ def pkey(r: dict) -> tuple:
 # ----------------------------------------------------------------------------
 # Estadística básica
 # ----------------------------------------------------------------------------
-def wilson(k: int, n: int, z: float = Z95) -> Tuple[float, float, float]:
-    """Proporción e IC de Wilson. Devuelve (p, lo, hi); NaN si n = 0."""
-    if n <= 0:
-        return (float("nan"),) * 3
-    p = k / n
-    den = 1 + z * z / n
-    c = (p + z * z / (2 * n)) / den
-    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-    return p, max(0.0, c - h), min(1.0, c + h)
-
-
 def mcnemar_exact(b: int, c: int) -> float:
     """p bilateral exacto: binomial(b + c, 0.5) sobre los discordantes."""
     m = b + c

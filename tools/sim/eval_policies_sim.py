@@ -20,7 +20,6 @@ archivo solo de forma segura si cada fila cabe en un único write; no se garanti
 """
 import argparse
 import csv
-import hashlib
 import json
 import logging
 import math
@@ -37,6 +36,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sim_common import sha256_file, tcp_from_pose  # noqa: E402,F401
 from make_eval_poses import signed_distance_to_polygon  # noqa: E402
 from visuomotor_ros2.io_utils import repair_csv_tail  # noqa: E402
 
@@ -56,14 +56,6 @@ FALLBACK_HZ = 20.0   # solo si no llega /clock: tiempo de simulación = pasos / 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def atomic_write_json(path: Path, data: Any) -> None:
@@ -342,12 +334,7 @@ class EpisodeTracker:
 
     def tcp_from_state(self, state8: np.ndarray) -> np.ndarray:
         """TCP = brida + 0,079 m sobre su eje z (como GymROS2Env)."""
-        qx, qy, qz, qw = [float(v) for v in state8[3:7]]
-        n = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
-        if n > 1e-6:
-            qx, qy, qz, qw = qx / n, qy / n, qz / n, qw / n
-        vz = np.array([2 * (qx * qz + qw * qy), 2 * (qy * qz - qw * qx), 1 - 2 * (qx * qx + qy * qy)])
-        return np.asarray(state8[:3], float) + vz * self.tcp_offset
+        return tcp_from_pose(state8[:3], state8[3:7], self.tcp_offset)
 
     def update(self, info: Dict[str, Any], state8: Optional[np.ndarray], sim_t: float) -> None:
         self.env_steps += 1

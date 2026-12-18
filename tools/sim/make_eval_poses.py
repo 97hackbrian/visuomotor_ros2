@@ -32,7 +32,6 @@ Uso:
 """
 import argparse
 import csv
-import hashlib
 import json
 import logging
 import math
@@ -44,6 +43,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sim_common import sha256_file  # noqa: E402,F401
 from probe_spawn_feasibility import apply_rigid_2d, invert_rigid_2d, point_in_polygon  # noqa: E402
 
 log = logging.getLogger("make_eval_poses")
@@ -247,14 +247,6 @@ def generate_poses(geo: Geometry, n_test: int, n_val: int, seed: int, id_margin:
 
 
 # --------------------------------------------------------------------------- archivos
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def _rel(p: Path) -> str:
     try:
         return str(p.resolve().relative_to(REPO_ROOT))
