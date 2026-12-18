@@ -85,12 +85,16 @@ show_help() {
     echo -e "  CAMERA_RESOLUTION       Resolución de la cámara ROS en Isaac: 256x256 (defecto), native (la del stage,"
     echo -e "                          1280x720; la que usó v7) o WxH (p. ej. 640x360). Ver headless_autorun.py"
     echo -e "  RENDER_PROFILE          fast (defecto: sin oclusión ambiental ni reflejos, más rápido) o gui (render del"
-    echo -e "                          stage, como la GUI con que se grabó v7)\n"
+    echo -e "                          stage, como la GUI con que se grabó v7)"
+    echo -e "  CART_USE_SIM_TIME       true (defecto: controlador cartesiano con el reloj de la simulación) o false (reloj"
+    echo -e "                          de pared, como la GUI de octubre y la grabación de v7; solo para comparar)\n"
     exit "$code"
 }
 
 INSTANCES=1
 EPISODES_ARG=""
+CART_USE_SIM_TIME="${CART_USE_SIM_TIME:-true}"
+[[ "$CART_USE_SIM_TIME" == true || "$CART_USE_SIM_TIME" == false ]] || { echo "CART_USE_SIM_TIME debe ser true o false" >&2; exit 2; }
 MAX_STEPS_ARG=""
 DATASET_ARG=""
 CHECKPOINT_OVERRIDE=""
@@ -479,7 +483,7 @@ for ((k=1; k<=INSTANCES; k++)); do
         export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
         export ROS_LOCALHOST_ONLY=1
         export ROS_DOMAIN_ID=${CURR_DOMAIN}
-        ros2 launch visuomotor_bringup lite6_cartesian.launch.py rviz:=false sim:=true use_sim_time:=true > ${CARTESIAN_LOG} 2>&1
+        ros2 launch visuomotor_bringup lite6_cartesian.launch.py rviz:=false sim:=true use_sim_time:=${CART_USE_SIM_TIME} > ${CARTESIAN_LOG} 2>&1
     "
     echo -e "  ✔ Pila cinemática cartesiana lanzada para Instancia #${k} (Domain ${CURR_DOMAIN}, Log: ${CARTESIAN_LOG})"
 done
@@ -774,7 +778,7 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
                     export ROS_LOCALHOST_ONLY=1
                     export ROS_DOMAIN_ID=${c_dom}
                     ros2 launch visuomotor_bringup lite6_cartesian.launch.py \
-                        rviz:=false sim:=true use_sim_time:=true > \"${c_cart_log}\" 2>&1
+                        rviz:=false sim:=true use_sim_time:=${CART_USE_SIM_TIME} > \"${c_cart_log}\" 2>&1
                 "
                 # Esperar activamente confirmación de /joint_states antes de lanzar el colector
                 echo -e "  [Watchdog] Esperando controladores cartesianos (/joint_states) en Domain ${c_dom}..."
