@@ -160,7 +160,8 @@ def render_dashboard(run_dir, out_path, frame=None, frame_age_s=None, now=None,
               f"episode: {st['episode_id'] if st['episode_id'] is not None else 'n/a'} "
               f"({st['env_steps_in_episode'] if st['env_steps_in_episode'] is not None else '?'} steps)   "
               f"spawn region: {spawn}")
-    header2 = (f"Success last 50: {s50}   last 10: {st['last10_outcomes'] or 'n/a'}   "
+    header2 = (f"Success last 50: {s50}   last 10: {st['last10_outcomes'] or 'n/a'} "
+               f"(S ok, T time, D dropped, W workspace, X sim timeout)   "
                f"mean iter: {rs._fmt_hms(st['mean_iter_s'])}   ETA: {rs.eta_str(st, tz)}")
     fig.text(0.03, 0.955, header, fontsize=13, weight="bold", va="center")
     fig.text(0.03, 0.905, header2, fontsize=11, va="center")
