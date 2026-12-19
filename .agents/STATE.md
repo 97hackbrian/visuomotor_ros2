@@ -115,7 +115,9 @@
     **Base en la escena de v7: 25/30; en la actual con el mismo código (`base_now`): 9/30 (16 discordantes a favor de
     v7, McNemar p = 3,1e-5).** Videos en la reconstruida: `experiments/rl_sim_v2/videos/2026-12-18_v7layout/` (6/6).
     `run_2x2.sh` espera `model_ready.txt`; mientras, `experiments/rl_sim_v2/eval_iter80/run_iter80.sh` (tmux
-    `i80_runner`) evalúa iter_80 en las dos escenas cuando exista `iter80_ready.txt` (croc coordinado con la otra sesión). El sábado, al
+    `i80_runner`) evaluó iter_80 (determinista): **6/30 en la actual (base 9/30; 0 vs 3 discordantes, p = 0,25) y 18/30
+    en la de v7 (base 25/30; 0 vs 7, McNemar exacto p = 0,016): peor que la base.** Secundario, no preregistrado:
+    `run_stoch.sh` (tmux `i80s_runner`), iter_80 y base con el muestreo estocástico del rollout en la actual. El sábado, al
     terminar el entrenamiento: `last/` por croc (sin `rl_state.pt`), verificar SHA256, escribir la ruta en
     `model_ready.txt`.
   - Al terminar la cadena: poner al día el árbol de `practicas-Disc` con `main` (hoy solo `refs/remotes/github/main`).
