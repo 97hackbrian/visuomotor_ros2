@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-18 13:50 (base de RL en simulación v2 terminada y analizada; entrenamiento DPPO corriendo desde las 13:20; Isaac Sim 6.0 instalado con Docker rootless en `practicas-Disc`, RTX 4090; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-19 16:40 (DPPO terminó en la iteración 233 por el plazo de las 12:00; 2×2 de validación terminado: DPPO no se distingue de la base en ninguna escena; evaluación final en test corriendo en `practicas-Disc` hasta ~01:30 del 12-20; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -16,9 +16,12 @@
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`), CORRIENDO en `practicas-Disc` desde el 2026-12-17
   21:59 (unidad systemd de usuario `visuomotor-rl-supervisor.service`, cadena `tools/sim/jobs/`).** Entrega del informe:
   **2026-12-20** (`informe_final_visuomotor_cd.tex`, compila; quedan marcas `\pend` que esperan resultados).
-  - **Base TERMINADA 2026-12-18 13:17:48; entrenamiento DPPO corriendo desde las 13:20:57** (run `dppo_v7_sim_v2`,
-    `train_v2` confirmado en `run_config.json`, N = 3, sin `--resume`). Código `f931be0` en `practicas-Disc` hasta el fin
-    de la cadena (opción A del usuario tras la pausa de velocidad 06:32–07:17).
+  - **Entrenamiento DPPO TERMINADO 2026-12-19 12:02:32 en la iteración 233 de 300** (plazo de las 12:00; la extensión
+    a las 15:00 se descartó por decisión del usuario). Run `dppo_v7_sim_v2`, `train_v2`, N = 3, 0 reanudaciones, código
+    `f931be0` (el `-dirty` es solo de resultados sin seguimiento). 431 episodios, 110 éxitos; registros y resumen en
+    `experiments/rl_sim_v2/train_dppo_v7_sim_v2/` (README con la procedencia). `rl_state.pt` queda en `practicas-Disc`
+    para reanudar después de la entrega. **`eval_final_test` corriendo desde las 12:03:20 (ETA ~01:30 del 12-20)**:
+    pedir por croc `rl_test/eval_episodes.csv` y luego `analyze_rl_eval.py`.
   - **Base en test (final, `experiments/rl_sim_v2/eval_v1/base_test/`, análisis en `analysis_base/`):** id 30/100
     (Wilson 21,9–39,6 %), ood_near 2/98 válidos (0,6–7,1 %), ood_far 0/100 (0–3,7 %). 2 `sim_timeout` de la pausa
     excluidos (fallas de infraestructura); 0 `spawn_invalid`; 1 `dropped` en id. Distancia mínima en fracasos: mediana
@@ -114,13 +117,14 @@
     `model_ready.txt`; DPPO en las dos). Columna v7 aceptada (reja de vuelta, luminancia 45,6 vs 45,7).
     **Base en la escena de v7: 25/30; en la actual con el mismo código (`base_now`): 9/30 (16 discordantes a favor de
     v7, McNemar p = 3,1e-5).** Videos en la reconstruida: `experiments/rl_sim_v2/videos/2026-12-18_v7layout/` (6/6).
-    `run_2x2.sh` espera `model_ready.txt`; mientras, `experiments/rl_sim_v2/eval_iter80/run_iter80.sh` (tmux
+    **DPPO (it. 233): 12/30 en la actual (6 vs 3, p = 0,51) y 23/29 en la de v7 (2 vs 3, p = 1; pose 007 `sim_timeout`
+    excluida): sin diferencia con la base. Con DPPO la escena también pesa: de 12 a 23 (12 vs 0).** Análisis:
+    `eval_2x2_val/analyze_2x2.py` → `stats_2x2.json`; tabla en el informe (`tab:2x2`). Antes, `experiments/rl_sim_v2/eval_iter80/run_iter80.sh` (tmux
     `i80_runner`) evaluó iter_80 (determinista): **6/30 en la actual (base 9/30; 0 vs 3 discordantes, p = 0,25) y 18/30
     en la de v7 (base 25/30; 0 vs 7, McNemar exacto p = 0,016): peor que la base.** Secundario, no preregistrado:
     `run_stoch.sh` (tmux `i80s_runner`), iter_80 y base con el muestreo estocástico del rollout (eta 0,5, std 0,04) en
-    la actual: **7/30 y 7/30 (3 vs 3 discordantes, p = 1)**. El sábado, al
-    terminar el entrenamiento: `last/` por croc (sin `rl_state.pt`), verificar SHA256, escribir la ruta en
-    `model_ready.txt`.
+    la actual: **7/30 y 7/30 (3 vs 3 discordantes, p = 1)**. `last/` llegó por croc (SHA256 OK) a
+    `visuomotor_core/outputs/dppo_v7_sim_v2_laptop/last/` (solo lectura).
   - Al terminar la cadena: poner al día el árbol de `practicas-Disc` con `main` (hoy solo `refs/remotes/github/main`).
   - Menores de la sesión del 2026-12-18 (videos de éxito y fracaso hechos: `experiments/rl_sim_v2/videos/2026-12-18/`):
     ver si los `_MarkSprimDirty` salen sin `VIEW_CAMERA`; `timeStamp` de `/isaac/joint_states` en `lite6.usda`;

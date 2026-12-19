@@ -1,0 +1,184 @@
+{
+  "cells": {
+    "base_now": {
+      "n_valid": 30,
+      "n_invalid": 0,
+      "successes": 9,
+      "rate": 0.3,
+      "wilson95": [
+        0.16664748188562525,
+        0.4787578760189556
+      ],
+      "invalid_poses": [],
+      "models": [
+        "base_clipxy1.8_clipxy1.8"
+      ],
+      "git": [
+        "134e6f2"
+      ],
+      "fail_min_dist_median_mm": 40.489999999999995,
+      "fail_lifted_8cm": 0
+    },
+    "base_v7": {
+      "n_valid": 30,
+      "n_invalid": 0,
+      "successes": 25,
+      "rate": 0.8333333333333334,
+      "wilson95": [
+        0.6643564934133498,
+        0.9266345767456822
+      ],
+      "invalid_poses": [],
+      "models": [
+        "base_clipxy1.8_clipxy1.8"
+      ],
+      "git": [
+        "4cf8e10"
+      ],
+      "fail_min_dist_median_mm": 15.06,
+      "fail_lifted_8cm": 2
+    },
+    "rl_now": {
+      "n_valid": 30,
+      "n_invalid": 0,
+      "successes": 12,
+      "rate": 0.4,
+      "wilson95": [
+        0.24590628016444746,
+        0.576796398787843
+      ],
+      "invalid_poses": [],
+      "models": [
+        "rl_clipxy1.8"
+      ],
+      "git": [
+        "6b46292"
+      ],
+      "fail_min_dist_median_mm": 26.509999999999998,
+      "fail_lifted_8cm": 3
+    },
+    "rl_v7": {
+      "n_valid": 29,
+      "n_invalid": 1,
+      "successes": 23,
+      "rate": 0.7931034482758621,
+      "wilson95": [
+        0.6160990944322833,
+        0.9015392985954367
+      ],
+      "invalid_poses": [
+        "id_val_007"
+      ],
+      "models": [
+        "rl_clipxy1.8"
+      ],
+      "git": [
+        "1bab260"
+      ],
+      "fail_min_dist_median_mm": 22.185,
+      "fail_lifted_8cm": 1
+    }
+  },
+  "contrasts": {
+    "scene_in_base": {
+      "a": "base_v7",
+      "b": "base_now",
+      "n_pairs": 30,
+      "a_successes": 25,
+      "b_successes": 9,
+      "a_only": [
+        "id_val_000",
+        "id_val_005",
+        "id_val_006",
+        "id_val_009",
+        "id_val_012",
+        "id_val_014",
+        "id_val_017",
+        "id_val_018",
+        "id_val_020",
+        "id_val_022",
+        "id_val_023",
+        "id_val_024",
+        "id_val_025",
+        "id_val_026",
+        "id_val_027",
+        "id_val_028"
+      ],
+      "b_only": [],
+      "p_mcnemar_exact": 3.0517578125e-05,
+      "both_success": 9,
+      "median_time_to_success_both_s": [
+        22.3,
+        26.083
+      ],
+      "a_faster_in": 6,
+      "p_holm": 9.1552734375e-05
+    },
+    "dppo_in_current_scene": {
+      "a": "rl_now",
+      "b": "base_now",
+      "n_pairs": 30,
+      "a_successes": 12,
+      "b_successes": 9,
+      "a_only": [
+        "id_val_003",
+        "id_val_005",
+        "id_val_014",
+        "id_val_017",
+        "id_val_023",
+        "id_val_025"
+      ],
+      "b_only": [
+        "id_val_004",
+        "id_val_008",
+        "id_val_021"
+      ],
+      "p_mcnemar_exact": 0.5078125,
+      "both_success": 6,
+      "median_time_to_success_both_s": [
+        24.6415,
+        26.383
+      ],
+      "a_faster_in": 4,
+      "p_holm": 1.0
+    },
+    "dppo_in_v7_scene": {
+      "a": "rl_v7",
+      "b": "base_v7",
+      "n_pairs": 29,
+      "a_successes": 23,
+      "b_successes": 24,
+      "a_only": [
+        "id_val_002",
+        "id_val_003"
+      ],
+      "b_only": [
+        "id_val_018",
+        "id_val_020",
+        "id_val_028"
+      ],
+      "p_mcnemar_exact": 1.0,
+      "both_success": 21,
+      "median_time_to_success_both_s": [
+        23.15,
+        22.3
+      ],
+      "a_faster_in": 6,
+      "p_holm": 1.0
+    }
+  },
+  "sensitivity_invalid_as_dppo_failure": {
+    "dppo_in_current_scene": {
+      "n_pairs": 30,
+      "a_only": 6,
+      "b_only": 3,
+      "p": 0.5078125
+    },
+    "dppo_in_v7_scene": {
+      "n_pairs": 30,
+      "a_only": 2,
+      "b_only": 4,
+      "p": 0.6875
+    }
+  }
+}

@@ -317,7 +317,45 @@ de arriba a la derecha y desaparece la franja de sol sobre el pasto. La luminanc
 v7 y 54,6 en la escena actual, y el color medio coincide con el de v7 dentro de 0,2 niveles por canal. Persiste una
 diferencia en el borde derecho, donde la reja ocupa más de la imagen que en v7. En esta escena la política base
 completó 25 de las 30 poses de validación, frente a 8 y 9 en dos corridas en la escena actual (Sección~\ref{sec:base_val}).
-\pend{tabla 2x2 con éxitos, IC de Wilson y los tres contrastes}
+
+La Tabla~\ref{tab:2x2} reúne las cuatro celdas. El efecto grande es el de la escena: la base pasa de 9 a 25 de 30
+(16 pares discordantes, todos a favor de la escena reconstruida; McNemar exacto $p = 3{,}1 \times 10^{-5}$). DPPO no se
+distingue de la base en ninguna de las dos escenas. En la actual completó 12 poses frente a 9 (6 y 3 pares
+discordantes; $p = 0{,}51$). En la reconstruida completó 23 de 29 frente a 24 de esas mismas 29 (2 y 3; $p = 1$). En
+esa celda un episodio de DPPO (pose 007) se perdió porque la simulación dejó de responder; según el protocolo, se
+excluye y su pose sale del pareo. Contarlo como fracaso de DPPO no cambia el resultado (2 y 4; $p = 0{,}69$). Con 30
+pares solo se detectan diferencias grandes, así que estos resultados no descartan un efecto pequeño de DPPO.
+
+Con DPPO el efecto de la escena se repite: pasa de 12 a 23 de 29 (12 pares discordantes, todos a favor de la escena
+reconstruida). Este contraste no estaba previsto y solo se describe. La diferencia entre los dos efectos de DPPO, 3
+poses más que la base en la escena actual y una menos en la reconstruida, va en la dirección de una adaptación a la
+escena actual, pero con 30 poses no se puede probar.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Diseño $2\times2$ en las 30 poses ID de validación (portátil, una simulación, muestreo determinista). Arriba,
+éxitos por celda con su IC de Wilson al 95~\%. Abajo, los tres contrastes previstos: pares discordantes a favor de cada
+modelo o escena, McNemar exacto bilateral y corrección de Holm.}
+\label{tab:2x2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{Escena actual} & \textbf{Escena reconstruida (v7)} \\ \midrule
+Base & 9/30 (30,0~\%; 16,7--47,9~\%) & 25/30 (83,3~\%; 66,4--92,7~\%) \\
+DPPO (iteración 233) & 12/30 (40,0~\%; 24,6--57,7~\%) & 23/29 (79,3~\%; 61,6--90,2~\%) \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.6em}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Contraste} & \textbf{Pares} & \textbf{Discordantes} & $p$ & \textbf{Holm} \\ \midrule
+(1) Escena, en la base (v7 frente a actual) & 30 & 16 / 0 & $3{,}1 \times 10^{-5}$ & $9{,}2 \times 10^{-5}$ \\
+(2) DPPO frente a base, escena actual & 30 & 6 / 3 & 0,51 & 1 \\
+(3) DPPO frente a base, escena reconstruida & 29 & 2 / 3 & 1 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[htbp]
 \centering
