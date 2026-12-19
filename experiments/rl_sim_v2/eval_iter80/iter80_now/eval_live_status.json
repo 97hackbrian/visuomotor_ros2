@@ -1,0 +1,12 @@
+{
+ "phase": "finished",
+ "n_total": 30,
+ "n_done": 30,
+ "model": "rl_iter80_clipxy1.8",
+ "pose_id": "id_val_029",
+ "tier": "id",
+ "eta_s": 0,
+ "updated_utc": "2026-12-19T03:03:24Z",
+ "instance_id": "0",
+ "pose_set": "rl_sim_v2_eval_v1"
+}
