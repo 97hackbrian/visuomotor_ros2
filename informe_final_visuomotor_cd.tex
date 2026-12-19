@@ -339,7 +339,8 @@ el episodio se registra como inválido y se excluye. Si la política empuja el o
 En la evaluación de la base ninguna pose falló la comprobación. Dos episodios de OOD-cerca se perdieron por una
 falla de infraestructura: la simulación se detuvo durante una pausa de la corrida. Se excluyen del análisis y sus
 poses salen del pareo, con lo que OOD-cerca queda con 98 poses.
-\pend{número de poses rechazadas en entrenamiento}
+En el entrenamiento, la comprobación rechazó 7 poses: 5 por objeto inclinado, una por objeto elevado y una porque el
+objeto cayó de la mesa. En los 7 casos la pose siguiente pasó la comprobación.
 
 % =========================================================================
 \section{Método}
@@ -373,7 +374,9 @@ iteración aporta $150 \times 3 \times 10 = 4500$ muestras, que se recorren en 8
 entrenamiento termina en la iteración 300 o el 19 de diciembre a las 12:00, lo que ocurra primero; ese límite se fijó
 antes de empezar. Se evalúa la última iteración completa: no se elige un punto de control mirando resultados. Hay una
 sola semilla de entrenamiento.
-\pend{iteraciones alcanzadas, episodios de entrenamiento y duración total}
+El entrenamiento terminó por el límite de tiempo, en la iteración 233 de 300; las 5 primeras fueron de calentamiento
+del crítico, con el actor congelado. Corrió del 18 de diciembre a las 13:21 al 19 a las 12:03 (22,7~h), sin
+reanudaciones, y completó 431 episodios: 838\,358 pasos de simulación, equivalentes a 11,6~h de tiempo simulado.
 
 \subsection{Criterio de éxito}\label{sec:exito}
 El robot no tiene sensor de fuerza. La sujeción se estima con la diferencia entre la posición medida y la comandada de
@@ -495,7 +498,28 @@ Con el muestreo estocástico del entrenamiento, un análisis que no estaba previ
 completaron 7 de 30 en la escena actual (3 y 3 discordantes; $p = 1$). En la iteración 80, DPPO no mejoraba a la base en
 ninguna de estas condiciones, y en la escena reconstruida la empeoraba.
 
-\pend{curvas: tasa de éxito móvil, KL, fracción recortada, varianza explicada del crítico; episodios totales; poses rechazadas}
+De los 431 episodios de entrenamiento, 110 terminaron con éxito (25,5~\%; IC de Wilson 21,6--29,8~\%). Estos
+episodios usan el muestreo con ruido de exploración y una pose distinta cada uno, así que describen el entrenamiento y
+no sirven como prueba. Por nivel, se completaron 97 de 242 episodios ID (40,1~\%), 3 de 60 de OOD-cerca (5,0~\%),
+ninguno de 85 de OOD-lejos y 10 de 44 en la franja del borde de la envolvente. En ID, la tasa pasó de 14 de 49 en el
+primer quinto de los episodios a 22 de 49 en el último (28,6 y 44,9~\%; IC 17,8--42,4 y 31,9--58,7~\%, que se
+solapan). Los 3 éxitos de OOD-cerca están entre sus últimos 12 episodios.
+
+La política cambió poco en cada actualización (Figura~\ref{fig:train}). La divergencia KL aproximada tuvo una mediana
+de $2{,}7 \times 10^{-5}$ por iteración, muy por debajo del objetivo de 0,05, y la parada temprana por KL no se activó
+nunca. La fracción de muestras recortadas por PPO subió de 0,35 en las primeras 20 iteraciones a 0,40 en las últimas
+20 (medianas). La varianza explicada del crítico cayó bajo cero en 17 iteraciones aisladas, nunca en más de dos
+seguidas, y su mediana en las últimas 20 iteraciones fue 0,82.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{experiments/rl_sim_v2/train_dppo_v7_sim_v2/summary/training_curves_report.pdf}
+\caption{Entrenamiento con DPPO. Arriba a la izquierda, tasa de éxito en ventanas de 50 episodios por nivel, con su
+IC de Wilson al 95~\%; arriba a la derecha, divergencia KL aproximada (media y máximo por iteración); abajo, fracción
+de muestras recortadas y varianza explicada del crítico. La franja gris marca el calentamiento del crítico. Los
+episodios de entrenamiento usan ruido de exploración: las curvas son descriptivas.}
+\label{fig:train}
+\end{figure}
 
 \subsection{Evaluación final}
 \pend{tabla por nivel: éxitos base y RL, Wilson, pares discordantes, diferencia con IC de Newcombe, p de McNemar y de Holm}
@@ -517,7 +541,7 @@ ninguna de estas condiciones, y en la escena reconstruida la empeoraba.
     demostraciones, la base se evalúa en una condición distinta de la de entrenamiento.
     \item \textbf{Simulación sin sincronización con la política.} El retardo de las acciones depende del equipo; los
     resultados valen para el equipo y el número de simulaciones usados.
-    \item \textbf{Presupuesto de interacción.} \pend{episodios de entrenamiento totales}; DPPO se ha reportado con
+    \item \textbf{Presupuesto de interacción.} El entrenamiento usó 431 episodios (838\,358 pasos de simulación); DPPO se ha reportado con
     presupuestos mucho mayores \cite{Ren2025DPPO}.
     \item \textbf{Escena distinta de la de las demostraciones} (sección~\ref{sec:escena}). La comparación entre la base
     y DPPO es válida porque ambas se evalúan en la misma escena. Pero una mejora con DPPO mezclaría dos efectos: aprender

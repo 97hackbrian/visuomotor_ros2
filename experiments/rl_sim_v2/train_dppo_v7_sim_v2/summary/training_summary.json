@@ -1,0 +1,186 @@
+{
+  "run_dir": "experiments/rl_sim_v2/train_dppo_v7_sim_v2/train_logs",
+  "n_sim_instances": 3,
+  "host": "robot_dev",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "git_commit": "f931be0-dirty",
+  "n_resumes": 0,
+  "iterations_planned": 300,
+  "iterations_completed": 233,
+  "warmup_iterations": 5,
+  "env_steps_total": 838358,
+  "macro_steps_total": 104850,
+  "sim_time_total_s": 41917.9,
+  "wall_first_utc": "2026-12-18T16:28:45Z",
+  "wall_last_utc": "2026-12-19T15:02:32Z",
+  "wall_span_h": 22.563055555555554,
+  "wall_per_iteration_s": {
+    "median": 345.43,
+    "p10": 300.77799999999996,
+    "p90": 400.242
+  },
+  "episodes": {
+    "total": 431,
+    "successes": 110,
+    "rate": 0.2552204176334107,
+    "lo": 0.21634749831385852,
+    "hi": 0.2984181807172079,
+    "outcomes": {
+      "success": 110,
+      "time_limit": 319,
+      "dropped": 2
+    },
+    "by_spawn_region": {
+      "id": {
+        "n": 292,
+        "successes": 107,
+        "rate": 0.3664383561643836,
+        "lo": 0.31324005196618604,
+        "hi": 0.4231052178586398
+      },
+      "ring": {
+        "n": 139,
+        "successes": 3,
+        "rate": 0.02158273381294964,
+        "lo": 0.007366814443784942,
+        "hi": 0.06153096146767435
+      }
+    },
+    "by_tier": {
+      "id": {
+        "n": 242,
+        "successes": 97,
+        "rate": 0.40082644628099173,
+        "lo": 0.3410967873216065,
+        "hi": 0.4636554288820523
+      },
+      "margin": {
+        "n": 44,
+        "successes": 10,
+        "rate": 0.22727272727272727,
+        "lo": 0.12841947594917152,
+        "hi": 0.3699235806463633
+      },
+      "ood_far": {
+        "n": 85,
+        "successes": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.04323948381405149
+      },
+      "ood_near": {
+        "n": 60,
+        "successes": 3,
+        "rate": 0.05,
+        "lo": 0.01714950216439568,
+        "hi": 0.1370051647634852
+      }
+    },
+    "first_vs_last": {
+      "id": {
+        "first": {
+          "k": 14,
+          "n": 49,
+          "rate": 0.2857142857142857,
+          "lo": 0.178495944588126,
+          "hi": 0.42408883507780093
+        },
+        "last": {
+          "k": 22,
+          "n": 49,
+          "rate": 0.4489795918367347,
+          "lo": 0.31852841068686644,
+          "hi": 0.5868489178050209
+        }
+      },
+      "ood_near": {
+        "first": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.24249400665524085
+        },
+        "last": {
+          "k": 3,
+          "n": 12,
+          "rate": 0.25,
+          "lo": 0.08894166839405471,
+          "hi": 0.5323053349335657
+        }
+      },
+      "ood_far": {
+        "first": {
+          "k": 0,
+          "n": 17,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.1843181350088518
+        },
+        "last": {
+          "k": 0,
+          "n": 17,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.1843181350088518
+        }
+      },
+      "margin": {
+        "first": {
+          "k": 1,
+          "n": 9,
+          "rate": 0.1111111111111111,
+          "lo": 0.019890887638544907,
+          "hi": 0.434999705576656
+        },
+        "last": {
+          "k": 2,
+          "n": 9,
+          "rate": 0.2222222222222222,
+          "lo": 0.06322510711784671,
+          "hi": 0.5474110308930111
+        }
+      },
+      "total": {
+        "first": {
+          "k": 15,
+          "n": 87,
+          "rate": 0.1724137931034483,
+          "lo": 0.10736292546557002,
+          "hi": 0.26517026873919847
+        },
+        "last": {
+          "k": 28,
+          "n": 87,
+          "rate": 0.3218390804597701,
+          "lo": 0.23300721388145026,
+          "hi": 0.42573890928254654
+        }
+      }
+    },
+    "edge_frac": 0.2,
+    "note": "descriptive only: on-policy training episodes with exploration noise; not a test"
+  },
+  "spawn_rejections": {
+    "total": 6,
+    "episodes_with_rejections": 6,
+    "max": 1
+  },
+  "kl": {
+    "target_kl": 0.05,
+    "median_mean_post_warmup": 2.6610411263542723e-05,
+    "p90_mean_post_warmup": 5.838045785443077e-05,
+    "median_max_post_warmup": 7.88472498243209e-05,
+    "frac_iters_kl_early_stop": 0.0,
+    "frac_iters_kl_mean_above_target": 0.0
+  },
+  "clipfrac": {
+    "median_post_warmup": 0.3832883182913065
+  },
+  "explained_variance": {
+    "median_last": 0.8232746298690671,
+    "n_last": 20
+  },
+  "minibatches_applied_frac": 1.0,
+  "gpu_mem_peak_mb": 698.1
+}
