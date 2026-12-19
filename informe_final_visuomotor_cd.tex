@@ -488,6 +488,13 @@ mínima entre la pinza y el objeto en los fracasos crece con el nivel: mediana d
 104~mm en OOD-lejos. Fuera de la envolvente, la política base casi nunca llega al objeto.
 
 \subsection{Entrenamiento con DPPO}
+Como control intermedio, el punto de control de la iteración 80 se evaluó en el portátil en las 30 poses ID de
+validación, con el mismo protocolo que la base. En la escena actual completó 6 poses, frente a 9 de la base (0 y 3 pares
+discordantes; McNemar exacto $p = 0{,}25$). En la escena reconstruida completó 18, frente a 25 (0 y 7; $p = 0{,}016$).
+Con el muestreo estocástico del entrenamiento, un análisis que no estaba previsto en el diseño, los dos modelos
+completaron 7 de 30 en la escena actual (3 y 3 discordantes; $p = 1$). En la iteración 80, DPPO no mejoraba a la base en
+ninguna de estas condiciones, y en la escena reconstruida la empeoraba.
+
 \pend{curvas: tasa de éxito móvil, KL, fracción recortada, varianza explicada del crítico; episodios totales; poses rechazadas}
 
 \subsection{Evaluación final}
@@ -514,7 +521,9 @@ mínima entre la pinza y el objeto en los fracasos crece con el nivel: mediana d
     presupuestos mucho mayores \cite{Ren2025DPPO}.
     \item \textbf{Escena distinta de la de las demostraciones} (sección~\ref{sec:escena}). La comparación entre la base
     y DPPO es válida porque ambas se evalúan en la misma escena. Pero una mejora con DPPO mezclaría dos efectos: aprender
-    mejor la tarea y adaptarse a la escena nueva. Separarlos exigiría evaluar en la escena original, que no se conservó.
+    mejor la tarea y adaptarse a la escena nueva. La escena con la disposición de v7 (sección~\ref{sec:escena}) permite
+    separarlos en las poses de validación, pero es una reconstrucción y no la escena original: en el borde derecho la
+    reja ocupa más de la imagen que en v7.
     \item \textbf{Sesgo de giros en OOD-lejos} (sección~\ref{sec:entorno}).
 \end{itemize}
 
