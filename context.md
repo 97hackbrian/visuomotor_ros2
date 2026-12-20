@@ -1081,6 +1081,49 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *Pausar sin perder:* el supervisor se detiene con `systemctl --user stop` sin pasar al siguiente trabajo, y la
       evaluación reanuda desde sus CSV (se repiten solo los episodios en curso).
 
+65. **La escena cambió después de grabar v7 y explica casi todos los fracasos de la base (2026-12-18):**
+    - *Síntoma:* con el entorno ya corregido (lección 63), la base completaba solo 8 de 30 poses ID de validación.
+    - *Diagnóstico:* el usuario recordó haber movido el robot o las plantas. Se compararon los primeros cuadros de 12
+      demostraciones con la vista actual en HOME: desapareció la reja del fondo y la mesa recibe un 19 % más de luz.
+    - *Prueba:* se reconstruyó la disposición de v7 en una copia de la escena, sin mover el robot ni las luces. La base
+      pasó de 9 a 25 de 30 (16 pares discordantes, todos a favor de la reconstruida; p = 3×10⁻⁵).
+    - *Regla:* antes de atribuir los fracasos a la política o al RL, comparar lo que ve la cámara con las demostraciones.
+      Si el RL se entrena en una escena distinta, separar con un diseño 2×2 (modelo × escena) fijado de antemano.
+
+66. **Puntos de control intermedios y curvas de entrenamiento no anticipan la evaluación (2026-12-19):**
+    - iter_80, con ~37 % de éxito en la caja de v7 durante el entrenamiento, quedó peor que la base en validación: 6
+      frente a 9 de 30 en la escena actual y 18 frente a 25 en la reconstruida (p = 0,016). Con el muestreo estocástico
+      del entrenamiento, empate (7 y 7).
+    - El modelo final (iteración 233) sí mejoró en test. Se evalúa la última iteración fijada de antemano; un punto
+      intermedio malo no es motivo para cortar ni para elegir otro.
+    - Al usuario se le avisa de "mejora" solo con una evaluación sin ruido por encima de la base, no con curvas de
+      entrenamiento.
+
+67. **Resultado de la campaña y decisiones de cierre (2026-12-19/20):**
+    - En test, ID: 46 frente a 30 de 100 (+16 pp, IC 6,0–25,5; McNemar exacto con Holm p = 0,011). OOD-cerca 2 frente a
+      2, OOD-lejos 0 frente a 0. Con recompensa dispersa no hubo señal fuera de la envolvente: 3 éxitos en 145
+      episodios de entrenamiento en OOD.
+    - En la escena reconstruida, DPPO no mejoró a la base (23/29 frente a 24/29). Parte de la ganancia puede ser
+      adaptación visual a la escena de entrenamiento.
+    - El plazo del entrenamiento no se alargó. Cálculo: ~30 iteraciones más no cambian la conclusión con ese ruido de
+      evaluación, y alargarlo suma una desviación del protocolo. Mecánica (por si hace falta): el supervisor lee
+      `TRAIN_DEADLINE` una sola vez. Se detiene con `systemctl --user stop` (`KillMode=process`, trap TERM con salida
+      0, sin `OnFailure`), se crea `STOP` a la hora nueva y se vuelve a arrancar.
+    - Registro completo: conocimiento 26.
+
+68. **Una instancia de Isaac puede perder la física sin colgarse; operación entre dos equipos (2026-12-20):**
+    - *Firma del fallo:* `spawn_invalid (fell)` con dz ≈ −0,39 m, `dropped` en menos de 5 s con elevación de hasta 1 m
+      y sin contacto, `ood_dist_m` absurdos y éxitos con la pinza a más de 10 cm. `eval_policies_sim.py` solo se detiene
+      ante `sim_timeout` seguidos, así que la instancia siguió 29 episodios.
+    - *Qué hacer:* revisar la instancia al primer `fell`. Repetir todos los episodios afectados desde el inicio del
+      fallo, sin mirar su resultado, en instancias nuevas y en una carpeta aparte, sin tocar el CSV original. Reportar la
+      exclusión como sensibilidad.
+    - *`-dirty` en `run_config.json`:* sale de `git status --porcelain`, que incluye los archivos sin seguimiento. Para
+      saber si cambió el código, comparar `install/` y el árbol con el commit.
+    - *croc:* fijar el relay en el emisor y en el receptor, recibir en una carpeta nueva y comprobar con
+      `sha256sum -c`.
+    - *Coordinación:* un mensaje de otra sesión no es la aprobación del usuario. Sus decisiones se citan textualmente.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.
@@ -1146,7 +1189,9 @@ El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
    medir la odometría contra el xArm5 y un tablero ChArUco, calibrar cámara–brida (rotación y traslación), elegir el
    estimador con datos, recolector v2 (sellos de tiempo, poses nulas rechazadas, odometría reiniciada por episodio,
    guía de inicio en HOME3, done verificado) y piloto antes de la toma completa.
-3. **Fine-Tuning con DPPO RL:** Aplicar optimización sobre el checkpoint base bajo las mismas semillas espaciales.
+3. **Fine-Tuning con DPPO RL:** hecho en simulación v2 (lecciones 63–68, conocimiento 26): +16 pp en ID en la escena de
+   entrenamiento, sin cambio en OOD. Siguiente: entrenar en la escena reconstruida o con variaciones de luz y fondo,
+   varias semillas, y más presupuesto o recompensa con forma para OOD.
 4. **Comparativa Cuantitativa y Gráficas de Paper:** Generar tablas estadísticas (DP vs. DP+RL) y figuras vectoriales (PDF/PNG 300 DPI) para publicación.
 5. **Incorporación de Demostradores SOTA:** Explorar generación de datasets con MPC/cuRobo y control de impedancia compliante.
 6. **Transferencia Sim-to-Real y Políticas Residuales (ResiP / TRANSIC):** Validación experimental de Co-Fine-Tuning visual (LoRA en ResNet-18) y arquitectura residual reactiva ($\pi_{\text{res}}$) sobre el espacio cartesiano de alto nivel del xArm Lite6.

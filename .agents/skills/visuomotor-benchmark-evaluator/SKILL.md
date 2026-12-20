@@ -195,3 +195,15 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/replot_benchmark.py
 | **Distancia mínima reportada $\approx 80\text{ mm}$ en agarre** | Se midió desde la brida y no desde el TCP. | Verificar que `GymROS2Env` proyecte el vector director con $\mathbf{tcp\_offset\_z} = 0.079\text{ m}$. |
 | **Procesos duplicados compitiendo por `/target_frame_raw`** | Sesiones anteriores en segundo plano no terminadas. | Ejecutar `./tools/sim/run_headless_system.sh stop` o `kill -9 <PID>`. |
 | **VRAM saturada tras cancelar benchmark con Ctrl+C** | El proceso de Isaac Sim no capturó SIGINT en modo GUI. | Ejecutar inmediatamente `./tools/sim/run_headless_system.sh stop` para limpiar la GPU. |
+
+## 9. Evaluación preregistrada de RL en simulación v2 (2026-12-20)
+
+- Herramienta actual para base frente a RL: `tools/sim/analyze_rl_eval.py`. Tasas con Wilson, McNemar exacto pareado,
+  diferencia con IC de Newcombe, Holm sobre los niveles, Kaplan-Meier con log-rank, Hodges-Lehmann en pares con éxito y
+  regresión logística contra `ood_dist_m`. Excluye `sim_timeout`/`spawn_invalid` y saca la pose del pareo. Comando 57 de
+  `AGENTS.md`.
+- Para separar el efecto del modelo del de la escena: diseño 2×2 (modelo × escena) con 3 contrastes y Holm
+  (`experiments/rl_sim_v2/eval_2x2_val/analyze_2x2.py`); la interacción solo se describe si hay 30 pares.
+- Puntos intermedios: evaluarlos como control, nunca para elegir el modelo; se evalúa `last/`.
+- `grasped`/`is_clamped` se activa al cerrar en el aire: reportar elevación ≥ 8 cm y distancia mínima pinza–objeto.
+- Resultado de referencia: conocimiento 26 (ID +16 pp, Holm 0,011; sin cambio en OOD).

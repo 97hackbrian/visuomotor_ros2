@@ -463,6 +463,31 @@ El nodo de inferencia implementa dos capas independientes de detención:
       `docker/isaac/README.md` y `docker/isaac/README_DOCKER_ROOTLESS.md` (configuración
       del host); conocimiento 24; lección 61 de `context.md`.
 
+
+29. **Campaña DPPO en simulación v2 y su resultado (2026-12-17 → 2026-12-20, informe final de Ciencia de Datos):**
+    - *Diseño:*
+      - DP base `train_500_dataV7_fixed` ajustada con DPPO en `practicas-Disc` (N = 3).
+      - Poses preregistradas (`experiments/rl_sim_v2/eval_poses/v1/`): 100 de test y 30 de validación por nivel (id,
+        ood_near, ood_far).
+      - McNemar exacto pareado, IC de Newcombe y Holm sobre los 3 niveles (`tools/sim/analyze_rl_eval.py`).
+      - Se evalúa `last/`; la regla de parada es 300 iteraciones o un plazo fijado de antemano.
+    - *Resultado en test:*
+      - ID: 46/100 frente a 30/100 (+16 pp, IC 6,0–25,5; Holm p = 0,011).
+      - ood_near: 2/100 frente a 2/98. ood_far: 0/100 frente a 0/100.
+      - El entrenamiento llegó a 233 iteraciones y 431 episodios.
+    - *Escena:*
+      - La escena de Isaac cambió después de grabar v7 (fondo y luz). En una reconstrucción de la disposición de v7, la
+        base pasa de 9/30 a 25/30 en validación, y DPPO no la mejora ahí.
+      - La ganancia vale para la escena de entrenamiento; parte puede ser adaptación visual (diseño 2×2,
+        `experiments/rl_sim_v2/eval_2x2_val/`).
+    - *Reglas que quedan:*
+      1. Comparar lo que ve la cámara con las demostraciones antes de culpar a la política.
+      2. Avisar de "mejora" solo con una evaluación sin ruido sobre la base, nunca con curvas de entrenamiento.
+      3. Si una instancia de Isaac pierde la física, repetir todos los episodios afectados sin mirar su resultado,
+         en una carpeta aparte, y reportar la exclusión como sensibilidad.
+      4. Los archivos pesados entre equipos van por croc, con relay fijo y `SHA256SUMS`.
+    - *Memoria Modular:* `.agents/knowledge/26_dppo_sim_v2_campaign_results.md` (y 25); lecciones 63–68 de `context.md`.
+
 ---
 
 ## 7. Comandos de Referencia Rápida
@@ -692,6 +717,14 @@ tools/xarm5/real_trials/trial_tmux.sh up                                    # ve
 MAX_S=90 Z_MIN=0.15 MODEL_DIR=/tmp/vtrials/models/T3_e35 tools/xarm5/real_trials/trial_tmux.sh run "mesa centro"
 tools/xarm5/real_trials/trial_tmux.sh wait 270                              # en segundo plano; un solo aviso
 tools/xarm5/real_trials/trial_tmux.sh down
+
+# 57. RL en simulación: resumen del entrenamiento DPPO y análisis pareado de la evaluación (McNemar exacto, Newcombe, Holm, Kaplan-Meier)
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/summarize_rl_training.py --run-dir <run>/train_logs --out-dir <run>/summary
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/analyze_rl_eval.py --csv <base_test>/eval_episodes.csv <rl_test>/eval_episodes.csv --split test --reference base_clipxy1.8 --train-run rl_clipxy1.8=<run>/train_logs --out-dir <analysis>
+
+# 58. Diseño 2x2 (modelo x escena) en validación y archivos pesados entre equipos por croc (relay fijo; recibir en carpeta nueva)
+docker exec -u 1000 -w /ros/experiments/rl_sim_v2/eval_2x2_val visuomotor_ros2 python3 analyze_2x2.py
+CROC_SECRET=<código> croc --yes --overwrite --relay 4.getcroc.com:9009 --out <carpeta_nueva> && (cd <carpeta_nueva> && sha256sum -c SHA256SUMS)
 ```
 
 ---

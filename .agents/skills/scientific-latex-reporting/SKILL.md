@@ -205,3 +205,16 @@ En robótica manipuladora con políticas generativas, las métricas de desempeñ
    - Forzar que la sección de referencias (`\printbibliography`) comience en una página nueva e independiente al final del manuscrito, garantizando que el título quede en la línea 1 y sin desbordes huérfanos.
 3. **Auditoría de Compilación:**
    - Verificar siempre: `0 errors, 0 warnings de overfull hbox` mediante `pdflatex` y `biber`.
+
+## 6. Lecciones del informe final de Ciencia de Datos (2026-12-20)
+
+- **Comentarios del profesor (aplicados):** tono simple, sin frases que suenen a IA, nada más allá de lo que dicen los
+  datos, suficientes episodios y la prueba estadística prevista desde el inicio.
+- **Marcas `\pend{...}`:** el borrador se escribe antes de tener resultados, con marcas rojas en cada número que falta.
+  Se llenan solo desde CSV versionados y se compila hasta que no quede ninguna.
+- **Resultados nulos y confusores:** se escribe "no hay evidencia de diferencia" con su IC, y se declara lo que no se
+  pudo separar (escena frente a tarea), cualquier desviación del protocolo y las fallas de infraestructura, con el
+  análisis de sensibilidad.
+- **Figuras y tablas:** las del análisis se generan en inglés (Agg, 300 DPI, PNG + PDF) y se versionan con
+  `git add -f` (`*.pdf` está en `.gitignore`). En tablas anchas, `\setlength{\tabcolsep}{4pt}` antes que
+  `\resizebox`. Compilar con pdflatex ×2, biber y pdflatex, y comprobar 0 referencias indefinidas y 0 Overfull.

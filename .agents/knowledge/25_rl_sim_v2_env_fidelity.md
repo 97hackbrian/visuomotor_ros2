@@ -170,6 +170,8 @@ ventana y el reloj no explican la diferencia con el 8/10 de octubre.
 
 ## Resultado final de la campaña DPPO v2 (2026-12-20)
 
+Registro completo (diseño, tablas, archivos, decisiones y lecciones): conocimiento 26.
+
 - **Test (300 poses, N = 3, `practicas-Disc`):** ID 46/100 con DPPO (iteración 233) frente a 30/100 con la base: +16,0 pp
   (Newcombe 6,0–25,5), McNemar exacto p = 0,004, Holm 0,011. Fuera de la envolvente no hay cambio: ood_near 2/100
   frente a 2/98, ood_far 0/100 frente a 0/100. DPPO no es más rápido; gana porque sigue sumando éxitos entre ~25 y 45 s,

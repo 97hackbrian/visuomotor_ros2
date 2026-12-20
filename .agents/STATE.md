@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-20 05:00 (DPPO en simulación terminado: en test, ID 46/100 frente a 30/100, Holm 0,011, sin cambio fuera de la envolvente; informe final completo; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-20 ~06:00 (campaña DPPO en simulación cerrada e informe final completo; base de conocimientos, `context.md` 65–68, `AGENTS.md` §29, skills y ADR de CBM §19 al día; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -33,16 +33,11 @@
     `rl_test/` y `chain_logs/` sin seguimiento chocan con lo que ya está en `main`.
   - Siguiente, si se sigue: DPPO en la escena reconstruida o con variaciones de luz y fondo, más semillas, reanudar
     desde `last/`.
-  - Configuración (`rl_training_params.yaml`): recorte de x0 ±1,8 solo en x e y, `n_action_steps` 8, 150 macro-pasos por
-    entorno e iteración, lote 256, `gamma_macro` 0,999, regiones `train_v2` (pesos 2:1, id 56 %, ood_near 15 %,
-    ood_far 19 %, franja 10 %; las fija el trabajo con `REGIONS`, el YAML sigue con `train_v1` 1:2 como valor por
-    defecto). Cambiado el 2026-12-18 antes de empezar, con los fallos de la base en la prueba: en ID se acerca y no
-    levanta; a > 5 mm del casco no se acerca, sin señal con éxito disperso. `respawn_mode always`; una semilla; se evalúa `last/`, sin elegir punto de control por resultados.
+  - Configuración y registro completo de la campaña: conocimiento 26 (regiones `train_v2` 2:1 fijadas por el job con
+    `REGIONS`; el YAML sigue con `train_v1` por defecto).
   - Salidas de prueba `smoke_dppo_v2_20261217` y `smoke2_dppo_v2_20261217` (lección 63): se borran con registro cuando
     el usuario lo pida.
-  - Base en las 30 poses ID de validación (portátil): 8/30 (Wilson 14–44 %). `grasped` no mide agarre (conocimiento 25 §5).
-  - Atajo en v7: el inicio del robot está correlacionado con la pose del objeto (r = 0,975 en x y 0,941 en y); se evalúa
-    desde HOME y se cuenta como limitación. Entorno vs. lazo de v7 y sondas: conocimiento 25.
+  - `grasped` no mide agarre (conocimiento 25 §5). Atajo inicio-objeto de v7 (r = 0,975/0,941): limitación declarada.
   - Temporal que se borra con registro (pendiente del OK): `datasets/_tmp_v7_done_fixed_stride10.zarr`.
 - **Velocidad de la simulación (conocimiento 25 §7):** ~0,30–0,36× en headless y con ventana; un paso de física por
   cuadro y un hilo de render de Kit al 100 %; DLSS/eco/resolución no la cambian. Pasar a ≥ 1× (separar render y física,

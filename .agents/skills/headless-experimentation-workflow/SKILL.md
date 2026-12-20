@@ -116,3 +116,18 @@ docker exec -u 1000:1000 -w /ros visuomotor_ros2 python3 tools/visualize_dataset
     --out-dir datasets/visualizations_v8 \
     --save-gif --h264
 ```
+
+## 5. Evaluaciones largas con varias instancias (lecciones de la campaña DPPO v2, 2026-12-20)
+
+- **Vigilar la física de cada instancia, no solo que responda.** Una instancia puede perder la física sin colgarse:
+  `spawn_invalid (fell)` con dz ≈ −0,39 m, `dropped` en < 5 s con elevación de hasta 1 m sin contacto y éxitos con la
+  pinza a > 10 cm. `eval_policies_sim.py` solo corta ante `sim_timeout` seguidos. Ante el primer `fell`, revisar esa
+  instancia (`eval_d<dominio>.csv`).
+- **Repetir, no maquillar:** los episodios desde el inicio del fallo se repiten todos, sin mirar su resultado, con
+  instancias nuevas y en una carpeta aparte (`--poses` con solo esas poses: la semilla depende de (semilla, pose,
+  macro-paso), así que se conservan los mismos números aleatorios). El CSV original no se toca; la exclusión se reporta
+  como sensibilidad. Ejemplo: `experiments/rl_sim_v2/eval_v1/rl_test_rerun_d42/` (conocimiento 26 §7).
+- **Seguimiento en el portátil:** `eval.log` pasa por `grep -v WARN` con búfer de bloque y puede verse vacío; el avance
+  está en el CSV de la celda y en las líneas "[Respawn] Movido" de `sim_launch`.
+- **Antes de evaluar una política visual, comparar la vista de la cámara con las demostraciones:** un cambio de fondo y
+  de luz en la escena explicó casi todos los fracasos de la base (9/30 frente a 25/30 en la escena reconstruida).

@@ -2,7 +2,8 @@
 
 Registro de decisiones de arquitectura y operación, cargado en codebase-memory-mcp (CBM). Fuentes: `AGENTS.md`,
 `.agents/STATE.md` §3 y §5, `.agents/knowledge/16`–`22`, la configuración del índice (§11), el mapa del sistema por
-etapa (§12), la recolección en Free-Drive (§13) y la profundidad como entrada (§14) y T1/T3 en el robot (§15). Estado al 2026-12-08.
+etapa (§12), la recolección en Free-Drive (§13) y la profundidad como entrada (§14), T1/T3 en el robot (§15), Isaac Sim
+rootless (§16), RL en simulación v2 (§17–§19, conocimiento 25 y 26). Estado al 2026-12-20.
 Las fuentes mandan: si este ADR y una fuente discrepan, vale la fuente y se corrige la sección con
 `manage_adr` (`set_sections`). Cada entrada: decisión, por qué, cómo aplicar y fuente. Copia versionada:
 `.codebase-memory/adr.md` (ver ADR-100).
@@ -553,3 +554,30 @@ lección 61.
   `/isaac/joint_states` en `lite6.usda`, que hoy sigue al RTF. Exige rehacer la evaluación de la base.
 - Lanzador: `ISAAC_LAUNCHER=streaming|nowindow|gui`, `FORCE_RTX_FLAGS`, `SPEED_PROBE*`, `VIEW_CAMERA`; por defecto, igual
   que antes. Detalle: conocimiento 25 §6–§8, lección 64.
+
+## 19. Resultado de la campaña DPPO v2 y decisiones de cierre (2026-12-20)
+
+- **Resultado (test, 300 poses, N = 3):**
+  - ID: 46/100 frente a 30/100 (+16 pp, Newcombe 6,0–25,5; McNemar exacto p = 0,004, Holm 0,011).
+  - ood_near: 2/100 frente a 2/98. ood_far: 0/100 frente a 0/100.
+  - Entrenamiento: 233 iteraciones y 431 episodios; cortó el plazo del 2026-12-19 12:00.
+  - Análisis en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
+- **Escena (decisión 2026-12-18, aprobada por el usuario):** diseño 2×2 modelo × escena en validación, con la
+  disposición de v7 reconstruida (`new_world_3_v7layout.usda`).
+  - Base: 9/30 en la actual y 25/30 en la reconstruida.
+  - DPPO: 12/30 en la actual y 23/29 en la reconstruida.
+  - Por qué: la escena cambió después de grabar v7 (fondo y luz), y la ganancia de DPPO puede ser adaptación visual.
+  - Cómo aplicar: comparar lo que ve la cámara con las demostraciones antes de culpar a la política.
+- **Plazo del entrenamiento (2026-12-19):** no se alargó, por recomendación aceptada por el usuario. Unas 30 iteraciones
+  más no cambian la conclusión, y alargarlo suma una desviación del protocolo. Mecánica para hacerlo sin reiniciar el
+  nodo: conocimiento 26 §3.
+- **Falla de física en una instancia (2026-12-20):** los 29 episodios afectados se repitieron con instancias nuevas, con
+  OK del usuario y sin mirar su resultado (`rl_test_rerun_d42/`, 29/29 time_limit). La exclusión queda como
+  sensibilidad.
+  - Cómo aplicar: revisar la instancia al primer `spawn_invalid (fell)`; repetir, no excluir a ciegas.
+- **Operación entre equipos:** croc con relay fijo y `SHA256SUMS`, recibiendo en una carpeta nueva; el modelo se copia
+  de solo lectura.
+  - Un mensaje de otra sesión no es la aprobación del usuario. El 2026-12-20 el usuario delegó en la sesión del portátil
+    la coordinación del cierre.
+  - `visuomotor-rl-supervisor` quedó deshabilitada; para reanudar desde `last/`, cambiar `TRAIN_DEADLINE`/`ITERATIONS`.
+- Fuente: conocimiento 26, lecciones 65–68 de `context.md`, `AGENTS.md` §29.
