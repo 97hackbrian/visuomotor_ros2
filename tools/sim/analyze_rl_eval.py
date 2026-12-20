@@ -847,7 +847,7 @@ def make_figures(res: dict, rows: List[dict], out_dir: str):
     ax.set_xticklabels([f"{s}\n(n={pm[mlist[0]][s]['success']['n']})" for s in strata])
     ax.set_ylabel("Success rate (%)")
     ax.set_ylim(0, 105)
-    ax.set_title(f"Success rate by model and tier (95% Wilson CI) — {ps}")
+    ax.set_title(f"Success rate by model and tier (95% Wilson CI), {ps}")
     ax.legend(title="Model")
     ax.grid(axis="y", alpha=0.3)
     _save(fig, out_dir, "fig_success_by_tier")
@@ -871,7 +871,7 @@ def make_figures(res: dict, rows: List[dict], out_dir: str):
         ax.grid(alpha=0.3)
     axes[0].set_ylabel("Episodes with success, 1 − S(t) (%)")
     axes[-1].legend(title="Model")
-    fig.suptitle(f"Time to success (Kaplan–Meier, failures censored at limit) — {ps}", y=1.04)
+    fig.suptitle(f"Time to success (Kaplan-Meier, failures censored at limit), {ps}", y=1.04)
     _save(fig, out_dir, "fig_km_time_to_success")
 
     # (c) éxito vs ood_dist_m
@@ -895,7 +895,7 @@ def make_figures(res: dict, rows: List[dict], out_dir: str):
     ax.set_xlabel("Distance outside demonstration coverage, ood_dist_m (m)")
     ax.set_ylabel("Success rate (%)")
     ax.set_ylim(-3, 105)
-    ax.set_title(f"Success vs. distance outside coverage (95% Wilson CI) — {ps}")
+    ax.set_title(f"Success vs. distance outside coverage (95% Wilson CI), {ps}")
     ax.grid(alpha=0.3)
     ax.legend(title="Model")
     _save(fig, out_dir, "fig_success_vs_ood_dist")
@@ -919,7 +919,7 @@ def make_figures(res: dict, rows: List[dict], out_dir: str):
         ax.set_title(f"{s} (n={pm[mlist[0]][s]['success']['n']})")
     axes[0].set_ylabel("Episodes (%)")
     axes[-1].legend(title="Outcome", loc="center left", bbox_to_anchor=(1.0, 0.5))
-    fig.suptitle(f"Outcome breakdown by model and tier — {ps}", y=1.04)
+    fig.suptitle(f"Outcome breakdown by model and tier, {ps}", y=1.04)
     _save(fig, out_dir, "fig_outcomes")
 
 

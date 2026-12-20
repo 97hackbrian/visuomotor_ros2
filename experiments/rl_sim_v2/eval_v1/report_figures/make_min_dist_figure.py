@@ -68,7 +68,7 @@ def main():
     ax0.set_xscale("log")
     ax0.set_xlim(0.3, 300)
     ax0.set_ylim(0, 1)
-    ax0.set_xlabel("Distancia mínima TCP–objeto en el episodio [mm]")
+    ax0.set_xlabel("Distancia mínima TCP-objeto en el episodio [mm]")
     ax0.set_ylabel("Fracción acumulada de episodios")
     ax0.grid(alpha=0.25, lw=0.5, which="both")
     h = [Line2D([], [], color=tcol[t], lw=1.6, label=lab) for t, lab in tiers]

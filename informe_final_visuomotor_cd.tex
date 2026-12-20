@@ -105,6 +105,7 @@
 % 8. BIBLIOGRAFÍA E HIPERVÍNCULOS
 % =========================================================================
 \usepackage[backend=biber, style=ieee, url=false]{biblatex}
+\DeclareQuotePunctuation{}
 \addbibresource{references.bib}
 
 \usepackage{hyperref}
@@ -133,7 +134,7 @@
 \title{
     \vspace{-1.5cm}
     \Large \textbf{Proyecto del curso: Ciencia de Datos} \\
-    \large Universidad Católica del Norte --- Departamento de Ingeniería de Sistemas y Computación \\
+    \large Universidad Católica del Norte, Departamento de Ingeniería de Sistemas y Computación \\
     \vspace{0.3cm}
     \huge \textbf{Fine-Tuning a Visuomotor Diffusion Policy with Online Reinforcement Learning (DPPO) for Simulated Robotic Tool Pick-Up} \\
     \vspace{0.25cm}
@@ -156,7 +157,7 @@ que se grabaron las demostraciones; se corrigieron y se verificaron reproduciend
 final usa 300 poses de prueba fijadas antes de entrenar, repartidas en tres niveles según su distancia a la zona cubierta
 por las demostraciones, con diseño pareado y la prueba exacta de McNemar con corrección de Holm.
 En las 100 poses de prueba dentro de la zona de las demostraciones, el modelo ajustado completó la tarea en 46 y la
-base en 30: una diferencia de 16 puntos porcentuales (intervalo de confianza, IC, al 95~\% 6,0--25,5; $p = 0{,}011$ con Holm).
+base en 30: una diferencia de 16 puntos porcentuales (intervalo de confianza, IC, al 95~\% 6,0 a 25,5; $p = 0{,}011$ con Holm).
 Fuera de esa zona no hubo diferencia: 2 de 100 frente a 2 de 98 en las poses cercanas a ella (OOD-cerca) y ningún éxito
 en las lejanas (OOD-lejos). La escena actual tiene otro fondo y otra
 luz que la de las demostraciones. En una reconstrucción de la escena original, la base completó 25 de 30 poses de
@@ -186,7 +187,7 @@ diferencias, que el entrenamiento por refuerzo no estaba funcionando como se esp
 reproducía el lazo de control de las demostraciones. Este informe repite el experimento con esos problemas corregidos y
 con un diseño estadístico fijado de antemano.
 
-La propuesta planteaba como experimento base ``DDIM frente a DDIM+PPO''. Con la terminología de este informe, los dos
+La propuesta planteaba como experimento base «DDIM frente a DDIM+PPO». Con la terminología de este informe, los dos
 modelos son la misma Diffusion Policy muestreada con DDIM: la política base, entrenada solo por BC, y la política
 ajustada con DPPO, que es PPO aplicado a la cadena de eliminación de ruido. El error cuadrático medio (MSE) de las
 acciones frente a las demostraciones, que sugería la revisión de la propuesta, no se usa como variable de resultado: el
@@ -278,7 +279,7 @@ Por estas razones los resultados anteriores se descartan y el experimento se rep
 
 También se corrigen aquí las descripciones del método de ese informe. La política es una Diffusion Policy entrenada con
 el objetivo de DDPM; DDIM es solo el muestreador. El crítico es un perceptrón multicapa sobre los rasgos del codificador
-visual de la base, no un \textit{Vision Transformer}. El término llamado allí ``de imitación'' es una regularización
+visual de la base, no un \textit{Vision Transformer}. El término llamado allí «de imitación» es una regularización
 hacia la U-Net base que no usa demostraciones. El \textit{spatial softmax} entrega 32 puntos clave (64 coordenadas) por
 imagen. Los diagramas y la configuración de esta corrida (pasos de la cadena ajustados, acciones ejecutadas por
 inferencia, recompensa) están en las secciones~\ref{sec:datos} y~\ref{sec:metodo}.
@@ -334,7 +335,7 @@ normalizan con media y desviación estándar, y las acciones se llevan a $[-1, 1
 
 En el marco de la base del robot, los objetos de las demostraciones cubren $x \in [0{,}196;\,0{,}313]$~m,
 $y \in [-0{,}228;\,0{,}273]$~m y todos los giros del objeto. La envolvente convexa de esas posiciones define la zona
-``dentro de la distribución'' de este estudio.
+«dentro de la distribución» de este estudio.
 
 \subsection{Correlación entre la pose inicial del robot y la del objeto}\label{sec:atajo}
 El recolector aleatorizaba la pose inicial del robot ($x \pm 5$~cm, $y \pm 10$~cm, giros $\pm 0{,}1$~rad) y la del
@@ -359,7 +360,7 @@ latencia de inferencia multiplicada por el RTF; depende del equipo. Por eso el e
 ambos modelos se hacen en el mismo equipo y con el mismo número de simulaciones en paralelo.
 En el equipo final (RTX~4090, 3 simulaciones en paralelo), la inferencia de la política base tarda 28,3~ms de pared
 (mediana, 10 pasos de DDIM, medida con la GPU libre) y el RTF por simulación durante la evaluación de la base fue de
-0,22 (mediana por episodio; 0,19--0,23 entre los percentiles 10 y 90). El retardo de cada acción es entonces de unos
+0,22 (mediana por episodio; 0,19 a 0,23 entre los percentiles 10 y 90). El retardo de cada acción es entonces de unos
 6~ms simulados, el 12~\% del período de control.
 
 \subsection{Diferencias con el lazo de las demostraciones}\label{sec:lazo}
@@ -375,7 +376,7 @@ Tabla~\ref{tab:entorno} resume las diferencias encontradas; cada corrección es 
 \begin{tabularx}{\linewidth}{@{}lXX@{}}
 \toprule
 \textbf{Aspecto} & \textbf{Antes} & \textbf{Corrección} \\ \midrule
-Período de control & una acción por imagen (cámara a $\sim$45~Hz): 2,2 veces más rápido que las demostraciones & 50~ms de tiempo simulado \\
+Período de control & una acción por imagen (cámara a unos 45~Hz): 2,2 veces más rápido que las demostraciones & 50~ms de tiempo simulado \\
 Cámara & 256$\times$256 nativa (otro campo visual) & 1280$\times$720 reducida por promedio de área \\
 Tópico de la pose objetivo & pasaba por un suavizador (hasta 46~mm de atraso) & directo al controlador, como el experto \\
 Cuaternión del estado & signo crudo ($q_w < 0$ en el 75~\% de los pasos) & hemisferio $q_w \ge 0$, como en los datos \\
@@ -387,7 +388,7 @@ Umbral de cierre de la pinza & $-0{,}001$ (cerraba en el aire) & $-0{,}005$, pun
 \end{table}
 
 \textbf{Verificación.} Se reprodujeron en el entorno 8 demostraciones con sus acciones grabadas, con el objeto donde lo
-tomó el experto: en las 8 la pinza tomó el objeto a 0,6--2,5~mm y lo levantó 23--31~cm. El controlador, identificado
+tomó el experto: en las 8 la pinza tomó el objeto a 0,6 a 2,5~mm y lo levantó 23 a 31~cm. El controlador, identificado
 con las mismas acciones, sigue los estados grabados con 1,3~mm y 0,9° de error mediano (antes de corregirlo: 5,4~mm y
 10°).
 
@@ -447,8 +448,8 @@ modelo o escena, McNemar exacto bilateral y corrección de Holm.}
 \begin{tabular}{@{}lcc@{}}
 \toprule
  & \textbf{Escena actual} & \textbf{Escena reconstruida (v7)} \\ \midrule
-Base & 9/30 (30,0~\%; 16,7--47,9~\%) & 25/30 (83,3~\%; 66,4--92,7~\%) \\
-DPPO (iteración 233) & 12/30 (40,0~\%; 24,6--57,7~\%) & 23/29 (79,3~\%; 61,6--90,2~\%) \\
+Base & 9/30 (30,0~\%; 16,7 a 47,9~\%) & 25/30 (83,3~\%; 66,4 a 92,7~\%) \\
+DPPO (iteración 233) & 12/30 (40,0~\%; 24,6 a 57,7~\%) & 23/29 (79,3~\%; 61,6 a 90,2~\%) \\
 \bottomrule
 \end{tabular}
 
@@ -474,12 +475,12 @@ Abajo: luminancia media de 12 demostraciones y de 10 vistas de cada escena, y la
 
 \subsection{Comprobación del objeto tras aparecer}
 El objeto es una herramienta alargada: una tijera de poda. En algunas poses cerca del borde lateral de la mesa, con la herramienta girada más
-de $\sim$140°, cae al suelo o queda inclinada; cerca de la base del robot, con giros de más de 120°, queda inclinada
-7--14°. Un episodio así es imposible y no debe contarse como falla de la política. Tras cada aparición, el entorno
+de unos 140°, cae al suelo o queda inclinada; cerca de la base del robot, con giros de más de 120°, queda inclinada
+7 a 14°. Un episodio así es imposible y no debe contarse como falla de la política. Tras cada aparición, el entorno
 compara la altura y la inclinación del objeto con las de reposo medidas (tolerancias de 1~cm y 5°). En entrenamiento, si
 la pose no pasa la comprobación, se muestrea otra; en evaluación se repite una vez la misma pose y, si vuelve a fallar,
 el episodio se registra como inválido y se excluye. Si la política empuja el objeto fuera de la mesa durante el episodio
-(caída de más de 10~cm), el episodio termina como falla (``objeto caído'').
+(caída de más de 10~cm), el episodio termina como falla («objeto caído»).
 En la evaluación de la base ninguna pose falló la comprobación. Dos episodios de OOD-cerca se perdieron por una
 falla de infraestructura: la simulación se detuvo durante una pausa de la corrida. Se excluyen del análisis y sus
 poses salen del pareo, con lo que OOD-cerca queda con 98 poses.
@@ -655,8 +656,8 @@ reanudaciones, y completó 431 episodios: 838\,358 pasos de control de 50~ms, eq
 
 \subsection{Criterio de éxito}\label{sec:exito}
 El robot no tiene sensor de fuerza. La sujeción se estima con la diferencia entre la posición medida y la comandada de
-la pinza: si el objeto impide el cierre, la diferencia supera 0,7~mm (punto medio entre cierre en vacío, $\sim$0~mm, y
-cierre sobre el objeto, $\sim$1,4~mm). El episodio es exitoso si hay sujeción, el objeto subió al menos 8~cm y el objeto
+la pinza: si el objeto impide el cierre, la diferencia supera 0,7~mm (punto medio entre cierre en vacío, cerca de 0~mm, y
+cierre sobre el objeto, cerca de 1,4~mm). El episodio es exitoso si hay sujeción, el objeto subió al menos 8~cm y el objeto
 está a menos de 8~cm de su posición esperada en HOME (o el efector a menos de 6~cm de HOME).
 La estimación de sujeción por sí sola no sirve como tasa de agarre: en la validación de la base se activó en 11 de los
 22 fracasos, con la pinza a entre 18 y 113~mm del objeto. Por eso no se reporta. El criterio de éxito no se ve afectado,
@@ -703,7 +704,7 @@ La validación deja un sesgo: en OOD-lejos solo 16 de las 100 poses de prueba ti
 porque cerca de la base esos giros desplazan o inclinan la herramienta.
 
 La secuencia de Halton reparte las poses de forma más pareja que un muestreo uniforme independiente (i.i.d.) del mismo
-tamaño, que tiende a formar cúmulos de poses casi repetidas y a dejar zonas vacías (Figura~\ref{fig:poses}b--c). En la
+tamaño, que tiende a formar cúmulos de poses casi repetidas y a dejar zonas vacías (Figura~\ref{fig:poses}b y c). En la
 zona ID, con 100 puntos, la distancia mediana al vecino más cercano es de 13,9~mm con una secuencia de Halton sin
 validar y de 10,3~mm con puntos i.i.d. (mediana de 2000 réplicas), y la distancia mínima entre dos puntos es de 4,9 y
 1,4~mm. La separación mínima elimina los pares casi repetidos que quedan: en las 100 poses ID de prueba la distancia
@@ -759,7 +760,7 @@ intervalos de Wilson al 95~\%, adecuados para proporciones con pocos éxitos.
 nivel de Holm más exigente ($\alpha = 0{,}05/3$), una diferencia de 20 puntos se detecta con potencia de 0,91 si el
 30~\% de los pares es discordante y de 1,00 si lo es el 20~\%; una de 15 puntos, con 0,59 y 0,84; una de 10 puntos, con
 menos de 0,35. Con los 300 pares juntos ($\alpha = 0{,}05$), una diferencia de 10 puntos se detecta con potencia de
-0,87--0,97. Diferencias menores que esas pueden pasar sin detectarse.
+0,87 a 0,97. Diferencias menores que esas pueden pasar sin detectarse.
 
 % =========================================================================
 \section{Resultados}
@@ -767,10 +768,10 @@ menos de 0,35. Con los 300 pares juntos ($\alpha = 0{,}05$), una diferencia de 1
 
 \subsection{Política base en las poses de validación}\label{sec:base_val}
 En las 30 poses ID de validación (una simulación, en el portátil), la política base completó la tarea en 8:
-26,7~\% (intervalo de Wilson al 95~\%: 14,2--44,4~\%). Los éxitos tardaron entre 11 y 78~s de tiempo simulado
+26,7~\% (intervalo de Wilson al 95~\%: 14,2 a 44,4~\%). Los éxitos tardaron entre 11 y 78~s de tiempo simulado
 (mediana 37~s; las demostraciones duran 30~s de mediana y 47~s como máximo). Las 22 fallas llegaron al límite de 120~s.
 En ninguna el objeto subió más de 1,3~cm, y la distancia mínima entre la pinza y el objeto fue de 60~mm en la mediana
-(34--85~mm entre los cuartiles): la política no llega al objeto. Estas cifras son de validación y de otro equipo; no se
+(34 a 85~mm entre los cuartiles): la política no llega al objeto. Estas cifras son de validación y de otro equipo; no se
 comparan con la evaluación final.
 
 En las mismas 30 poses se probó también el lazo de control anterior a las correcciones de la
@@ -780,20 +781,20 @@ entorno corregido (McNemar exacto, $p = 0{,}031$). El modo sin ventana y el relo
 que la base rinda menos que en octubre, y las correcciones del entorno mejoran su desempeño.
 
 En la escena reconstruida con la disposición de v7 (Sección~\ref{sec:escena}), la base completó 25 de las 30 poses
-(83,3~\%; IC de Wilson 66,4--92,7~\%). Las 17 poses que cambiaron de resultado respecto de la escena actual fueron
+(83,3~\%; IC de Wilson 66,4 a 92,7~\%). Las 17 poses que cambiaron de resultado respecto de la escena actual fueron
 éxitos solo en la reconstruida (McNemar exacto, $p = 1{,}5\times10^{-5}$). En las 8 poses resueltas en ambas escenas,
 la mediana del tiempo hasta el éxito bajó de 37 a 21~s, y fue menor en 7 de ellas. De los 5 fracasos, 3 tomaron el objeto y 2
 lo levantaron; la distancia mínima entre la pinza y el objeto no pasó de 60~mm. El robot, el objeto y sus poses son
 los mismos en ambas escenas; cambian el fondo y la luz sobre la mesa. La mayor parte de la caída de la base se explica,
 entonces, por la diferencia visual entre la escena actual y la de sus demostraciones. La escena actual se repitió con
-el mismo código que la reconstruida, como celda del diseño $2\times2$: 9 de 30 (30,0~\%; IC de Wilson 16,7--47,9~\%).
+el mismo código que la reconstruida, como celda del diseño $2\times2$: 9 de 30 (30,0~\%; IC de Wilson 16,7 a 47,9~\%).
 Frente a la reconstruida hay 16 poses discordantes, todas a favor de esta (McNemar exacto, $p = 3{,}1\times10^{-5}$;
 $p = 9{,}2\times10^{-5}$ con Holm para los tres contrastes del diseño). Frente a la corrida del 17 de diciembre cambiaron 5
 poses, 3 en un sentido y 2 en el otro ($p = 1$): la simulación no repite cada episodio, pero la tasa se mantiene.
 
 \subsection{Política base en las poses de prueba}
-En el equipo final, la base completó la tarea en 30 de las 100 poses ID (30,0~\%; IC de Wilson 21,9--39,6~\%), en 2
-de las 98 de OOD-cerca (2,0~\%; 0,6--7,1~\%) y en ninguna de las 100 de OOD-lejos (0~\%; 0--3,7~\%). Por distancia fuera de la envolvente de las demostraciones, la tasa es de 30~\% dentro
+En el equipo final, la base completó la tarea en 30 de las 100 poses ID (30,0~\%; IC de Wilson 21,9 a 39,6~\%), en 2
+de las 98 de OOD-cerca (2,0~\%; 0,6 a 7,1~\%) y en ninguna de las 100 de OOD-lejos (0~\%; 0 a 3,7~\%). Por distancia fuera de la envolvente de las demostraciones, la tasa es de 30~\% dentro
 de ella, 1,4~\% hasta 5~cm fuera (148 poses) y 0~\% entre 5 y 10~cm (50 poses).
 
 Los éxitos ID tardaron entre 15 y 116~s de tiempo simulado (mediana 26~s). Como menos de la mitad de los episodios
@@ -810,11 +811,11 @@ Con el muestreo estocástico del entrenamiento, un análisis que no estaba previ
 completaron 7 de 30 en la escena actual (3 y 3 discordantes; $p = 1$). En la iteración 80, DPPO no mejoraba a la base en
 ninguna de estas condiciones, y en la escena reconstruida la empeoraba.
 
-De los 431 episodios de entrenamiento, 110 terminaron con éxito (25,5~\%; IC de Wilson 21,6--29,8~\%). Estos
+De los 431 episodios de entrenamiento, 110 terminaron con éxito (25,5~\%; IC de Wilson 21,6 a 29,8~\%). Estos
 episodios usan el muestreo con ruido de exploración y una pose distinta cada uno, así que describen el entrenamiento y
 no sirven como prueba. Por nivel, se completaron 97 de 242 episodios ID (40,1~\%), 3 de 60 de OOD-cerca (5,0~\%),
 ninguno de 85 de OOD-lejos y 10 de 44 en la franja del borde de la envolvente. En ID, la tasa pasó de 14 de 49 en el
-primer quinto de los episodios a 22 de 49 en el último (28,6 y 44,9~\%; IC 17,8--42,4 y 31,9--58,7~\%, que se
+primer quinto de los episodios a 22 de 49 en el último (28,6 y 44,9~\%; IC 17,8 a 42,4 y 31,9 a 58,7~\%, que se
 solapan). Los 3 éxitos de OOD-cerca están entre sus últimos 12 episodios.
 
 La política cambió poco en cada actualización (Figura~\ref{fig:train}). La divergencia KL aproximada tuvo una mediana
@@ -837,7 +838,7 @@ episodios de entrenamiento usan ruido de exploración: las curvas son descriptiv
 \subsection{Evaluación final}\label{sec:final}
 La Tabla~\ref{tab:test} resume la evaluación final en las poses de prueba. En ID, el modelo ajustado con DPPO completó
 46 de las 100 poses, frente a 30 de la base. De los 28 pares discordantes, 22 favorecen a DPPO: la diferencia es de 16,0
-puntos (IC de Newcombe 6,0--25,5), con $p = 0{,}004$ en la prueba exacta de McNemar y $p = 0{,}011$ tras la corrección
+puntos (IC de Newcombe 6,0 a 25,5), con $p = 0{,}004$ en la prueba exacta de McNemar y $p = 0{,}011$ tras la corrección
 de Holm. Fuera de la envolvente no hay diferencia. En OOD-cerca, cada modelo completó 2 poses que el otro no completó, y
 en OOD-lejos ninguno de los dos completó la tarea.
 
@@ -862,15 +863,15 @@ McNemar exacto bilateral con corrección de Holm sobre los tres niveles. pp: pun
 \toprule
 \textbf{Nivel} & \textbf{Base} & \textbf{DPPO} & \textbf{Pares} & \textbf{Discord.} & \textbf{Diferencia (pp)} &
 $p$ \textbf{(Holm)} \\ \midrule
-ID & 30/100 (21,9--39,6) & 46/100 (36,6--55,7) & 100 & 22 / 6 & 16,0 (6,0; 25,5) & 0,004 (0,011) \\
-OOD-cerca & 2/98 (0,6--7,1) & 2/100 (0,6--7,0) & 98 & 2 / 2 & 0,0 ($-$5,3; 5,3) & 1 (1) \\
-OOD-lejos & 0/100 (0--3,7) & 0/100 (0--3,7) & 100 & 0 / 0 & 0,0 ($-$3,7; 3,7) & 1 (1) \\
+ID & 30/100 (21,9 a 39,6) & 46/100 (36,6 a 55,7) & 100 & 22 / 6 & 16,0 (6,0; 25,5) & 0,004 (0,011) \\
+OOD-cerca & 2/98 (0,6 a 7,1) & 2/100 (0,6 a 7,0) & 98 & 2 / 2 & 0,0 ($-$5,3; 5,3) & 1 (1) \\
+OOD-lejos & 0/100 (0 a 3,7) & 0/100 (0 a 3,7) & 100 & 0 / 0 & 0,0 ($-$3,7; 3,7) & 1 (1) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-En ID, las dos políticas suman éxitos al mismo ritmo durante los primeros $\sim$25~s (Figura~\ref{fig:test}). Después,
-la base casi no agrega éxitos, mientras que DPPO sigue sumándolos hasta los $\sim$45~s. En las 24 poses ID que completan
+En ID, las dos políticas suman éxitos al mismo ritmo durante los primeros 25~s, aproximadamente (Figura~\ref{fig:test}). Después,
+la base casi no agrega éxitos, mientras que DPPO sigue sumándolos hasta cerca de los 45~s. En las 24 poses ID que completan
 ambos modelos, el tiempo no cambia: diferencia de Hodges-Lehmann de $-1{,}6$~s (IC $-13{,}5$ a 1,7; Wilcoxon $p = 0{,}42$).
 La prueba de log-rank en ID da $p = 0{,}019$ ($p = 0{,}058$ con Holm). Refleja la diferencia en la tasa de éxito, no en
 la rapidez. DPPO también se acerca más al objeto: en ID, la mediana de la distancia mínima entre la pinza y el objeto
@@ -976,7 +977,7 @@ las poses de prueba, ese vaivén no sesga el resultado, pero sugiere que otra co
 % =========================================================================
 \begin{itemize}[leftmargin=1.5em]
     \item En la escena de simulación actual, el ajuste con DPPO (233 iteraciones, 431 episodios) subió la tasa de éxito
-    en las poses de prueba dentro de la zona de las demostraciones de 30~\% a 46~\% (16 puntos; IC 6,0--25,5;
+    en las poses de prueba dentro de la zona de las demostraciones de 30~\% a 46~\% (16 puntos; IC 6,0 a 25,5;
     McNemar exacto con Holm $p = 0{,}011$).
     \item Fuera de esa zona no hay evidencia de cambio: 2 de 100 frente a 2 de 98 en OOD-cerca y ningún éxito en
     OOD-lejos con ninguno de los dos modelos.
