@@ -154,7 +154,11 @@ repetir el experimento se revisó el entorno de simulación y se encontraron sie
 que se grabaron las demostraciones; se corrigieron y se verificaron reproduciendo episodios grabados. La evaluación
 final usa 300 poses de prueba fijadas antes de entrenar, repartidas en tres niveles según su distancia a la zona cubierta
 por las demostraciones, con diseño pareado y la prueba exacta de McNemar con corrección de Holm.
-\pend{resultado principal en una o dos frases, con la diferencia y su intervalo por nivel}
+En las 100 poses de prueba dentro de la zona de las demostraciones, el modelo ajustado completó la tarea en 46 y la
+base en 30: una diferencia de 16 puntos (IC al 95~\% 6,0--25,5; $p = 0{,}011$ con Holm). Fuera de esa zona no hubo
+diferencia: 2 de 100 frente a 2 de 98 en OOD-cerca y ningún éxito en OOD-lejos. La escena actual tiene otro fondo y otra
+luz que la de las demostraciones. En una reconstrucción de la escena original, la base completó 25 de 30 poses de
+validación y DPPO no la mejoró, así que parte de la ganancia puede ser adaptación a la escena en que se entrenó.
 \end{abstract}
 
 % =========================================================================
@@ -559,15 +563,80 @@ episodios de entrenamiento usan ruido de exploración: las curvas son descriptiv
 \label{fig:train}
 \end{figure}
 
-\subsection{Evaluación final}
-\pend{tabla por nivel: éxitos base y RL, Wilson, pares discordantes, diferencia con IC de Newcombe, p de McNemar y de Holm}
+\subsection{Evaluación final}\label{sec:final}
+La Tabla~\ref{tab:test} resume la evaluación final en las poses de prueba. En ID, el modelo ajustado con DPPO completó
+46 de las 100 poses, frente a 30 de la base. De los 28 pares discordantes, 22 favorecen a DPPO: la diferencia es de 16,0
+puntos (IC de Newcombe 6,0--25,5), con $p = 0{,}004$ en la prueba exacta de McNemar y $p = 0{,}011$ tras la corrección
+de Holm. Fuera de la envolvente no hay diferencia. En OOD-cerca, cada modelo completó 2 poses que el otro no completó, y
+en OOD-lejos ninguno de los dos completó la tarea.
 
-\pend{figura: tasas por nivel con IC; Kaplan-Meier; éxito frente a d}
+En OOD-lejos, una de las tres simulaciones perdió la física de la escena a mitad de la corrida de DPPO, desde la pose
+016. En sus 29 episodios restantes, el objeto atravesó la mesa al aparecer (17 episodios), salió despedido en los
+primeros 5~s sin que la pinza se acercara a menos de 9~cm (10), la simulación dejó de responder (1) o se registró un
+éxito con la pinza a no menos de 13~cm del objeto (1). Las otras dos simulaciones y los episodios anteriores no muestran
+nada parecido, y en la base esas 29 poses terminaron por límite de tiempo. La tabla excluye esos 29 episodios, sin mirar
+su resultado, y sus poses salen del pareo. Con ellos incluidos la conclusión no cambia.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Evaluación final en las poses de prueba (equipo final, 3 simulaciones, muestreo determinista). Tasas con IC de
+Wilson al 95~\%; diferencia DPPO menos base con el IC de Newcombe para pares; discordantes a favor de DPPO y de la base;
+McNemar exacto bilateral con corrección de Holm sobre los tres niveles.}
+\label{tab:test}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Nivel} & \textbf{Base} & \textbf{DPPO} & \textbf{Pares} & \textbf{Discord.} & \textbf{Diferencia (pp)} &
+$p$ \textbf{(Holm)} \\ \midrule
+ID & 30/100 (21,9--39,6) & 46/100 (36,6--55,7) & 100 & 22 / 6 & 16,0 (6,0; 25,5) & 0,004 (0,011) \\
+OOD-cerca & 2/98 (0,6--7,1) & 2/100 (0,6--7,0) & 98 & 2 / 2 & 0,0 ($-$5,3; 5,3) & 1 (1) \\
+OOD-lejos & 0/100 (0--3,7) & 0/71 (0--5,1) & 71 & 0 / 0 & 0,0 ($-$5,1; 5,1) & 1 (1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En ID, las dos políticas suman éxitos al mismo ritmo durante los primeros $\sim$25~s (Figura~\ref{fig:test}). Después,
+la base casi no agrega éxitos, mientras que DPPO sigue sumándolos hasta los $\sim$45~s. En las 24 poses ID que completan
+ambos modelos, el tiempo no cambia: diferencia de Hodges-Lehmann de $-1{,}6$~s (IC $-13{,}5$ a 1,7; Wilcoxon $p = 0{,}42$).
+La prueba de log-rank en ID da $p = 0{,}019$ ($p = 0{,}058$ con Holm). Refleja la diferencia en la tasa de éxito, no en
+la rapidez. DPPO también se acerca más al objeto: en ID, la mediana de la distancia mínima entre la pinza y el objeto
+baja de 28 a 15~mm, y el objeto sube 8~cm o más en 47 episodios, frente a 33 con la base. Fuera de la envolvente, el
+éxito cae igual de rápido con la distancia en ambos modelos: hasta 5~cm fuera, 1,4~\% con la base y 1,5~\% con DPPO, y
+ningún éxito entre 5 y 10~cm.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final_excl/fig_success_by_tier.pdf}
+
+\vspace{0.4em}
+\includegraphics[width=\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final_excl/fig_km_time_to_success.pdf}
+\caption{Evaluación final en las poses de prueba (\texttt{base\_clipxy1.8} es la base y \texttt{rl\_clipxy1.8} el
+modelo ajustado con DPPO). Arriba, tasa de éxito por nivel con IC de Wilson al 95~\%. Abajo, fracción acumulada de
+episodios con éxito en función del tiempo simulado (Kaplan-Meier, fracasos censurados en 120~s).}
+\label{fig:test}
+\end{figure}
 
 % =========================================================================
 \section{Discusión y limitaciones}
 % =========================================================================
-\pend{discusión según resultados}
+En el nivel ID, DPPO mejoró a la base en 16 puntos. Fuera de la envolvente no cambió nada, y eso coincide con el
+entrenamiento: de los 145 episodios de entrenamiento en OOD-cerca y OOD-lejos, solo 3 terminaron con éxito. Con una
+recompensa dispersa, PPO solo puede reforzar lo que la política ya logra de vez en cuando. Si la política casi nunca
+completa la tarea en una zona, ahí no hay señal que aprender.
+
+La mejora en ID se midió en la escena actual, la misma en la que se entrenó DPPO, y esa escena difiere de la de las
+demostraciones (sección~\ref{sec:escena}). El diseño $2\times2$ da dos pistas. Primero, el cambio de escena explica la
+mayor parte de los fracasos de la base: en la escena reconstruida completó 25 de 30 poses de validación, frente a 9 en
+la actual. Segundo, en la escena reconstruida DPPO no mejoró a la base (23 de 29 frente a 24), y en la actual ganó 3
+poses, sin significancia. Ambas apuntan a que parte de la ganancia de DPPO es adaptarse a la iluminación y al fondo de
+la escena en que entrenó, más que ejecutar mejor la tarea. Con 30 poses de validación esa diferencia no se puede
+probar, y la escena reconstruida no es la original, así que la pregunta queda abierta.
+
+La mejora no fue monótona. El punto de control de la iteración 80 era peor que la base en la escena reconstruida (18
+frente a 25 de 30; $p = 0{,}016$) y no la mejoraba en la actual. En el entrenamiento, la tasa de éxito en ID subió
+despacio y con altibajos hasta el final. Como se evalúa la última iteración y no se eligió ningún punto de control con
+las poses de prueba, ese vaivén no sesga el resultado, pero sugiere que otra corrida podría terminar en otro lugar.
 
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{Una sola corrida de entrenamiento.} El resultado describe esta corrida de DPPO, no el método en
@@ -582,17 +651,29 @@ episodios de entrenamiento usan ruido de exploración: las curvas son descriptiv
     \item \textbf{Presupuesto de interacción.} El entrenamiento usó 431 episodios (838\,358 pasos de simulación); DPPO se ha reportado con
     presupuestos mucho mayores \cite{Ren2025DPPO}.
     \item \textbf{Escena distinta de la de las demostraciones} (sección~\ref{sec:escena}). La comparación entre la base
-    y DPPO es válida porque ambas se evalúan en la misma escena. Pero una mejora con DPPO mezclaría dos efectos: aprender
-    mejor la tarea y adaptarse a la escena nueva. La escena con la disposición de v7 (sección~\ref{sec:escena}) permite
-    separarlos en las poses de validación, pero es una reconstrucción y no la escena original: en el borde derecho la
-    reja ocupa más de la imagen que en v7.
-    \item \textbf{Sesgo de giros en OOD-lejos} (sección~\ref{sec:entorno}).
+    y DPPO es válida porque ambas se evalúan en la misma escena, pero la ganancia puede ser en parte adaptación a esa
+    escena. La escena reconstruida no es la original: en el borde derecho la reja ocupa más de la imagen que en v7.
+    \item \textbf{Falla de una simulación en OOD-lejos.} 29 episodios de DPPO se excluyeron por una falla de la física
+    de una de las tres simulaciones (sección~\ref{sec:final}).
+    \item \textbf{Sesgo de giros en OOD-lejos} (sección~\ref{sec:poses}).
 \end{itemize}
 
 % =========================================================================
 \section{Conclusiones}
 % =========================================================================
-\pend{conclusiones}
+\begin{itemize}[leftmargin=1.5em]
+    \item En la escena de simulación actual, el ajuste con DPPO (233 iteraciones, 431 episodios) subió la tasa de éxito
+    en las poses de prueba dentro de la zona de las demostraciones de 30~\% a 46~\% (16 puntos; IC 6,0--25,5;
+    McNemar exacto con Holm $p = 0{,}011$).
+    \item Fuera de esa zona no hay evidencia de cambio: 2 de 100 frente a 2 de 98 en OOD-cerca y ningún éxito en
+    OOD-lejos con ninguno de los dos modelos.
+    \item La mayor parte de los fracasos de la política base se debe a que la escena actual tiene otro fondo y otra luz
+    que la de sus demostraciones: en una reconstrucción de la escena original pasa de 9 a 25 de 30 poses de validación.
+    En esa escena DPPO no la mejoró. La ganancia vale para la escena en que se entrenó, y no se pudo separar cuánto es
+    aprender la tarea y cuánto es adaptarse a la escena.
+    \item Para separar ambos efectos haría falta entrenar DPPO en la escena reconstruida o con variaciones de luz y
+    fondo, y repetir el entrenamiento con varias semillas. El entrenamiento puede reanudarse desde la última iteración.
+\end{itemize}
 
 \printbibliography[title={Referencias}]
 
