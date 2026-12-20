@@ -1,0 +1,12 @@
+{
+ "phase": "finished",
+ "n_total": 100,
+ "n_done": 100,
+ "model": "rl_clipxy1.8",
+ "pose_id": "ood_far_test_117",
+ "tier": "ood_far",
+ "eta_s": 0,
+ "updated_utc": "2026-12-20T04:57:08Z",
+ "instance_id": "44",
+ "pose_set": "rl_sim_v2_eval_v1"
+}
