@@ -149,7 +149,7 @@
 \begin{abstract}
 \noindent Este informe evalúa si el ajuste fino por aprendizaje por refuerzo en línea con DPPO cambia la tasa de éxito de
 una Diffusion Policy visuomotora entrenada por clonación de comportamiento (objetivo de DDPM, muestreo con DDIM) para
-tomar una herramienta desde una mesa con un brazo xArm Lite 6 simulado en NVIDIA Isaac Sim. La comparación del informe de avance (10 episodios por modelo,
+tomar una herramienta, una tijera de poda, desde una mesa con un brazo xArm Lite 6 simulado en NVIDIA Isaac Sim. La comparación del informe de avance (10 episodios por modelo,
 8/10 frente a 8/10) no permite concluir nada: no hubo ningún par discordante y la prueba de McNemar da $p = 1$. Antes de
 repetir el experimento se revisó el entorno de simulación y se encontraron siete diferencias con el lazo de control con
 que se grabaron las demostraciones; se corrigieron y se verificaron reproduciendo episodios grabados. La evaluación
@@ -471,7 +471,7 @@ Abajo: luminancia media de 12 demostraciones y de 10 vistas de cada escena, y la
 \end{figure}
 
 \subsection{Comprobación del objeto tras aparecer}
-El objeto es una herramienta alargada. En algunas poses cerca del borde lateral de la mesa, con la herramienta girada más
+El objeto es una herramienta alargada: una tijera de poda. En algunas poses cerca del borde lateral de la mesa, con la herramienta girada más
 de $\sim$140°, cae al suelo o queda inclinada; cerca de la base del robot, con giros de más de 120°, queda inclinada
 7--14°. Un episodio así es imposible y no debe contarse como falla de la política. Tras cada aparición, el entorno
 compara la altura y la inclinación del objeto con las de reposo medidas (tolerancias de 1~cm y 5°). En entrenamiento, si
