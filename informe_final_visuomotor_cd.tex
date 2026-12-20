@@ -214,7 +214,7 @@ $H_0^{(t)}: p^{(t)}_{\text{RL}} = p^{(t)}_{\text{base}}$ frente a la alternativa
 La Tabla~\ref{tab:glosario} reúne los nombres de los datos, modelos, escenas y equipos que aparecen en el texto, las
 tablas y las figuras.
 
-\begin{table}[htbp]
+\begin{table}[t]
 \centering
 \footnotesize
 \caption{Nombres de datos, modelos, escenas, entornos y equipos usados en este informe.}
@@ -231,7 +231,7 @@ v7 (\texttt{demonstrations\_}\allowbreak\texttt{v7.zarr}) & Grabación original:
 Política base, base (\texttt{train\_500\_}\allowbreak\texttt{dataV7\_fixed}) & Diffusion Policy entrenada solo por clonación de comportamiento con la copia corregida de v7. En las figuras de la evaluación final: \texttt{base\_clipxy1.8}. \\
 DPPO, modelo ajustado (\texttt{rl\_clipxy1.8}) & La política base ajustada con DPPO en la escena actual; última iteración completa del entrenamiento (233). \\
 Iteración 80 & Punto de control intermedio del mismo entrenamiento, evaluado solo como control en validación. \\
-\texttt{clipxy1.8} & Recorte del bloque estimado $\hat{\mathbf{A}}^0$ ampliado a $\pm 1{,}8$ en $x$ e $y$; lo usan el entrenamiento con DPPO y, para los dos modelos, la evaluación final y el diseño $2\times2$. \\
+\texttt{clipxy1.8} & En cada paso de DDIM, la red estima el bloque de acciones sin ruido y lo recorta al rango de entrenamiento ($\pm 1$ en unidades normalizadas). \texttt{clipxy1.8} amplía ese recorte a $\pm 1{,}8$ en $x$ e $y$ (sección~\ref{sec:poses}); lo usan el entrenamiento con DPPO y, para los dos modelos, la evaluación final y el diseño $2\times2$. \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{Escenas y entornos de simulación}} \\
 Escena actual & La escena de Isaac Sim de hoy (\texttt{new\_world\_3.usda}). Después de grabar v7 se trasladaron el robot y la mesa; cambiaron el fondo y la luz sobre la mesa. DPPO se entrenó aquí, y aquí se hizo la evaluación final. \\
@@ -682,7 +682,7 @@ distancia firmada $d$ de la posición del objeto a la envolvente de las demostra
     \item \textbf{OOD-cerca} (\textit{out-of-distribution}): fuera de la envolvente, pero dentro de la caja que alcanzan las acciones de la política
     base (mínimo y máximo de las acciones de entrenamiento).
     \item \textbf{OOD-lejos:} fuera de esa caja. Para llegar, la salida de la política debe superar el rango de
-    entrenamiento; por eso el recorte del bloque estimado $\hat{\mathbf{A}}^0$ en cada paso de DDIM se amplió de
+    entrenamiento; por eso el recorte del bloque estimado sin ruido ($\hat{\mathbf{A}}^0$ en la ec.~(\ref{eq:ddim})) en cada paso de DDIM se amplió de
     $\pm 1$ a $\pm 1{,}8$ en $x$ e $y$ (en unidades normalizadas), en el entrenamiento con DPPO y en las evaluaciones de
     los dos modelos (prueba y diseño $2\times2$). En las 30 poses ID de validación, el recorte original habría dado la misma acción que el ampliado
     en los 7440 pasos de inferencia comparados (diferencia máxima 0).
@@ -977,6 +977,7 @@ las poses de prueba, ese vaivén no sesga el resultado, pero sugiere que otra co
     fondo, y repetir el entrenamiento con varias semillas. El entrenamiento puede reanudarse desde la última iteración.
 \end{itemize}
 
+\clearpage
 \printbibliography[title={Referencias}]
 
 \end{document}
