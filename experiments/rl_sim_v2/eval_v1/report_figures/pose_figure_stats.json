@@ -1,0 +1,50 @@
+{
+  "n_id_test": 100,
+  "nn_median_mm": {
+    "id_test": 12.946992204530153,
+    "halton_raw": 13.91177419094328,
+    "iid_median_of_medians": 10.279417038304008,
+    "iid_p5_p95_of_medians": [
+      8.807998449640419,
+      11.835660301637647
+    ]
+  },
+  "nn_min_mm": {
+    "id_test": 8.006774841811659,
+    "halton_raw": 4.946215119738269,
+    "iid_median_of_mins": 1.4245325434117497,
+    "iid_p5_p95_of_mins": [
+      0.39441846446928863,
+      3.0209366190721356
+    ]
+  },
+  "frac_nn_below_10mm": {
+    "id_test": 0.2,
+    "halton_raw": 0.1,
+    "iid_median": 0.48
+  },
+  "iid_example_nn_min_mm": 0.8214178912425387,
+  "paired_counts_by_tier": {
+    "id": {
+      "none": 48,
+      "both": 24,
+      "rl": 22,
+      "base": 6
+    },
+    "ood_near": {
+      "none": 94,
+      "base": 2,
+      "rl": 2
+    },
+    "ood_far": {
+      "none": 100
+    }
+  },
+  "reps": 2000,
+  "inputs": {
+    "poses": "/ros/experiments/rl_sim_v2/eval_poses/v1/eval_poses.json",
+    "train": "/ros/experiments/rl_sim_v2/train_dppo_v7_sim_v2/train_logs/rl_episodes.csv",
+    "base": "/ros/experiments/rl_sim_v2/eval_v1/base_test/eval_episodes.csv",
+    "rl": "/ros/experiments/rl_sim_v2/eval_v1/rl_test_derived/eval_episodes_d42_rerun_merged.csv"
+  }
+}
