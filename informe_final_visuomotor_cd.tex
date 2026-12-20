@@ -156,8 +156,9 @@ que se grabaron las demostraciones; se corrigieron y se verificaron reproduciend
 final usa 300 poses de prueba fijadas antes de entrenar, repartidas en tres niveles según su distancia a la zona cubierta
 por las demostraciones, con diseño pareado y la prueba exacta de McNemar con corrección de Holm.
 En las 100 poses de prueba dentro de la zona de las demostraciones, el modelo ajustado completó la tarea en 46 y la
-base en 30: una diferencia de 16 puntos (IC al 95~\% 6,0--25,5; $p = 0{,}011$ con Holm). Fuera de esa zona no hubo
-diferencia: 2 de 100 frente a 2 de 98 en OOD-cerca y ningún éxito en OOD-lejos. La escena actual tiene otro fondo y otra
+base en 30: una diferencia de 16 puntos porcentuales (intervalo de confianza, IC, al 95~\% 6,0--25,5; $p = 0{,}011$ con Holm).
+Fuera de esa zona no hubo diferencia: 2 de 100 frente a 2 de 98 en las poses cercanas a ella (OOD-cerca) y ningún éxito
+en las lejanas (OOD-lejos). La escena actual tiene otro fondo y otra
 luz que la de las demostraciones. En una reconstrucción de la escena original, la base completó 25 de 30 poses de
 validación y DPPO no la mejoró, así que parte de la ganancia puede ser adaptación a la escena en que se entrenó.
 \end{abstract}
@@ -170,13 +171,14 @@ Las políticas de difusión (Diffusion Policy \cite{Chi2024DiffusionDiffusion}) 
 mediante un proceso iterativo de eliminación de ruido condicionado en la observación. La red se entrena con el objetivo
 de los modelos de difusión probabilísticos de eliminación de ruido (DDPM) \cite{Ho2020Denoising}: aprende a predecir el
 ruido que se agregó a las acciones de las demostraciones. En inferencia, la misma red puede recorrerse con distintos
-muestreadores. DDIM \cite{Song2020Denoising} es uno de ellos: no cambia el entrenamiento, solo la regla con que se
+muestreadores. DDIM (\textit{denoising diffusion implicit models}) \cite{Song2020Denoising} es uno de ellos: no cambia el entrenamiento, solo la regla con que se
 recorre la cadena, y permite muestrear con menos pasos (10 en este trabajo, frente a los 100 del entrenamiento) y de forma
 determinista. Entrenadas solo por clonación de comportamiento (\textit{behavior cloning}, BC), estas políticas aproximan
 la distribución de acciones de las demostraciones y no tienen un mecanismo para corregir los errores que las alejan de los
-estados vistos en ellas. DPPO \cite{Ren2025DPPO} formula un proceso de decisión de Markov (MDP) de dos niveles: el del
+estados vistos en ellas. DPPO (\textit{Diffusion Policy Policy Optimization}) \cite{Ren2025DPPO} formula un proceso de decisión de Markov (MDP) de dos niveles: el del
 entorno y, dentro de cada paso de este, la cadena de eliminación de ruido, cuyos pasos son acciones con verosimilitud
-gaussiana. Así puede ajustar la política con PPO \cite{Schulman2017Proximal} usando la recompensa del entorno.
+gaussiana. Así puede ajustar la política con PPO (\textit{proximal policy optimization}) \cite{Schulman2017Proximal}, un método de
+aprendizaje por refuerzo que limita cuánto cambia la política en cada actualización, usando la recompensa del entorno.
 
 El informe de avance aplicó DPPO a una política entrenada con 667 demostraciones sintéticas y comparó ambos modelos en 10
 episodios. La revisión de ese trabajo (sección~\ref{sec:avance}) mostró que la muestra no basta para detectar
@@ -197,7 +199,7 @@ solo para verificar el entorno (sección~\ref{sec:lazo}).
 cubierta por las demostraciones y fuera de ella?}
 \end{quote}
 Para cada nivel de poses $t \in \{\text{ID}, \text{OOD-cerca}, \text{OOD-lejos}\}$ (sección~\ref{sec:poses}) se contrasta
-$H_0^{(t)}: p^{(t)}_{\text{RL}} = p^{(t)}_{\text{base}}$ frente a la alternativa bilateral, donde $p$ es la probabilidad de
+$H_0^{(t)}: p^{(t)}_{\text{DPPO}} = p^{(t)}_{\text{base}}$ frente a la alternativa bilateral, donde $p$ es la probabilidad de
 éxito de un episodio.
 
 \subsection{Variables}
@@ -286,7 +288,7 @@ inferencia, recompensa) están en las secciones~\ref{sec:datos} y~\ref{sec:metod
 % =========================================================================
 
 La política base se entrenó con \texttt{demonstrations\_v7\_done\_fixed.zarr}: 667 demostraciones de un experto
-programado (máquina de estados con control cartesiano) grabadas a 20~Hz en Isaac Sim, con 416\,575 cuadros. Cada cuadro
+programado (máquina de estados con un controlador cartesiano proporcional-integral-derivativo, PID) grabadas a 20~Hz en Isaac Sim, con 416\,575 cuadros. Cada cuadro
 contiene la imagen de la cámara de la muñeca ($256 \times 256$), el estado de 8 dimensiones (posición y cuaternión del
 efector, apertura de la pinza) y la acción de 9 dimensiones (pose objetivo, comando de la pinza y señal de término). La Figura~\ref{fig:recoleccion} resume la recolección.
 
@@ -403,7 +405,7 @@ demostraciones, el inicio del robot varía unos centímetros alrededor de HOME, 
 dos diferencias, coherentes con el traslado. El fondo cambió: la reja que se ve arriba a la derecha en todas las
 demostraciones ya no aparece. Y la mesa recibe más luz, como se espera si en la nueva posición las plantas ya no le dan
 sombra parcial: la luminancia media sube un 19~\%, un 34~\% en el cuadrante inferior izquierdo y un 33~\% en el
-superior derecho. La diferencia no viene del modo sin interfaz gráfica: con el perfil de render de la GUI la imagen es
+superior derecho. La diferencia no viene del modo sin interfaz gráfica: con el perfil de render de la interfaz gráfica la imagen es
 igual. Aplicar una ganancia uniforme del 15~\% a los cuadros grabados cambia poco el error de la política (percentil 90
 de 8,0 a 9,9~mm cerca del agarre), pero esa prueba no reproduce el cambio de fondo ni la distribución de la luz.
 
@@ -493,7 +495,9 @@ objeto cayó de la mesa. En los 7 casos la pose siguiente pasó la comprobación
 \subsection{Política base}
 La política base (\texttt{train\_500\_dataV7\_fixed}) es una Diffusion Policy \cite{Chi2024DiffusionDiffusion} en su
 variante convolucional: un codificador visual ResNet-18 con normalización por grupos \cite{Wu2018Group} y
-\textit{spatial softmax} \cite{Finn2016Deep}, y una U-Net 1D sobre el eje temporal de las acciones, condicionada por FiLM
+\textit{spatial softmax} \cite{Finn2016Deep}, que convierte cada mapa de rasgos en la posición esperada de un punto clave,
+y una U-Net 1D (red convolucional de codificador y decodificador con conexiones entre niveles) sobre el eje temporal de
+las acciones, condicionada por FiLM (\textit{feature-wise linear modulation}: escala y desplaza los rasgos de cada capa)
 en la observación y en el paso de difusión. Recibe 2 observaciones ($T_o = 2$), predice un bloque de 16 acciones de 9
 dimensiones (horizonte de predicción $T_p = 16$) y ejecuta las 8 primeras (horizonte de ejecución $T_a = 8$). La red
 predice el ruido ($\epsilon$) y se entrenó con el objetivo de DDPM \cite{Ho2020Denoising}, con 100 pasos de difusión y
@@ -567,15 +571,18 @@ distribución gaussiana, cuya media da la red. Con $\eta = 0$, DDIM es determini
 definida; por eso, para explorar, el muestreo del entrenamiento usa DDIM estocástico con $\eta = 0{,}5$ ($\eta = 1$
 equivale a DDPM), con una desviación mínima de 0,04 y solo en las dimensiones de posición y de la pinza (el cuaternión
 y la señal de término siguen la media). Se ajustan los 10 pasos de la cadena. Solo se entrena la U-Net; el codificador
-visual queda congelado. La pérdida del actor es el objetivo recortado de PPO en cada paso de la cadena, con la ventaja
+visual queda congelado. En la terminología de PPO, el actor es la política que se ajusta, el crítico estima el retorno
+esperado desde cada estado y la ventaja mide cuánto mejor resultó una acción que lo que el crítico esperaba. La pérdida
+del actor es el objetivo recortado de PPO en cada paso de la cadena, con la ventaja
 descontada a lo largo de ella ($\gamma_{\text{den}} = 0{,}99$) y un coeficiente de recorte que crece de forma
 exponencial, de 0,001 en el primer paso (el más ruidoso) a 0,01 en el último. En el artículo de DPPO el ajuste no se
 regulariza \cite{Ren2025DPPO}; aquí se agrega un término de regularización hacia la política base (peso 0,02): el error cuadrático medio entre el
 ruido que predice la U-Net ajustada y el que predice la U-Net base congelada, en las mismas cadenas. No usa las
 demostraciones, así que no es clonación de comportamiento en sentido estricto. La actualización del actor se detiene si
-la divergencia KL aproximada (estimador $k_3$) supera 0,05. El crítico estima el valor $V(s)$ con un perceptrón
+la divergencia de Kullback-Leibler (KL) entre la política nueva y la anterior, estimada con el estimador $k_3$
+($\rho - 1 - \log \rho$, promediado sobre las muestras), supera 0,05. El crítico estima el valor $V(s)$ con un perceptrón
 multicapa (tres capas de 256) sobre los rasgos del codificador visual de la base, congelado, y el estado. Las ventajas
-se calculan con GAE \cite{Schulman2016GAE} ($\lambda = 0{,}95$, descuento 0,999 por macro-paso). Tasas de aprendizaje:
+se calculan con GAE (\textit{generalized advantage estimation}) \cite{Schulman2016GAE} ($\lambda = 0{,}95$, descuento 0,999 por macro-paso). Tasas de aprendizaje:
 $10^{-5}$ (actor) y $5 \times 10^{-4}$ (crítico); las primeras 5 iteraciones solo entrenan el crítico (calentamiento).
 
 En símbolos, con el índice $j$ de la ec.~(\ref{eq:ddim}) ($j = J$ es el primer paso, el más ruidoso, y $j = 1$ el
@@ -737,11 +744,14 @@ poses de validación siguen el mismo flujo en el portátil, con una simulación.
 \begin{itemize}[leftmargin=1.5em]
     \item \textbf{Éxito (principal):} por nivel, prueba exacta de McNemar sobre los pares discordantes y diferencia de
     tasas con el intervalo de Newcombe para proporciones pareadas \cite{Newcombe1998Improved}. Las tres pruebas por nivel
-    se corrigen con el método de Holm. Las tasas se reportan con intervalos de Wilson al 95~\%.
-    \item \textbf{Tiempo hasta el éxito:} curvas de Kaplan-Meier con las fallas censuradas por la derecha en 120~s y
-    prueba de log-rank, que compara las curvas sin usar el pareo.
+    se corrigen con el método de Holm, que ajusta los valores $p$ por comparaciones múltiples. Las tasas se reportan con
+intervalos de Wilson al 95~\%, adecuados para proporciones con pocos éxitos.
+    \item \textbf{Tiempo hasta el éxito:} curvas de Kaplan-Meier, que estiman la fracción de episodios con éxito en función
+    del tiempo; las fallas se tratan como censuradas por la derecha en 120~s (solo se sabe que no tuvieron éxito antes
+    del límite). La prueba de log-rank compara las curvas sin usar el pareo.
     \item \textbf{Pares con éxito en ambos modelos:} diferencia de tiempos con la prueba de rangos con signo de Wilcoxon y
-    el estimador de Hodges-Lehmann.
+    el estimador de Hodges-Lehmann (la mediana de los promedios de pares de diferencias, una estimación robusta del
+    cambio típico).
     \item \textbf{Éxito frente a la distancia a la envolvente:} regresión logística con $d$ como covariable continua.
 \end{itemize}
 
@@ -810,7 +820,8 @@ solapan). Los 3 éxitos de OOD-cerca están entre sus últimos 12 episodios.
 La política cambió poco en cada actualización (Figura~\ref{fig:train}). La divergencia KL aproximada tuvo una mediana
 de $2{,}7 \times 10^{-5}$ por iteración, muy por debajo del objetivo de 0,05, y la parada temprana por KL no se activó
 nunca. La fracción de razones de probabilidad recortadas por PPO (\textit{clip fraction}) subió de 0,35 en las primeras 20 iteraciones a 0,40 en las últimas
-20 (medianas). La varianza explicada del crítico cayó bajo cero en 17 iteraciones aisladas, nunca en más de dos
+20 (medianas). La varianza explicada del crítico ($1 - \operatorname{Var}(R - V)/\operatorname{Var}(R)$, con $R$ el retorno estimado:
+1 es una predicción perfecta y 0 o menos, no mejor que predecir la media) cayó bajo cero en 17 iteraciones aisladas, nunca en más de dos
 seguidas, y su mediana en las últimas 20 iteraciones fue 0,82.
 
 \begin{figure}[htbp]
@@ -844,7 +855,7 @@ quedan 71 pares sin discordantes y la conclusión no cambia.
 \small
 \caption{Evaluación final en las poses de prueba (equipo final, 3 simulaciones, muestreo determinista). Tasas con IC de
 Wilson al 95~\%; diferencia DPPO menos base con el IC de Newcombe para pares; discordantes a favor de DPPO y de la base;
-McNemar exacto bilateral con corrección de Holm sobre los tres niveles.}
+McNemar exacto bilateral con corrección de Holm sobre los tres niveles. pp: puntos porcentuales.}
 \label{tab:test}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lcccccc@{}}
