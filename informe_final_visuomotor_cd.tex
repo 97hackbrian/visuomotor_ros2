@@ -233,16 +233,60 @@ La revisión del entrenamiento y del entorno encontró además tres problemas:
 \end{enumerate}
 Por estas razones los resultados anteriores se descartan y el experimento se repite desde la política base.
 
+También se corrigen aquí las descripciones del método de ese informe. La política es una Diffusion Policy entrenada con
+el objetivo de DDPM; DDIM es solo el muestreador. El crítico es un perceptrón multicapa sobre los rasgos del codificador
+visual de la base, no un \textit{Vision Transformer}. El término llamado allí ``de imitación'' es una regularización
+hacia la U-Net base que no usa demostraciones. El \textit{spatial softmax} entrega 32 puntos clave (64 coordenadas) por
+imagen. Los diagramas y la configuración de esta corrida (pasos de la cadena ajustados, acciones ejecutadas por
+inferencia, recompensa) están en las secciones~\ref{sec:datos} y~\ref{sec:metodo}.
+
 % =========================================================================
-\section{Datos}
+\section{Datos}\label{sec:datos}
 % =========================================================================
 
 La política base se entrenó con \texttt{demonstrations\_v7\_done\_fixed.zarr}: 667 demostraciones de un experto
 programado (máquina de estados con control cartesiano) grabadas a 20~Hz en Isaac Sim, con 416\,575 cuadros. Cada cuadro
 contiene la imagen de la cámara de la muñeca ($256 \times 256$), el estado de 8 dimensiones (posición y cuaternión del
-efector, apertura de la pinza) y la acción de 9 dimensiones (pose objetivo, comando de la pinza y señal de término). El
-tratamiento de los datos (extensión de la señal de término a 20 cuadros, relleno por copia del último cuadro al final de
-cada episodio, hemisferio del cuaternión y normalización) se describe en el informe de avance.
+efector, apertura de la pinza) y la acción de 9 dimensiones (pose objetivo, comando de la pinza y señal de término). La Figura~\ref{fig:recoleccion} resume la recolección.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[auto]
+    \node [block, text width=3.4cm] (halton) at (0.0, 4.2) {\textbf{Secuencia de Halton}\\pose del objeto\\$(x, y, \text{giro})$ en la mesa};
+    \node [process, text width=3.6cm] (respawn) at (6.0, 4.2) {\textbf{Reaparición del objeto}\\pulso a $z + 4$~cm\\y asentamiento};
+    \node [sensor, text width=3.6cm] (sim) at (12.0, 4.2) {\textbf{Isaac Sim}\\robot, objeto y cámara\\de la muñeca};
+    \node [block, text width=3.4cm] (pid) at (0.0, 1.8) {\textbf{Control cartesiano PID}\\100~Hz};
+    \node [process, text width=3.6cm] (fsm) at (6.0, 1.8) {\textbf{Experto programado}\\máquina de estados:\\acercar, alinear, bajar,\\cerrar, elevar, volver};
+    \node [sensor, text width=3.6cm] (sensors) at (12.0, 1.8) {\textbf{Lectura por ROS 2}\\imagen $256 \times 256$\\pose del efector y pinza};
+    \node [draw=red!75!black, fill=red!6, rounded corners=5pt, line width=1.0pt, text centered, text width=9.6cm, inner sep=6pt, font=\footnotesize] (zarr) at (6.0, -1.0) {
+        \textbf{Dataset Zarr} (\texttt{demonstrations\_v7.zarr}), 20~Hz\\
+        667 episodios, 416\,575 cuadros: imagen, estado (8) y acción (9)\\
+        copia corregida \texttt{demonstrations\_v7\_done\_fixed.zarr}: término en los últimos 20 cuadros};
+    \path [line] (halton) -- node [above=2pt, font=\scriptsize] {pose} (respawn);
+    \path [line] (respawn) -- (sim);
+    \path [line] (sim) -- node [midway, right=4pt, font=\scriptsize] {imagen y estado} (sensors);
+    \path [line] (sensors) -- node [above=2pt, font=\scriptsize] {observación} (fsm);
+    \path [line] (fsm) -- node [above=2pt, font=\scriptsize] {consigna} (pid);
+    \path [line] (pid.west) -- ++(-0.8,0) |- ([yshift=0.9cm]halton.north) -- node [above=2pt, font=\scriptsize] {comandos de velocidad cartesiana} ([yshift=0.9cm]sim.north) -- (sim.north);
+    \path [line] (fsm.south) -- node [midway, right=4pt, font=\scriptsize] {consigna, pinza y término = acción} (zarr.north);
+    \path [line] (sensors.south) |- node [pos=0.3, right=4pt, font=\scriptsize] {imagen y estado} (zarr.east);
+\end{tikzpicture}%
+}
+\caption{Recolección de las demostraciones (realizada antes de este trabajo). La pose del objeto sale de una secuencia de
+Halton; un experto programado (máquina de estados con control cartesiano) completa la tarea y se graban a 20~Hz la
+imagen, el estado y la acción. La copia corregida extiende la señal de término (ver el texto).}
+\label{fig:recoleccion}
+\end{figure}
+
+\textbf{Tratamiento.} En la grabación original (\texttt{demonstrations\_v7.zarr}), la señal de término
+($\text{acción}[8] = 1$) ocupaba solo los 3 últimos cuadros de cada episodio: 2001 cuadros, el 0,48~\% del total.
+Como la política predice bloques de 16 acciones, un cargador que descarta las ventanas que pasan el final del episodio
+no veía ninguno de esos cuadros, y la red aprendía que la señal es siempre 0. Se generó una copia corregida, sin tocar
+la original, con la señal extendida a los últimos 20 cuadros (13\,340 cuadros, 3,2~\%), y el cargador completa las
+ventanas finales repitiendo el último cuadro (\textit{copy-padding}). El cuaternión se lleva al hemisferio
+$q_w \ge 0$, que elimina los saltos de signo entre cuadros con la misma orientación. La imagen y el estado se
+normalizan con media y desviación estándar, y las acciones se llevan a $[-1, 1]$ con su mínimo y su máximo.
 
 En el marco de la base del robot, los objetos de las demostraciones cubren $x \in [0{,}196;\,0{,}313]$~m,
 $y \in [-0{,}228;\,0{,}273]$~m y todos los giros del objeto. La envolvente convexa de esas posiciones define la zona
@@ -401,7 +445,7 @@ En el entrenamiento, la comprobación rechazó 7 poses: 5 por objeto inclinado, 
 objeto cayó de la mesa. En los 7 casos la pose siguiente pasó la comprobación.
 
 % =========================================================================
-\section{Método}
+\section{Método}\label{sec:metodo}
 % =========================================================================
 
 \subsection{Política base}
@@ -412,7 +456,68 @@ en la observación y en el paso de difusión. Recibe 2 observaciones ($T_o = 2$)
 dimensiones (horizonte de predicción $T_p = 16$) y ejecuta las 8 primeras (horizonte de ejecución $T_a = 8$). La red
 predice el ruido ($\epsilon$) y se entrenó con el objetivo de DDPM \cite{Ho2020Denoising}, con 100 pasos de difusión y
 programa de ruido coseno, durante 100 épocas con AdamW (tasa de aprendizaje $10^{-4}$ con decaimiento coseno, lote de
-64). En inferencia se muestrea con DDIM \cite{Song2020Denoising} en 10 pasos.
+64). En inferencia se muestrea con DDIM \cite{Song2020Denoising} en 10 pasos. La Figura~\ref{fig:arq} resume la
+arquitectura.
+
+Sea $\mathbf{A}^0 \in \mathbb{R}^{16 \times 9}$ un bloque de acciones de las demostraciones y $\mathbf{o}_t$ la
+observación (dos imágenes y dos estados). El proceso directo de difusión agrega ruido gaussiano en $K = 100$ pasos,
+\begin{equation}
+    q(\mathbf{A}^k \mid \mathbf{A}^0) = \mathcal{N}\!\left(\sqrt{\bar{\alpha}_k}\,\mathbf{A}^0,\; (1 - \bar{\alpha}_k)\,\mathbf{I}\right),
+    \qquad \bar{\alpha}_k = \textstyle\prod_{i=1}^{k} (1 - \beta_i),
+\end{equation}
+con el programa de varianza coseno. La red $\boldsymbol{\epsilon}_\theta$ aprende a predecir el ruido agregado
+(objetivo de DDPM \cite{Ho2020Denoising}):
+\begin{equation}
+    \mathcal{L}(\theta) = \mathbb{E}_{k,\,\mathbf{A}^0,\,\boldsymbol{\epsilon}}
+    \left\| \boldsymbol{\epsilon} - \boldsymbol{\epsilon}_\theta\!\left(\sqrt{\bar{\alpha}_k}\,\mathbf{A}^0 + \sqrt{1 - \bar{\alpha}_k}\,\boldsymbol{\epsilon},\; k,\; \mathbf{o}_t\right) \right\|^2,
+    \qquad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}).
+\end{equation}
+DDIM recorre una subsecuencia de $J = 10$ pasos $\tau_J > \dots > \tau_1$ partiendo de ruido puro. En cada paso estima
+el bloque limpio y lo vuelve a ruidar al nivel siguiente:
+\begin{equation}
+    \hat{\mathbf{A}}^0 = \frac{\mathbf{A}^{\tau_j} - \sqrt{1 - \bar{\alpha}_{\tau_j}}\,\boldsymbol{\epsilon}_\theta}{\sqrt{\bar{\alpha}_{\tau_j}}},
+    \qquad
+    \mathbf{A}^{\tau_{j-1}} = \sqrt{\bar{\alpha}_{\tau_{j-1}}}\,\hat{\mathbf{A}}^0
+    + \sqrt{1 - \bar{\alpha}_{\tau_{j-1}} - \sigma_j^2}\;\boldsymbol{\epsilon}_\theta + \sigma_j\,\mathbf{z},
+    \quad \mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}),
+    \label{eq:ddim}
+\end{equation}
+donde $\boldsymbol{\epsilon}_\theta = \boldsymbol{\epsilon}_\theta(\mathbf{A}^{\tau_j}, \tau_j, \mathbf{o}_t)$,
+$\hat{\mathbf{A}}^0$ se recorta al rango normalizado y
+\begin{equation}
+    \sigma_j = \eta \sqrt{\frac{1 - \bar{\alpha}_{\tau_{j-1}}}{1 - \bar{\alpha}_{\tau_j}}}\,\sqrt{1 - \frac{\bar{\alpha}_{\tau_j}}{\bar{\alpha}_{\tau_{j-1}}}}.
+\end{equation}
+Con $\eta = 0$ el muestreo es determinista dado el ruido inicial; con $\eta = 1$ equivale a DDPM.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[auto]
+    \node [sensor, text width=3.2cm] (rgb) at (0.0, 3.8) {\textbf{Imagen RGB}\\$2 \times [3, 256, 256]$\\(recorte $224 \times 224$)};
+    \node [process, text width=3.4cm] (resnet) at (4.8, 3.8) {\textbf{ResNet-18}\\GroupNorm +\\\textit{spatial softmax}};
+    \node [block, text width=3.0cm] (keypoints) at (10.0, 3.8) {\textbf{Puntos clave}\\$32 \times 2 = 64$ por imagen};
+    \node [sensor, text width=3.2cm] (propio) at (0.0, 1.9) {\textbf{Estado}\\$2 \times 8$: pose del\\efector + pinza};
+    \node [block, text width=3.8cm] (film) at (4.8, 1.9) {\textbf{Condición global}\\$2 \times 64 + 2 \times 8 = 144$\\+ \textit{embedding} del paso $k$};
+    \node [block, text width=3.2cm] (noise) at (0.0, 0.0) {\textbf{Ruido gaussiano}\\$\mathbf{A}^{\tau_J} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$\\$[16 \times 9]$};
+    \node [block, text width=3.6cm] (unet) at (4.8, 0.0) {\textbf{U-Net 1D temporal}\\bloques residuales\\con FiLM};
+    \node [process, text width=3.2cm] (ddim) at (9.8, 0.0) {\textbf{Muestreador DDIM}\\10 pasos, ec.~(\ref{eq:ddim})\\$\eta = 0$ en evaluación};
+    \node [draw=purple!80!black, fill=purple!8, rounded corners=4pt, line width=0.8pt, text centered, text width=3.8cm, minimum height=2.8em, font=\footnotesize] (action) at (15.0, 0.0) {\textbf{Bloque de acciones}\\$T_p = 16$; se ejecutan\\las $T_a = 8$ primeras};
+    \path [line] (rgb) -- (resnet);
+    \path [line] (resnet) -- (keypoints);
+    \path [line] (propio) -- (film);
+    \path [line] (keypoints.south) |- node [pos=0.4, right=4pt, font=\scriptsize] {64 por imagen} (film.east);
+    \path [line] (film.south) -- node [midway, right=4pt, font=\scriptsize] {modulación FiLM} (unet.north);
+    \path [line] (noise) -- (unet);
+    \path [line] (unet) -- node [above=2pt, font=\scriptsize] {$\boldsymbol{\epsilon}_\theta$} (ddim);
+    \path [line] (ddim) -- node [above=2pt, font=\scriptsize] {$\mathbf{A}^0$} (action);
+    \path [dashedline] (ddim.south) -- ++(0,-0.7) -| node [pos=0.25, below=1pt, font=\scriptsize] {$\mathbf{A}^{\tau_{j-1}}$, 10 veces} (unet.south);
+\end{tikzpicture}%
+}
+\caption{Arquitectura de la política base (Diffusion Policy, variante convolucional). Las imágenes y el estado de dos
+instantes forman la condición global, que modula la U-Net por FiLM junto con el paso de difusión. En inferencia, la
+U-Net se aplica 10 veces dentro del muestreador DDIM, desde ruido puro hasta el bloque de acciones.}
+\label{fig:arq}
+\end{figure}
 
 \subsection{Ajuste con DPPO}
 En DPPO \cite{Ren2025DPPO}, cada paso de eliminación de ruido $\mathbf{x}_k \to \mathbf{x}_{k-1}$ es una acción con
@@ -430,6 +535,56 @@ la divergencia KL aproximada (estimador $k_3$) supera 0,05. El crítico estima e
 multicapa (tres capas de 256) sobre los rasgos del codificador visual de la base, congelado, y el estado. Las ventajas
 se calculan con GAE \cite{Schulman2016GAE} ($\lambda = 0{,}95$, descuento 0,999 por macro-paso). Tasas de aprendizaje:
 $10^{-5}$ (actor) y $5 \times 10^{-4}$ (crítico); las primeras 5 iteraciones solo entrenan el crítico (calentamiento).
+
+En símbolos, sea $j = 0, \dots, J-1$ el índice del paso de la cadena ($j = 0$ es el más ruidoso, $J = 10$) y
+$\rho_j = \pi_\theta(\mathbf{A}^{(j+1)} \mid \mathbf{A}^{(j)}, \mathbf{o}) / \pi_{\theta_{\text{old}}}(\mathbf{A}^{(j+1)} \mid \mathbf{A}^{(j)}, \mathbf{o})$
+la razón de probabilidades de ese paso, donde $\mathbf{A}^{(j)}$ es el bloque tras $j$ pasos de DDIM y las densidades
+son las gaussianas de la ec.~(\ref{eq:ddim}) en las dimensiones exploradas. La pérdida del actor es
+\begin{equation}
+    \mathcal{L}_{\text{actor}}(\theta) = -\,\hat{\mathbb{E}}\left[\min\!\left(\rho_j \hat{A}_j,\;
+    \operatorname{clip}(\rho_j, 1 - \varepsilon_j, 1 + \varepsilon_j)\,\hat{A}_j\right)\right]
+    + \lambda_{\text{reg}}\,\hat{\mathbb{E}}\left\|\boldsymbol{\epsilon}_\theta - \boldsymbol{\epsilon}_{\theta_{\text{base}}}\right\|^2,
+\end{equation}
+con $\hat{A}_j = \gamma_{\text{den}}^{\,J-1-j}\,\hat{A}_t$ (la ventaja $\hat{A}_t$ del macro-paso, descontada a lo
+largo de la cadena), $\lambda_{\text{reg}} = 0{,}02$ y el coeficiente de recorte
+$\varepsilon_j = \varepsilon_0 + (\varepsilon_{J-1} - \varepsilon_0)\,\dfrac{e^{\,r\,j/(J-1)} - 1}{e^{\,r} - 1}$,
+con $\varepsilon_0 = 0{,}001$, $\varepsilon_{J-1} = 0{,}01$ y $r = 3$. La ventaja del macro-paso $t$ se estima con GAE:
+\begin{equation}
+    \hat{A}_t = \sum_{l \ge 0} (\gamma\lambda)^l\,\delta_{t+l},
+    \qquad \delta_t = r_t + \gamma\,V_\phi(s_{t+1}) - V_\phi(s_t),
+\end{equation}
+con $\gamma = 0{,}999$ y $\lambda = 0{,}95$. El crítico minimiza el error cuadrático entre $V_\phi(s_t)$ y el retorno
+estimado, con recorte del cambio del valor a $\pm 0{,}5$ y peso 0,5 en la pérdida total. La
+Figura~\ref{fig:dppo} resume el lazo de entrenamiento.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[auto]
+    \node [block, text width=3.4cm] (actor) at (0.0, 3.6) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
+    \node [sensor, text width=3.8cm] (env) at (7.0, 3.6) {\textbf{Isaac Sim}\\3 instancias\\lazo asíncrono\\150 macro-pasos por iteración};
+    \node [sensor, text width=3.8cm] (reward) at (14.0, 3.6) {\textbf{Recompensa dispersa}\\1 si toma el objeto,\\lo eleva $\ge 8$~cm y\\vuelve a HOME; si no, 0};
+    \node [process, text width=3.6cm] (opt) at (0.0, 1.0) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$: 0,001 a 0,01\\parada si KL $> 0{,}05$};
+    \node [process, text width=3.8cm] (critic) at (7.0, 1.0) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el\\codificador congelado};
+    \node [process, text width=2.6cm] (base) at (-6.6, 1.0) {\textbf{U-Net base}\\congelada};
+    \node [block, text width=7.8cm, minimum height=2.8em] (buffer) at (7.0, -2.0) {\textbf{Búfer de la iteración}\\cadenas, log-prob., $r_t$ y $V_\phi$\\$150 \times 3 \times 10 = 4500$ transiciones de la cadena\\ventajas GAE ($\lambda = 0{,}95$, $\gamma = 0{,}999$ por macro-paso)};
+    \path [line] (actor) -- node [above=2pt, font=\scriptsize] {8 acciones} (env);
+    \path [line] (env) -- node [above=2pt, font=\scriptsize] {pinza y objeto} (reward);
+    \path [line] (env) -- node [midway, right=4pt, font=\scriptsize] {imagen + estado} (critic);
+    \path [line] (critic) -- node [midway, right=4pt, font=\scriptsize] {$V_\phi(s)$} (buffer);
+    \path [line] (reward.south) |- node [pos=0.3, right=4pt, font=\scriptsize] {$r_t$} (buffer.east);
+    \path [line] (buffer.west) -| node [pos=0.7, left=4pt, font=\scriptsize] {8 épocas, minilotes de 256} (opt.south);
+    \path [line] (opt) -- node [midway, left=4pt, font=\scriptsize] {$\nabla_\theta \mathcal{L}_{\text{actor}}$} (actor);
+    \path [line] (opt) -- node [above=2pt, font=\scriptsize] {$\nabla_\phi \mathcal{L}_V$} (critic);
+    \path [line] (base) -- node [above=2pt, font=\scriptsize] {MSE de $\boldsymbol{\epsilon}$ (0,02)} (opt);
+\end{tikzpicture}%
+}
+\caption{Lazo de ajuste con DPPO usado en este trabajo. El actor genera cada bloque con DDIM estocástico y guarda las
+cadenas de eliminación de ruido y sus log-probabilidades; el entorno devuelve la recompensa dispersa y el crítico, el
+valor de cada macro-paso. Con esa experiencia se actualizan el actor (objetivo recortado de PPO más la regularización
+hacia la U-Net base) y el crítico. El codificador visual no se entrena.}
+\label{fig:dppo}
+\end{figure}
 
 La recompensa es dispersa: 1 al completar la tarea y 0 en cualquier otro caso. Una recompensa moldeada
 (\textit{reward shaping}), con términos de acercamiento, orientación y agarre, puede llevar a la política a optimizar esos términos en vez de la tarea; con
@@ -511,7 +666,29 @@ evaluación usa muestreo DDIM determinista ($\eta = 0$) y la misma semilla de ru
 aleatorios comunes), de modo que las diferencias se deben al modelo. Los episodios en que la simulación deja de publicar
 imágenes (falla de infraestructura) o en que el objeto no queda en reposo al aparecer se excluyen y la pose sale del
 pareo. Se evalúa el modelo de la última iteración de entrenamiento, fijado de antemano; no se eligen puntos de control
-con las poses de prueba.
+con las poses de prueba. La Figura~\ref{fig:flujo_eval} resume el flujo.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[auto]
+    \node [block, text width=4.0cm] (s1) at (0.0, 2.6) {\textbf{1. Poses prerregistradas}\\Halton; por nivel, 100 de\\prueba y 30 de validación};
+    \node [process, text width=4.0cm] (s2) at (6.6, 2.6) {\textbf{2. Episodios pareados}\\base y DPPO, misma pose\\y semilla; DDIM $\eta = 0$};
+    \node [sensor, text width=4.0cm] (s3) at (13.2, 2.6) {\textbf{3. Isaac Sim}\\3 instancias, desde HOME\\límite de 120~s};
+    \node [process, text width=4.0cm] (s4) at (13.2, 0.0) {\textbf{4. Criterio de éxito}\\sujeción, elevación\\$\ge 8$~cm y vuelta a HOME};
+    \node [draw=red!75!black, fill=red!6, rounded corners=4pt, line width=0.8pt, text centered, text width=4.0cm, minimum height=2.6em, font=\footnotesize] (s5) at (6.6, 0.0) {\textbf{5. CSV por episodio}\\fallas de infraestructura\\excluidas o repetidas};
+    \node [block, draw=purple!80!black, fill=purple!8, text width=4.0cm] (s6) at (0.0, 0.0) {\textbf{6. Análisis}\\McNemar exacto y Holm\\Newcombe, Kaplan-Meier\\regresión logística};
+    \path [line] (s1) -- node [above=2pt, font=\scriptsize] {pose} (s2);
+    \path [line] (s2) -- node [above=2pt, font=\scriptsize] {bloques} (s3);
+    \path [line] (s3) -- node [midway, right=4pt, font=\scriptsize] {estado final} (s4);
+    \path [line] (s4) -- node [above=2pt, font=\scriptsize] {resultado} (s5);
+    \path [line] (s5) -- node [above=2pt, font=\scriptsize] {pares} (s6);
+\end{tikzpicture}%
+}
+\caption{Flujo de la evaluación. Las poses se fijaron antes de entrenar; cada modelo se evalúa una vez en cada pose,
+con el mismo ruido inicial, y el análisis usa el pareo por pose.}
+\label{fig:flujo_eval}
+\end{figure}
 
 \subsection{Análisis estadístico}
 \begin{itemize}[leftmargin=1.5em]
