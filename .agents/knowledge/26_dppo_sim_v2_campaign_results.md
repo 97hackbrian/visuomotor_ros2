@@ -207,7 +207,7 @@ Revisión del informe final contra el código, `bio/dppo.pdf` y la sesión de la
   artículo de DPPO no regulariza el ajuste (§ trabajos relacionados de `bio/dppo.pdf`).
 - **Recorte de x̂0:** ±1,8 en x e y (`clip_sample_range_per_dim`) en el entrenamiento y en las evaluaciones de los dos
   modelos (`base_clipxy1.8`, `rl_clipxy1.8`); la base original recortaba a ±1.
-- **Tarea:** tomar un destornillador (`/World/screwdriver`), elevarlo ≥ 8 cm y volver a HOME; no hay colocación. En
+- **Tarea:** tomar una tijera de podar (el prim se llama `/World/screwdriver`, pero el objeto es una tijera de podar; corrección del usuario, 2026-12-20), elevarla ≥ 8 cm y volver a HOME; no hay colocación. En
   inglés, "tool pick-up" (no "object approaching" ni "pick-and-place").
 - **Poses:** Halton aleatorizada (scipy, d = 3: x, y, giro) con separación mínima de 8 mm (`make_eval_poses.py`) y
   Halton por región en el entrenamiento (`spawn_sampler.py`). En la zona ID, distancia mediana al vecino más cercano
