@@ -210,6 +210,46 @@ $H_0^{(t)}: p^{(t)}_{\text{RL}} = p^{(t)}_{\text{base}}$ frente a la alternativa
     objeto, elevación máxima y motivo de término (éxito, objeto caído, límite de tiempo).
 \end{itemize}
 
+\subsection{Nombres usados en el informe}
+La Tabla~\ref{tab:glosario} reúne los nombres de los datos, modelos, escenas y equipos que aparecen en el texto, las
+tablas y las figuras.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Nombres de datos, modelos, escenas, entornos y equipos usados en este informe.}
+\label{tab:glosario}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+\toprule
+\textbf{Nombre} & \textbf{Significado} \\ \midrule
+\multicolumn{2}{@{}l}{\textit{Datos}} \\
+v7 (\texttt{demonstrations\_}\allowbreak\texttt{v7.zarr}) & Grabación original: 667 demostraciones del experto programado en Isaac Sim (9 al 11 de octubre), 416\,575 cuadros a 20~Hz. No se modifica. \\
+\texttt{demonstrations\_v7\_}\allowbreak\texttt{done\_fixed.zarr} & Copia corregida de v7 con la señal de término en los últimos 20 cuadros. Con ella se entrenó la política base. \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Modelos}} \\
+Política base, base (\texttt{train\_500\_}\allowbreak\texttt{dataV7\_fixed}) & Diffusion Policy entrenada solo por clonación de comportamiento con la copia corregida de v7. En las figuras de la evaluación final: \texttt{base\_clipxy1.8}. \\
+DPPO, modelo ajustado (\texttt{rl\_clipxy1.8}) & La política base ajustada con DPPO en la escena actual; última iteración completa del entrenamiento (233). \\
+Iteración 80 & Punto de control intermedio del mismo entrenamiento, evaluado solo como control en validación. \\
+\texttt{clipxy1.8} & Recorte del bloque estimado $\hat{\mathbf{A}}^0$ ampliado a $\pm 1{,}8$ en $x$ e $y$; lo usan el entrenamiento con DPPO y, para los dos modelos, la evaluación final y el diseño $2\times2$. \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Escenas y entornos de simulación}} \\
+Escena actual & La escena de Isaac Sim de hoy (\texttt{new\_world\_3.usda}). Después de grabar v7 se trasladaron el robot y la mesa; cambiaron el fondo y la luz sobre la mesa. DPPO se entrenó aquí, y aquí se hizo la evaluación final. \\
+Escena reconstruida (disposición de v7) & Copia de la escena actual con el entorno devuelto a su posición relativa al robot al grabar v7, sin mover el robot ni cambiar las luces. Recupera la vista de las demostraciones. Se usó solo en las poses de validación (diseño $2\times2$). \\
+Escena de v7 & La escena con que se grabaron las demostraciones. No se conservó; la escena reconstruida la aproxima. \\
+Entorno sin corregir, lazo de octubre & Entorno de refuerzo del informe de avance, con las siete diferencias de la Tabla~\ref{tab:entorno}. \\
+Entorno corregido (\texttt{GymROS2Env}) & Entorno de este informe, con esas siete diferencias corregidas. Lo usan el entrenamiento con DPPO y todas las evaluaciones, salvo la prueba del lazo de octubre (sección~\ref{sec:base_val}). \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Poses, niveles y equipos}} \\
+HOME & Pose inicial del robot en todos los episodios; el éxito exige volver a ella con el objeto. \\
+ID, OOD-cerca, OOD-lejos & Niveles de las poses del objeto según su distancia a la envolvente de las demostraciones (sección~\ref{sec:poses}). \\
+Poses de prueba / de validación & 100 y 30 poses por nivel, fijadas antes de entrenar. Las de prueba dan el resultado principal; las de validación, los controles y el diseño $2\times2$. \\
+Equipo final & Equipo de escritorio con RTX~4090 y 3 simulaciones en paralelo: entrenamiento con DPPO y evaluación final. \\
+Portátil & Equipo con una simulación: evaluaciones en las poses de validación (base, iteración 80 y diseño $2\times2$). \\
+Macro-paso & Ejecución de un bloque de 8 acciones (0,4~s simulados); el paso del MDP del entorno. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 % =========================================================================
 \section{Lectura del informe de avance}\label{sec:avance}
 % =========================================================================
@@ -885,6 +925,13 @@ poses, sin significancia. Ambas apuntan a que parte de la ganancia de DPPO es ad
 la escena en que entrenó, más que ejecutar mejor la tarea. Como el codificador visual está congelado, esa adaptación
 tendría que estar en la U-Net, que aprende a actuar con los rasgos visuales de la escena actual. Con 30 poses de validación esa diferencia no se puede
 probar, y la escena reconstruida no es la original, así que la pregunta queda abierta.
+
+El traslado del robot y de la mesa dentro de la escena cambió a la vez el fondo y la luz sobre la mesa. Ese conjunto de
+cambios afecta mucho a la base: en las 30 poses ID de validación completó 25 en la escena reconstruida y 9 en la
+actual. DPPO, entrenado en la escena actual, completó 46 de las 100 poses ID de prueba frente a 30 de la base (+16
+puntos). Estos datos son compatibles con que DPPO compense en parte el efecto del cambio de escena, pero no lo miden:
+los 16 puntos comparan ambos modelos en la escena actual, no son una recuperación respecto de la escena reconstruida,
+y en esta DPPO no superó a la base (23 frente a 24 de 29).
 
 La mejora no fue monótona. El punto de control de la iteración 80 era peor que la base en la escena reconstruida (18
 frente a 25 de 30; $p = 0{,}016$) y no la mejoraba en la actual. En el entrenamiento, la tasa de éxito en ID subió
