@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-19 16:40 (DPPO terminó en la iteración 233 por el plazo de las 12:00; 2×2 de validación terminado: DPPO no se distingue de la base en ninguna escena; evaluación final en test corriendo en `practicas-Disc` hasta ~01:30 del 12-20; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-20 05:00 (DPPO en simulación terminado: en test, ID 46/100 frente a 30/100, Holm 0,011, sin cambio fuera de la envolvente; informe final completo; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,37 +13,26 @@
 
 ## 1. Qué corre ahora
 
-- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`), CORRIENDO en `practicas-Disc` desde el 2026-12-17
-  21:59 (unidad systemd de usuario `visuomotor-rl-supervisor.service`, cadena `tools/sim/jobs/`).** Entrega del informe:
-  **2026-12-20** (`informe_final_visuomotor_cd.tex`, compila; quedan marcas `\pend` que esperan resultados).
-  - **Entrenamiento DPPO TERMINADO 2026-12-19 12:02:32 en la iteración 233 de 300** (plazo de las 12:00; la extensión
-    a las 15:00 se descartó por decisión del usuario). Run `dppo_v7_sim_v2`, `train_v2`, N = 3, 0 reanudaciones, código
-    `f931be0` (el `-dirty` es solo de resultados sin seguimiento). 431 episodios, 110 éxitos; registros y resumen en
-    `experiments/rl_sim_v2/train_dppo_v7_sim_v2/` (README con la procedencia). `rl_state.pt` queda en `practicas-Disc`
-    para reanudar después de la entrega. **`eval_final_test` corriendo desde las 12:03:20 (ETA ~01:30 del 12-20)**:
-    pedir por croc `rl_test/eval_episodes.csv` y luego `analyze_rl_eval.py`.
-  - **Base en test (final, `experiments/rl_sim_v2/eval_v1/base_test/`, análisis en `analysis_base/`):** id 30/100
-    (Wilson 21,9–39,6 %), ood_near 2/98 válidos (0,6–7,1 %), ood_far 0/100 (0–3,7 %). 2 `sim_timeout` de la pausa
-    excluidos (fallas de infraestructura); 0 `spawn_invalid`; 1 `dropped` en id. Distancia mínima en fracasos: mediana
-    39 / 67 / 104 mm. RTF por episodio 0,22 (p10–p90 0,19–0,23). 190 filas con `9080c04` y 110 con `f931be0`: entre
-    ambos solo cambian mensajes de log de la evaluación.
-  - **Dos bugs del supervisor en el paso eval → train** (arreglados en main, NO en `practicas-Disc` hasta el fin de la
-    cadena): la tmux del trabajo heredaba el fd 9 del lock y el `exec` al NEXT_JOB fallaba; y `supervisor.log` dentro
-    del run hacía que `rl_sim_session.sh up` lo diera por existente. En `practicas-Disc` hay un drop-in
-    (`SUPERVISOR_LOG=experiments/rl_sim_v2/chain_logs/train_supervisor.log`) y una recuperación automática de un solo
-    uso para el paso train → eval_final (`OnFailure=visuomotor-rl-recover.service`, `~/.config/visuomotor/rl_recover.sh`;
-    actúa solo si el log dice "sigue el trabajo …eval_final_test.env", la unidad salió con 1, una tmux retiene el lock y
-    no corre `rl_train_node`; registro en `chain_logs/recover.log`).
-  - Cadena: `eval_base_test` (300 poses test, 100 por nivel, N = 3; ~22 episodios/h, fin ~12:30 del 12-18) ->
-    `train_dppo_v7_sim_v2` (300 iteraciones o hasta el **2026-12-19 12:00 -03**; ~5 min por iteración; 5 de calentamiento
-    del crítico con el actor congelado) -> `eval_final_test` (`dppo_v7_sim_v2/last`, mismas poses y semillas; ~02:00 del
-    12-20). El supervisor relanza ante cortes (reanuda desde `last/`), une los fragmentos de cada evaluación y pasa al
-    siguiente trabajo; tras un reinicio del equipo vuelve a partir por el primer trabajo y salta lo terminado.
-  - Seguimiento: la sesión de Claude de `practicas-Disc` informa cada ~2 h (o al instante ante reinicio, error o
-    `spawn_invalid`). Resultados pesados por croc a `/mnt/datadrive/hackbrian/croc_inbox/<fecha>/` con `SHA256SUMS`.
-  - Al terminar: `tools/sim/analyze_rl_eval.py --csv <base_test>/eval_episodes.csv <rl_test>/eval_episodes.csv --split
-    test --reference base_clipxy1.8 --train-run rl_clipxy1.8=<run>` (McNemar exacto, Newcombe, Holm sobre los 3
-    niveles, Kaplan-Meier) y el resumen del entrenamiento para el informe.
+- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO; informe completo (2026-12-20 05:00).**
+  `informe_final_visuomotor_cd.tex` compila sin marcas `\pend` (entrega domingo 2026-12-20 12:00, límite 16:00).
+  - **Resultado en test (`experiments/rl_sim_v2/eval_v1/analysis_final/`):** ID 46/100 frente a base 30/100 (22 vs 6
+    discordantes; +16,0 pp, Newcombe 6,0–25,5; McNemar exacto p = 0,004, Holm 0,011); ood_near 2/100 frente a 2/98
+    (2 vs 2); ood_far 0/100 frente a 0/100. Tiempo en las 24 poses con éxito de ambos: sin diferencia (HL −1,6 s).
+  - **Falla de infraestructura:** la instancia 42 perdió la física desde ood_far_test_016 (17 fell, 10 dropped falsos,
+    1 sim_timeout, 1 éxito espurio). Los 29 episodios se repitieron con OK del usuario en 3 instancias nuevas
+    (`rl_test_rerun_d42/`, 29/29 time_limit); análisis principal con `rl_test_derived/eval_episodes_d42_rerun_merged.csv`,
+    exclusión como sensibilidad (`analysis_final_excl/`). `rl_test/` original intacto (sha 8f8c489e…).
+  - **Entrenamiento:** terminó el 2026-12-19 12:02:32 en la iteración 233 de 300 (plazo de las 12:00; extensión
+    descartada por el usuario). 431 episodios, 110 éxitos, 0 reanudaciones, código `f931be0`
+    (`experiments/rl_sim_v2/train_dppo_v7_sim_v2/`, README con la procedencia). `rl_state.pt` sigue en `practicas-Disc`
+    para reanudar desde `last/` después de la entrega.
+  - **Escena:** la base pasa de 9/30 a 25/30 en la escena reconstruida con la disposición de v7. DPPO no la mejora ahí
+    (23/29 vs 24/29) y en la actual gana 3 (12 vs 9, p = 0,51) (`eval_2x2_val/`). Parte de la ganancia puede ser
+    adaptación a la escena.
+  - **`practicas-Disc`:** cadena terminada, Isaac bajado, unidad `visuomotor-rl-supervisor` deshabilitada (04:49). Pendiente después de la entrega: poner su árbol al día con `main`, sin `git pull` directo porque
+    `rl_test/` y `chain_logs/` sin seguimiento chocan con lo que ya está en `main`.
+  - Siguiente, si se sigue: DPPO en la escena reconstruida o con variaciones de luz y fondo, más semillas, reanudar
+    desde `last/`.
   - Configuración (`rl_training_params.yaml`): recorte de x0 ±1,8 solo en x e y, `n_action_steps` 8, 150 macro-pasos por
     entorno e iteración, lote 256, `gamma_macro` 0,999, regiones `train_v2` (pesos 2:1, id 56 %, ood_near 15 %,
     ood_far 19 %, franja 10 %; las fija el trabajo con `REGIONS`, el YAML sigue con `train_v1` 1:2 como valor por
@@ -104,28 +93,14 @@
 
 ## 4. Pendientes, en orden
 
-- **Prioridad hasta el 2026-12-20: informe final de Ciencia de Datos** (§1). Traer los CSV de cada etapa por croc,
-  analizarlos y llenar las marcas `\pend` (resumen, RTF y latencia en el equipo final, poses rechazadas y episodios
-  inválidos, iteraciones alcanzadas, curvas, tabla por nivel, figuras, discusión, presupuesto de interacción y
-  conclusiones). Reportar lo que digan los datos, incluido "sin evidencia de mejora" si así sale.
-  - Durante la corrida: chequeos de entrenamiento (EV, KL, éxito por nivel) y `iter_80` por croc para evaluarlo en las
-    30 poses ID de validación del portátil (base 8/30 en la escena actual, 25/30 en la de v7).
-  - **Escena de v7 y diseño 2×2 (aprobado por el usuario el 2026-12-18; `experiments/rl_sim_v2/eval_2x2_val/README.md`).**
-    Base y DPPO `last/` × escena actual y `new_world_3_v7layout.usda` (entorno de vuelta a su posición relativa al robot
-    en v7), 30 poses ID de validación en el portátil. Cadena: `run_v7layout.sh` (tmux `v7l_runner`: tras la prueba con
-    GUI, vista en HOME + base en la escena de v7) → `run_2x2.sh` (tmux `x2_runner`: base en la actual; espera
-    `model_ready.txt`; DPPO en las dos). Columna v7 aceptada (reja de vuelta, luminancia 45,6 vs 45,7).
-    **Base en la escena de v7: 25/30; en la actual con el mismo código (`base_now`): 9/30 (16 discordantes a favor de
-    v7, McNemar p = 3,1e-5).** Videos en la reconstruida: `experiments/rl_sim_v2/videos/2026-12-18_v7layout/` (6/6).
-    **DPPO (it. 233): 12/30 en la actual (6 vs 3, p = 0,51) y 23/29 en la de v7 (2 vs 3, p = 1; pose 007 `sim_timeout`
-    excluida): sin diferencia con la base. Con DPPO la escena también pesa: de 12 a 23 (12 vs 0).** Análisis:
-    `eval_2x2_val/analyze_2x2.py` → `stats_2x2.json`; tabla en el informe (`tab:2x2`). Antes, `experiments/rl_sim_v2/eval_iter80/run_iter80.sh` (tmux
-    `i80_runner`) evaluó iter_80 (determinista): **6/30 en la actual (base 9/30; 0 vs 3 discordantes, p = 0,25) y 18/30
-    en la de v7 (base 25/30; 0 vs 7, McNemar exacto p = 0,016): peor que la base.** Secundario, no preregistrado:
-    `run_stoch.sh` (tmux `i80s_runner`), iter_80 y base con el muestreo estocástico del rollout (eta 0,5, std 0,04) en
-    la actual: **7/30 y 7/30 (3 vs 3 discordantes, p = 1)**. `last/` llegó por croc (SHA256 OK) a
-    `visuomotor_core/outputs/dppo_v7_sim_v2_laptop/last/` (solo lectura).
-  - Al terminar la cadena: poner al día el árbol de `practicas-Disc` con `main` (hoy solo `refs/remotes/github/main`).
+- **Informe final de Ciencia de Datos: completo (2026-12-20 05:00), falta solo la revisión del usuario** (§1). Detalle
+  de la campaña: 2×2 en `experiments/rl_sim_v2/eval_2x2_val/` (README pre-registrado, `analyze_2x2.py`); iter_80 y su
+  análisis estocástico secundario en `eval_iter80/`; test en `eval_v1/analysis_final/`. Copia de `last/` en el portátil:
+  `visuomotor_core/outputs/dppo_v7_sim_v2_laptop/last/` (solo lectura).
+  - Después de la entrega: poner al día el árbol de `practicas-Disc` con `main` (HEAD `f931be0`; `rl_test/`,
+    `chain_logs/` y `eval_v1/` sin seguimiento chocan con `main`: moverlos o compararlos antes del pull). La unidad
+    `visuomotor-rl-supervisor` quedó deshabilitada el 2026-12-20 04:49 (`chain_logs/chain_status.log`); para reanudar
+    desde `last/` hay que cambiar `TRAIN_DEADLINE` o `ITERATIONS` del job de entrenamiento.
   - Menores de la sesión del 2026-12-18 (videos de éxito y fracaso hechos: `experiments/rl_sim_v2/videos/2026-12-18/`):
     ver si los `_MarkSprimDirty` salen sin `VIEW_CAMERA`; `timeStamp` de `/isaac/joint_states` en `lite6.usda`;
     arreglar `grasped` en su origen; modo ≥ 1× (conocimiento 25 §7), después del informe.

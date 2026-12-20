@@ -167,3 +167,23 @@ reportarlo como limitación del dataset. Empezar en la posición "correlacionada
 previo a las correcciones, Isaac con ventana y el controlador con reloj de pared, la base logra 2/30 en las 30 poses
 ID de validación frente a 8/30 con el entorno v2 (6 discordantes, todas a favor de v2; McNemar exacto p = 0,031). La
 ventana y el reloj no explican la diferencia con el 8/10 de octubre.
+
+## Resultado final de la campaña DPPO v2 (2026-12-20)
+
+- **Test (300 poses, N = 3, `practicas-Disc`):** ID 46/100 con DPPO (iteración 233) frente a 30/100 con la base: +16,0 pp
+  (Newcombe 6,0–25,5), McNemar exacto p = 0,004, Holm 0,011. Fuera de la envolvente no hay cambio: ood_near 2/100
+  frente a 2/98, ood_far 0/100 frente a 0/100. DPPO no es más rápido; gana porque sigue sumando éxitos entre ~25 y 45 s,
+  cuando la base se estanca. `experiments/rl_sim_v2/eval_v1/analysis_final/`.
+- **Escena (2×2 en validación, portátil):** la base pasa de 9/30 a 25/30 en la escena reconstruida. DPPO no la mejora
+  ahí (23/29 vs 24/29) y en la actual gana 3 (n.s.). Parte de la ganancia en test puede ser adaptación visual a la
+  escena de entrenamiento.
+- **iter_80 era peor que la base** (18/30 vs 25/30 en la reconstruida, p = 0,016). La mejora apareció más tarde, y en el
+  entrenamiento solo se ve como tendencia ruidosa. No evaluar puntos intermedios con la expectativa de que anticipen
+  el final.
+- **Lección de infraestructura:** una instancia de Isaac puede perder la física a mitad de una evaluación larga, sin
+  colgarse. Lo que se vio: `spawn_invalid (fell)` con dz ≈ −0,39 m, `dropped` en menos de 5 s con elevación de hasta 1 m
+  y sin contacto, y éxitos con la pinza a más de 10 cm. Ante el primer `fell` en una evaluación, revisar esa instancia.
+  Los episodios afectados se repiten todos, sin mirar el resultado, en instancias nuevas (`rl_test_rerun_d42/`).
+- **Sin señal fuera de la envolvente:** con recompensa dispersa hubo 3 éxitos en 145 episodios de entrenamiento en OOD.
+  Más presupuesto, recompensa con forma o un currículo serían el siguiente paso, y también entrenar en la escena
+  reconstruida o con variaciones de luz y fondo.
