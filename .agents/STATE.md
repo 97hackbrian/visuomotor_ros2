@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-20 ~06:00 (campaña DPPO en simulación cerrada e informe final completo; base de conocimientos, `context.md` 65–68, `AGENTS.md` §29, skills y ADR de CBM §19 al día; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-20 ~14:40 (revisión de terminología del informe final: título nuevo, DDPM/DDIM, crítico MLP y no ViT, regularización hacia la base y no imitación; figuras de poses Halton y de distancia TCP–objeto; conocimiento 26 §10. Antes, ~06:00: campaña DPPO en simulación cerrada e informe final completo; base de conocimientos, `context.md` 65–68, `AGENTS.md` §29, skills y ADR de CBM §19 al día; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -88,7 +88,7 @@
 
 ## 4. Pendientes, en orden
 
-- **Informe final de Ciencia de Datos: completo (2026-12-20 05:00), falta solo la revisión del usuario** (§1). Detalle
+- **Informe final de Ciencia de Datos: completo; terminología revisada con el usuario el 2026-12-20 ~14:40** (título "Fine-Tuning a Visuomotor Diffusion Policy with Online Reinforcement Learning (DPPO) for Simulated Robotic Tool Pick-Up"; términos verificados en conocimiento 26 §10; figuras nuevas en `experiments/rl_sim_v2/eval_v1/report_figures/`) (§1). Detalle
   de la campaña: 2×2 en `experiments/rl_sim_v2/eval_2x2_val/` (README pre-registrado, `analyze_2x2.py`); iter_80 y su
   análisis estocástico secundario en `eval_iter80/`; test en `eval_v1/analysis_final/`. Copia de `last/` en el portátil:
   `visuomotor_core/outputs/dppo_v7_sim_v2_laptop/last/` (solo lectura).

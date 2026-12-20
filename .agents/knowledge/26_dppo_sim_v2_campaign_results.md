@@ -182,3 +182,37 @@ Las cifras salen de los CSV versionados; las rutas son relativas a la raíz del 
   CSV y en `sim_launch`, no en `eval.log`.
 - **Puesta al día con `main`:** el árbol de `practicas-Disc` está en `f931be0`, con `rl_test/`, `chain_logs/` y `eval_v1/`
   sin seguimiento. Un `git pull` directo choca con lo que ya está en `main`: mover o comparar esos archivos antes.
+
+## 10. Terminología del método (verificada en el código, 2026-12-20)
+
+Revisión del informe final contra el código, `bio/dppo.pdf` y la sesión de la campaña. Usar estos términos en informes:
+
+- **Política base:** Diffusion Policy (Chi et al.) en su variante convolucional: ResNet-18 con GroupNorm y spatial
+  softmax, U-Net 1D temporal con FiLM sobre [embedding del paso de difusión, condición global]. Se entrena con el
+  objetivo de DDPM (predicción de épsilon, 100 pasos, `squaredcos_cap_v2`; `compute_loss` en `diffusion_policy.py`) y se
+  muestrea con DDIM en 10 pasos. **DDIM es el muestreador, no la política:** no decir "política DDIM" ni "DDIM Policy".
+  El "DDIM frente a DDIM+PPO" de la propuesta es la misma Diffusion Policy antes y después de DPPO.
+- **Horizontes:** T_o = 2, T_p = 16, T_a = 8. Un macro-paso es la ejecución de un bloque de 8 acciones: el paso del MDP
+  del entorno (recompensa, valor, `gamma_macro` 0,999).
+- **DPPO:** MDP de dos niveles (entorno y cadena de eliminación de ruido). DDIM estocástico con η = 0,5 en el
+  entrenamiento (con η = 0 la verosimilitud no está definida), piso de desvío 0,04, solo en x, y, z y pinza; η = 0 en
+  la evaluación. γ_den 0,99; recorte exponencial de 0,001 (primer paso, el más ruidoso) a 0,01 (último); KL k3 con
+  parada a 0,05; GAE λ 0,95. Se ajustan los 10 pasos (`ft_denoising_steps` 10).
+- **Solo se ajusta la U-Net:** el `rgb_encoder` de `actor_ft` está congelado (`dppo_adapter.py`). La adaptación a la
+  escena, si la hay, está en la U-Net.
+- **Crítico:** `ViTCriticAdapter` NO es un ViT. Es un MLP 3×256 (Mish) sobre una copia congelada del `rgb_encoder` de la
+  base más el estado. El nombre de la clase y `critic_type: "vit"` engañan: no repetirlos en un informe.
+- **`use_bc_loss` (0,02):** MSE entre el épsilon de la U-Net ajustada y el de la U-Net base congelada, en las mismas
+  cadenas. Es regularización hacia la política base; no usa demostraciones, así que no es "pérdida de imitación". El
+  artículo de DPPO no regulariza el ajuste (§ trabajos relacionados de `bio/dppo.pdf`).
+- **Recorte de x̂0:** ±1,8 en x e y (`clip_sample_range_per_dim`) en el entrenamiento y en las evaluaciones de los dos
+  modelos (`base_clipxy1.8`, `rl_clipxy1.8`); la base original recortaba a ±1.
+- **Tarea:** tomar un destornillador (`/World/screwdriver`), elevarlo ≥ 8 cm y volver a HOME; no hay colocación. En
+  inglés, "tool pick-up" (no "object approaching" ni "pick-and-place").
+- **Poses:** Halton aleatorizada (scipy, d = 3: x, y, giro) con separación mínima de 8 mm (`make_eval_poses.py`) y
+  Halton por región en el entrenamiento (`spawn_sampler.py`). En la zona ID, distancia mediana al vecino más cercano
+  13,9 mm con Halton frente a 10,3 mm i.i.d. (2000 réplicas); mínima 4,9 frente a 1,4 mm. Figuras:
+  `experiments/rl_sim_v2/eval_v1/report_figures/` (`make_pose_figures.py`, `make_min_dist_figure.py`).
+- **Estadística:** el log-rank no usa el pareo; la regresión logística prevista da una razón de momios por 10 cm de d
+  de 0,008 (base) y 0,006 (DPPO), con intervalos solapados. En los pares ID, DPPO queda más cerca del objeto en 69 de
+  100 poses (descriptivo).

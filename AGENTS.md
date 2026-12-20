@@ -10,7 +10,7 @@ Cualquier agente que inicie una sesión en este proyecto **DEBE leer este docume
 
 ## 1. Misión del Proyecto y Topología Arquitectónica
 
-El proyecto implementa un framework robótico de aprendizaje por imitación para **Políticas Visuomotoras Generativas (Diffusion Policy, DDIM Schedule)** sobre **ROS 2 Jazzy**.
+El proyecto implementa un framework robótico de aprendizaje por imitación para **Políticas Visuomotoras Generativas (Diffusion Policy entrenada con el objetivo de DDPM y muestreada con DDIM)** sobre **ROS 2 Jazzy**.
 
 El repositorio se divide en 5 paquetes desacoplados:
 1. **`visuomotor_core`** (Python Puro / Off-ROS):
@@ -164,7 +164,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
    - *Sin atribución a IA en LaTeX (estrictamente prohibido):* ni `Co-Authored-By`, ni "Generated with…", ni nombres de asistentes o modelos en el `.tex` (texto, comentarios, metadatos) ni en el PDF compilado. Comprobación en la skill `scientific-latex-reporting` §2.F.
    - Consistencia aritmética y dimensional en esquemas vectoriales de redes neuronales ($2 \times 64\text{D} + 16\text{D} = 144\text{D}$ para $T_{\text{obs}}=2$) y resolución geométrica de colisiones en aristas (`[midway, right=4pt]`).
    - Fundamentación estadística formal del test de rangos con signo de Wilcoxon para distribuciones asimétricas y *outliers* cinemáticos en robótica manipuladora.
-   - Reconciliación empírica con telemetría real: justificación de dinámicas de divergencia KL discretas acotadas por recorte PPO ($\epsilon = 0{,}2$) y pérdida de imitación ($\lambda_{\text{BC}}$), diferenciación entre retornos por lote y episodios individuales, y cita de DPPO fundacional (Allen Z. Ren et al., ICLR 2025).
+   - Reconciliación empírica con telemetría real: justificación de dinámicas de divergencia KL discretas acotadas por el recorte de PPO y la regularización hacia la política base ($\lambda_{\text{BC}}$; en sim v2, recorte de 0,001 a 0,01 y MSE contra la U-Net base, sin demostraciones: conocimiento 26 §10), diferenciación entre retornos por lote y episodios individuales, y cita de DPPO fundacional (Allen Z. Ren et al., ICLR 2025).
    - Habilidad operativa documentada en `.agents/skills/scientific-latex-reporting/SKILL.md` y memoria modular en `.agents/knowledge/06_scientific_latex_reporting_and_tikz.md`.
 8. **Evaluación Avanzada SOTA y Cuantificación de Incertidumbre en Políticas Generativas:**
    - Superación del dilema multimodalidad vs. incertidumbre epistémica (Diff-DAgger / consistencia de score y desacuerdo en campo de velocidades).

@@ -41,6 +41,7 @@
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage[section]{placeins} % las figuras no pasan a la sección siguiente
 
 % =========================================================================
 % 5. CÓDIGO FUENTE (LISTINGS)
@@ -421,8 +422,8 @@ equivale a DDPM), con una desviación mínima de 0,04 y solo en las dimensiones 
 y la señal de término siguen la media). Se ajustan los 10 pasos de la cadena. Solo se entrena la U-Net; el codificador
 visual queda congelado. La pérdida del actor es el objetivo recortado de PPO en cada paso de la cadena, con la ventaja
 descontada a lo largo de ella ($\gamma_{\text{den}} = 0{,}99$) y un coeficiente de recorte que crece de forma
-exponencial, de 0,001 en el primer paso (el más ruidoso) a 0,01 en el último. El DPPO original no regulariza el ajuste;
-aquí se agrega un término de regularización hacia la política base (peso 0,02): el error cuadrático medio entre el
+exponencial, de 0,001 en el primer paso (el más ruidoso) a 0,01 en el último. En el artículo de DPPO el ajuste no se
+regulariza \cite{Ren2025DPPO}; aquí se agrega un término de regularización hacia la política base (peso 0,02): el error cuadrático medio entre el
 ruido que predice la U-Net ajustada y el que predice la U-Net base congelada, en las mismas cadenas. No usa las
 demostraciones, así que no es clonación de comportamiento en sentido estricto. La actualización del actor se detiene si
 la divergencia KL aproximada (estimador $k_3$) supera 0,05. El crítico estima el valor $V(s)$ con un perceptrón
@@ -484,8 +485,9 @@ distancia firmada $d$ de la posición del objeto a la envolvente de las demostra
     \item \textbf{OOD-cerca} (\textit{out-of-distribution}): fuera de la envolvente, pero dentro de la caja que alcanzan las acciones de la política
     base (mínimo y máximo de las acciones de entrenamiento).
     \item \textbf{OOD-lejos:} fuera de esa caja. Para llegar, la salida de la política debe superar el rango de
-    entrenamiento; por eso el recorte de la muestra se amplió de $\pm 1$ a $\pm 1{,}8$ en $x$ e $y$ (en unidades
-    normalizadas). En las 30 poses ID de validación, el recorte original habría dado la misma acción que el ampliado
+    entrenamiento; por eso el recorte de la acción estimada $\hat{\mathbf{x}}_0$ en cada paso de DDIM se amplió de
+    $\pm 1$ a $\pm 1{,}8$ en $x$ e $y$ (en unidades normalizadas), en el entrenamiento con DPPO y en las evaluaciones de
+    los dos modelos (prueba y diseño $2\times2$). En las 30 poses ID de validación, el recorte original habría dado la misma acción que el ampliado
     en los 7440 pasos de inferencia comparados (diferencia máxima 0).
 \end{itemize}
 Cada nivel tiene 100 poses de prueba y 30 de validación, con giro uniforme. Se generaron candidatos con una secuencia
@@ -641,11 +643,14 @@ la base casi no agrega éxitos, mientras que DPPO sigue sumándolos hasta los $\
 ambos modelos, el tiempo no cambia: diferencia de Hodges-Lehmann de $-1{,}6$~s (IC $-13{,}5$ a 1,7; Wilcoxon $p = 0{,}42$).
 La prueba de log-rank en ID da $p = 0{,}019$ ($p = 0{,}058$ con Holm). Refleja la diferencia en la tasa de éxito, no en
 la rapidez. DPPO también se acerca más al objeto: en ID, la mediana de la distancia mínima entre la pinza y el objeto
-baja de 28 a 15~mm, y el objeto sube 8~cm o más en 47 episodios, frente a 33 con la base. Fuera de la envolvente, el
+baja de 28 a 15~mm, y el objeto sube 8~cm o más en 47 episodios, frente a 33 con la base. En los pares ID, DPPO queda
+más cerca del objeto en 69 de las 100 poses (Figura~\ref{fig:mindist}, análisis descriptivo, no previsto). En las 22
+poses que solo completa DPPO, la distancia mínima de la base al objeto fue de 13 a 118~mm (mediana 33~mm), y solo en 2
+lo levantó 8~cm: la diferencia está en llegar al objeto y tomarlo, no en el transporte. Fuera de la envolvente, el
 éxito cae igual de rápido con la distancia en ambos modelos: hasta 5~cm fuera, 1,4~\% con la base y 1,3~\% con DPPO, y
 ningún éxito entre 5 y 10~cm. En la regresión logística prevista, con la distancia firmada $d$ como covariable, la
-razón de momios por cada 10~cm de $d$ es de 0,008 con la base (coeficiente $-4{,}80$; IC $-6{,}47$ a $-3{,}13$) y de
-0,006 con DPPO ($-5{,}15$; IC $-6{,}62$ a $-3{,}69$); los intervalos se solapan. La Figura~\ref{fig:poses}a muestra
+razón de momios por cada 10~cm de $d$ es de 0,008 con la base (coeficiente por 10~cm $-4{,}80$; IC $-6{,}47$ a
+$-3{,}13$) y de 0,006 con DPPO ($-5{,}15$; IC $-6{,}62$ a $-3{,}69$); los intervalos se solapan. La Figura~\ref{fig:poses}a muestra
 dónde están los pares discordantes: los 22 a favor de DPPO se reparten por toda la zona ID, sin concentrarse en una
 región.
 
@@ -673,6 +678,16 @@ un vecino a menos de 1~cm. (c) Distribución acumulada de la distancia al vecino
 prueba, una secuencia de Halton sin validar ni separación mínima y 2000 réplicas i.i.d. (mediana y banda del 5 al
 95~\%).}
 \label{fig:poses}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{experiments/rl_sim_v2/eval_v1/report_figures/fig_min_dist_tcp_obj.pdf}
+\caption{Distancia mínima entre el TCP y el objeto en cada episodio de prueba (escala logarítmica; análisis
+descriptivo). (a) Distribución acumulada por nivel, con DPPO en línea continua y la base en línea discontinua. (b) Las
+100 poses ID, con la distancia de la base en el eje horizontal y la de DPPO en el vertical, coloreadas según el
+resultado pareado; bajo la diagonal, DPPO quedó más cerca del objeto.}
+\label{fig:mindist}
 \end{figure}
 
 % =========================================================================

@@ -72,7 +72,7 @@ La carpeta `.agents/knowledge/` es la **memoria a largo plazo persistente**. El 
   * `03_data_collection_and_fsm.md`: Secuencias FSM, freno Z dinámico, Halton QMC respawn, tiempos de hold y calibración Pareto 0.20 m/s.
   * `04_dataloaders_and_datasets.md`: Copy-padding terminal, protección contra truncamiento del horizonte, copias seguras de datasets.
   * `05_troubleshooting_and_environment.md`: Contrato Docker (`-u 1000`, usuario hackbrian), reglas de consentimiento, CycloneDDS, dependencias.
-  * `06_reinforcement_learning_dppo.md`: DPPO actor-crítico, recorte PPO $\epsilon=0.2$, pérdida de imitación $\lambda_{\text{BC}}$.
+  * `06_reinforcement_learning_dppo.md`: DPPO actor-crítico, recorte PPO y regularización hacia la política base $\lambda_{\text{BC}}$ (valores y terminología actuales: conocimiento 26 §10).
   * `06_scientific_latex_reporting_and_tikz.md`: Estándar anti-AI, ingeniería TikZ nativa con aristas `[midway, right=4pt]`, tensores 144D.
   * `06_telemetry_metrics_and_rl_evaluation.md`: Telemetría en tiempo real (`/policy/metrics/`, `/rl/metrics/`).
   * `07_scientific_benchmarking_and_metrics.md`: Diseño factorial $(D_{\text{experto}}) \times (\text{Algoritmo})$, semillas compartidas Halton.

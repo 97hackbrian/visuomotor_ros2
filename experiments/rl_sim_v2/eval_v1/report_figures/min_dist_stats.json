@@ -1,0 +1,27 @@
+{
+  "n_pairs": {
+    "id": 100,
+    "ood_near": 98,
+    "ood_far": 100
+  },
+  "median_mm": {
+    "id": {
+      "base": 27.900000000000002,
+      "rl": 14.955
+    },
+    "ood_near": {
+      "base": 66.15499999999999,
+      "rl": 60.86
+    },
+    "ood_far": {
+      "base": 104.45500000000001,
+      "rl": 100.075
+    }
+  },
+  "paired_id": {
+    "rl_closer": 69,
+    "base_closer": 31,
+    "ties": 0,
+    "median_paired_diff_mm_rl_minus_base": -4.085000000000002
+  }
+}
