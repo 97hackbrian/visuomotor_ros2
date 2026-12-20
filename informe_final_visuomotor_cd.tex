@@ -381,6 +381,8 @@ el episodio se registra como inválido y se excluye. Si la política empuja el o
 En la evaluación de la base ninguna pose falló la comprobación. Dos episodios de OOD-cerca se perdieron por una
 falla de infraestructura: la simulación se detuvo durante una pausa de la corrida. Se excluyen del análisis y sus
 poses salen del pareo, con lo que OOD-cerca queda con 98 poses.
+En la evaluación de DPPO, las 17 poses que fallaron la comprobación son todas de una misma simulación que perdió la
+física de la escena (sección~\ref{sec:final}); al repetirlas en simulaciones nuevas, ninguna falló.
 En el entrenamiento, la comprobación rechazó 7 poses: 5 por objeto inclinado, una por objeto elevado y una porque el
 objeto cayó de la mesa. En los 7 casos la pose siguiente pasó la comprobación.
 
@@ -574,8 +576,10 @@ En OOD-lejos, una de las tres simulaciones perdió la física de la escena a mit
 016. En sus 29 episodios restantes, el objeto atravesó la mesa al aparecer (17 episodios), salió despedido en los
 primeros 5~s sin que la pinza se acercara a menos de 9~cm (10), la simulación dejó de responder (1) o se registró un
 éxito con la pinza a no menos de 13~cm del objeto (1). Las otras dos simulaciones y los episodios anteriores no muestran
-nada parecido, y en la base esas 29 poses terminaron por límite de tiempo. La tabla excluye esos 29 episodios, sin mirar
-su resultado, y sus poses salen del pareo. Con ellos incluidos la conclusión no cambia.
+nada parecido, y en la base esas 29 poses terminaron por límite de tiempo. Los 29 episodios se repitieron todos, sin
+mirar su resultado, en tres simulaciones nuevas, con el mismo modelo, las mismas poses y la misma semilla. Los 29
+terminaron por límite de tiempo, sin anomalías, y reemplazan a los originales en la tabla. Si en cambio se excluyen,
+quedan 71 pares sin discordantes y la conclusión no cambia.
 
 \begin{table}[htbp]
 \centering
@@ -591,7 +595,7 @@ McNemar exacto bilateral con corrección de Holm sobre los tres niveles.}
 $p$ \textbf{(Holm)} \\ \midrule
 ID & 30/100 (21,9--39,6) & 46/100 (36,6--55,7) & 100 & 22 / 6 & 16,0 (6,0; 25,5) & 0,004 (0,011) \\
 OOD-cerca & 2/98 (0,6--7,1) & 2/100 (0,6--7,0) & 98 & 2 / 2 & 0,0 ($-$5,3; 5,3) & 1 (1) \\
-OOD-lejos & 0/100 (0--3,7) & 0/71 (0--5,1) & 71 & 0 / 0 & 0,0 ($-$5,1; 5,1) & 1 (1) \\
+OOD-lejos & 0/100 (0--3,7) & 0/100 (0--3,7) & 100 & 0 / 0 & 0,0 ($-$3,7; 3,7) & 1 (1) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -602,15 +606,15 @@ ambos modelos, el tiempo no cambia: diferencia de Hodges-Lehmann de $-1{,}6$~s (
 La prueba de log-rank en ID da $p = 0{,}019$ ($p = 0{,}058$ con Holm). Refleja la diferencia en la tasa de éxito, no en
 la rapidez. DPPO también se acerca más al objeto: en ID, la mediana de la distancia mínima entre la pinza y el objeto
 baja de 28 a 15~mm, y el objeto sube 8~cm o más en 47 episodios, frente a 33 con la base. Fuera de la envolvente, el
-éxito cae igual de rápido con la distancia en ambos modelos: hasta 5~cm fuera, 1,4~\% con la base y 1,5~\% con DPPO, y
+éxito cae igual de rápido con la distancia en ambos modelos: hasta 5~cm fuera, 1,4~\% con la base y 1,3~\% con DPPO, y
 ningún éxito entre 5 y 10~cm.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.78\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final_excl/fig_success_by_tier.pdf}
+\includegraphics[width=0.78\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final/fig_success_by_tier.pdf}
 
 \vspace{0.4em}
-\includegraphics[width=\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final_excl/fig_km_time_to_success.pdf}
+\includegraphics[width=\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final/fig_km_time_to_success.pdf}
 \caption{Evaluación final en las poses de prueba (\texttt{base\_clipxy1.8} es la base y \texttt{rl\_clipxy1.8} el
 modelo ajustado con DPPO). Arriba, tasa de éxito por nivel con IC de Wilson al 95~\%. Abajo, fracción acumulada de
 episodios con éxito en función del tiempo simulado (Kaplan-Meier, fracasos censurados en 120~s).}
@@ -653,8 +657,9 @@ las poses de prueba, ese vaivén no sesga el resultado, pero sugiere que otra co
     \item \textbf{Escena distinta de la de las demostraciones} (sección~\ref{sec:escena}). La comparación entre la base
     y DPPO es válida porque ambas se evalúan en la misma escena, pero la ganancia puede ser en parte adaptación a esa
     escena. La escena reconstruida no es la original: en el borde derecho la reja ocupa más de la imagen que en v7.
-    \item \textbf{Falla de una simulación en OOD-lejos.} 29 episodios de DPPO se excluyeron por una falla de la física
-    de una de las tres simulaciones (sección~\ref{sec:final}).
+    \item \textbf{Falla de una simulación en OOD-lejos.} 29 episodios de DPPO se repitieron por una falla de la física
+    de una de las tres simulaciones (sección~\ref{sec:final}). La decisión de repetirlos se tomó por la falla, antes de
+    conocer el resultado de la repetición.
     \item \textbf{Sesgo de giros en OOD-lejos} (sección~\ref{sec:poses}).
 \end{itemize}
 

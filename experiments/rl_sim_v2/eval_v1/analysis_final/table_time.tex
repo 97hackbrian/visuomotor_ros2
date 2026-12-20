@@ -1,0 +1,15 @@
+\begin{tabular}{llrrccccc}
+\toprule
+Modelo & Tier & $n$ & Éxitos & Mediana KM (s) [IC 95\,\%] & $p$ log-rank (Holm) & Pares & $\Delta$ HL (s) [IC 95\,\%] & $p$ Wilcoxon (Holm) \\
+\midrule
+base\_clipxy1.8 & id & 100 & 30 & -- -- & -- & -- & -- & -- \\
+base\_clipxy1.8 & ood\_near & 98 & 2 & -- -- & -- & -- & -- & -- \\
+base\_clipxy1.8 & ood\_far & 100 & 0 & -- -- & -- & -- & -- & -- \\
+base\_clipxy1.8 & global & 298 & 32 & -- -- & -- & -- & -- & -- \\
+\midrule
+rl\_clipxy1.8 & id & 100 & 46 & -- -- & 0{,}058 & 24 & -1{,}58 [-13{,}52; 1{,}68] & 0{,}422 \\
+rl\_clipxy1.8 & ood\_near & 100 & 2 & -- -- & 1{,}000 & 0 & -- -- & -- \\
+rl\_clipxy1.8 & ood\_far & 100 & 0 & -- -- & 1{,}000 & 0 & -- -- & -- \\
+rl\_clipxy1.8 & global & 300 & 48 & -- -- & 0{,}057 & 24 & -1{,}58 [-13{,}52; 1{,}68] & 0{,}422 \\
+\bottomrule
+\end{tabular}
