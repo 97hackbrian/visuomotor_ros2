@@ -253,29 +253,30 @@ efector, apertura de la pinza) y la acción de 9 dimensiones (pose objetivo, com
 \centering
 \resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[auto]
-    \node [block, text width=3.4cm] (halton) at (0.0, 4.2) {\textbf{Secuencia de Halton}\\pose del objeto\\$(x, y, \text{giro})$ en la mesa};
-    \node [process, text width=3.6cm] (respawn) at (6.0, 4.2) {\textbf{Reaparición del objeto}\\pulso a $z + 4$~cm\\y asentamiento};
-    \node [sensor, text width=3.6cm] (sim) at (12.0, 4.2) {\textbf{Isaac Sim}\\robot, objeto y cámara\\de la muñeca};
-    \node [block, text width=3.4cm] (pid) at (0.0, 1.8) {\textbf{Control cartesiano PID}\\100~Hz};
+    \node [block, text width=3.4cm] (halton) at (0.0, 4.2) {\textbf{Secuencias de Halton}\\pose del objeto\\$(x, y, \text{giro})$ e\\inicio del robot};
+    \node [process, text width=3.6cm] (respawn) at (6.0, 4.2) {\textbf{Reaparición del objeto}\\y vuelta del robot a\\su pose inicial};
+    \node [sensor, text width=3.6cm] (sim) at (12.0, 4.2) {\textbf{Isaac Sim}\\controlador cartesiano,\\pinza y cámara\\de la muñeca};
+    \node [block, text width=3.4cm] (pid) at (0.0, 1.8) {\textbf{PID cartesiano}\\100~Hz};
     \node [process, text width=3.6cm] (fsm) at (6.0, 1.8) {\textbf{Experto programado}\\máquina de estados:\\acercar, alinear, bajar,\\cerrar, elevar, volver};
     \node [sensor, text width=3.6cm] (sensors) at (12.0, 1.8) {\textbf{Lectura por ROS 2}\\imagen $256 \times 256$\\pose del efector y pinza};
     \node [draw=red!75!black, fill=red!6, rounded corners=5pt, line width=1.0pt, text centered, text width=9.6cm, inner sep=6pt, font=\footnotesize] (zarr) at (6.0, -1.0) {
         \textbf{Dataset Zarr} (\texttt{demonstrations\_v7.zarr}), 20~Hz\\
         667 episodios, 416\,575 cuadros: imagen, estado (8) y acción (9)\\
         copia corregida \texttt{demonstrations\_v7\_done\_fixed.zarr}: término en los últimos 20 cuadros};
-    \path [line] (halton) -- node [above=2pt, font=\scriptsize] {pose} (respawn);
+    \path [line] (halton) -- node [above=2pt, font=\scriptsize] {poses} (respawn);
     \path [line] (respawn) -- (sim);
     \path [line] (sim) -- node [midway, right=4pt, font=\scriptsize] {imagen y estado} (sensors);
     \path [line] (sensors) -- node [above=2pt, font=\scriptsize] {observación} (fsm);
     \path [line] (fsm) -- node [above=2pt, font=\scriptsize] {consigna} (pid);
-    \path [line] (pid.west) -- ++(-0.8,0) |- ([yshift=0.9cm]halton.north) -- node [above=2pt, font=\scriptsize] {comandos de velocidad cartesiana} ([yshift=0.9cm]sim.north) -- (sim.north);
+    \path [line] (pid.west) -- ++(-0.8,0) |- ([yshift=0.9cm]halton.north) -- node [above=2pt, font=\scriptsize] {pose objetivo y comando de la pinza} ([yshift=0.9cm]sim.north) -- (sim.north);
     \path [line] (fsm.south) -- node [midway, right=4pt, font=\scriptsize] {consigna, pinza y término = acción} (zarr.north);
     \path [line] (sensors.south) |- node [pos=0.3, right=4pt, font=\scriptsize] {imagen y estado} (zarr.east);
 \end{tikzpicture}%
 }
 \caption{Recolección de las demostraciones (realizada antes de este trabajo). La pose del objeto sale de una secuencia de
-Halton; un experto programado (máquina de estados con control cartesiano) completa la tarea y se graban a 20~Hz la
-imagen, el estado y la acción. La copia corregida extiende la señal de término (ver el texto).}
+Halton, igual que la pose inicial del robot (sección~\ref{sec:atajo}); un experto programado (máquina de estados
+con un PID cartesiano que envía poses objetivo al controlador) completa la tarea y se graban a 20~Hz la imagen, el
+estado y la acción. La copia corregida extiende la señal de término (ver el texto).}
 \label{fig:recoleccion}
 \end{figure}
 
@@ -472,7 +473,7 @@ con el programa de varianza coseno. La red $\boldsymbol{\epsilon}_\theta$ aprend
     \left\| \boldsymbol{\epsilon} - \boldsymbol{\epsilon}_\theta\!\left(\sqrt{\bar{\alpha}_k}\,\mathbf{A}^0 + \sqrt{1 - \bar{\alpha}_k}\,\boldsymbol{\epsilon},\; k,\; \mathbf{o}_t\right) \right\|^2,
     \qquad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}).
 \end{equation}
-DDIM recorre una subsecuencia de $J = 10$ pasos $\tau_J > \dots > \tau_1$ partiendo de ruido puro. En cada paso estima
+DDIM recorre una subsecuencia de $J = 10$ niveles $\tau_J > \dots > \tau_1$ (con $\tau_0 = 0$) partiendo de ruido puro. En cada paso estima
 el bloque limpio y lo vuelve a ruidar al nivel siguiente:
 \begin{equation}
     \hat{\mathbf{A}}^0 = \frac{\mathbf{A}^{\tau_j} - \sqrt{1 - \bar{\alpha}_{\tau_j}}\,\boldsymbol{\epsilon}_\theta}{\sqrt{\bar{\alpha}_{\tau_j}}},
@@ -520,7 +521,7 @@ U-Net se aplica 10 veces dentro del muestreador DDIM, desde ruido puro hasta el 
 \end{figure}
 
 \subsection{Ajuste con DPPO}
-En DPPO \cite{Ren2025DPPO}, cada paso de eliminación de ruido $\mathbf{x}_k \to \mathbf{x}_{k-1}$ es una acción con
+En DPPO \cite{Ren2025DPPO}, cada paso de eliminación de ruido $\mathbf{A}^{\tau_j} \to \mathbf{A}^{\tau_{j-1}}$ es una acción con
 distribución gaussiana, cuya media da la red. Con $\eta = 0$, DDIM es determinista y esa verosimilitud no está
 definida; por eso, para explorar, el muestreo del entrenamiento usa DDIM estocástico con $\eta = 0{,}5$ ($\eta = 1$
 equivale a DDPM), con una desviación mínima de 0,04 y solo en las dimensiones de posición y de la pinza (el cuaternión
@@ -536,19 +537,19 @@ multicapa (tres capas de 256) sobre los rasgos del codificador visual de la base
 se calculan con GAE \cite{Schulman2016GAE} ($\lambda = 0{,}95$, descuento 0,999 por macro-paso). Tasas de aprendizaje:
 $10^{-5}$ (actor) y $5 \times 10^{-4}$ (crítico); las primeras 5 iteraciones solo entrenan el crítico (calentamiento).
 
-En símbolos, sea $j = 0, \dots, J-1$ el índice del paso de la cadena ($j = 0$ es el más ruidoso, $J = 10$) y
-$\rho_j = \pi_\theta(\mathbf{A}^{(j+1)} \mid \mathbf{A}^{(j)}, \mathbf{o}) / \pi_{\theta_{\text{old}}}(\mathbf{A}^{(j+1)} \mid \mathbf{A}^{(j)}, \mathbf{o})$
-la razón de probabilidades de ese paso, donde $\mathbf{A}^{(j)}$ es el bloque tras $j$ pasos de DDIM y las densidades
-son las gaussianas de la ec.~(\ref{eq:ddim}) en las dimensiones exploradas. La pérdida del actor es
+En símbolos, con el índice $j$ de la ec.~(\ref{eq:ddim}) ($j = J$ es el primer paso, el más ruidoso, y $j = 1$ el
+último), la razón de probabilidades del paso $j$ es
+$\rho_j = \pi_\theta(\mathbf{A}^{\tau_{j-1}} \mid \mathbf{A}^{\tau_j}, \mathbf{o}_t) / \pi_{\theta_{\text{old}}}(\mathbf{A}^{\tau_{j-1}} \mid \mathbf{A}^{\tau_j}, \mathbf{o}_t)$,
+donde las densidades son las gaussianas de la ec.~(\ref{eq:ddim}) en las dimensiones exploradas. La pérdida del actor es
 \begin{equation}
     \mathcal{L}_{\text{actor}}(\theta) = -\,\hat{\mathbb{E}}\left[\min\!\left(\rho_j \hat{A}_j,\;
     \operatorname{clip}(\rho_j, 1 - \varepsilon_j, 1 + \varepsilon_j)\,\hat{A}_j\right)\right]
     + \lambda_{\text{reg}}\,\hat{\mathbb{E}}\left\|\boldsymbol{\epsilon}_\theta - \boldsymbol{\epsilon}_{\theta_{\text{base}}}\right\|^2,
 \end{equation}
-con $\hat{A}_j = \gamma_{\text{den}}^{\,J-1-j}\,\hat{A}_t$ (la ventaja $\hat{A}_t$ del macro-paso, descontada a lo
+con $\hat{A}_j = \gamma_{\text{den}}^{\,j-1}\,\hat{A}_t$ (la ventaja $\hat{A}_t$ del macro-paso, descontada a lo
 largo de la cadena), $\lambda_{\text{reg}} = 0{,}02$ y el coeficiente de recorte
-$\varepsilon_j = \varepsilon_0 + (\varepsilon_{J-1} - \varepsilon_0)\,\dfrac{e^{\,r\,j/(J-1)} - 1}{e^{\,r} - 1}$,
-con $\varepsilon_0 = 0{,}001$, $\varepsilon_{J-1} = 0{,}01$ y $r = 3$. La ventaja del macro-paso $t$ se estima con GAE:
+$\varepsilon_j = \varepsilon_J + (\varepsilon_1 - \varepsilon_J)\,\dfrac{e^{\,r\,(J-j)/(J-1)} - 1}{e^{\,r} - 1}$,
+con $\varepsilon_J = 0{,}001$, $\varepsilon_1 = 0{,}01$ y $r = 3$. La ventaja del macro-paso $t$ se estima con GAE:
 \begin{equation}
     \hat{A}_t = \sum_{l \ge 0} (\gamma\lambda)^l\,\delta_{t+l},
     \qquad \delta_t = r_t + \gamma\,V_\phi(s_{t+1}) - V_\phi(s_t),
@@ -602,7 +603,7 @@ antes de empezar. Se evalúa la última iteración completa: no se elige un punt
 sola semilla de entrenamiento.
 El entrenamiento terminó por el límite de tiempo, en la iteración 233 de 300; las 5 primeras fueron de calentamiento
 del crítico, con el actor congelado. Corrió del 18 de diciembre a las 13:21 al 19 a las 12:03 (22,7~h), sin
-reanudaciones, y completó 431 episodios: 838\,358 pasos de simulación, equivalentes a 11,6~h de tiempo simulado.
+reanudaciones, y completó 431 episodios: 838\,358 pasos de control de 50~ms, equivalentes a 11,6~h de tiempo simulado.
 
 \subsection{Criterio de éxito}\label{sec:exito}
 El robot no tiene sensor de fuerza. La sujeción se estima con la diferencia entre la posición medida y la comandada de
@@ -640,7 +641,7 @@ distancia firmada $d$ de la posición del objeto a la envolvente de las demostra
     \item \textbf{OOD-cerca} (\textit{out-of-distribution}): fuera de la envolvente, pero dentro de la caja que alcanzan las acciones de la política
     base (mínimo y máximo de las acciones de entrenamiento).
     \item \textbf{OOD-lejos:} fuera de esa caja. Para llegar, la salida de la política debe superar el rango de
-    entrenamiento; por eso el recorte de la acción estimada $\hat{\mathbf{x}}_0$ en cada paso de DDIM se amplió de
+    entrenamiento; por eso el recorte del bloque estimado $\hat{\mathbf{A}}^0$ en cada paso de DDIM se amplió de
     $\pm 1$ a $\pm 1{,}8$ en $x$ e $y$ (en unidades normalizadas), en el entrenamiento con DPPO y en las evaluaciones de
     los dos modelos (prueba y diseño $2\times2$). En las 30 poses ID de validación, el recorte original habría dado la misma acción que el ampliado
     en los 7440 pasos de inferencia comparados (diferencia máxima 0).
@@ -685,8 +686,9 @@ con las poses de prueba. La Figura~\ref{fig:flujo_eval} resume el flujo.
     \path [line] (s5) -- node [above=2pt, font=\scriptsize] {pares} (s6);
 \end{tikzpicture}%
 }
-\caption{Flujo de la evaluación. Las poses se fijaron antes de entrenar; cada modelo se evalúa una vez en cada pose,
-con el mismo ruido inicial, y el análisis usa el pareo por pose.}
+\caption{Flujo de la evaluación final en las poses de prueba. Las poses se fijaron antes de entrenar; cada modelo se
+evalúa una vez en cada pose, con el mismo ruido inicial, y el análisis usa el pareo por pose. Las evaluaciones en las
+poses de validación siguen el mismo flujo en el portátil, con una simulación.}
 \label{fig:flujo_eval}
 \end{figure}
 
@@ -899,7 +901,7 @@ las poses de prueba, ese vaivén no sesga el resultado, pero sugiere que otra co
     demostraciones, la base se evalúa en una condición distinta de la de entrenamiento.
     \item \textbf{Simulación sin sincronización con la política.} El retardo de las acciones depende del equipo; los
     resultados valen para el equipo y el número de simulaciones usados.
-    \item \textbf{Presupuesto de interacción.} El entrenamiento usó 431 episodios (838\,358 pasos de simulación); DPPO se ha reportado con
+    \item \textbf{Presupuesto de interacción.} El entrenamiento usó 431 episodios (838\,358 pasos de control); DPPO se ha reportado con
     presupuestos mucho mayores \cite{Ren2025DPPO}.
     \item \textbf{Escena distinta de la de las demostraciones} (sección~\ref{sec:escena}). La comparación entre la base
     y DPPO es válida porque ambas se evalúan en la misma escena, pero la ganancia puede ser en parte adaptación a esa
