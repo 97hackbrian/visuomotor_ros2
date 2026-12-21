@@ -93,13 +93,13 @@
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc, shadows, patterns}
 
 % Definición de Estilos Gráficos TikZ Consistentes y Espaciosos
-\tikzstyle{block} = [rectangle, draw=blue!75!black, fill=blue!8, rounded corners=4pt, text centered, minimum height=2.8em, text width=3.3cm, font=\footnotesize, line width=0.8pt]
-\tikzstyle{process} = [rectangle, draw=black!75, fill=gray!10, rounded corners=3pt, text centered, minimum height=2.6em, text width=3.2cm, font=\footnotesize, line width=0.8pt]
-\tikzstyle{sensor} = [rectangle, draw=green!60!black, fill=green!8, rounded corners=3pt, text centered, minimum height=2.6em, text width=3.2cm, font=\footnotesize, line width=0.8pt]
-\tikzstyle{storage} = [cylinder, draw=purple!80!black, fill=purple!8, shape border rotate=90, aspect=0.22, text centered, minimum height=2.8em, text width=3.0cm, font=\footnotesize, line width=0.8pt]
-\tikzstyle{decision} = [diamond, draw=red!70!black, fill=red!10, text centered, inner sep=2pt, font=\scriptsize, line width=0.8pt]
-\tikzstyle{line} = [draw, -{Stealth[length=5pt]}, line width=0.9pt]
-\tikzstyle{dashedline} = [draw, dashed, -{Stealth[length=5pt]}, line width=0.9pt]
+\tikzstyle{block} = [rectangle, draw=blue!75!black, fill=blue!8, rounded corners=4pt, text centered, minimum height=2.8em, text width=3.3cm, font=\footnotesize, line width=1.2pt]
+\tikzstyle{process} = [rectangle, draw=black!75, fill=gray!10, rounded corners=3pt, text centered, minimum height=2.6em, text width=3.2cm, font=\footnotesize, line width=1.2pt]
+\tikzstyle{sensor} = [rectangle, draw=green!60!black, fill=green!8, rounded corners=3pt, text centered, minimum height=2.6em, text width=3.2cm, font=\footnotesize, line width=1.2pt]
+\tikzstyle{storage} = [cylinder, draw=purple!80!black, fill=purple!8, shape border rotate=90, aspect=0.22, text centered, minimum height=2.8em, text width=3.0cm, font=\footnotesize, line width=1.2pt]
+\tikzstyle{decision} = [diamond, draw=red!70!black, fill=red!10, text centered, inner sep=2pt, font=\scriptsize, line width=1.2pt]
+\tikzstyle{line} = [draw, -{Stealth[length=6pt]}, line width=1.3pt]
+\tikzstyle{dashedline} = [draw, dashed, -{Stealth[length=6pt]}, line width=1.3pt]
 
 % =========================================================================
 % 8. BIBLIOGRAFÍA E HIPERVÍNCULOS
@@ -303,7 +303,7 @@ efector, apertura de la pinza) y la acción de 9 dimensiones (pose objetivo, com
     \node [block, text width=3.4cm] (pid) at (0.0, 1.8) {\textbf{PID cartesiano}\\100~Hz};
     \node [process, text width=3.6cm] (fsm) at (6.0, 1.8) {\textbf{Experto programado}\\máquina de estados:\\acercar, alinear, bajar,\\cerrar, elevar, volver};
     \node [sensor, text width=3.6cm] (sensors) at (12.0, 1.8) {\textbf{Lectura por ROS 2}\\imagen $256 \times 256$\\pose del efector y pinza};
-    \node [draw=red!75!black, fill=red!6, rounded corners=5pt, line width=1.0pt, text centered, text width=9.6cm, inner sep=6pt, font=\footnotesize] (zarr) at (6.0, -1.0) {
+    \node [draw=red!75!black, fill=red!6, rounded corners=5pt, line width=1.4pt, text centered, text width=9.6cm, inner sep=6pt, font=\footnotesize] (zarr) at (6.0, -1.0) {
         \textbf{Dataset Zarr} (\texttt{demonstrations\_v7.zarr}), 20~Hz\\
         667 episodios, 416\,575 cuadros: imagen, estado (8) y acción (9)\\
         copia corregida \texttt{demonstrations\_v7\_done\_fixed.zarr}: término en los últimos 20 cuadros};
@@ -548,7 +548,7 @@ Con $\eta = 0$ el muestreo es determinista dado el ruido inicial; con $\eta = 1$
     \node [block, text width=3.2cm] (noise) at (0.0, 0.0) {\textbf{Ruido gaussiano}\\$\mathbf{A}^{\tau_J} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$\\$[16 \times 9]$};
     \node [block, text width=3.6cm] (unet) at (4.8, 0.0) {\textbf{U-Net 1D temporal}\\bloques residuales\\con FiLM};
     \node [process, text width=3.2cm] (ddim) at (9.8, 0.0) {\textbf{Muestreador DDIM}\\10 pasos, ec.~(\ref{eq:ddim})\\$\eta = 0$ en evaluación};
-    \node [draw=purple!80!black, fill=purple!8, rounded corners=4pt, line width=0.8pt, text centered, text width=3.8cm, minimum height=2.8em, font=\footnotesize] (action) at (15.0, 0.0) {\textbf{Bloque de acciones}\\$T_p = 16$; se ejecutan\\las $T_a = 8$ primeras};
+    \node [draw=purple!80!black, fill=purple!8, rounded corners=4pt, line width=1.2pt, text centered, text width=3.8cm, minimum height=2.8em, font=\footnotesize] (action) at (15.0, 0.0) {\textbf{Bloque de acciones}\\$T_p = 16$; se ejecutan\\las $T_a = 8$ primeras};
     \path [line] (rgb) -- (resnet);
     \path [line] (resnet) -- (keypoints);
     \path [line] (propio) -- (film);
@@ -726,7 +726,7 @@ con las poses de prueba. La Figura~\ref{fig:flujo_eval} resume el flujo.
     \node [process, text width=4.0cm] (s2) at (6.6, 2.6) {\textbf{2. Episodios pareados}\\base y DPPO, misma pose\\y semilla; DDIM $\eta = 0$};
     \node [sensor, text width=4.0cm] (s3) at (13.2, 2.6) {\textbf{3. Isaac Sim}\\3 instancias, desde HOME\\límite de 120~s};
     \node [process, text width=4.0cm] (s4) at (13.2, 0.0) {\textbf{4. Criterio de éxito}\\sujeción, elevación\\$\ge 8$~cm y vuelta a HOME};
-    \node [draw=red!75!black, fill=red!6, rounded corners=4pt, line width=0.8pt, text centered, text width=4.0cm, minimum height=2.6em, font=\footnotesize] (s5) at (6.6, 0.0) {\textbf{5. CSV por episodio}\\fallas de infraestructura\\excluidas o repetidas};
+    \node [draw=red!75!black, fill=red!6, rounded corners=4pt, line width=1.2pt, text centered, text width=4.0cm, minimum height=2.6em, font=\footnotesize] (s5) at (6.6, 0.0) {\textbf{5. CSV por episodio}\\fallas de infraestructura\\excluidas o repetidas};
     \node [block, draw=purple!80!black, fill=purple!8, text width=4.0cm] (s6) at (0.0, 0.0) {\textbf{6. Análisis}\\McNemar exacto y Holm\\Newcombe, Kaplan-Meier\\regresión logística};
     \path [line] (s1) -- node [above=2pt, font=\scriptsize] {pose} (s2);
     \path [line] (s2) -- node [above=2pt, font=\scriptsize] {bloques} (s3);
