@@ -1,100 +1,106 @@
 # Guion de la presentación grabada (10 minutos)
 
-Convención: los párrafos son lo que se dice; las líneas que empiezan con «>» son indicaciones de edición y no se leen.
-Los tiempos entre paréntesis son el inicio acumulado de cada diapositiva a 140 palabras por minuto; el total es de unas 1350 palabras, cerca de 9 minutos 45 segundos (el rango pedido es de 9 a 11).
+Los párrafos se dicen; las líneas que empiezan con «>» son indicaciones de grabación y no se leen.
+Entre paréntesis va el inicio acumulado de cada diapositiva, a 140 palabras por minuto. El texto tiene unas 1330
+palabras, es decir, 9 min 30 s de voz. Con las pausas al cambiar de diapositiva y al señalar las figuras, la grabación
+queda cerca de 10 minutos (el rango pedido es de 9 a 11).
 
 ## 1. Título (0:00)
 
-Buenas tardes. Voy a presentar un trabajo de Ciencia de Datos sobre una pregunta concreta: si una política de control de un brazo robótico, entrenada imitando a un experto, mejora cuando se le permite aprender de su propia experiencia. La tarea es tomar una tijera de poda, en simulación. Voy a contar la pregunta, cómo se midió y qué se encontró, incluyendo lo que no se pudo concluir.
+Buenas tardes. Presento un trabajo de Ciencia de Datos sobre una pregunta concreta. Una política que controla un brazo robótico, entrenada imitando a un experto, ¿mejora cuando se la ajusta con aprendizaje por refuerzo? La tarea es tomar una tijera de poda en simulación. Voy a contar la pregunta, cómo se midió y qué se encontró, incluido lo que no se pudo concluir.
 
-> Mostrar la portada 20 segundos.
+## 2. El problema y la pregunta (0:27)
 
-## 2. El problema y la pregunta (0:29)
+Una Diffusion Policy es una red que, a partir de la imagen de una cámara y de la posición del brazo, genera un bloque de movimientos futuros. Se entrena por imitación. Aquí copió seiscientas sesenta y siete demostraciones de un experto programado.
 
-Una Diffusion Policy es una red que, a partir de la imagen de una cámara y de la posición del brazo, genera un bloque de movimientos futuros. Se entrena por imitación: copia lo que hacía un experto en las demostraciones. Aquí fueron seiscientas sesenta y siete demostraciones hechas por un experto programado.
+El problema de la imitación es que la política no tiene cómo corregirse. Si un pequeño error la lleva a una situación que las demostraciones no mostraban, no sabe qué hacer. DPPO es un método de aprendizaje por refuerzo hecho para este tipo de política. La ajusta con la recompensa que entrega el entorno, sin cambiar su arquitectura.
 
-El problema de la imitación pura es que la política no tiene cómo corregirse. Si un pequeño error la lleva a una situación que las demostraciones no mostraban, no sabe qué hacer. Una forma de corregirlo es el aprendizaje por refuerzo: el robot intenta la tarea y recibe una recompensa. DPPO es un método que aplica ese aprendizaje directamente a la Diffusion Policy, sin cambiar su arquitectura.
+La pregunta es si la tasa de éxito cambia al ajustarla con DPPO. Y la planteo en dos zonas, dentro de la región de la mesa que cubrían las demostraciones y fuera de ella. La variable principal es el éxito; la precisión de aproximación es un resultado secundario.
 
-La pregunta es esta: cuando se ajusta la política con DPPO, ¿cambia su tasa de éxito? Y la pregunto en dos zonas: dentro de la región de la mesa donde estaban las demostraciones, y fuera de ella.
+> Señalar el diagrama al decir «política base» y «política ajustada».
 
-> Señalar el diagrama de tres cajas al decir «política base» y «política ajustada».
+## 3. La tarea (1:30)
 
-## 3. La tarea y cómo se ajusta (1:36)
+Así se ve la tarea. El brazo, un xArm Lite 6 simulado en Isaac Sim, parte siempre de la misma posición, que llamo HOME, y ve la mesa con una cámara en la muñeca. Tiene que tomar la tijera, subirla al menos ocho centímetros y volver a HOME. La recompensa es dispersa. Vale uno si lo logra todo y cero si no, sin premios intermedios.
 
-La tarea es tomar la tijera de poda, subirla al menos ocho centímetros y volver a la posición de inicio. La recompensa es dispersa: uno si lo logra y cero si no. No hay premios intermedios.
+> Señalar las tres imágenes en orden.
 
-El ajuste funciona como se ve en el diagrama. La política genera acciones, la simulación las ejecuta en tres instancias de Isaac Sim en paralelo, y cada intento deja una recompensa que se guarda en un búfer de cuatro mil quinientas muestras. Con ellas se actualiza la política con PPO, un método que limita cuánto puede cambiar la red en cada paso para que el aprendizaje sea estable. Solo se ajusta la red que genera los movimientos; la parte que interpreta la imagen queda congelada.
+## 4. Cómo se ajusta con DPPO (1:58)
 
-> Recorrer el diagrama en el sentido de las flechas: actor, simulación, búfer, actualización.
+El ajuste es un ciclo. La política actúa en tres simulaciones en paralelo, y cada intento deja su recompensa en un búfer, cuatro mil quinientas transiciones por iteración. Con ellas, PPO actualiza la red y limita cuánto puede cambiar en cada paso, para que el aprendizaje sea estable. Solo se ajusta la U-Net, la parte que genera los movimientos. El codificador que interpreta la imagen queda congelado.
 
-## 4. Antes de medir: corregir el entorno (2:28)
+> Recorrer el diagrama en el sentido de las flechas.
 
-Antes de comparar había un problema previo. El informe de avance del curso comparó los dos modelos en diez episodios, con ocho éxitos de diez en cada uno. Sin ninguna diferencia, esa muestra no permitía concluir nada.
+## 5. Antes de medir, corregir el entorno (2:27)
 
-Al revisar el entorno de simulación encontré siete diferencias con el lazo de control con que se grabaron las demostraciones: el período de control, la resolución de la cámara, un suavizador de la pose, el signo del cuaternión, las ganancias del controlador, el reinicio de las articulaciones y el umbral de cierre de la pinza.
+Antes de comparar había un problema. El informe de avance comparó los dos modelos en diez episodios, y ambos lograron ocho de diez, sin ninguna pose donde uno ganara y el otro no. Con eso no se podía concluir nada.
 
-Las corregí y verifiqué que funcionaba: reproduciendo ocho demostraciones, la pinza toma el objeto a menos de dos milímetros y medio, y lo sube más de veinte centímetros. Con treinta poses, la política base completó seis más con el entorno corregido y ninguna menos. Esa corrección es parte del resultado.
+Al revisar el entorno de simulación encontré siete diferencias con el lazo de control con que se grabaron las demostraciones: el período de control, la cámara, un suavizador de la pose, el signo del cuaternión, las ganancias del controlador, el reinicio de las articulaciones y el umbral de cierre de la pinza. Las corregí y lo verifiqué de dos formas. Al reproducir ocho demostraciones, las ocho toman el objeto. Y en treinta poses de validación, la política base pasó de dos a ocho éxitos. Seis poses mejoran y ninguna empeora.
 
-## 5. Diseño de la evaluación (3:30)
+> Señalar el 2 y el 8.
 
-Para evaluar fijé trescientas poses iniciales de la tijera antes de entrenar, en tres niveles que muestra la figura. En azul están las poses dentro de la zona de las demostraciones, que llamo ID. En naranja y en morado, las que quedan fuera: cerca del borde y lejos de él. Cada nivel tiene cien poses.
+## 6. Diseño de la evaluación (3:22)
 
-La comparación es pareada: cada modelo parte de la misma pose con el mismo ruido inicial, de modo que las diferencias se deben al modelo. La prueba principal es la de McNemar exacta sobre las poses donde un modelo tuvo éxito y el otro no, con corrección de Holm porque son tres niveles. Y se evalúa la última iteración del entrenamiento: no elegí ningún punto de control mirando las poses de prueba.
+Para evaluar fijé trescientas poses iniciales de la tijera antes de entrenar, cien por nivel. En la figura, la zona azul es la que cubrían las demostraciones, y ahí están las poses ID. Las naranjas, OOD-cerca, quedan fuera de esa zona pero dentro de lo que alcanzan las acciones de la base, el rectángulo punteado. Las moradas, OOD-lejos, quedan fuera de ambos.
 
-> Al comentar la figura: señalar la zona azul y el borde con las poses naranjas.
+La comparación es pareada. Los dos modelos parten de la misma pose con el mismo ruido, así que las diferencias se deben al modelo. La prueba es la de McNemar exacta, sobre las poses donde un modelo tuvo éxito y el otro no, con corrección de Holm por los tres niveles. Y se evalúa la última iteración del entrenamiento. No elegí ningún punto de control mirando estas poses.
 
-## 6. Entrenamiento (4:25)
+> Señalar la zona azul, el rectángulo punteado y los tres grupos de puntos.
 
-El entrenamiento duró casi veintitrés horas: doscientas treinta y tres iteraciones y cuatrocientos treinta y un episodios. Fue una sola corrida, y eso es una limitación que vuelvo a mencionar.
+## 7. Entrenamiento (4:18)
 
-La figura muestra la tasa de éxito durante el entrenamiento, dentro de la zona de las demostraciones, dividida en cinco tramos. Sube de un veintiséis a un cuarenta y uno por ciento, con altibajos. Esta cifra se midió con ruido de exploración, así que la uso solo como descripción: la comparación formal es la evaluación en las trescientas poses de prueba.
+El entrenamiento duró casi veintitrés horas, con doscientas treinta y tres iteraciones y cuatrocientos treinta y un episodios. Fue una sola corrida, y vuelvo sobre eso en los límites.
 
-> Al comentar la figura: la primera barra es 15 de 58 y la última 24 de 59.
+La figura muestra la tasa de éxito de los episodios de entrenamiento en el nivel ID, en cinco bloques sucesivos. Sube de catorce de cuarenta y nueve en el primero a veintidós de cuarenta y nueve en el último, pero los intervalos se solapan. Además, estos episodios usan ruido de exploración, así que la cifra solo describe el entrenamiento. La comparación formal es la evaluación en las poses de prueba.
 
-## 7. Resultado principal (5:05)
+> Señalar la primera y la última barra.
 
-Este es el resultado principal. Dentro de la zona de las demostraciones, la política base completó treinta de cien poses, y la ajustada con DPPO, cuarenta y seis. Son dieciséis puntos de diferencia, con un intervalo de confianza de seis a veinticinco puntos. De las veintiocho poses donde los modelos difieren, en veintidós ganó DPPO y en seis la base. La prueba de McNemar con Holm da un valor p de cero coma cero once.
+## 8. Resultado principal (5:00)
 
-Fuera de la zona, no hay evidencia de cambio. Cerca del borde, cada modelo logró dos poses de cien. Lejos del borde, ninguno logró ninguna. Con recompensa dispersa, si la política casi nunca tiene éxito en una zona, no hay señal que reforzar: durante el entrenamiento hubo solo tres éxitos en ciento cuarenta y cinco episodios allí.
+Este es el resultado principal. Dentro de la zona de las demostraciones, la base completó treinta de cien poses y DPPO cuarenta y seis. De las veintiocho poses donde difieren, en veintidós ganó DPPO y en seis la base. Son dieciséis puntos de diferencia, con un intervalo de confianza de seis a veinticinco y medio, y un valor p de cero coma cero once después de Holm.
 
-> Al comentar las barras: señalar primero el 30 y el 46, luego las barras bajas.
+Fuera de la zona no hay evidencia de cambio. Cerca del borde, cada modelo logró dos poses de cien, y lejos, ninguna. Con recompensa dispersa, si la política casi nunca tiene éxito en una zona, no hay señal que reforzar. En el entrenamiento hubo solo tres éxitos en ciento cuarenta y cinco episodios fuera de la zona.
 
-## 8. Resultado secundario: precisión (6:00)
+> Señalar primero el 30 y el 46, luego las barras bajas.
 
-El informe de avance preguntaba también por la precisión. Aquí la mido con la distancia mínima que alcanza la pinza al objeto en cada episodio. La figura muestra la distribución acumulada en la zona ID: la curva naranja, DPPO, está a la izquierda de la azul, es decir, más cerca del objeto. La mediana baja de veintisiete coma nueve a quince milímetros, y los episodios que llegan a menos de tres centímetros pasan de cincuenta y cuatro a setenta y tres.
+## 9. Precisión de aproximación (5:54)
 
-Pero hay que leerlo bien. Cuando los dos modelos completan la tarea, el contacto es el mismo: cuatro coma uno frente a cuatro coma seis milímetros. DPPO lleva la pinza al objeto en más poses; no agarra con más finura. Y este análisis es descriptivo: no estaba previsto como contraste.
+El informe de avance preguntaba también por la precisión. Aquí la mido con la distancia mínima que alcanza la pinza al objeto en cada episodio de las poses ID. La curva naranja, DPPO, está a la izquierda de la azul, es decir, más cerca del objeto. La mediana baja de veintisiete coma nueve a quince milímetros, y los episodios que llegan a menos de tres centímetros pasan de cincuenta y cuatro a setenta y tres.
 
-> Al comentar la figura: señalar la línea punteada de tres centímetros.
+Pero cuando los dos modelos completan la tarea, el contacto es el mismo, cuatro coma uno frente a cuatro coma seis milímetros. DPPO lleva la pinza al objeto en más poses, pero no agarra con más finura. Es un resultado secundario y descriptivo.
 
-## 9. Un confusor: la escena cambió (6:56)
+> Señalar la línea punteada de tres centímetros.
 
-Hay un problema que puede cambiar la lectura del resultado. Después de grabar las demostraciones, la escena de simulación cambió: se movieron el robot y la mesa, y cambiaron el fondo y la luz. Para separar el efecto de la escena del efecto del modelo, reconstruí la disposición original y evalué ambos modelos en treinta poses de validación, en las dos escenas.
+## 10. La escena cambió (6:44)
 
-La tabla muestra lo que pasó. La política base completa nueve poses en la escena actual y veinticinco en la reconstruida: el cambio de escena explica la mayor parte de sus fracasos. Y en la escena reconstruida, DPPO no mejora a la base: veintitrés frente a veinticinco. Con treinta poses no puedo probar la diferencia entre modelos, pero el patrón sugiere que parte de la ganancia de DPPO es adaptarse a la escena en que entrenó, y no ejecutar mejor la tarea.
+Hay un problema que cambia la lectura del resultado. Después de grabar las demostraciones, la escena de simulación cambió. Las imágenes muestran lo que ve la cámara al inicio. A la izquierda, en las demostraciones. Al centro, en la escena actual, con otro fondo y otra luz. A la derecha, en una reconstrucción de la disposición original.
 
-## 10. Alcance: qué se obtuvo y qué quedó fuera (7:59)
+Evalué ambos modelos en treinta poses de validación, en las dos escenas. La base completa nueve en la escena actual y veinticinco en la reconstruida, así que el cambio de escena explica la mayor parte de sus fracasos. Y en la escena reconstruida, DPPO no la mejora, con veintitrés frente a veinticinco. Con treinta poses no se puede probar la diferencia entre modelos, pero el patrón sugiere que parte de la ganancia de DPPO es adaptarse a la escena en que entrenó.
 
-Resumo el alcance. Se puede afirmar que, dentro de la zona de las demostraciones y en la escena de entrenamiento, el éxito subió de treinta a cuarenta y seis por ciento, que la aproximación mejoró, y que fuera de la zona no hay evidencia de cambio.
+> Señalar las tres imágenes de izquierda a derecha, luego la fila de la escena reconstruida.
 
-No se pudo medir cuánto de la mejora es la tarea y cuánto es adaptación a la escena; tampoco la variación entre semillas, porque fue una sola corrida; ni el error de seguimiento y el error terminal que reportaba el informe de avance, porque para poses nuevas no existe una trayectoria de referencia.
+## 11. Alcance del resultado (7:44)
 
-Y quedó fuera: el robot real, otras herramientas u otras escenas, y un presupuesto mayor: usé cuatrocientos treinta y un episodios, poco frente a los ajustes con decenas o cientos de entornos en paralelo que reporta la literatura. Todo el resultado supone además que el éxito se estima sin sensor de fuerza.
+Resumo el alcance con el mismo criterio del informe. Se puede afirmar que, dentro de la zona de las demostraciones y en la escena de entrenamiento, el éxito subió de treinta a cuarenta y seis por ciento, que la aproximación mejoró y que fuera de la zona no hay evidencia de cambio.
 
-> Esta diapositiva se lee despacio: es el criterio de límites del trabajo.
+Hay cuatro límites. Fue una sola corrida, así que no conozco la variación entre semillas. No se pudo separar cuánto es aprender la tarea y cuánto adaptarse a la escena. Los pesos de las regiones de entrenamiento se fijaron mirando fracasos de la base en poses de prueba, y eso pudo favorecer la ganancia en ID. Y el éxito se estima sin sensor de fuerza.
 
-## 11. Conclusión y siguiente paso (9:03)
+Quedó fuera el robot real, otras herramientas y escenas, el error de seguimiento y el terminal, que en poses nuevas no tienen una trayectoria de referencia, y un presupuesto mayor que cuatrocientos treinta y un episodios.
 
-En conclusión: DPPO subió la tasa de éxito de treinta a cuarenta y seis por ciento dentro de la zona de las demostraciones, en la escena donde se ajustó, y no hay evidencia de cambio fuera de ella. Esa ganancia puede ser en parte adaptación a la escena.
+> Esta diapositiva se dice despacio: es el criterio de límites del trabajo.
 
-El siguiente paso es ajustar en la escena reconstruida o con variaciones de luz y fondo, y repetir con varias semillas. Todo el código y los datos de evaluación están en el repositorio, y un solo comando regenera las cifras principales que mostré. Muchas gracias.
+## 12. Conclusión y siguiente paso (8:49)
+
+En conclusión, DPPO subió la tasa de éxito de treinta a cuarenta y seis por ciento dentro de la zona de las demostraciones, en la escena donde se ajustó, y fuera de ella no hay evidencia de cambio. Parte de esa ganancia puede ser adaptación a la escena.
+
+El siguiente paso es ajustar en la escena reconstruida o con variaciones de luz y fondo, y repetir con varias semillas. El código y los datos de la evaluación están en el repositorio, y un solo comando regenera las cifras que mostré. Muchas gracias.
 
 ---
 
 ## Preguntas probables
 
-1. **¿Por qué no hay mejora fuera de la zona?** Con recompensa dispersa, PPO solo refuerza lo que la política ya logra de vez en cuando. En OOD hubo 3 éxitos en 145 episodios de entrenamiento: no hubo señal.
+1. **¿Por qué no hay mejora fuera de la zona?** Con recompensa dispersa, PPO solo refuerza lo que la política ya logra de vez en cuando. En OOD hubo 3 éxitos en 145 episodios de entrenamiento, así que no hubo señal.
 2. **¿Es una mejora real o solo adaptación a la escena?** No se pudo separar. En la escena reconstruida DPPO no superó a la base (23 de 29 frente a 25 de 30), y con 30 poses no es concluyente.
-3. **¿Por qué una sola semilla?** Una corrida tomó 22,7 horas; con el plazo no alcanzó otra. El resultado describe esta corrida, no el método en general.
-4. **¿Se eligió el mejor punto de control con las poses de prueba?** No: se evaluó la última iteración, fijada de antemano.
-5. **¿Qué pasó con la simulación que perdió la física?** Los 29 episodios afectados se repitieron todos, sin mirar su resultado; el análisis sin repetirlos da la misma conclusión.
+3. **¿Por qué una sola semilla?** Una corrida tomó 22,7 horas y con el plazo no alcanzó otra. El resultado describe esta corrida, no el método en general.
+4. **¿Se usaron las poses de prueba para ajustar algo?** No se eligió ningún punto de control con ellas: se evaluó la última iteración, fijada de antemano. La única excepción son los pesos de las regiones de entrenamiento, fijados mirando fracasos de la base en prueba (nunca resultados de DPPO). Eso concentró el entrenamiento en ID y pudo favorecer la ganancia ahí; está declarado como límite.
+5. **¿Qué pasó con la simulación que perdió la física?** Los 29 episodios afectados se repitieron todos, sin mirar su resultado, y el análisis sin repetirlos da la misma conclusión.

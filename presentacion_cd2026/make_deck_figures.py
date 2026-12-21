@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Figuras de la presentación grabada (una idea por figura, letra grande, español, coma decimal).
 
-Lee solo datos versionados: eval_poses.json, rl_episodes.csv y los CSV de la evaluación final. No reutiliza las figuras
-del informe: cada una está dibujada para el video, con un solo mensaje.
+Lee datos versionados: eval_poses.json, rl_episodes.csv, los CSV de la evaluación final y la figura de escena del
+informe. Los cuadros de la tarea salen del video de validación id_val_004 (experiments/rl_sim_v2/videos/2026-12-18/,
+fuera de git); sin el video se conserva figs/tarea.*. Cada figura está dibujada para el video, con un solo mensaje.
+Los niveles de los episodios de entrenamiento se asignan como en tools/sim/summarize_rl_training.py (envolvente de v7 y
+caja de acciones), igual que en el informe.
 
 Uso (en el contenedor): python3 presentacion_cd2026/make_deck_figures.py
 """
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -15,8 +19,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.ticker import FuncFormatter  # noqa: E402
+from PIL import Image  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/sim"))
+from summarize_rl_training import assign_tiers, load_episodes  # noqa: E402
 EXP = ROOT / "experiments/rl_sim_v2"
 OUT = Path(__file__).resolve().parent / "figs"
 OUT.mkdir(exist_ok=True)
@@ -32,37 +39,47 @@ def save(fig, name):
     plt.close(fig)
 
 
-# ---- 1. Los tres niveles de poses de prueba
+# ---- 1. Los tres niveles de poses de prueba: envolvente de v7 (zona de las demostraciones) y caja de acciones de la base
 doc = json.load(open(EXP / "eval_poses/v1/eval_poses.json"))
-poly = np.array(doc["polygon_link_base"])
+hull = np.array(doc["hull_xy_link_base"])          # [x, y] en link_base
+bx, by = doc["action_box_base_link_base"]["x"], doc["action_box_base_link_base"]["y"]
 poses = pd.DataFrame(doc["poses"])
 poses = poses[poses.split == "test"]
-fig, ax = plt.subplots(figsize=(3.4, 3.7))
-ax.fill(poly[:, 1], poly[:, 0], color=BLUE, alpha=0.10, lw=0)
-ax.plot(np.r_[poly[:, 1], poly[0, 1]], np.r_[poly[:, 0], poly[0, 0]], color=BLUE, lw=1.8)
+fig, ax = plt.subplots(figsize=(4.1, 3.0))
+ax.fill(hull[:, 1], hull[:, 0], color=BLUE, alpha=0.13, lw=0)
+ax.plot(np.r_[hull[:, 1], hull[0, 1]], np.r_[hull[:, 0], hull[0, 0]], color=BLUE, lw=1.8,
+        label="zona de las demostraciones")
+ax.plot([by[0], by[1], by[1], by[0], by[0]], [bx[0], bx[0], bx[1], bx[1], bx[0]], color="black", lw=1.3, ls="--",
+        label="alcance de las acciones de la base")
+lab_x = {"id": 0.265, "ood_near": 0.188, "ood_far": 0.145}
 for tier, col, lab in [("id", BLUE, "ID"), ("ood_near", ORANGE, "OOD-cerca"), ("ood_far", RED, "OOD-lejos")]:
-    s = poses[poses.tier == tier]
-    ax.scatter(s.y_lb, s.x_lb, s=11, color=col, label=f"{lab} ({len(s)})", edgecolor="white", linewidth=0.3)
-ax.annotate("zona de las\ndemostraciones", xy=(-0.04, 0.03), ha="center", va="center", color=BLUE, fontsize=11.5)
+    s_ = poses[poses.tier == tier]
+    ax.scatter(s_.y_lb, s_.x_lb, s=13, color=col, edgecolor="white", linewidth=0.3)
+    ax.text(-0.275, lab_x[tier], f"{lab} ({len(s_)})", color=col, fontsize=12, fontweight="bold", va="center")
 ax.set_xlabel("y (m)")
 ax.set_ylabel("x (m)")
-ax.invert_xaxis()
-ax.set_aspect("equal")
+ax.set_xlim(0.31, -0.52)
+ax.set_ylim(0.10, 0.36)
+ax.set_xticks([0.2, 0.0, -0.2])
 ax.xaxis.set_major_formatter(comma)
 ax.yaxis.set_major_formatter(comma)
-ax.legend(loc="lower left", frameon=False, handletextpad=0.1, borderaxespad=0.1, markerscale=1.6, fontsize=10.5)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1, frameon=False, handletextpad=0.4, fontsize=11)
 save(fig, "niveles")
 
-# ---- 2. Éxito en entrenamiento dentro de la caja de las demostraciones (descriptivo, con ruido de exploración)
-tr = pd.read_csv(EXP / "train_dppo_v7_sim_v2/train_logs/rl_episodes.csv")
-box = tr[tr.spawn_region == "id"].sort_values("iteration_end").reset_index(drop=True)
+# ---- 2. Éxito en entrenamiento en el nivel ID (descriptivo, con ruido de exploración). Mismo nivel que el informe:
+# primer y último bloque de ceil(0,2 n) episodios (14 de 49 y 22 de 49); los 3 bloques centrales reparten el resto.
+eps = load_episodes(EXP / "train_dppo_v7_sim_v2/train_logs")
+assign_tiers(eps, doc)
+box = [e for e in eps if e["tier"] == "id"]
 k = 5
-edges = np.linspace(0, len(box), k + 1).astype(int)
+m = int(np.ceil(0.2 * len(box)))
+mid = np.linspace(m, len(box) - m, k - 1).round().astype(int)
+edges = np.r_[0, mid, len(box)]
 rate, lo, hi, n_ = [], [], [], []
 z = 1.959964
 for a, b in zip(edges[:-1], edges[1:]):
-    seg = box.iloc[a:b]
-    n, x = len(seg), int(seg.success.sum())
+    seg = box[a:b]
+    n, x = len(seg), int(sum(e["success"] for e in seg))
     p = x / n
     den = 1 + z * z / n
     cen = (p + z * z / (2 * n)) / den
@@ -77,11 +94,11 @@ for xv, r_, (xx, nn) in zip(xs, rate, n_):
     ax.text(xv, 2.5, f"{xx}/{nn}", ha="center", color="white", fontsize=9.5, fontweight="bold")
 ax.set_ylim(0, 75)
 ax.set_xticks(xs)
-ax.set_xticklabels(["1º", "2º", "3º", "4º", "5º"])
-ax.set_xlabel("quinto del entrenamiento")
+ax.set_xticklabels(["1.º", "2.º", "3.º", "4.º", "5.º"])
+ax.set_xlabel("bloque de episodios ID, en orden")
 ax.set_ylabel("episodios con éxito (%)")
 save(fig, "entrenamiento")
-json.dump({"quintos": n_, "tasa": rate, "ic_lo": lo, "ic_hi": hi, "n_total": len(box)},
+json.dump({"bloques": n_, "tasa": rate, "ic_lo": lo, "ic_hi": hi, "n_total": len(box)},
           open(OUT / "entrenamiento.json", "w"), indent=1)
 
 # ---- 3. Distancia mínima pinza-objeto en ID: distribución acumulada
@@ -117,4 +134,39 @@ ax.legend(loc="upper left", frameon=False)
 save(fig, "precision")
 json.dump({"n": len(db), "menos_3cm_base": fb, "menos_3cm_dppo": fr, "mediana_base_mm": float(np.median(db)),
            "mediana_dppo_mm": float(np.median(dr))}, open(OUT / "precision.json", "w"), indent=1)
+
+# ---- 4. La tarea: vista externa del episodio de validación id_val_004 (inicio, toma, objeto arriba y de vuelta)
+VID = EXP / "videos/2026-12-18/id_val_004_success.mp4"
+if VID.exists():
+    import cv2  # noqa: E402
+    cap = cv2.VideoCapture(str(VID))
+    frames = []
+    for t in (14.0, 25.5, 30.5):
+        cap.set(cv2.CAP_PROP_POS_MSEC, 1000 * t)
+        ok, bgr = cap.read()
+        assert ok, f"sin cuadro en {t} s"
+        im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+        frames.append(im.crop((150, 112, 640, 452)))      # vista externa, sin el texto superpuesto ni la etiqueta
+    cap.release()
+    fig, axs = plt.subplots(1, 3, figsize=(6.0, 1.75))
+    for a_, im, lab in zip(axs, frames, ["1. inicio en HOME", "2. toma la tijera", "3. la sube y vuelve"]):
+        a_.imshow(im)
+        a_.set_title(lab, fontsize=13, loc="left")
+        a_.axis("off")
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.85, bottom=0.01, wspace=0.04)
+    save(fig, "tarea")
+
+# ---- 5. La escena: primer cuadro de la cámara de muñeca en una demostración de v7, en la escena actual y en la
+# reconstruida (mismas fuentes que la Figura 2 del informe; el cuadro de v7 se recorta de esa figura)
+D = EXP / "diagnostics"
+v7 = Image.open(D / "2026-12-18_scene_v7layout/fig_scene_rebuilt.png").convert("RGB").crop((30, 159, 709, 837))
+now = Image.open(D / "2026-12-17/render_gui_home/oct1.png").convert("RGB")
+reb = Image.open(D / "2026-12-18_scene_v7layout/home_frames/oct1.png").convert("RGB")
+fig, axs = plt.subplots(1, 3, figsize=(6.0, 2.25))
+for a_, im, lab in zip(axs, [v7, now, reb], ["demostraciones (v7)", "escena actual", "escena reconstruida"]):
+    a_.imshow(im.resize((512, 512), Image.LANCZOS))
+    a_.set_title(lab, fontsize=13.5)
+    a_.axis("off")
+fig.subplots_adjust(left=0.005, right=0.995, top=0.86, bottom=0.01, wspace=0.05)
+save(fig, "escena")
 print("ok", fb, fr, n_)

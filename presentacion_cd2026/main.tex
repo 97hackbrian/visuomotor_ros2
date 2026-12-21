@@ -34,8 +34,8 @@
 \title{Ajuste fino de una política de difusión visuomotora con aprendizaje por refuerzo en línea (DPPO)}
 \subtitle{Toma de una tijera de poda en simulación}
 \author{Brayan Gerson Duran Toconas}
-\institute{Ciencia de Datos \\ Universidad Católica del Norte}
-\date{20 de diciembre de 2026}
+\institute{Ciencia de Datos \\ Departamento de Ingeniería de Sistemas y Computación \\ Universidad Católica del Norte}
+\date{Diciembre de 2026}
 
 \begin{document}
 
@@ -46,12 +46,12 @@
 % ---------------------------------------------------------------
 \begin{frame}{El problema y la pregunta}
 \begin{columns}[T]
-\column{0.50\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.7em}
-    \item Una \textbf{Diffusion Policy} entrenada por imitación copia las demostraciones y no corrige sus errores.
-    \item \textbf{DPPO} la ajusta con la recompensa del entorno.
+\column{0.52\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Una \textbf{Diffusion Policy} imita a un experto y no corrige sus errores.
+    \item \textbf{DPPO} la ajusta por refuerzo, con la recompensa del entorno.
 \end{itemize}
-\vspace{0.6em}
+\vspace{0.3em}
 \begin{block}{Pregunta}
 ¿Cambia la tasa de éxito al ajustarla con DPPO, dentro y fuera de la zona de las demostraciones?
 \end{block}
@@ -68,21 +68,33 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{La tarea y cómo se ajusta}
-\begin{columns}[T]
-\column{0.40\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.7em}
-    \item \textbf{Tarea:} tomar una tijera de poda, subirla 8 cm y volver a HOME.
-    \item \textbf{Recompensa dispersa:} 1 si lo logra, 0 si no.
-    \item Se ajusta solo la U-Net; el codificador visual queda congelado.
-\end{itemize}
-\column{0.56\textwidth}
+\begin{frame}{La tarea}
 \centering
-\begin{tikzpicture}[scale=0.88, transform shape]
-    \node [box, text width=2.9cm, font=\normalsize] (actor) at (0,3.0) {\textbf{Actor}\\U-Net, 10 pasos};
-    \node [sim, text width=2.9cm, font=\normalsize] (env) at (4.9,3.0) {\textbf{Isaac Sim}\\3 instancias};
-    \node [grey, text width=2.9cm, font=\normalsize] (opt) at (0,0.6) {\textbf{Actualización}\\PPO};
-    \node [grey, text width=2.9cm, font=\normalsize] (buf) at (4.9,0.6) {\textbf{Búfer}\\4500 muestras};
+\includegraphics[width=\linewidth]{figs/tarea.pdf}
+
+\vspace{0.5em}
+\begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Brazo xArm Lite 6 en Isaac Sim, con una cámara en la muñeca.
+    \item \textbf{Recompensa dispersa.} Vale 1 si toma la tijera, la sube 8~cm o más y vuelve a HOME, y 0 si no.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Cómo se ajusta con DPPO}
+\begin{columns}[c]
+\column{0.37\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.7em}
+    \item La política actúa en 3 simulaciones en paralelo.
+    \item Con las recompensas, PPO cambia la U-Net de a poco en cada iteración.
+    \item El codificador visual queda congelado.
+\end{itemize}
+\column{0.61\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.79, transform shape]
+    \node [box, text width=3.9cm, font=\normalsize] (actor) at (0,3.0) {\textbf{Actor}\\U-Net de la política};
+    \node [sim, text width=3.9cm, font=\normalsize] (env) at (6.0,3.0) {\textbf{Isaac Sim}\\3 simulaciones};
+    \node [grey, text width=3.9cm, font=\normalsize] (opt) at (0,0.5) {\textbf{Actualización}\\PPO};
+    \node [grey, text width=3.9cm, font=\normalsize] (buf) at (6.0,0.5) {\textbf{Búfer}\\4500 transiciones};
     \draw [arr] (actor) -- node [above, font=\small] {acciones} (env);
     \draw [arr] (env) -- node [right=3pt, font=\small] {recompensa} (buf);
     \draw [arr] (buf) -- (opt);
@@ -92,36 +104,39 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Antes de medir: corregir el entorno}
+\begin{frame}{Antes de medir, corregir el entorno}
 \begin{columns}[T]
-\column{0.50\textwidth}
+\column{0.52\textwidth}
 \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item El informe de avance comparó 10 episodios (8 de 10 frente a 8 de 10): \textbf{no permitía concluir}.
-    \item El entorno tenía \textbf{7 diferencias} con el lazo de las demostraciones: período de control, cámara, suavizador, cuaternión, ganancias, reinicio y cierre de la pinza.
+    \item El informe de avance obtuvo 8 de 10 con cada modelo, sin pares discordantes. \textbf{No permitía concluir.}
+    \item El entorno tenía \textbf{7 diferencias} con el lazo de control de las demostraciones, y se corrigieron.
 \end{itemize}
-\column{0.46\textwidth}
-\begin{block}{Verificación}
-8 demostraciones reproducidas: la pinza toma el objeto a 0,6 a 2,5 mm y lo sube 23 a 31 cm.
-\end{block}
-\begin{block}{Efecto en la base}
-En 30 poses, 6 más con el entorno corregido y ninguna menos ($p = 0{,}031$).
-\end{block}
+\column{0.44\textwidth}
+\centering
+{\small Política base, 30 poses de validación}\\[0.5em]
+\begin{tikzpicture}
+    \node [grey, text width=2.3cm, align=center, font=\small] (old) at (0,0) {entorno anterior\\[6pt]{\fontsize{30}{30}\selectfont 2}\\[2pt]};
+    \node [sim, text width=2.3cm, align=center, font=\small] (new) at (3.3,0) {entorno corregido\\[6pt]{\fontsize{30}{30}\selectfont 8}\\[2pt]};
+    \draw [arr] (old) -- (new);
+\end{tikzpicture}\\[0.5em]
+{\small 6 poses mejoran y ninguna empeora ($p = 0{,}031$).}\\[0.8em]
+{\small Al reproducir 8 demostraciones, las 8 toman el objeto (distancia de 0,6 a 2,5~mm).}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------------
 \begin{frame}{Diseño de la evaluación}
 \begin{columns}[c]
-\column{0.45\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.7em}
+\column{0.37\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.6em}
     \item \textbf{300 poses de prueba}, fijadas antes de entrenar.
-    \item Tres niveles según la distancia a la zona de las demostraciones.
-    \item Pareado: base y DPPO, misma pose.
-    \item Se evalúa la \textbf{última iteración}; no se elige ningún punto de control.
+    \item Base y DPPO en la misma pose.
+    \item McNemar exacto y Holm.
+    \item \textbf{Última iteración}, sin elegir punto de control.
 \end{itemize}
-\column{0.53\textwidth}
+\column{0.61\textwidth}
 \centering
-\includegraphics[height=0.72\textheight]{figs/niveles.pdf}
+\includegraphics[width=\linewidth]{figs/niveles.pdf}
 \end{columns}
 \end{frame}
 
@@ -132,7 +147,7 @@ En 30 poses, 6 más con el entorno corregido y ninguna menos ($p = 0{,}031$).
 \begin{itemize}\setlength{\itemsep}{0.8em}
     \item \textbf{233 iteraciones}, 431 episodios, 22,7 horas.
     \item \textbf{Una sola corrida.}
-    \item La tasa de éxito de entrenamiento incluye ruido de exploración: es descriptiva.
+    \item Episodios con ruido de exploración, así que la tasa es solo descriptiva.
 \end{itemize}
 \column{0.58\textwidth}
 \centering
@@ -141,16 +156,16 @@ En 30 poses, 6 más con el entorno corregido y ninguna menos ($p = 0{,}031$).
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Resultado principal: tasa de éxito}
+\begin{frame}{Resultado principal, la tasa de éxito}
 \begin{columns}[c]
-\column{0.54\textwidth}
+\column{0.57\textwidth}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-    ybar, bar width=20pt, width=1.08\linewidth, height=6.4cm,
-    ymin=0, ymax=60, ylabel={Episodios con éxito (\%)},
+    ybar, bar width=18pt, width=0.98\linewidth, height=6.4cm,
+    ymin=0, ymax=60, ylabel={Éxito (\%)},
     symbolic x coords={ID,OOD-cerca,OOD-lejos}, xtick=data,
-    enlarge x limits=0.25, legend style={at={(0.97,0.97)},anchor=north east,font=\normalsize}, xticklabel style={font=\small},
+    enlarge x limits=0.22, legend style={at={(0.97,0.97)},anchor=north east,font=\normalsize}, xticklabel style={font=\footnotesize},
     nodes near coords, nodes near coords style={font=\normalsize},
     every axis plot/.append style={draw=none}]
 \addplot [fill=ucnblue!70] coordinates {(ID,30) (OOD-cerca,2) (OOD-lejos,0)};
@@ -158,79 +173,76 @@ En 30 poses, 6 más con el entorno corregido y ninguna menos ($p = 0{,}031$).
 \legend{Base,DPPO}
 \end{axis}
 \end{tikzpicture}
-\column{0.44\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.8em}
-    \item \textbf{ID:} 46 de 100 frente a 30 de 100.
-    \item \textbf{+16 puntos} (IC 6,0 a 25,5); con Holm, $p = 0{,}011$.
-    \item \textbf{Fuera de la zona:} sin evidencia de cambio.
+\column{0.41\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.6em}
+    \item En ID, \textbf{46 de 100} frente a 30 de 100.
+    \item 22 poses solo con DPPO y 6 solo con la base.
+    \item \textbf{+16 puntos} (IC 6,0 a 25,5), $p = 0{,}011$ con Holm.
+    \item Fuera de la zona, sin evidencia de cambio.
 \end{itemize}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Resultado secundario: precisión de aproximación}
+\begin{frame}{Precisión de aproximación}
 \begin{columns}[c]
-\column{0.58\textwidth}
+\column{0.56\textwidth}
 \centering
 \includegraphics[width=\linewidth]{figs/precision.pdf}
-\column{0.40\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.8em}
-    \item Mediana de la distancia mínima: \textbf{27,9 a 15,0 mm}.
-    \item Si ambos tienen éxito, el contacto es igual: 4,1 frente a 4,6 mm.
+\column{0.42\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.7em}
+    \item La mediana de la distancia mínima baja de \textbf{27,9 a 15,0~mm}.
+    \item Cuando ambos tienen éxito, el contacto es igual (4,1 y 4,6~mm).
 \end{itemize}
-\vspace{0.4em}
-{\small Mejora la aproximación, no el agarre. Análisis descriptivo, no previsto.}
+\vspace{0.5em}
+{\small DPPO llega al objeto en más poses, pero no agarra con más finura. Resultado secundario y descriptivo.}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Un confusor: la escena cambió}
-\begin{columns}[c]
-\column{0.50\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.8em}
-    \item Después de grabar las demostraciones cambiaron el \textbf{fondo y la luz}.
-    \item Se reconstruyó la escena original para separar escena y modelo.
-    \item El efecto grande es el de la \textbf{escena}.
-\end{itemize}
-\column{0.46\textwidth}
+\begin{frame}{La escena cambió}
 \centering
-\renewcommand{\arraystretch}{1.7}\small\setlength{\tabcolsep}{4pt}
+\includegraphics[width=0.74\linewidth]{figs/escena.pdf}
+
+\vspace{0.4em}
+{\renewcommand{\arraystretch}{1.15}\small\setlength{\tabcolsep}{8pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
-\textbf{Poses ID} & \textbf{Base} & \textbf{DPPO} \\
+\textbf{30 poses ID de validación} & \textbf{Base} & \textbf{DPPO} \\
 \midrule
 Escena actual & 9 & 12 \\
-Escena reconstruida & 25 & 23 \\
+Escena reconstruida & 25 & 23 de 29 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 
-\vspace{0.8em}
-{\small Con 30 poses no se puede probar la diferencia entre modelos.}
-\end{columns}
+\vspace{0.4em}
+{\small El efecto grande es el de la \textbf{escena}. Con 30 poses no se puede probar la diferencia entre modelos.}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Alcance: qué se obtuvo y qué quedó fuera}
+\begin{frame}{Alcance del resultado}
 \begin{columns}[T]
 \column{0.32\textwidth}
 \textbf{Se puede afirmar}
-\begin{itemize}\setlength{\itemsep}{0.5em}
-    \item 30 a 46 \% en ID, en la escena de entrenamiento.
-    \item Mejor aproximación.
-    \item Fuera de la zona, sin cambio.
+\begin{itemize}\small\setlength{\itemsep}{0.4em}
+    \item De 30 a 46~\% en ID, en la escena de entrenamiento.
+    \item Mejor aproximación al objeto.
+    \item Fuera de la zona, sin evidencia de cambio.
 \end{itemize}
 \column{0.32\textwidth}
-\textbf{No se pudo medir}
-\begin{itemize}\setlength{\itemsep}{0.5em}
-    \item Tarea frente a adaptación a la escena.
-    \item Variación entre semillas.
-    \item Error de seguimiento y terminal.
+\textbf{Límites}
+\begin{itemize}\small\setlength{\itemsep}{0.4em}
+    \item Una sola corrida.
+    \item Tarea y adaptación a la escena, sin separar.
+    \item Pesos de entrenamiento fijados con fracasos de la base en prueba.
+    \item Éxito estimado sin sensor de fuerza.
 \end{itemize}
 \column{0.32\textwidth}
 \textbf{Quedó fuera}
-\begin{itemize}\setlength{\itemsep}{0.5em}
+\begin{itemize}\small\setlength{\itemsep}{0.4em}
     \item Robot real.
     \item Otras herramientas y escenas.
+    \item Error de seguimiento y error terminal.
     \item Más de 431 episodios.
 \end{itemize}
 \end{columns}
@@ -238,11 +250,14 @@ Escena reconstruida & 25 & 23 \\
 
 % ---------------------------------------------------------------
 \begin{frame}{Conclusión y siguiente paso}
-\begin{itemize}\setlength{\itemsep}{0.9em}
-    \item DPPO subió el éxito de \textbf{30 \% a 46 \%} dentro de la zona de las demostraciones, en la escena donde se ajustó.
-    \item La ganancia puede ser en parte adaptación a esa escena.
-    \item \textbf{Siguiente paso:} ajustar en la escena reconstruida o con variaciones de luz y fondo, con varias semillas.
+\begin{itemize}\setlength{\itemsep}{0.8em}
+    \item DPPO subió el éxito de \textbf{30~\% a 46~\%} dentro de la zona de las demostraciones, en la escena donde se ajustó.
+    \item Fuera de esa zona no hay evidencia de cambio. Sin éxitos no hay recompensa que reforzar.
+    \item Parte de la ganancia puede ser adaptación a la escena.
+    \item El \textbf{siguiente paso} es ajustar en la escena reconstruida o con variaciones de luz y fondo, con varias semillas.
 \end{itemize}
+\vfill
+{\small El código y los datos de la evaluación están en el repositorio, y \texttt{reproduce\_final\_report.sh} regenera las cifras.}
 \end{frame}
 
 \end{document}
