@@ -41,7 +41,7 @@
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{subcaption}
-\usepackage[section]{placeins} % las figuras no pasan a la sección siguiente
+\usepackage{placeins} % \FloatBarrier antes de cada sección, salvo Discusión, que admite las figuras de Resultados
 
 % =========================================================================
 % 5. CÓDIGO FUENTE (LISTINGS)
@@ -120,6 +120,14 @@
 }
 
 \usepackage[nameinlink, noabbrev]{cleveref}
+
+% Flotantes: menos páginas con una sola figura y espacio en blanco.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
 \usepackage{environ}
 \NewEnviron{comment}{}
 
@@ -224,23 +232,7 @@ Para cada nivel de poses $t \in \{\text{ID}, \text{OOD-cerca}, \text{OOD-lejos}\
 $H_0^{(t)}: p^{(t)}_{\text{DPPO}} = p^{(t)}_{\text{base}}$ frente a la alternativa bilateral, donde $p$ es la probabilidad de
 éxito de un episodio.
 
-\subsection{Variables}
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Independientes.} El modelo (base o ajustado con DPPO) y el nivel de la pose inicial del objeto.
-    \item \textbf{Dependiente principal.} El éxito del episodio (binaria). Un episodio es exitoso si, antes de 120~s de
-    tiempo simulado, la pinza sujeta el objeto (estimador de pseudo-fuerza, sección~\ref{sec:exito}), lo eleva al menos
-    8~cm y lo lleva a la pose de inicio (HOME).
-    \item \textbf{Secundarias.} El tiempo hasta el éxito, la distancia mínima entre el punto central de la pinza (TCP) y el
-    objeto, la elevación máxima y el motivo de término (éxito, objeto caído, límite de tiempo).
-    \item \textbf{Precisión de aproximación (secundaria).} La fracción de episodios que llegan a menos de 1, 3 y 5~cm del
-    objeto y, en los episodios con éxito, la longitud de la trayectoria.
-\end{itemize}
-
-\subsection{Nombres usados en el informe}
-La Tabla~\ref{tab:glosario} reúne los nombres de los datos, modelos, escenas y equipos que aparecen en el texto, las
-tablas y las figuras.
-
-\begin{table}[t]
+\begin{table}[tp]
 \centering
 \footnotesize
 \caption{Nombres de datos, modelos, escenas, entornos y equipos usados en este informe.}
@@ -277,7 +269,25 @@ Macro-paso & Ejecución de un bloque de 8 acciones (0,4~s simulados); el paso de
 \end{tabularx}
 \end{table}
 
+\subsection{Variables}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Independientes.} El modelo (base o ajustado con DPPO) y el nivel de la pose inicial del objeto.
+    \item \textbf{Dependiente principal.} El éxito del episodio (binaria). Un episodio es exitoso si, antes de 120~s de
+    tiempo simulado, la pinza sujeta el objeto (estimador de pseudo-fuerza, sección~\ref{sec:exito}), lo eleva al menos
+    8~cm y lo lleva a la pose de inicio (HOME).
+    \item \textbf{Secundarias.} El tiempo hasta el éxito, la distancia mínima entre el punto central de la pinza (TCP) y el
+    objeto, la elevación máxima y el motivo de término (éxito, objeto caído, límite de tiempo).
+    \item \textbf{Precisión de aproximación (secundaria).} La fracción de episodios que llegan a menos de 1, 3 y 5~cm del
+    objeto y, en los episodios con éxito, la longitud de la trayectoria.
+\end{itemize}
+
+\subsection{Nombres usados en el informe}
+La Tabla~\ref{tab:glosario} reúne los nombres de los datos, modelos, escenas y equipos que aparecen en el texto, las
+tablas y las figuras.
+
+
 % =========================================================================
+\FloatBarrier
 \section{Lectura del informe de avance}\label{sec:avance}
 % =========================================================================
 
@@ -308,6 +318,7 @@ imagen. Los diagramas y la configuración de esta corrida (pasos de la cadena aj
 inferencia, recompensa) están en las secciones~\ref{sec:datos} y~\ref{sec:metodo}.
 
 % =========================================================================
+\FloatBarrier
 \section{Datos}\label{sec:datos}
 % =========================================================================
 
@@ -397,6 +408,7 @@ estudio comienzan en la misma pose (HOME, el centro de la distribución de inici
 evalúa en una condición algo distinta de la de entrenamiento; se reporta como limitación del conjunto de datos.
 
 % =========================================================================
+\FloatBarrier
 \section{Entorno de simulación y su verificación}\label{sec:entorno}
 % =========================================================================
 
@@ -543,6 +555,7 @@ objeto cayó de la mesa. En los 7 casos la pose siguiente pasó la comprobación
 episodios terminados; el séptimo ocurrió en un episodio que seguía en curso cuando se cortó el entrenamiento.
 
 % =========================================================================
+\FloatBarrier
 \section{Método}\label{sec:metodo}
 % =========================================================================
 
@@ -666,7 +679,7 @@ Figura~\ref{fig:dppo} resume el lazo de entrenamiento.
 \begin{tikzpicture}[auto]
     \node [block, text width=5.0cm, font=\normalsize, inner xsep=3pt] (actor) at (0.0, 5.4) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
     \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt] (env) at (7.4, 5.4) {\textbf{Isaac Sim}\\3 instancias, lazo asíncrono\\150 macro-pasos por iteración};
-    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt] (reward) at (14.8, 5.4) {\textbf{Recompensa dispersa}\\1 si toma el objeto, lo eleva $\ge 8$~cm y vuelve a HOME; si no, 0};
+    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt] (reward) at (14.8, 5.4) {\textbf{Recompensa dispersa}\\1 si toma el objeto, lo eleva\\$\ge 8$~cm y vuelve a HOME; si no, 0};
     \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt] (opt) at (0.0, 2.7) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$ de 0,001 a 0,01\\parada si KL $> 0{,}05$};
     \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt] (critic) at (7.4, 2.7) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el codificador congelado};
     \node [process, text width=3.4cm, font=\normalsize, inner xsep=3pt] (base) at (0.0, 0.0) {\textbf{U-Net base}\\congelada\\MSE de $\boldsymbol{\epsilon}$ (0,02)};
@@ -789,6 +802,7 @@ posible es favorecer una mejora en ID, donde se concentró el entrenamiento, y r
 esa zona.
 
 % =========================================================================
+\FloatBarrier
 \section{Diseño experimental}
 % =========================================================================
 
@@ -903,6 +917,7 @@ nivel de Holm más exigente ($\alpha = 0{,}05/3$), una diferencia de 20 puntos s
 0,87 a 0,97. Diferencias menores que esas pueden pasar sin detectarse.
 
 % =========================================================================
+\FloatBarrier
 \section{Resultados}
 % =========================================================================
 
@@ -1189,6 +1204,7 @@ las poses de prueba, ese vaivén no sesga el resultado, pero sugiere que otra co
 \end{itemize}
 
 % =========================================================================
+\FloatBarrier
 \section{Conclusiones}
 % =========================================================================
 \begin{itemize}[leftmargin=1.5em]
@@ -1226,6 +1242,7 @@ iniciales de la zona cubierta por las demostraciones y en la escena en que se aj
 herramientas, a otras escenas, a las poses fuera de esa zona ni a un robot real, porque no se probó ninguna de esas condiciones.
 
 % =========================================================================
+\FloatBarrier
 \section{Reproducibilidad}\label{sec:repro}
 % =========================================================================
 \urlstyle{tt}
@@ -1235,27 +1252,7 @@ en la rama \texttt{main}, en el \textit{commit} que contiene este documento. Los
 tamaño; sus huellas SHA-256 están en la columna \path{model_sha256} de los CSV de evaluación (política base
 \texttt{b25e4ceb\ldots}, política ajustada \texttt{3a10c5ed\ldots}).
 
-\textbf{Lo que se reproduce sin simulación.} Desde los CSV de cada episodio, versionados en
-\path{experiments/rl_sim_v2/eval_v1/}, el \textit{script} \path{experiments/rl_sim_v2/reproduce_final_report.sh}
-regenera, en menos de 10~s, los análisis de las secciones~\ref{sec:final}, \ref{sec:precision} y~\ref{sec:sensibilidad}
-(McNemar, Newcombe, Holm, Wilcoxon, Hodges-Lehmann, log-rank, regresión logística, las alternativas de la
-Tabla~\ref{tab:sens} y el diseño $2\times2$ de la Tabla~\ref{tab:2x2}), el resumen del entrenamiento con DPPO, las
-evaluaciones en las poses de validación (base, lazo de octubre, escena reconstruida e iteración 80) y la potencia de
-McNemar, y comprueba, uno por uno, que coincidan con los valores del informe (\path{check_reported_values.py} y
-\path{check_other_values.py}, en \path{experiments/rl_sim_v2/eval_v1/report_figures/}). Los rechazos de poses del
-entrenamiento se leen de \path{spawn_check_rejections.txt}, extraído del registro del entrenamiento. Se ejecuta sin intervención dentro del contenedor del proyecto con
-\path{docker exec -u 1000 -w /ros visuomotor_ros2 bash experiments/rl_sim_v2/reproduce_final_report.sh}. Las figuras
-se regeneran con \path{make_pose_figures.py} y \path{make_min_dist_figure.py} en la misma carpeta, y las
-curvas de entrenamiento con \path{tools/sim/summarize_rl_training.py}.
-
-\textbf{Lo que exige el simulador.} Repetir el entrenamiento (22,7~h en una RTX 4090 con 3 simulaciones) o la evaluación
-(unas 13,5~h) requiere Isaac Sim 6.0, ROS~2 Jazzy y los pesos de la política base. Las semillas son 0 para el
-entrenamiento de DPPO, para la aparición de objetos en entrenamiento y para el ruido de la evaluación (números aleatorios
-comunes por semilla, pose y macro-paso, registrados en la columna \texttt{seed}); la secuencia de Halton de las poses de
-evaluación usa la semilla $1000 \cdot 0 + $ índice del nivel. La semilla del entrenamiento de la política base no quedó
-registrada en su configuración (el valor por defecto de \texttt{train.py} es 0). Las versiones del entorno de análisis están en la Tabla~\ref{tab:versiones}.
-
-\begin{table}[htbp]
+\begin{table}[!ht]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{6pt}
@@ -1276,6 +1273,31 @@ Isaac Sim & 6.0 & ROS 2 & Jazzy \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\textbf{Lo que se reproduce sin simulación.} Desde los CSV de cada episodio, versionados en
+\path{experiments/rl_sim_v2/eval_v1/}, el \textit{script} \path{experiments/rl_sim_v2/reproduce_final_report.sh}
+regenera, en menos de 10~s, los análisis de las secciones~\ref{sec:final}, \ref{sec:precision} y~\ref{sec:sensibilidad}
+(McNemar, Newcombe, Holm, Wilcoxon, Hodges-Lehmann, log-rank, regresión logística, las alternativas de la
+Tabla~\ref{tab:sens} y el diseño $2\times2$ de la Tabla~\ref{tab:2x2}), el resumen del entrenamiento con DPPO, las
+evaluaciones en las poses de validación (base, lazo de octubre, escena reconstruida e iteración 80) y la potencia de
+McNemar, y comprueba, uno por uno, que coincidan con los valores del informe (\path{check_reported_values.py} y
+\path{check_other_values.py}, en \path{experiments/rl_sim_v2/eval_v1/report_figures/}). Los rechazos de poses del
+entrenamiento se leen de \path{spawn_check_rejections.txt}, extraído del registro del entrenamiento. Se ejecuta sin intervención dentro del contenedor del proyecto con
+\begin{verbatim}
+docker exec -u 1000 -w /ros visuomotor_ros2 \
+    bash experiments/rl_sim_v2/reproduce_final_report.sh
+\end{verbatim}
+\noindent Las figuras
+se regeneran con \path{make_pose_figures.py} y \path{make_min_dist_figure.py} en la misma carpeta, y las
+curvas de entrenamiento con \path{tools/sim/summarize_rl_training.py}.
+
+\textbf{Lo que exige el simulador.} Repetir el entrenamiento (22,7~h en una RTX 4090 con 3 simulaciones) o la evaluación
+(unas 13,5~h) requiere Isaac Sim 6.0, ROS~2 Jazzy y los pesos de la política base. Las semillas son 0 para el
+entrenamiento de DPPO, para la aparición de objetos en entrenamiento y para el ruido de la evaluación (números aleatorios
+comunes por semilla, pose y macro-paso, registrados en la columna \texttt{seed}); la secuencia de Halton de las poses de
+evaluación usa la semilla $1000 \cdot 0 + $ índice del nivel. La semilla del entrenamiento de la política base no quedó
+registrada en su configuración (el valor por defecto de \texttt{train.py} es 0). Las versiones del entorno de análisis están en la Tabla~\ref{tab:versiones}.
+
 
 \clearpage
 \printbibliography[title={Referencias}]

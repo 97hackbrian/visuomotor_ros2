@@ -57,7 +57,8 @@ def main():
         axs[3, 3].set_title("rebuilt − v7", fontsize=8); fig.colorbar(im, ax=axs[3, 3], fraction=0.046)
     for ax in axs.ravel():
         ax.axis("off")
-    fig.suptitle("Wrist camera at episode start (v7 demonstrations, current scene, rebuilt v7 layout)", fontsize=11)
+    fig.subplots_adjust(top=0.935, bottom=0.01, left=0.01, right=0.99, hspace=0.14, wspace=0.05)
+    fig.suptitle("Wrist camera at episode start (v7 demonstrations, current scene, rebuilt v7 layout)", fontsize=11, y=0.975)
     for ext, kw in (("png", {"dpi": 300}), ("pdf", {})):
         fig.savefig(os.path.join(a.out_dir, "fig_scene_rebuilt." + ext), bbox_inches="tight", **kw)
     print(json.dumps(st))
