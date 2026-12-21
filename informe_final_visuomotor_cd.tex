@@ -538,25 +538,25 @@ Con $\eta = 0$ el muestreo es determinista dado el ruido inicial; con $\eta = 1$
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.96\linewidth}{!}{%
+\resizebox{0.78\linewidth}{!}{%
 \begin{tikzpicture}[auto]
-    \node [sensor, text width=3.2cm] (rgb) at (0.0, 3.8) {\textbf{Imagen RGB}\\$2 \times [3, 256, 256]$\\(recorte $224 \times 224$)};
-    \node [process, text width=3.4cm] (resnet) at (4.8, 3.8) {\textbf{ResNet-18}\\GroupNorm +\\\textit{spatial softmax}};
-    \node [block, text width=3.0cm] (keypoints) at (10.0, 3.8) {\textbf{Puntos clave}\\$32 \times 2 = 64$ por imagen};
-    \node [sensor, text width=3.2cm] (propio) at (0.0, 1.9) {\textbf{Estado}\\$2 \times 8$: pose del\\efector + pinza};
-    \node [block, text width=3.8cm] (film) at (4.8, 1.9) {\textbf{Condición global}\\$2 \times 64 + 2 \times 8 = 144$\\+ \textit{embedding} del paso $k$};
+    \node [sensor, text width=3.2cm] (rgb) at (0.0, 5.0) {\textbf{Imagen RGB}\\$2 \times [3, 256, 256]$\\(recorte $224 \times 224$)};
+    \node [process, text width=3.4cm] (resnet) at (5.0, 5.0) {\textbf{ResNet-18}\\GroupNorm +\\\textit{spatial softmax}};
+    \node [block, text width=3.0cm] (keypoints) at (10.0, 5.0) {\textbf{Puntos clave}\\$32 \times 2 = 64$ por imagen};
+    \node [sensor, text width=3.2cm] (propio) at (0.0, 2.5) {\textbf{Estado}\\$2 \times 8$: pose del\\efector + pinza};
+    \node [block, text width=3.8cm] (film) at (5.0, 2.5) {\textbf{Condición global}\\$2 \times 64 + 2 \times 8 = 144$\\+ \textit{embedding} del paso $k$};
     \node [block, text width=3.2cm] (noise) at (0.0, 0.0) {\textbf{Ruido gaussiano}\\$\mathbf{A}^{\tau_J} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$\\$[16 \times 9]$};
-    \node [block, text width=3.6cm] (unet) at (4.8, 0.0) {\textbf{U-Net 1D temporal}\\bloques residuales\\con FiLM};
-    \node [process, text width=3.2cm] (ddim) at (9.8, 0.0) {\textbf{Muestreador DDIM}\\10 pasos, ec.~(\ref{eq:ddim})\\$\eta = 0$ en evaluación};
-    \node [draw=purple!80!black, fill=purple!8, rounded corners=4pt, line width=1.2pt, text centered, text width=3.8cm, minimum height=2.8em, font=\footnotesize] (action) at (15.0, 0.0) {\textbf{Bloque de acciones}\\$T_p = 16$; se ejecutan\\las $T_a = 8$ primeras};
+    \node [block, text width=3.6cm] (unet) at (5.0, 0.0) {\textbf{U-Net 1D temporal}\\bloques residuales\\con FiLM};
+    \node [process, text width=3.2cm] (ddim) at (10.0, 0.0) {\textbf{Muestreador DDIM}\\10 pasos, ec.~(\ref{eq:ddim})\\$\eta = 0$ en evaluación};
+    \node [draw=purple!80!black, fill=purple!8, rounded corners=4pt, line width=1.2pt, text centered, text width=3.8cm, minimum height=2.8em, font=\footnotesize] (action) at (10.0, 2.5) {\textbf{Bloque de acciones}\\$T_p = 16$; se ejecutan\\las $T_a = 8$ primeras};
     \path [line] (rgb) -- (resnet);
     \path [line] (resnet) -- (keypoints);
     \path [line] (propio) -- (film);
-    \path [line] (keypoints.south) |- node [pos=0.4, right=4pt, font=\scriptsize] {64 por imagen} (film.east);
+    \path [line] (keypoints.south) -- ++(0,-0.6) -| node [pos=0.25, above=1pt, font=\scriptsize] {64 por imagen} (film.north);
     \path [line] (film.south) -- node [midway, right=4pt, font=\scriptsize] {modulación FiLM} (unet.north);
     \path [line] (noise) -- (unet);
     \path [line] (unet) -- node [above=2pt, font=\scriptsize] {$\boldsymbol{\epsilon}_\theta$} (ddim);
-    \path [line] (ddim) -- node [above=2pt, font=\scriptsize] {$\mathbf{A}^0$} (action);
+    \path [line] (ddim) -- node [midway, right=4pt, font=\scriptsize] {$\mathbf{A}^0$} (action);
     \path [dashedline] (ddim.south) -- ++(0,-0.7) -| node [pos=0.25, below=1pt, font=\scriptsize] {$\mathbf{A}^{\tau_{j-1}}$, 10 veces} (unet.south);
 \end{tikzpicture}%
 }
