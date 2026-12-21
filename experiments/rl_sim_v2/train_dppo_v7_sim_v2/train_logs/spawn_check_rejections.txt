@@ -1,0 +1,7 @@
+[rl_train_node-1] [WARN] [1797636534.940273608] [rl_train_node]: spawn_check: objeto mal apoyado (tilted) pose=(-0.47459587853465324, -0.7480022954578267, 0.44, -2.5045984542361968) dz=+0.005 m tilt=6.1 deg | rechazo 1
+[rl_train_node-1] [WARN] [1797640256.877440870] [rl_train_node]: spawn_check: objeto mal apoyado (tilted) pose=(-0.39768693061766686, -0.5891662016257835, 0.44, 2.3673548667595554) dz=+0.009 m tilt=17.2 deg | rechazo 1
+[rl_train_node-1] [WARN] [1797645552.529861066] [rl_train_node]: spawn_check: objeto mal apoyado (tilted) pose=(-0.42442582176355365, -0.5930234101926628, 0.44, 2.4025068252509056) dz=+0.007 m tilt=11.5 deg | rechazo 1
+[rl_train_node-1] [WARN] [1797666632.641479493] [rl_train_node]: spawn_check: objeto mal apoyado (tilted) pose=(-0.45238884728465323, -0.5711064106841641, 0.44, 2.72301172133722) dz=+0.002 m tilt=58.6 deg | rechazo 1
+[rl_train_node-1] [WARN] [1797667721.822044320] [rl_train_node]: spawn_check: objeto mal apoyado (raised) pose=(-0.47051632000456856, -0.914685022098501, 0.44, 2.892329752321383) dz=+0.014 m tilt=10.3 deg | rechazo 1
+[rl_train_node-1] [WARN] [1797690106.372810752] [rl_train_node]: spawn_check: objeto mal apoyado (fell) pose=(-0.39990902827703434, -0.5574336251707865, 0.44, 2.6179695927746565) dz=-0.414 m tilt=4.2 deg | rechazo 1
+[rl_train_node-1] [WARN] [1797692228.493583673] [rl_train_node]: spawn_check: objeto mal apoyado (tilted) pose=(-0.43743888169041517, -0.5824359198292897, 0.44, 2.886025197446169) dz=+0.006 m tilt=93.9 deg | rechazo 1
