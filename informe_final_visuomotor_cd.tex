@@ -295,7 +295,7 @@ efector, apertura de la pinza) y la acción de 9 dimensiones (pose objetivo, com
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.96\linewidth}{!}{%
+\resizebox{0.99\linewidth}{!}{%
 \begin{tikzpicture}[auto]
     \node [block, text width=3.4cm] (halton) at (0.0, 4.2) {\textbf{Secuencias de Halton}\\pose del objeto\\$(x, y, \text{giro})$ e\\inicio del robot};
     \node [process, text width=3.6cm] (respawn) at (6.0, 4.2) {\textbf{Reaparición del objeto}\\y vuelta del robot a\\su pose inicial};
@@ -466,7 +466,7 @@ DPPO (iteración 233) & 12/30 (40,0~\%; 24,6 a 57,7~\%) & 23/29 (79,3~\%; 61,6 a
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.74\linewidth]{experiments/rl_sim_v2/diagnostics/2026-12-18_scene_v7layout/fig_scene_rebuilt.pdf}
+\includegraphics[width=1.0\linewidth]{experiments/rl_sim_v2/diagnostics/2026-12-18_scene_v7layout/fig_scene_rebuilt.pdf}
 \caption{Primer cuadro de la cámara de muñeca en demostraciones de v7 (primera fila), en la escena actual con el robot
 en HOME (segunda) y en la escena reconstruida con la disposición de v7 (tercera), con el objeto en las mismas poses.
 Abajo: luminancia media de 12 demostraciones y de 10 vistas de cada escena, y la diferencia entre la reconstruida y v7.}
@@ -538,7 +538,7 @@ Con $\eta = 0$ el muestreo es determinista dado el ruido inicial; con $\eta = 1$
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.78\linewidth}{!}{%
+\resizebox{0.9\linewidth}{!}{%
 \begin{tikzpicture}[auto]
     \node [sensor, text width=3.2cm] (rgb) at (0.0, 5.0) {\textbf{Imagen RGB}\\$2 \times [3, 256, 256]$\\(recorte $224 \times 224$)};
     \node [process, text width=3.4cm] (resnet) at (5.0, 5.0) {\textbf{ResNet-18}\\GroupNorm +\\\textit{spatial softmax}};
@@ -609,15 +609,15 @@ Figura~\ref{fig:dppo} resume el lazo de entrenamiento.
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.98\linewidth}{!}{%
+\resizebox{0.99\linewidth}{!}{%
 \begin{tikzpicture}[auto]
-    \node [block, text width=5.0cm, font=\normalsize] (actor) at (0.0, 5.4) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
-    \node [sensor, text width=5.0cm, font=\normalsize] (env) at (7.4, 5.4) {\textbf{Isaac Sim}\\3 instancias, lazo asíncrono\\150 macro-pasos por iteración};
-    \node [sensor, text width=5.0cm, font=\normalsize] (reward) at (14.8, 5.4) {\textbf{Recompensa dispersa}\\1 si toma el objeto, lo eleva $\ge 8$~cm y vuelve a HOME; si no, 0};
-    \node [process, text width=5.0cm, font=\normalsize] (opt) at (0.0, 2.7) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$: 0,001 a 0,01\\parada si KL $> 0{,}05$};
-    \node [process, text width=5.0cm, font=\normalsize] (critic) at (7.4, 2.7) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el codificador congelado};
-    \node [process, text width=3.4cm, font=\normalsize] (base) at (0.0, 0.0) {\textbf{U-Net base}\\congelada\\MSE de $\boldsymbol{\epsilon}$ (0,02)};
-    \node [block, text width=10.0cm, font=\normalsize] (buffer) at (11.0, 0.0) {\textbf{Búfer de la iteración}\\cadenas, log-prob., $r_t$ y $V_\phi$\\$150 \times 3 \times 10 = 4500$ transiciones de la cadena\\ventajas GAE ($\lambda = 0{,}95$, $\gamma = 0{,}999$ por macro-paso)};
+    \node [block, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (actor) at (0.0, 5.4) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
+    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (env) at (7.4, 5.4) {\textbf{Isaac Sim}\\3 instancias, lazo asíncrono\\150 macro-pasos por iteración};
+    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (reward) at (14.8, 5.4) {\textbf{Recompensa dispersa}\\1 si toma el objeto, lo eleva $\ge 8$~cm y vuelve a HOME; si no, 0};
+    \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (opt) at (0.0, 2.7) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$: 0,001 a 0,01\\parada si KL $> 0{,}05$};
+    \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (critic) at (7.4, 2.7) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el codificador congelado};
+    \node [process, text width=3.4cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (base) at (0.0, 0.0) {\textbf{U-Net base}\\congelada\\MSE de $\boldsymbol{\epsilon}$ (0,02)};
+    \node [block, text width=10.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (buffer) at (11.0, 0.0) {\textbf{Búfer de la iteración}\\cadenas, log-prob., $r_t$ y $V_\phi$\\$150 \times 3 \times 10 = 4500$ transiciones de la cadena\\ventajas GAE ($\lambda = 0{,}95$, $\gamma = 0{,}999$ por macro-paso)};
     \path [line] (actor) -- node [above=2pt, font=\small, align=center] {8\\acciones} (env);
     \path [line] (env) -- node [above=2pt, font=\small, align=center] {pinza y\\objeto} (reward);
     \path [line] (env) -- node [midway, right=4pt, font=\small] {imagen + estado} (critic);
@@ -720,7 +720,7 @@ con las poses de prueba. La Figura~\ref{fig:flujo_eval} resume el flujo.
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.96\linewidth}{!}{%
+\resizebox{0.99\linewidth}{!}{%
 \begin{tikzpicture}[auto]
     \node [block, text width=4.0cm] (s1) at (0.0, 2.6) {\textbf{1. Poses prerregistradas}\\Halton; por nivel, 100 de\\prueba y 30 de validación};
     \node [process, text width=4.0cm] (s2) at (6.6, 2.6) {\textbf{2. Episodios pareados}\\base y DPPO, misma pose\\y semilla; DDIM $\eta = 0$};
@@ -827,7 +827,7 @@ seguidas, y su mediana en las últimas 20 iteraciones fue 0,82.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{experiments/rl_sim_v2/train_dppo_v7_sim_v2/summary/training_curves_report.pdf}
+\includegraphics[width=1.0\linewidth]{experiments/rl_sim_v2/train_dppo_v7_sim_v2/summary/training_curves_report.pdf}
 \caption{Entrenamiento con DPPO. Arriba a la izquierda, tasa de éxito en ventanas de 50 episodios por nivel, con su
 IC de Wilson al 95~\%; arriba a la derecha, divergencia KL aproximada (media y máximo por iteración); abajo, fracción
 de muestras recortadas y varianza explicada del crítico. La franja gris marca el calentamiento del crítico. Los
@@ -888,7 +888,7 @@ región.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.78\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final/fig_success_by_tier.pdf}
+\includegraphics[width=0.85\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final/fig_success_by_tier.pdf}
 
 \vspace{0.4em}
 \includegraphics[width=\linewidth]{experiments/rl_sim_v2/eval_v1/analysis_final/fig_km_time_to_success.pdf}
@@ -900,7 +900,7 @@ episodios con éxito en función del tiempo simulado (Kaplan-Meier, fracasos cen
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\linewidth]{experiments/rl_sim_v2/eval_v1/report_figures/fig_poses_halton_outcomes.pdf}
+\includegraphics[width=0.98\linewidth]{experiments/rl_sim_v2/eval_v1/report_figures/fig_poses_halton_outcomes.pdf}
 \caption{Poses del objeto en el marco de la base del robot. (a) Poses de los 431 episodios de entrenamiento con DPPO
 (gris) y las 298 poses de prueba pareadas, coloreadas según el resultado pareado (éxito con ambos modelos, solo con
 DPPO, solo con la base o con ninguno); la forma indica el nivel. La zona celeste es la envolvente de las demostraciones,
@@ -914,7 +914,7 @@ prueba, una secuencia de Halton sin validar ni separación mínima y 2000 répli
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\linewidth]{experiments/rl_sim_v2/eval_v1/report_figures/fig_min_dist_tcp_obj.pdf}
+\includegraphics[width=0.95\linewidth]{experiments/rl_sim_v2/eval_v1/report_figures/fig_min_dist_tcp_obj.pdf}
 \caption{Distancia mínima entre el TCP y el objeto en cada episodio de prueba (escala logarítmica; análisis
 descriptivo). (a) Distribución acumulada por nivel, con DPPO en línea continua y la base en línea discontinua. (b) Las
 100 poses ID, con la distancia de la base en el eje horizontal y la de DPPO en el vertical, coloreadas según el
