@@ -1,9 +1,9 @@
 ---
 name: scientific-latex-reporting
-description: Guía y directrices de ingeniería editorial académica para redactar informes y papers científicos rigurosos en LaTeX sobre robótica manipuladora y RL, diseño de diagramas TikZ nativos visualmente impecables, y formulación estadística no paramétrica (Wilcoxon).
+description: Escritura científica de punta a punta (alias scientific-writing-architect). Redacción, estructura, auditoría de coherencia, revisión por pares, respuesta a árbitros, presentaciones orales y traducción ES/EN de textos científicos (artículos, revisiones, anteproyectos, tesis, informes), más el estándar del repo para informes y papers en LaTeX sobre robótica y RL. Cubre el estilo sin rasgos de IA ni atribución, los diagramas TikZ sin colisiones, la estadística pareada y el acabado de compilación. Usar al escribir, mejorar, auditar o revisar cualquier texto científico, o al editar un .tex del proyecto.
 ---
 
-# Skill: Scientific LaTeX Reporting & TikZ Engineering (v1.0)
+# Skill: Scientific Writing & LaTeX Reporting (v2.0, 2026-12-20)
 
 Esta habilidad establece el estándar editorial, estilístico y técnico para la redacción de informes de avance, artículos de conferencia (ICRA, IROS) y revistas (IEEE T-RO) en LaTeX, con énfasis en robótica manipuladora, control visuomotor y aprendizaje por refuerzo (RL). Proporciona pautas rigurosas para erradicar patrones de texto generados por IA, maquetar diagramas TikZ nativos sin colisiones visuales y aplicar estadística no paramétrica formal.
 
@@ -16,6 +16,9 @@ Esta habilidad establece el estándar editorial, estilístico y técnico para la
 - Al reconciliar curvas de entrenamiento empíricas (pérdidas, retornos de RL, divergencias KL) con el texto descriptivo del manuscrito.
 - Al estructurar pruebas de significancia estadística comparativas (Student pareado vs. Wilcoxon) sobre datos cinemáticos en robótica.
 - Al optimizar la maquetación de documentos LaTeX para cumplir con restricciones estrictas de número de páginas y evitar *overfull \hbox*.
+- **(v2.0)** Al redactar, mejorar, auditar o revisar cualquier texto científico (artículo, revisión, anteproyecto, tesis,
+  informe), al revisar como par o responder a árbitros, al preparar una presentación o defensa, o al traducir entre
+  español e inglés académico. Ver §7 y `references/scientific_writing_protocol.md`.
 
 ---
 
@@ -218,3 +221,38 @@ En robótica manipuladora con políticas generativas, las métricas de desempeñ
 - **Figuras y tablas:** las del análisis se generan en inglés (Agg, 300 DPI, PNG + PDF) y se versionan con
   `git add -f` (`*.pdf` está en `.gitignore`). En tablas anchas, `\setlength{\tabcolsep}{4pt}` antes que
   `\resizebox`. Compilar con pdflatex ×2, biber y pdflatex, y comprobar 0 referencias indefinidas y 0 Overfull.
+
+## 7. Protocolo de escritura científica (v2.0, 2026-12-20; alias `scientific-writing-architect`)
+
+El protocolo completo está en `references/scientific_writing_protocol.md`: cargarlo antes de redactar, mejorar, auditar,
+revisar o traducir un texto científico. Contenido:
+
+- **Principios:** CARS de Swales con OCAR de Schimel (incluida la resolución), expectativas del lector de Gopen y Swan
+  (sujeto y verbo juntos, tópico → estrés, una idea por párrafo), síntesis por conceptos de Webster y Watson,
+  coherencia longitudinal problema ↔ … ↔ conclusiones, y economía con integridad bibliográfica.
+- **Protocolos por sección:** título, resumen en 5 movimientos, introducción, estado del arte con ciclo dialéctico,
+  problema, marco teórico, pregunta e hipótesis, métodos replicables, resultados, discusión, tablas y figuras.
+- **Géneros:** tabla de énfasis y tiempos verbales.
+- **Revisión por pares, carta de respuesta y presentación oral o defensa.**
+- **Reglas bilingües:** tiempos verbales, calcos y coma o punto decimal.
+- **Auditoría final en 4 pasadas.**
+
+**Modos:** `[REDACTAR]`, `[MEJORAR]`, `[AUDITAR]`, `[COHERENCIA]`, `[REVISAR-PARES]`, `[RESPONDER-REVISORES]`,
+`[PRESENTAR]` y `[TRADUCIR-ADAPTAR]`, con el idioma de salida (`ES`/`EN`). Si no se indica el modo, se deduce del pedido
+y se declara.
+
+**Precedencia** (§0 del protocolo): en este repositorio mandan las reglas de las secciones 2 a 6 de este archivo y las
+de `AGENTS.md`.
+
+- Pasiva refleja o tercera persona: la primera persona del plural de modestia solo si la exige la revista o el usuario.
+- Tono simple, sin metalenguaje de rúbrica ni hipérboles.
+- Cada número sale de datos versionados, con distribuciones y resultados nulos con su IC.
+- La prueba estadística es la prevista en el diseño.
+- Sin atribución a IA.
+- Se respetan las convenciones del documento existente.
+
+Las enumeraciones "en primer lugar…" solo van dentro de un párrafo, nunca como inicio de párrafos sucesivos.
+
+**Lección del informe final (2026-12-20):** la terminología del método se verifica en el código antes de escribirla.
+La clase de política no es el muestreador, el crítico no era un ViT y el término de "imitación" no usaba
+demostraciones (conocimiento 26 §10). El título nombra la tarea que se mide y el entorno.

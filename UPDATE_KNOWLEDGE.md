@@ -104,7 +104,8 @@ Actualizar las habilidades permanentes en `.agents/skills/`:
 * `visuomotor-benchmark-evaluator/SKILL.md` (v2.0)
 * `headless-experimentation-workflow/SKILL.md` (v1.0)
 * `diffusion-policy-expert/SKILL.md` (v1.1)
-* `scientific-latex-reporting/SKILL.md` (v1.0)
+* `scientific-latex-reporting/SKILL.md` (v2.0, 2026-12-20: más el protocolo general de escritura científica en
+  `references/scientific_writing_protocol.md`; alias `scientific-writing-architect`; registrada también en `.claude/skills/`)
 * `update-knowledge/SKILL.md` (v3.0: paso 0 de estado vivo)
 * `xarm5-real-robot-trials/SKILL.md` (v0.1: ensayos de la política en el xArm5 real con la Jetson; registrada también en `.claude/skills/`)
 * `v8-handheld-demo-collection/SKILL.md` (v1.0: recolección a mano con la D435i que funcionó el 2026-11-25/26)

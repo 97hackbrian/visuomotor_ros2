@@ -112,3 +112,29 @@ Al formular el aprendizaje por refuerzo sobre políticas generativas:
 2. **Aislamiento de Bibliografía en Página Limpia:**
    - Una publicación rigurosa no debe permitir que el encabezado de referencias bibliográficas comparta página con párrafos residuales de trabajo futuro si esto desborda el límite de páginas.
    - Interpolar `\clearpage` antes de `\printbibliography` para que las referencias comiencen en la línea 1 de la página final asignada.
+
+---
+
+## Ampliación v2.0 de la skill (2026-12-20): protocolo general de escritura científica
+
+- A pedido del usuario se buscó en el repositorio una skill de escritura científica. La única era
+  `scientific-latex-reporting` (v1.0): estilo sin rasgos de IA, TikZ, estadística y acabado de LaTeX. No había otra en
+  `.agents/skills/`, `.claude/skills/`, `docs/` ni `.agents/teamwork/`; allí "peer review" se refiere a la revisión
+  entre agentes de un informe.
+- Se complementó con el protocolo que aportó el usuario (`scientific-writing-architect`), adaptado y guardado en
+  `.agents/skills/scientific-latex-reporting/references/scientific_writing_protocol.md`. El protocolo cubre:
+  - CARS de Swales y OCAR de Schimel, incluida la resolución;
+  - las expectativas del lector de Gopen y Swan;
+  - la síntesis por conceptos de Webster y Watson;
+  - la coherencia longitudinal;
+  - los protocolos por sección (IMRaD);
+  - los géneros, la revisión por pares, la respuesta a árbitros y las presentaciones;
+  - las reglas ES/EN y la auditoría en 4 pasadas;
+  - 8 modos de operación.
+- **Ajustes al texto original:**
+  - Se agregó una §0 de precedencia: las reglas del repo mandan (pasiva refleja o tercera persona, tono simple, números
+    desde datos versionados, prueba prevista, sin atribución a IA).
+  - Se completó OCAR con la resolución y se corrigió el calco *actualmente*/*actually*.
+  - Se agregaron la coma decimal, PRISMA 2020, la verificación de la terminología en el código y las referencias del
+    protocolo.
+- La skill quedó registrada en `.claude/skills/` (enlace simbólico), así que Claude Code puede invocarla.
