@@ -611,22 +611,22 @@ Figura~\ref{fig:dppo} resume el lazo de entrenamiento.
 \centering
 \resizebox{0.98\linewidth}{!}{%
 \begin{tikzpicture}[auto]
-    \node [block, text width=3.4cm] (actor) at (0.0, 3.6) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
-    \node [sensor, text width=3.8cm] (env) at (7.0, 3.6) {\textbf{Isaac Sim}\\3 instancias\\lazo asíncrono\\150 macro-pasos por iteración};
-    \node [sensor, text width=3.8cm] (reward) at (14.0, 3.6) {\textbf{Recompensa dispersa}\\1 si toma el objeto,\\lo eleva $\ge 8$~cm y\\vuelve a HOME; si no, 0};
-    \node [process, text width=3.6cm] (opt) at (0.0, 1.0) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$: 0,001 a 0,01\\parada si KL $> 0{,}05$};
-    \node [process, text width=3.8cm] (critic) at (7.0, 1.0) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el\\codificador congelado};
-    \node [process, text width=2.6cm] (base) at (-6.6, 1.0) {\textbf{U-Net base}\\congelada};
-    \node [block, text width=7.8cm, minimum height=2.8em] (buffer) at (7.0, -2.0) {\textbf{Búfer de la iteración}\\cadenas, log-prob., $r_t$ y $V_\phi$\\$150 \times 3 \times 10 = 4500$ transiciones de la cadena\\ventajas GAE ($\lambda = 0{,}95$, $\gamma = 0{,}999$ por macro-paso)};
-    \path [line] (actor) -- node [above=2pt, font=\scriptsize] {8 acciones} (env);
-    \path [line] (env) -- node [above=2pt, font=\scriptsize] {pinza y objeto} (reward);
-    \path [line] (env) -- node [midway, right=4pt, font=\scriptsize] {imagen + estado} (critic);
-    \path [line] (critic) -- node [midway, right=4pt, font=\scriptsize] {$V_\phi(s)$} (buffer);
-    \path [line] (reward.south) |- node [pos=0.3, right=4pt, font=\scriptsize] {$r_t$} (buffer.east);
-    \path [line] (buffer.west) -| node [pos=0.7, left=4pt, font=\scriptsize] {8 épocas, minilotes de 256} (opt.south);
-    \path [line] (opt) -- node [midway, left=4pt, font=\scriptsize] {$\nabla_\theta \mathcal{L}_{\text{actor}}$} (actor);
-    \path [line] (opt) -- node [above=2pt, font=\scriptsize] {$\nabla_\phi \mathcal{L}_V$} (critic);
-    \path [line] (base) -- node [above=2pt, font=\scriptsize] {MSE de $\boldsymbol{\epsilon}$ (0,02)} (opt);
+    \node [block, text width=5.0cm, font=\normalsize] (actor) at (0.0, 5.4) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
+    \node [sensor, text width=5.0cm, font=\normalsize] (env) at (7.4, 5.4) {\textbf{Isaac Sim}\\3 instancias, lazo asíncrono\\150 macro-pasos por iteración};
+    \node [sensor, text width=5.0cm, font=\normalsize] (reward) at (14.8, 5.4) {\textbf{Recompensa dispersa}\\1 si toma el objeto, lo eleva $\ge 8$~cm y vuelve a HOME; si no, 0};
+    \node [process, text width=5.0cm, font=\normalsize] (opt) at (0.0, 2.7) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$: 0,001 a 0,01\\parada si KL $> 0{,}05$};
+    \node [process, text width=5.0cm, font=\normalsize] (critic) at (7.4, 2.7) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el codificador congelado};
+    \node [process, text width=3.4cm, font=\normalsize] (base) at (0.0, 0.0) {\textbf{U-Net base}\\congelada\\MSE de $\boldsymbol{\epsilon}$ (0,02)};
+    \node [block, text width=10.0cm, font=\normalsize] (buffer) at (11.0, 0.0) {\textbf{Búfer de la iteración}\\cadenas, log-prob., $r_t$ y $V_\phi$\\$150 \times 3 \times 10 = 4500$ transiciones de la cadena\\ventajas GAE ($\lambda = 0{,}95$, $\gamma = 0{,}999$ por macro-paso)};
+    \path [line] (actor) -- node [above=2pt, font=\small, align=center] {8\\acciones} (env);
+    \path [line] (env) -- node [above=2pt, font=\small, align=center] {pinza y\\objeto} (reward);
+    \path [line] (env) -- node [midway, right=4pt, font=\small] {imagen + estado} (critic);
+    \path [line] (critic) -- node [midway, right=4pt, font=\small] {$V_\phi(s)$} (critic |- buffer.north);
+    \path [line] (reward) -- node [midway, right=4pt, font=\small] {$r_t$} (reward |- buffer.north);
+    \path [line] (buffer.west) -| node [pos=0.25, above=2pt, font=\small, align=center] {8 épocas,\\minilotes de 256} ([xshift=2.3cm]opt.south);
+    \path [line] (base.north) -- (base.north |- opt.south);
+    \path [line] (opt) -- node [midway, left=4pt, font=\small] {$\nabla_\theta \mathcal{L}_{\text{actor}}$} (actor);
+    \path [line] (opt) -- node [above=2pt, font=\small] {$\nabla_\phi \mathcal{L}_V$} (critic);
 \end{tikzpicture}%
 }
 \caption{Lazo de ajuste con DPPO usado en este trabajo. El actor genera cada bloque con DDIM estocástico y guarda las
