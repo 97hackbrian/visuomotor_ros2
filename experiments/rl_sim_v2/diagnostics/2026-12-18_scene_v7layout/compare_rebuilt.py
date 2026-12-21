@@ -51,13 +51,13 @@ def main():
     for i, key in enumerate(("v7", "now", "rebuilt")):
         if i < k:
             axs[3, i].imshow(L[key], cmap="gray", vmin=0, vmax=160)
-            axs[3, i].set_title(f"{titles[key]}: mean luminance", fontsize=8)
+            axs[3, i].set_title(f"{titles[key]}, mean luminance", fontsize=8)
     if k >= 4:
         im = axs[3, 3].imshow(L["rebuilt"] - L["v7"], cmap="RdBu_r", vmin=-80, vmax=80)
         axs[3, 3].set_title("rebuilt − v7", fontsize=8); fig.colorbar(im, ax=axs[3, 3], fraction=0.046)
     for ax in axs.ravel():
         ax.axis("off")
-    fig.suptitle("Wrist camera at episode start: v7 demonstrations, current scene, rebuilt v7 layout", fontsize=11)
+    fig.suptitle("Wrist camera at episode start (v7 demonstrations, current scene, rebuilt v7 layout)", fontsize=11)
     for ext, kw in (("png", {"dpi": 300}), ("pdf", {})):
         fig.savefig(os.path.join(a.out_dir, "fig_scene_rebuilt." + ext), bbox_inches="tight", **kw)
     print(json.dumps(st))

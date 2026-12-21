@@ -96,7 +96,7 @@ def main():
     p = stats["paired_id"]
     ax1.text(0.97, 0.04, f"DPPO más cerca en {p['rl_closer']} de {len(db)}", transform=ax1.transAxes,
              ha="right", va="bottom", fontsize=7.4)
-    ax1.set_title("(b) Pares ID: la misma pose con cada modelo")
+    ax1.set_title("(b) Pares ID, la misma pose con cada modelo")
     for ext in ("pdf", "png"):
         fig.savefig(out / f"fig_min_dist_tcp_obj.{ext}", dpi=300, bbox_inches="tight")
     print(json.dumps(stats, indent=2, ensure_ascii=False))

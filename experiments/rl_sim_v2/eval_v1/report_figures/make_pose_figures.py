@@ -197,7 +197,7 @@ def main():
         ax.scatter(pts[close, 1], pts[close, 0], s=55, facecolors="none", edgecolors="#c51b7d", lw=0.7, zorder=2)
         ax.set_xlim(0.29, -0.25)
         ax.set_ylim(0.185, 0.325)
-        ax.set_title(f"{lab}: {close.sum()}/{len(pts)} con vecino a < 1 cm", fontsize=7.8, loc="left")
+        ax.set_title(f"{lab}, {close.sum()}/{len(pts)} con vecino a < 1 cm", fontsize=7.8, loc="left")
         if ax is ax1a:
             ax.tick_params(labelbottom=False)
 
