@@ -466,7 +466,7 @@ DPPO (iteración 233) & 12/30 (40,0~\%; 24,6 a 57,7~\%) & 23/29 (79,3~\%; 61,6 a
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=1.0\linewidth]{experiments/rl_sim_v2/diagnostics/2026-12-18_scene_v7layout/fig_scene_rebuilt.pdf}
+\includegraphics[width=1.05\linewidth]{experiments/rl_sim_v2/diagnostics/2026-12-18_scene_v7layout/fig_scene_rebuilt.pdf}
 \caption{Primer cuadro de la cámara de muñeca en demostraciones de v7 (primera fila), en la escena actual con el robot
 en HOME (segunda) y en la escena reconstruida con la disposición de v7 (tercera), con el objeto en las mismas poses.
 Abajo: luminancia media de 12 demostraciones y de 10 vistas de cada escena, y la diferencia entre la reconstruida y v7.}
@@ -611,13 +611,13 @@ Figura~\ref{fig:dppo} resume el lazo de entrenamiento.
 \centering
 \resizebox{0.99\linewidth}{!}{%
 \begin{tikzpicture}[auto]
-    \node [block, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (actor) at (0.0, 5.4) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
-    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (env) at (7.4, 5.4) {\textbf{Isaac Sim}\\3 instancias, lazo asíncrono\\150 macro-pasos por iteración};
-    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (reward) at (14.8, 5.4) {\textbf{Recompensa dispersa}\\1 si toma el objeto, lo eleva $\ge 8$~cm y vuelve a HOME; si no, 0};
-    \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (opt) at (0.0, 2.7) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$: 0,001 a 0,01\\parada si KL $> 0{,}05$};
-    \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (critic) at (7.4, 2.7) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el codificador congelado};
-    \node [process, text width=3.4cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (base) at (0.0, 0.0) {\textbf{U-Net base}\\congelada\\MSE de $\boldsymbol{\epsilon}$ (0,02)};
-    \node [block, text width=10.0cm, font=\normalsize, inner xsep=3pt, inner ysep=2pt, minimum height=1pt] (buffer) at (11.0, 0.0) {\textbf{Búfer de la iteración}\\cadenas, log-prob., $r_t$ y $V_\phi$\\$150 \times 3 \times 10 = 4500$ transiciones de la cadena\\ventajas GAE ($\lambda = 0{,}95$, $\gamma = 0{,}999$ por macro-paso)};
+    \node [block, text width=5.0cm, font=\normalsize, inner xsep=3pt] (actor) at (0.0, 5.4) {\textbf{Actor}\\U-Net ajustada\\DDIM $\eta = 0{,}5$, 10 pasos};
+    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt] (env) at (7.4, 5.4) {\textbf{Isaac Sim}\\3 instancias, lazo asíncrono\\150 macro-pasos por iteración};
+    \node [sensor, text width=5.0cm, font=\normalsize, inner xsep=3pt] (reward) at (14.8, 5.4) {\textbf{Recompensa dispersa}\\1 si toma el objeto, lo eleva $\ge 8$~cm y vuelve a HOME; si no, 0};
+    \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt] (opt) at (0.0, 2.7) {\textbf{Actualización PPO}\\recorte $\varepsilon_j$: 0,001 a 0,01\\parada si KL $> 0{,}05$};
+    \node [process, text width=5.0cm, font=\normalsize, inner xsep=3pt] (critic) at (7.4, 2.7) {\textbf{Crítico} $V_\phi(s)$\\MLP $3 \times 256$ sobre el codificador congelado};
+    \node [process, text width=3.4cm, font=\normalsize, inner xsep=3pt] (base) at (0.0, 0.0) {\textbf{U-Net base}\\congelada\\MSE de $\boldsymbol{\epsilon}$ (0,02)};
+    \node [block, text width=10.0cm, font=\normalsize, inner xsep=3pt] (buffer) at (11.0, 0.0) {\textbf{Búfer de la iteración}\\cadenas, log-prob., $r_t$ y $V_\phi$\\$150 \times 3 \times 10 = 4500$ transiciones de la cadena\\ventajas GAE ($\lambda = 0{,}95$, $\gamma = 0{,}999$ por macro-paso)};
     \path [line] (actor) -- node [above=2pt, font=\small, align=center] {8\\acciones} (env);
     \path [line] (env) -- node [above=2pt, font=\small, align=center] {pinza y\\objeto} (reward);
     \path [line] (env) -- node [midway, right=4pt, font=\small] {imagen + estado} (critic);
@@ -827,7 +827,7 @@ seguidas, y su mediana en las últimas 20 iteraciones fue 0,82.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=1.0\linewidth]{experiments/rl_sim_v2/train_dppo_v7_sim_v2/summary/training_curves_report.pdf}
+\includegraphics[width=1.01\linewidth]{experiments/rl_sim_v2/train_dppo_v7_sim_v2/summary/training_curves_report.pdf}
 \caption{Entrenamiento con DPPO. Arriba a la izquierda, tasa de éxito en ventanas de 50 episodios por nivel, con su
 IC de Wilson al 95~\%; arriba a la derecha, divergencia KL aproximada (media y máximo por iteración); abajo, fracción
 de muestras recortadas y varianza explicada del crítico. La franja gris marca el calentamiento del crítico. Los
