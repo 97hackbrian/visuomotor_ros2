@@ -1,0 +1,136 @@
+{
+  "id": {
+    "n": 100,
+    "min_dist_mm_q25_50_75": {
+      "base": [
+        9.739999999999998,
+        27.9,
+        61.665
+      ],
+      "rl": [
+        5.949999999999999,
+        14.955,
+        32.157500000000006
+      ]
+    },
+    "frac_below_10mm": {
+      "base": 26,
+      "rl": 38
+    },
+    "frac_below_30mm": {
+      "base": 54,
+      "rl": 73
+    },
+    "frac_below_50mm": {
+      "base": 69,
+      "rl": 84
+    },
+    "paired_diff_mm_rl_minus_base": {
+      "hodges_lehmann": -9.8925,
+      "wilcoxon_p": 4.011346332835509e-06,
+      "rl_closer": 69,
+      "base_closer": 31
+    },
+    "lift_ge_8cm": {
+      "base": 33,
+      "rl": 47
+    },
+    "success_both": 24,
+    "success_both_min_dist_mm_median": {
+      "base": 4.095000000000001,
+      "rl": 4.574999999999999
+    },
+    "success_both_path_m_median": {
+      "base": 0.7898499999999999,
+      "rl": 0.7593000000000001
+    },
+    "success_min_dist_mm_median_all": {
+      "base": 5.395,
+      "rl": 5.57
+    }
+  },
+  "ood_near": {
+    "n": 98,
+    "min_dist_mm_q25_50_75": {
+      "base": [
+        40.0175,
+        66.155,
+        89.16
+      ],
+      "rl": [
+        35.845,
+        60.86,
+        88.4825
+      ]
+    },
+    "frac_below_10mm": {
+      "base": 1,
+      "rl": 1
+    },
+    "frac_below_30mm": {
+      "base": 14,
+      "rl": 19
+    },
+    "frac_below_50mm": {
+      "base": 30,
+      "rl": 34
+    },
+    "paired_diff_mm_rl_minus_base": {
+      "hodges_lehmann": -3.465,
+      "wilcoxon_p": 0.02410279288370497,
+      "rl_closer": 63,
+      "base_closer": 35
+    },
+    "lift_ge_8cm": {
+      "base": 2,
+      "rl": 4
+    },
+    "success_both": 0,
+    "success_min_dist_mm_median_all": {
+      "base": 34.305,
+      "rl": 6.285
+    }
+  },
+  "ood_far": {
+    "n": 100,
+    "min_dist_mm_q25_50_75": {
+      "base": [
+        91.3975,
+        104.45500000000001,
+        123.94500000000001
+      ],
+      "rl": [
+        86.46249999999999,
+        100.075,
+        115.97749999999999
+      ]
+    },
+    "frac_below_10mm": {
+      "base": 0,
+      "rl": 0
+    },
+    "frac_below_30mm": {
+      "base": 0,
+      "rl": 0
+    },
+    "frac_below_50mm": {
+      "base": 0,
+      "rl": 0
+    },
+    "paired_diff_mm_rl_minus_base": {
+      "hodges_lehmann": -3.967500000000001,
+      "wilcoxon_p": 0.0012365667779915255,
+      "rl_closer": 65,
+      "base_closer": 35
+    },
+    "lift_ge_8cm": {
+      "base": 0,
+      "rl": 0
+    },
+    "success_both": 0,
+    "success_min_dist_mm_median_all": {
+      "base": null,
+      "rl": null
+    }
+  }
+}
