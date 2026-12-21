@@ -91,6 +91,10 @@ infografia_innovafest2026/
 presentacion_innovafest2026/
 assets/
 
+*.bcf
+*.blg
+*.run.xml
+*.fdb_latexmk
 *.aux
 *.out
 *.toc
