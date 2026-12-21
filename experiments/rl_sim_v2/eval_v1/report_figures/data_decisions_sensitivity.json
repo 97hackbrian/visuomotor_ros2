@@ -1,0 +1,216 @@
+{
+ "A_principal": {
+  "id": {
+   "pares": 100,
+   "base": 30,
+   "dppo": 46,
+   "solo_dppo": 22,
+   "solo_base": 6,
+   "dif_pp": 16.000000000000004,
+   "ic_lo": 5.992113696837233,
+   "ic_hi": 25.486255661010347,
+   "p": 0.0037191659212112427,
+   "p_holm": 0.011157497763633728
+  },
+  "ood_near": {
+   "pares": 98,
+   "base": 2,
+   "dppo": 2,
+   "solo_dppo": 2,
+   "solo_base": 2,
+   "dif_pp": 0.0,
+   "ic_lo": -5.307723157882458,
+   "ic_hi": 5.307723157882458,
+   "p": 1.0,
+   "p_holm": 1.0
+  },
+  "ood_far": {
+   "pares": 100,
+   "base": 0,
+   "dppo": 0,
+   "solo_dppo": 0,
+   "solo_base": 0,
+   "dif_pp": 0.0,
+   "ic_lo": -3.699349876899627,
+   "ic_hi": 3.699349876899627,
+   "p": 1.0,
+   "p_holm": 1.0
+  }
+ },
+ "B_timeouts_de_la_base_como_fracaso": {
+  "id": {
+   "pares": 100,
+   "base": 30,
+   "dppo": 46,
+   "solo_dppo": 22,
+   "solo_base": 6,
+   "dif_pp": 16.000000000000004,
+   "ic_lo": 5.992113696837233,
+   "ic_hi": 25.486255661010347,
+   "p": 0.0037191659212112427,
+   "p_holm": 0.011157497763633728
+  },
+  "ood_near": {
+   "pares": 100,
+   "base": 2,
+   "dppo": 2,
+   "solo_dppo": 2,
+   "solo_base": 2,
+   "dif_pp": 0.0,
+   "ic_lo": -5.207083845248238,
+   "ic_hi": 5.207083845248238,
+   "p": 1.0,
+   "p_holm": 1.0
+  },
+  "ood_far": {
+   "pares": 100,
+   "base": 0,
+   "dppo": 0,
+   "solo_dppo": 0,
+   "solo_base": 0,
+   "dif_pp": 0.0,
+   "ic_lo": -3.699349876899627,
+   "ic_hi": 3.699349876899627,
+   "p": 1.0,
+   "p_holm": 1.0
+  }
+ },
+ "C_sin_repetir_instancia_42": {
+  "id": {
+   "pares": 100,
+   "base": 30,
+   "dppo": 46,
+   "solo_dppo": 22,
+   "solo_base": 6,
+   "dif_pp": 16.000000000000004,
+   "ic_lo": 5.992113696837233,
+   "ic_hi": 25.486255661010347,
+   "p": 0.0037191659212112427,
+   "p_holm": 0.011157497763633728
+  },
+  "ood_near": {
+   "pares": 98,
+   "base": 2,
+   "dppo": 2,
+   "solo_dppo": 2,
+   "solo_base": 2,
+   "dif_pp": 0.0,
+   "ic_lo": -5.307723157882458,
+   "ic_hi": 5.307723157882458,
+   "p": 1.0,
+   "p_holm": 1.0
+  },
+  "ood_far": {
+   "pares": 82,
+   "base": 0,
+   "dppo": 1,
+   "solo_dppo": 1,
+   "solo_base": 0,
+   "dif_pp": 1.2195121951219512,
+   "ic_lo": -3.3667744400811217,
+   "ic_hi": 6.589339756590141,
+   "p": 1.0,
+   "p_holm": 1.0
+  }
+ },
+ "D_sin_los_29_de_la_instancia_42": {
+  "id": {
+   "pares": 100,
+   "base": 30,
+   "dppo": 46,
+   "solo_dppo": 22,
+   "solo_base": 6,
+   "dif_pp": 16.000000000000004,
+   "ic_lo": 5.992113696837233,
+   "ic_hi": 25.486255661010347,
+   "p": 0.0037191659212112427,
+   "p_holm": 0.011157497763633728
+  },
+  "ood_near": {
+   "pares": 98,
+   "base": 2,
+   "dppo": 2,
+   "solo_dppo": 2,
+   "solo_base": 2,
+   "dif_pp": 0.0,
+   "ic_lo": -5.307723157882458,
+   "ic_hi": 5.307723157882458,
+   "p": 1.0,
+   "p_holm": 1.0
+  },
+  "ood_far": {
+   "pares": 71,
+   "base": 0,
+   "dppo": 0,
+   "solo_dppo": 0,
+   "solo_base": 0,
+   "dif_pp": 0.0,
+   "ic_lo": -5.13279529650649,
+   "ic_hi": 5.13279529650649,
+   "p": 1.0,
+   "p_holm": 1.0
+  }
+ },
+ "E_sin_poses_con_vecino_de_entrenamiento": {
+  "id": {
+   "pares": 91,
+   "base": 25,
+   "dppo": 42,
+   "solo_dppo": 20,
+   "solo_base": 3,
+   "dif_pp": 18.681318681318682,
+   "ic_lo": 8.936941091995823,
+   "ic_hi": 27.860739378264665,
+   "p": 0.00048828125,
+   "p_holm": 0.00146484375
+  },
+  "ood_near": {
+   "pares": 93,
+   "base": 2,
+   "dppo": 2,
+   "solo_dppo": 2,
+   "solo_base": 2,
+   "dif_pp": 0.0,
+   "ic_lo": -5.57718938150108,
+   "ic_hi": 5.57718938150108,
+   "p": 1.0,
+   "p_holm": 1.0
+  },
+  "ood_far": {
+   "pares": 92,
+   "base": 0,
+   "dppo": 0,
+   "solo_dppo": 0,
+   "solo_base": 0,
+   "dif_pp": 0.0,
+   "ic_lo": -4.008138989259148,
+   "ic_hi": 4.008138989259148,
+   "p": 1.0,
+   "p_holm": 1.0
+  }
+ },
+ "conteos": {
+  "poses_con_vecino_de_entrenamiento_por_nivel": {
+   "id": 9,
+   "ood_far": 8,
+   "ood_near": 6
+  },
+  "base_descartados": {
+   "sim_timeout": 2
+  },
+  "base_descartados_por_nivel": {
+   "ood_near": 2
+  },
+  "rl_original_descartados": {
+   "sim_timeout": 1,
+   "spawn_invalid": 17
+  },
+  "rl_original_outcomes_ood_far": {
+   "time_limit": 71,
+   "spawn_invalid": 17,
+   "dropped": 10,
+   "sim_timeout": 1,
+   "success": 1
+  }
+ }
+}

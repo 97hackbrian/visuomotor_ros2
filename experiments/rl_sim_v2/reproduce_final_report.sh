@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Regenera, sin simulación, los valores del análisis de test que reporta informe_final_visuomotor_cd.tex a partir de los
+# CSV versionados de experiments/rl_sim_v2/eval_v1/, y comprueba que coincidan con los del informe.
+# Uso (desde la raíz del repositorio, dentro del contenedor):
+#   docker exec -u 1000 -w /ros visuomotor_ros2 bash experiments/rl_sim_v2/reproduce_final_report.sh
+# Escribe en un directorio temporal el análisis completo; solo reescribe los JSON de report_figures/ (mismos valores).
+set -euo pipefail
+EV=experiments/rl_sim_v2/eval_v1
+OUT="$(mktemp -d)"
+python3 tools/sim/analyze_rl_eval.py \
+  --csv "$EV/base_test/eval_episodes.csv" "$EV/rl_test_derived/eval_episodes_d42_rerun_merged.csv" \
+  --split test --reference base_clipxy1.8 --out-dir "$OUT/analysis" > "$OUT/analyze.log" 2>&1
+python3 "$EV/report_figures/precision_metrics.py" > "$OUT/precision.log" 2>&1
+python3 "$EV/report_figures/data_decisions_sensitivity.py" > "$OUT/sensitivity.log" 2>&1
+python3 "$EV/report_figures/check_reported_values.py" "$OUT/analysis"
+echo "salida completa en $OUT"

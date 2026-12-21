@@ -202,6 +202,24 @@ trayectoria (sección~\ref{sec:precision}). No se repiten el error de seguimient
 referencia que no existe para poses nuevas evaluadas en lazo cerrado, ni el error terminal, que solo está definido en los
 episodios que terminan con éxito.
 
+\subsection{Trabajo previo y vacío que se aborda}
+Ren et al. \cite{Ren2025DPPO} reportan que DPPO es más estable y eficiente que otros métodos de ajuste de políticas de
+difusión con refuerzo, en tareas de manipulación con recompensa dispersa (Robomimic y Furniture-Bench), con estado o con
+imágenes como entrada, y lo trasladan a un robot real. Sus ajustes usan entre 40 y 1000 entornos simulados en paralelo.
+ReinFlow \cite{Zhang2025ReinFlow:Learning} extiende el ajuste en línea a políticas de flujo y lo compara con DPPO, con menos
+tiempo de pared. Sus resultados centrales son la mejora en las mismas tareas en que se ajusta la política.
+
+La motivación práctica está en la manipulación con herramientas en entornos poco estructurados. Kim et al.
+\cite{Kim2025AutonomousEnvironments} entrenan por imitación una política visuomotora con 300 demostraciones y una cizalla
+manual para cosechar pimientos, y obtienen un 28,95~\% de éxito en campo. La imitación sola deja un margen amplio de
+mejora, y la tarea de este informe, tomar una tijera de poda, es un paso previo de ese tipo de aplicación.
+
+En los trabajos revisados no se evalúa qué ocurre con un presupuesto de interacción pequeño (3 simulaciones y 431
+episodios aquí), partiendo de una política base que falla en la escena de evaluación, ni si la mejora, cuando existe, se
+extiende fuera de la zona cubierta por las demostraciones o vale solo donde se entrena. Tampoco se separa cuánto del
+cambio se debe a la tarea y cuánto a la adaptación a la escena de entrenamiento (sección~\ref{sec:escena}). Esas
+preguntas, con poses de evaluación fijadas de antemano, son las que aborda este informe.
+
 \subsection{Pregunta de investigación e hipótesis}
 \begin{quote}
 \textit{¿Cambia la tasa de éxito de la política de difusión base al ajustarla con DPPO en simulación, dentro de la zona
@@ -342,6 +360,21 @@ la original, con la señal extendida a los últimos 20 cuadros (13\,340 cuadros,
 ventanas finales repitiendo el último cuadro (\textit{copy-padding}). El cuaternión se lleva al hemisferio
 $q_w \ge 0$, que elimina los saltos de signo entre cuadros con la misma orientación. La imagen y el estado se
 normalizan con media y desviación estándar, y las acciones se llevan a $[-1, 1]$ con su mínimo y su máximo.
+
+\textbf{Origen y condición de uso.} Los datos son sintéticos y propios: los generó el recolector del repositorio
+(\texttt{pickup\_approximate.py}) en Isaac Sim 6.0 el 11 de octubre de 2026, sin personas ni datos de terceros. Se usan
+solo para entrenar la política base y para definir la zona ID; ninguna pose de evaluación sale de ellos. Por su tamaño, el
+conjunto no está en el repositorio público; la sección~\ref{sec:repro} indica qué se incluye y cómo regenerarlo.
+
+\textbf{Registros excluidos o repetidos.} De la grabación original a la copia corregida no se retiró ningún episodio ni
+cuadro (667 y 416\,575 en ambas); solo cambia la señal de término. No se midió el efecto de la alternativa de entrenar
+con la señal original: el modelo base se entrenó antes de este trabajo, y esa señal no interviene en el criterio de éxito
+de la evaluación. Las exclusiones y repeticiones de este trabajo son otras, y cada una se decidió antes de ver su
+resultado: 38 de 567 poses candidatas de evaluación se descartaron por no quedar estables (sección~\ref{sec:poses}); 7
+poses de entrenamiento se rechazaron por la misma comprobación (en todas, la pose siguiente pasó); 2 episodios de la base
+se perdieron por una falla de la simulación; y 29 de DPPO se repitieron por la falla de otra
+(sección~\ref{sec:final}). El efecto de cada una sobre el resultado se cuantifica en la
+sección~\ref{sec:sensibilidad}.
 
 En el marco de la base del robot, los objetos de las demostraciones cubren $x \in [0{,}196;\,0{,}313]$~m,
 $y \in [-0{,}228;\,0{,}273]$~m y todos los giros del objeto. La envolvente convexa de esas posiciones define la zona
@@ -665,6 +698,52 @@ El entrenamiento terminó por el límite de tiempo, en la iteración 233 de 300;
 del crítico, con el actor congelado. Corrió del 18 de diciembre a las 13:21 al 19 a las 12:03 (22,7~h), sin
 reanudaciones, y completó 431 episodios: 838\,358 pasos de control de 50~ms, equivalentes a 11,6~h de tiempo simulado.
 
+\subsection{Elección del método y de los hiperparámetros}\label{sec:eleccion}
+El ajuste con refuerzo se eligió frente a tres alternativas razonables. Seguir con clonación de comportamiento, con más
+demostraciones del mismo experto, no corrige los errores en estados que las demostraciones no visitan, y ese es el
+problema de la base: en ID la pinza llega a una mediana de 3,9~cm del objeto y no lo levanta (se detalla al final de esta sección).
+Los métodos que propagan el gradiente de la función Q hacia el actor son, según Ren et al. \cite{Ren2025DPPO}, menos
+estables que DPPO en las tareas de Robomimic con recompensa dispersa. ReinFlow
+\cite{Zhang2025ReinFlow:Learning} exigiría reemplazar la base por una política de flujo, y con ello cambiar el objeto que
+se estudia. DPPO ajusta la misma política de difusión de la base, sin demostraciones durante el ajuste, y es el método
+que fija la propuesta del proyecto.
+
+Los hiperparámetros del ajuste no se seleccionaron con ninguna búsqueda ni con las poses de validación o de prueba. Se
+partió de los valores que Ren et al. \cite{Ren2025DPPO} reportan para las tareas de ensamble de muebles (tasa de
+aprendizaje del actor, $\lambda$ de GAE, descuento por paso del entorno, desvío mínimo de exploración, extremo inferior
+del recorte y bloques de 8 acciones) y el resto
+se fijó antes del entrenamiento largo según el presupuesto de tiempo (Tabla~\ref{tab:hiper}). El único ensayo previo fue
+un piloto de 7 iteraciones, que mostró que el entorno no reproducía el lazo de las demostraciones
+(sección~\ref{sec:lazo}). Entre el piloto y la corrida final no cambió ningún hiperparámetro del optimizador, solo los del
+entorno y el tamaño de la iteración (de 400 a 150 macro-pasos, por el presupuesto de tiempo).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\caption{Hiperparámetros del ajuste con DPPO (corrida \texttt{dppo\_v7\_sim\_v2}) y su origen.}
+\label{tab:hiper}
+\begin{tabular}{@{}p{5.6cm} p{2.6cm} p{6.4cm}@{}}
+\toprule
+Parámetro & Valor & Origen \\
+\midrule
+Tasa de aprendizaje, actor y crítico & $10^{-5}$ y $5 \cdot 10^{-4}$ & actor como en DPPO; crítico menor que el de DPPO ($10^{-3}$) \\
+$\lambda$ de GAE; descuento por macro-paso & 0,95; 0,999 & como en DPPO \\
+Desvío mínimo de exploración en $x$, $y$, $z$ y pinza & 0,04 & como en DPPO \\
+$\eta$ del muestreo en entrenamiento & 0,5 & con $\eta = 0$ la verosimilitud no está definida \\
+Descuento a lo largo de la cadena ($\gamma_{\text{den}}$) & 0,99 & fijado antes de entrenar (DPPO reporta 0,9 en ensamble de muebles) \\
+Recorte de PPO por paso de la cadena & 0,001 a 0,01 (exponencial, $r = 3$) & el extremo inferior es el de DPPO; la rampa hasta 0,01 se fijó antes de entrenar \\
+Regularización hacia la base ($\lambda_{\text{reg}}$) & 0,02 & fijado antes de entrenar \\
+Parada por KL & 0,05 & umbral de seguridad; no se activó \\
+Macro-pasos por iteración y simulación; épocas; minilote & 150; 8; 256 & presupuesto de tiempo (unos 345~s por iteración) \\
+Iteraciones de calentamiento del crítico & 5 & el actor no cambia durante ellas \\
+Iteraciones máximas & 300 & o el plazo fijado de antemano (19 de diciembre, 12:00) \\
+Semilla & 0 & única corrida \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Criterio de éxito}\label{sec:exito}
 El robot no tiene sensor de fuerza. La sujeción se estima con la diferencia entre la posición medida y la comandada de
 la pinza: si el objeto impide el cierre, la diferencia supera 0,7~mm (punto medio entre cierre en vacío, cerca de 0~mm, y
@@ -681,7 +760,9 @@ envolvente de las demostraciones (peso 2) y el resto de la mesa alcanzable, sin 
 $x \ge 0{,}13$~m (más cerca de la base, el brazo tapa la vista). Con esos pesos, el 56~\% de las poses de entrenamiento
 cae en el nivel ID de evaluación, el 15~\% en OOD-cerca y el 19~\% en OOD-lejos (el 10~\% restante cae en la franja sin
 usar del borde de la envolvente). Las poses de evaluación no se usan en entrenamiento; ambas son muestras distintas de la
-misma región.
+misma región, pero no se excluyó de este a las poses vecinas: la distancia mediana de una pose ID de prueba a la pose de
+entrenamiento más cercana es de 6,5~mm, y 9 de las 100 tienen una a menos de 1~cm y 10° de giro. La
+sección~\ref{sec:sensibilidad} muestra el resultado sin esas poses.
 
 El reparto previsto era el inverso (pesos 1 y 2: 28, 27 y 40~\%). Se cambió antes de empezar el entrenamiento, con los
 fracasos de la base en la prueba que había al decidir (las 100 poses ID y 75 de las 100 OOD-cerca); no se usó ningún
@@ -720,6 +801,31 @@ zona ID, con 100 puntos, la distancia mediana al vecino más cercano es de 13,9~
 validar y de 10,3~mm con puntos i.i.d. (mediana de 2000 réplicas), y la distancia mínima entre dos puntos es de 4,9 y
 1,4~mm. La separación mínima elimina los pares casi repetidos que quedan: en las 100 poses ID de prueba la distancia
 mínima es de 8,0~mm y la mediana de 12,9~mm. Con poses repetidas, dos episodios medirían casi lo mismo.
+
+\subsection{Conjuntos de poses y decisiones tomadas con cada uno}\label{sec:conjuntos}
+Las poses se reparten en tres conjuntos con funciones distintas (Tabla~\ref{tab:conjuntos}). La partición es por pose y
+no por fotograma: cada episodio pertenece a un solo conjunto. La política base se ajustó con las demostraciones y no
+vio ninguno de estos tres. Con las poses de prueba no se tomó ninguna decisión sobre el modelo ajustado. La única
+decisión que usó sus resultados es el reparto de pesos de las regiones de entrenamiento (sección~\ref{sec:metodo}), que
+miró solo fracasos de la base. La otra, repetir 29 episodios, se tomó por la falla de la simulación y no por su resultado.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\caption{Conjuntos de poses del estudio, su uso y las decisiones tomadas con cada uno.}
+\label{tab:conjuntos}
+\begin{tabular}{@{}p{2.2cm} p{3.1cm} p{4.0cm} p{5.3cm}@{}}
+\toprule
+Conjunto & Poses y generación & Uso & Decisiones tomadas con él \\
+\midrule
+Ajuste (DPPO) & 431 episodios; Halton por regiones, semilla 0 & ajusta los pesos de la U-Net & ninguna sobre el modelo; los pesos de las regiones se fijaron con fracasos de la base en la prueba \\
+Validación & 30 por nivel (90); Halton aleatorizado, semilla 0 & verificar el entorno, comparar escenas y controlar la iteración 80 & correcciones del entorno (sección~\ref{sec:lazo}) y diseño $2\times2$ (sección~\ref{sec:escena}); no se usó para elegir hiperparámetros ni punto de control \\
+Prueba & 100 por nivel (300); la misma generación & medir el resultado final, una vez, con la última iteración & ninguna sobre el modelo ajustado; repetir 29 episodios por una falla de la simulación \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Protocolo}
 Cada modelo se evalúa una vez en cada pose de prueba, comenzando en HOME, con un límite de 120~s de tiempo simulado. La
@@ -863,7 +969,7 @@ primeros 5~s sin que la pinza se acercara a menos de 9~cm (10), la simulación d
 nada parecido, y en la base esas 29 poses terminaron por límite de tiempo. Los 29 episodios se repitieron todos, sin
 mirar su resultado, en tres simulaciones nuevas, con el mismo modelo, las mismas poses y la misma semilla. Los 29
 terminaron por límite de tiempo, sin anomalías, y reemplazan a los originales en la tabla. Si en cambio se excluyen,
-quedan 71 pares sin discordantes y la conclusión no cambia.
+quedan 71 pares sin discordantes y la conclusión no cambia (sección~\ref{sec:sensibilidad}).
 
 \begin{table}[htbp]
 \centering
@@ -973,6 +1079,39 @@ La mejora no alcanza al contacto mismo. En las 24 poses ID que completan ambos m
 la misma precisión. Lo que mejora es la aproximación: DPPO llega más cerca del objeto y en más poses, y por eso toma el
 objeto más veces. Estas comparaciones son descriptivas y no se ajustaron por otras medidas distintas de la tasa de éxito.
 
+\subsection{Sensibilidad a las decisiones sobre los registros}\label{sec:sensibilidad}
+La Tabla~\ref{tab:sens} repite el análisis principal con cada decisión sobre los registros cambiada por su alternativa. El
+resultado en ID no depende de ninguna de las exclusiones, porque en ese nivel no hubo episodios excluidos ni repetidos.
+Quitar las 9 poses ID con una pose de entrenamiento cercana lo refuerza: DPPO completa 42 de 91 poses frente a 25 de la
+base (18,7 puntos; IC 8,9 a 27,9; $p = 0{,}0015$ tras Holm). En OOD-cerca y OOD-lejos no cambia ninguna conclusión. Si no
+se repitieran los 29 episodios de la simulación con la física rota, quedaría un éxito espurio de DPPO en OOD-lejos
+(la pinza a más de 13~cm del objeto), con $p = 1$. Contar los 2 episodios perdidos de la base como fracasos deja OOD-cerca
+en 2 frente a 2 de 100 pares.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\caption{Resultado de prueba con cada decisión sobre los registros y su alternativa. Éxitos de la base y de DPPO por nivel;
+en ID, diferencia con el IC de Newcombe y $p$ de McNemar exacto con Holm. En OOD-cerca y OOD-lejos, $p = 1$ en todas las
+filas.}
+\label{tab:sens}
+\begin{tabular}{@{}p{4.1cm} r c c c c c@{}}
+\toprule
+ & \multicolumn{4}{c}{ID} & OOD-cerca & OOD-lejos \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-6}\cmidrule(l){7-7}
+Alternativa & $n$ & Base / DPPO & Dif. (pp) [IC] & $p$ Holm & $n$; base / DPPO & $n$; base / DPPO \\
+\midrule
+Principal (descarta 2 de la base; repite 29 de DPPO) & 100 & 30 / 46 & $+16{,}0$ [6,0; 25,5] & 0,011 & 98; 2 / 2 & 100; 0 / 0 \\
+Los 2 episodios perdidos de la base cuentan como fracaso & 100 & 30 / 46 & $+16{,}0$ [6,0; 25,5] & 0,011 & 100; 2 / 2 & 100; 0 / 0 \\
+Con los 29 episodios originales de DPPO (sin repetirlos) & 100 & 30 / 46 & $+16{,}0$ [6,0; 25,5] & 0,011 & 98; 2 / 2 & 82; 0 / 1 \\
+Sin los 29 episodios de DPPO (la pose sale del pareo) & 100 & 30 / 46 & $+16{,}0$ [6,0; 25,5] & 0,011 & 98; 2 / 2 & 71; 0 / 0 \\
+Sin las poses con vecino de entrenamiento a menos de 1~cm y 10° & 91 & 25 / 42 & $+18{,}7$ [8,9; 27,9] & 0,0015 & 93; 2 / 2 & 92; 0 / 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 % =========================================================================
 \section{Discusión y limitaciones}
 % =========================================================================
@@ -1045,6 +1184,70 @@ las poses de prueba, ese vaivén no sesga el resultado, pero sugiere que otra co
     \item Para separar ambos efectos haría falta entrenar DPPO en la escena reconstruida o con variaciones de luz y
     fondo, y repetir el entrenamiento con varias semillas. El entrenamiento puede reanudarse desde la última iteración.
 \end{itemize}
+
+\textbf{Supuestos.} Las conclusiones suponen que el criterio de éxito (sujeción estimada por la diferencia entre la
+posición medida y la comandada de la pinza, elevación de 8~cm y regreso a HOME) mide la tarea; que la simulación reproduce
+el lazo de control de las demostraciones, como se verificó en la sección~\ref{sec:lazo}; que la evaluación con muestreo
+determinista ($\eta = 0$) representa el uso de la política; y que la corrida de DPPO, con una sola semilla de
+entrenamiento, no es atípica.
+
+\textbf{Cuándo dejarían de valer.} El resultado en ID dejaría de valer si cambian la escena (en la escena reconstruida
+DPPO no mejoró a la base), el equipo o el retardo de las acciones, o si otra semilla de entrenamiento termina en otro lugar
+(el punto de control de la iteración 80 fue peor que la base en la escena reconstruida). La ausencia de cambio en OOD no
+es evidencia de que DPPO no pueda mejorar esa zona: con recompensa dispersa y 3 éxitos en 145 episodios de entrenamiento
+allí, no tuvo señal que aprender.
+
+\textbf{A qué contexto se extienden.} A una tijera de poda, en la simulación de Isaac Sim con el xArm Lite 6, para poses
+iniciales de la zona cubierta por las demostraciones y en la escena en que se ajustó DPPO. No se extienden a otras
+herramientas, a otras escenas, a las poses fuera de esa zona ni a un robot real: no se probó ninguna de esas condiciones.
+
+% =========================================================================
+\section{Reproducibilidad}\label{sec:repro}
+% =========================================================================
+\urlstyle{tt}
+Todo el código está en el repositorio público \path{github.com/97hackbrian/visuomotor_ros2}. El entrenamiento y las
+evaluaciones de prueba corresponden al \textit{commit} \texttt{f931be0}; el análisis y las figuras de este informe están
+en la rama \texttt{main}, en el \textit{commit} que contiene este documento. Los modelos no están en el repositorio por su
+tamaño; sus huellas SHA-256 están en la columna \path{model_sha256} de los CSV de evaluación (política base
+\texttt{b25e4ceb\ldots}, política ajustada \texttt{3a10c5ed\ldots}).
+
+\textbf{Lo que se reproduce sin simulación.} Desde los CSV de cada episodio, versionados en
+\path{experiments/rl_sim_v2/eval_v1/}, el \textit{script} \path{experiments/rl_sim_v2/reproduce_final_report.sh}
+regenera, en unos 3~s, los análisis de las secciones~\ref{sec:final}, \ref{sec:precision} y~\ref{sec:sensibilidad}
+(McNemar, Newcombe, Holm, Wilcoxon, Hodges-Lehmann y las alternativas de la Tabla~\ref{tab:sens}) y comprueba, uno por
+uno, que coincidan con los valores del informe. Se ejecuta sin intervención dentro del contenedor del proyecto:
+\path{docker exec -u 1000 -w /ros visuomotor_ros2 bash experiments/rl_sim_v2/reproduce_final_report.sh}. Las figuras
+se regeneran con \path{make_pose_figures.py} y \path{make_min_dist_figure.py} en la misma carpeta, y las
+curvas de entrenamiento con \path{tools/sim/summarize_rl_training.py}.
+
+\textbf{Lo que exige el simulador.} Repetir el entrenamiento (22,7~h en una RTX 4090 con 3 simulaciones) o la evaluación
+(unas 13,5~h) requiere Isaac Sim 6.0, ROS~2 Jazzy y los pesos de la política base. Las semillas son: 0 para el
+entrenamiento de DPPO, para la aparición de objetos en entrenamiento y para el ruido de la evaluación (números aleatorios
+comunes por semilla, pose y macro-paso, registrados en la columna \texttt{seed}); la secuencia de Halton de las poses de
+evaluación usa la semilla $1000 \cdot 0 + $ índice del nivel. La semilla del entrenamiento de la política base no quedó
+registrada en su configuración (el valor por defecto de \texttt{train.py} es 0).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\caption{Versiones del entorno de análisis (contenedor de desarrollo del proyecto). El entrenamiento y la evaluación de
+prueba se ejecutaron en una imagen construida con el mismo \texttt{Dockerfile}; sus versiones no se verificaron una por
+una.}
+\label{tab:versiones}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Componente & Versión & Componente & Versión \\
+\midrule
+Python & 3.12.3 & PyTorch & 2.14.0 (CUDA 13.0) \\
+NumPy & 1.26.4 & SciPy & 1.11.4 \\
+pandas & 3.0.6 & Matplotlib & 3.6.3 \\
+Zarr & 2.18.7 & Diffusers & 0.40.0 \\
+Safetensors & 0.8.0 & Torchvision & 0.29.0 \\
+Isaac Sim & 6.0 & ROS 2 & Jazzy \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \clearpage
 \printbibliography[title={Referencias}]
