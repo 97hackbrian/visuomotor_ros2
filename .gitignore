@@ -156,3 +156,7 @@ docker/isaac/.env
 experiments/rl_sim_v2/videos/**/*.gif
 # Cuadros de las mediciones de render (pesados; copia en el portátil, fuera de git por acuerdo del 2026-12-17)
 experiments/rl_sim_v2/render_matrix/**/*.npz
+
+# Propuesta de Proyecto / Avance Taller de Tesis II (Overleaf)
+Propuesta_Proyecto_BrayanDuran_PDIA_V05.zip
+Propuesta_Proyecto_BrayanDuran_PDIA_V05/
