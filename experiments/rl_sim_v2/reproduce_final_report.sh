@@ -12,5 +12,6 @@ python3 tools/sim/analyze_rl_eval.py \
   --split test --reference base_clipxy1.8 --out-dir "$OUT/analysis" > "$OUT/analyze.log" 2>&1
 python3 "$EV/report_figures/precision_metrics.py" > "$OUT/precision.log" 2>&1
 python3 "$EV/report_figures/data_decisions_sensitivity.py" > "$OUT/sensitivity.log" 2>&1
+(cd experiments/rl_sim_v2/eval_2x2_val && python3 analyze_2x2.py > "$OUT/2x2.log" 2>&1)
 python3 "$EV/report_figures/check_reported_values.py" "$OUT/analysis"
 echo "salida completa en $OUT"

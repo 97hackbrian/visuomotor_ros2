@@ -54,5 +54,9 @@ chk("D: OOD-lejos pares", sens["D_sin_los_29_de_la_instancia_42"]["ood_far"]["pa
 chk("E: ID éxitos base", sens["E_sin_poses_con_vecino_de_entrenamiento"]["id"]["base"], 25)
 chk("E: ID éxitos DPPO", sens["E_sin_poses_con_vecino_de_entrenamiento"]["id"]["dppo"], 42)
 chk("E: ID Holm p", round(sens["E_sin_poses_con_vecino_de_entrenamiento"]["id"]["p_holm"], 4), 0.0015)
+g = json.load(open(HERE.parents[1] / "eval_2x2_val/stats_2x2.json"))["cells"]
+for k, ok_, n_ in [("base_now", 9, 30), ("rl_now", 12, 30), ("base_v7", 25, 30), ("rl_v7", 23, 29)]:
+    chk(f"2x2 {k} éxitos", g[k]["successes"], ok_)
+    chk(f"2x2 {k} pares válidos", g[k]["n_valid"], n_)
 print("TODO COINCIDE" if not fails else f"DIFERENCIAS: {fails}")
 sys.exit(1 if fails else 0)

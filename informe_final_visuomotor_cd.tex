@@ -702,7 +702,7 @@ reanudaciones, y completó 431 episodios: 838\,358 pasos de control de 50~ms, eq
 El ajuste con refuerzo se eligió frente a tres alternativas razonables. Seguir con clonación de comportamiento, con más
 demostraciones del mismo experto, no corrige los errores en estados que las demostraciones no visitan, y ese es el
 problema de la base: en ID la pinza llega a una mediana de 3,9~cm del objeto y no lo levanta (se detalla al final de esta sección).
-Los métodos que propagan el gradiente de la función Q hacia el actor son, según Ren et al. \cite{Ren2025DPPO}, menos
+Los métodos que propagan hacia el actor el gradiente de una función de valor de la acción (función Q) son, según Ren et al. \cite{Ren2025DPPO}, menos
 estables que DPPO en las tareas de Robomimic con recompensa dispersa. ReinFlow
 \cite{Zhang2025ReinFlow:Learning} exigiría reemplazar la base por una política de flujo, y con ello cambiar el objeto que
 se estudia. DPPO ajusta la misma política de difusión de la base, sin demostraciones durante el ajuste, y es el método
@@ -1214,7 +1214,7 @@ tamaño; sus huellas SHA-256 están en la columna \path{model_sha256} de los CSV
 \textbf{Lo que se reproduce sin simulación.} Desde los CSV de cada episodio, versionados en
 \path{experiments/rl_sim_v2/eval_v1/}, el \textit{script} \path{experiments/rl_sim_v2/reproduce_final_report.sh}
 regenera, en unos 3~s, los análisis de las secciones~\ref{sec:final}, \ref{sec:precision} y~\ref{sec:sensibilidad}
-(McNemar, Newcombe, Holm, Wilcoxon, Hodges-Lehmann y las alternativas de la Tabla~\ref{tab:sens}) y comprueba, uno por
+(McNemar, Newcombe, Holm, Wilcoxon, Hodges-Lehmann, las alternativas de la Tabla~\ref{tab:sens} y el diseño $2\times2$ de la Tabla~\ref{tab:2x2}) y comprueba, uno por
 uno, que coincidan con los valores del informe. Se ejecuta sin intervención dentro del contenedor del proyecto:
 \path{docker exec -u 1000 -w /ros visuomotor_ros2 bash experiments/rl_sim_v2/reproduce_final_report.sh}. Las figuras
 se regeneran con \path{make_pose_figures.py} y \path{make_min_dist_figure.py} en la misma carpeta, y las
@@ -1225,7 +1225,7 @@ curvas de entrenamiento con \path{tools/sim/summarize_rl_training.py}.
 entrenamiento de DPPO, para la aparición de objetos en entrenamiento y para el ruido de la evaluación (números aleatorios
 comunes por semilla, pose y macro-paso, registrados en la columna \texttt{seed}); la secuencia de Halton de las poses de
 evaluación usa la semilla $1000 \cdot 0 + $ índice del nivel. La semilla del entrenamiento de la política base no quedó
-registrada en su configuración (el valor por defecto de \texttt{train.py} es 0).
+registrada en su configuración (el valor por defecto de \texttt{train.py} es 0). Las versiones del entorno de análisis están en la Tabla~\ref{tab:versiones}.
 
 \begin{table}[htbp]
 \centering
