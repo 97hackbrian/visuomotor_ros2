@@ -82,7 +82,7 @@ flowchart TD
    - *Ejemplo de pipeline de 3 columnas y 2 filas:*
      - Fila 1 (Nivel Superior): $Y = 3.6$ con $X = 0.0, 6.2, 12.4$.
      - Fila 2 (Nivel Inferior): $Y = 1.0$ con $X = 0.0, 6.2, 12.4$.
-   - Esto garantiza que las flechas horizontales sean $100\%$ horizontales y las de transición vertical sean $100\%$ perpendiculares, eliminando trazos diagonales accidentales.
+   - Esto garantiza que las flechas horizontales sean $ 100\%$ horizontales y las de transición vertical sean $ 100\%$ perpendiculares, eliminando trazos diagonales accidentales.
 2. **Definición Obligatoria de `text width` y `align=center`:**
    - Si no se define `text width`, un título largo expande la caja horizontalmente hasta colisionar con los nodos vecinos.
    - Fijar siempre un ancho acotado (`text width=3.2cm` a `3.6cm`) y permitir quiebres de línea manuales mediante `\\`:
@@ -105,7 +105,7 @@ La causa principal de defectos visuales en TikZ es la colocación de texto sobre
      ```
 2. **Flechas Verticales (Punto Crítico):**
    - Por defecto, `node {Texto}` centra el texto sobre la flecha, tachándolo.
-   - **Solución Obligatoria:** Desplazar lateralmente la etiqueta al menos $4\text{ pt}$ hacia la derecha o izquierda:
+   - **Solución Obligatoria:** Desplazar lateralmente la etiqueta al menos $ 4\text{ pt}$ hacia la derecha o izquierda:
      ```latex
      \path [line] (sim) -- node [midway, right=4pt, font=\scriptsize, align=left] {RGB + TF\\Joint States} (sensors);
      ```
@@ -179,21 +179,21 @@ Definir estilos globales coherentes al inicio del entorno `tikzpicture` o en el 
 
 ### A. Justificación del Test de Wilcoxon para Datos Pareados
 En robótica manipuladora con políticas generativas, las métricas de desempeño (distancia mínima de contacto, error terminal, tiempo de ciclo) no satisfacen el supuesto de normalidad gaussiana debido a:
-1. **Asimetría intrínseca:** La mayoría de los ensayos exitosos se concentran en errores milimétricos ($0{,}8$ a $7{,}0\text{ mm}$), mientras que los fallos o *timeouts* generan valores atípicos extremos (*outliers* $> 100\text{ mm}$).
+1. **Asimetría intrínseca:** La mayoría de los ensayos exitosos se concentran en errores milimétricos ($ 0{,}8$ a $ 7{,}0\text{ mm}$), mientras que los fallos o *timeouts* generan valores atípicos extremos (*outliers* $> 100\text{ mm}$).
 2. **Truncamiento por límite temporal:** Los episodios que alcanzan `max_steps` inducen una cota artificial superior.
 
 *Directiva:* Aplicar la prueba de rangos con signo de Wilcoxon (*Wilcoxon signed-rank test*) como prueba primaria no paramétrica pareada, complementada opcionalmente con la prueba $t$ de Student pareada. Justificar en el texto que Wilcoxon evalúa si la **mediana de las diferencias pareadas** entre Solo DP y DP + RL difiere significativamente de cero ($p < 0{,}05$), siendo inmune al sesgo por *outliers*.
 
 ### B. Reconciliación Fiel de Curvas Empíricas de RL
-- **Divergencia KL en Difusión:** Durante el fine-tuning con DPPO, la actualización estocástica a través de los pasos de difusión induce excursiones de KL ($0{,}1$ a $2{,}4$). Explicar que estas variaciones no implican desestabilización, ya que son acotadas por el recorte (*clipping*) de la razón de verosimilitud de PPO y por la regularización hacia la política base ($\lambda_{\text{BC}}$). Dar los valores de la corrida que se reporta, leídos de `rl_training_params.yaml`: en la campaña sim v2 (2026-12) el recorte crece de 0,001 a 0,01 a lo largo de la cadena (no $\epsilon = 0{,}2$), y `use_bc_loss` es el MSE entre el $\epsilon$ de la U-Net ajustada y el de la U-Net base congelada (no usa demostraciones: no llamarlo "pérdida de imitación"). Terminología verificada en el código: conocimiento 26 §10. Nunca maquillar los datos afirmando que $\text{KL} \le 0{,}05$ constante si la gráfica muestra lo contrario.
+- **Divergencia KL en Difusión:** Durante el fine-tuning con DPPO, la actualización estocástica a través de los pasos de difusión induce excursiones de KL ($ 0{,}1$ a $ 2{,}4$). Explicar que estas variaciones no implican desestabilización, ya que son acotadas por el recorte (*clipping*) de la razón de verosimilitud de PPO y por la regularización hacia la política base ($\lambda_{\text{BC}}$). Dar los valores de la corrida que se reporta, leídos de `rl_training_params.yaml`: en la campaña sim v2 (2026-12) el recorte crece de 0,001 a 0,01 a lo largo de la cadena (no $\epsilon = 0{,}2$), y `use_bc_loss` es el MSE entre el $\epsilon$ de la U-Net ajustada y el de la U-Net base congelada (no usa demostraciones: no llamarlo "pérdida de imitación"). Terminología verificada en el código: conocimiento 26 §10. Nunca maquillar los datos afirmando que $\text{KL} \le 0{,}05$ constante si la gráfica muestra lo contrario.
 - **Retorno Medio vs. Retorno Máximo:** Distinguir claramente el retorno medio por lote (que promedia episodios fallidos y exitosos, ej. $\approx 350-500$) de los retornos pico alcanzados en episodios singulares perfectos ($> 1600$).
-- **Pérdida del Crítico:** Detallar su evolución real: inicialización moderada, pico transitorio al activarse el gradiente del actor (desacoplamiento dinámico), y convergencia asintótica hacia un régimen bajo ($20$ a $40$).
+- **Pérdida del Crítico:** Detallar su evolución real: inicialización moderada, pico transitorio al activarse el gradiente del actor (desacoplamiento dinámico), y convergencia asintótica hacia un régimen bajo ($ 20$ a $ 40$).
 
 ### C. Notación Sobria en Magnitudes Físicas
 - Evitar ceros flotantes redundantes procedentes de salidas crudas de consola:
   - Inapropiado: $p_{\text{medida}} = -0{,}010000\text{ m} \Longrightarrow \delta = 0{,}000000\text{ m}$.
   - Apropiado: $p_{\text{medida}} = -0{,}010\text{ m} \Longrightarrow \delta = 0{,}0\text{ mm}$ o $\delta < 1 \times 10^{-4}\text{ m}$.
-- Para micro-deformaciones elásticas del gripper, emplear milímetros o notación científica: $\delta \ge 0{,}7\text{ mm}$ o $7 \times 10^{-4}\text{ m}$.
+- Para micro-deformaciones elásticas del gripper, emplear milímetros o notación científica: $\delta \ge 0{,}7\text{ mm}$ o $ 7 \times 10^{-4}\text{ m}$.
 
 ---
 
