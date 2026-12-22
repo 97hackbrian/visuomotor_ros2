@@ -8,6 +8,19 @@ rootful histórica y lo que se verificó. El instalador
 [`isaac_container.sh`](isaac_container.sh) ya detecta Docker rootful o rootless y repite
 el flujo de este documento salvo la configuración previa del host.
 
+## 0. Por qué Docker rootless en esta máquina
+
+Motivo confirmado por el usuario el 2026-12-22:
+
+- **Principal:** usar el disco montado en `/mnt/datadrive`, porque el disco raíz tenía poco espacio. El `data-root`
+  del daemon rootless (imágenes, capas y contenedores) y la caché de Isaac están en
+  `/mnt/datadrive/hackbrian/docker_rootless`.
+- **Secundarios:** la PC es ajena y compartida. Rootless no toca el daemon rootful (`telegraf`,
+  `/etc/docker/daemon.json`), no da a los contenedores permisos de root sobre el host y deja todo en una carpeta propia,
+  fácil de quitar.
+
+En una máquina propia y con espacio en el disco raíz basta con Docker rootful.
+
 ## 1. Resumen y cumplimiento de las instrucciones originales
 
 El `Dockerfile`, `compose.yaml` y `compose.x11-cookie.yaml` del repo se usan tal cual.
