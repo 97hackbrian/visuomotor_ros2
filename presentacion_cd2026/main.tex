@@ -1,4 +1,4 @@
-\documentclass[aspectratio=169,14pt]{beamer}
+\documentclass[aspectratio=169,11pt]{beamer}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-nodecimaldot]{babel}
@@ -6,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{amsmath}
+\usepackage{etoolbox}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage{pgfplots}
@@ -17,11 +18,33 @@
 \usetheme{default}
 \usecolortheme[named=ucnblue]{structure}
 \setbeamercolor{title}{fg=ucnblue}
-\setbeamercolor{frametitle}{fg=ucnblue}
+\setbeamercolor{frametitle}{fg=white,bg=ucnblue}
+\setbeamercolor{block title}{fg=white,bg=ucnblue}
+\setbeamercolor{block body}{fg=black,bg=ucnblue!8}
+\setbeamercolor{normal text}{fg=black!85}
 \setbeamerfont{frametitle}{series=\bfseries,size=\Large}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{\hfill\insertframenumber\hspace{1em}\vspace{0.6em}}
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.2ex,dp=1.4ex,leftskip=1.5em]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}
+  \vskip0.4ex
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.5ex,dp=1ex,leftskip=1.5em,rightskip=1.5em]{normal text}
+    \color{black!55}\scriptsize Duran Toconas \textbullet\ DPPO en simulaci\'on\hfill\insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+\setbeamercolor{section number projected}{bg=ucnblue,fg=white}
+\setbeamercolor{section in toc}{fg=ucnblue}
+\setbeamertemplate{section in toc shaded}[default][100]
+\makeatletter
+\patchcmd{\beamer@sectionintoc}{\vfill}{\vskip1.6em}{}{}
+\makeatother
 \setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{blocks}[rounded][shadow=false]
 \setbeamerfont{block title}{series=\bfseries}
 
 \tikzset{
@@ -40,31 +63,57 @@
 \begin{document}
 
 \begin{frame}[plain]
-\titlepage
+\begin{tikzpicture}[remember picture,overlay]
+\shade [top color=ucnblue, bottom color=ucnblue!55!black] (current page.south west) rectangle (current page.north east);
+\end{tikzpicture}
+\begin{center}
+\vspace{0.5cm}
+{\color{white}\sffamily\bfseries\fontsize{20}{26}\selectfont Ajuste fino de una pol\'itica de difusi\'on visuomotora con aprendizaje por refuerzo en l\'inea (DPPO)\par}
+\vspace{0.5cm}
+{\color{accent!60!white}\sffamily\bfseries\large Toma de una tijera de poda en simulaci\'on\par}
+\vspace{0.8cm}
+{\color{white}\large Brayan Gerson Duran Toconas\par}
+\vspace{0.3cm}
+{\color{white!85!ucnblue}\small Ciencia de Datos \\ Departamento de Ingenier\'ia de Sistemas y Computaci\'on \\ Universidad Cat\'olica del Norte\\[4pt] Diciembre de 2026\par}
+\end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
+\begin{frame}{Contenido}
+\setbeamertemplate{section in toc}[sections numbered]
+\vfill
+\begin{columns}[c]
+\column{0.7\textwidth}
+\Large\tableofcontents[hideallsubsections]
+\end{columns}
+\vfill
+\end{frame}
+
+% ---------------------------------------------------------------
+\section{Problema y pregunta}
 \begin{frame}{El problema y la pregunta}
-\begin{columns}[T]
-\column{0.52\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.6em}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\begin{itemize}\small\setlength{\itemsep}{0.35em}
     \item Una \textbf{Diffusion Policy} imita a un experto y no corrige sus errores.
+    \item \textbf{Política base:} con la imagen de la cámara y el estado del brazo, predice 16 acciones futuras (pose y gripper). Entrena con DDPM y muestrea con DDIM en 10 pasos.
+    \item \textbf{Arquitectura:} ResNet-18 con Spatial Softmax y U-Net 1D con FiLM.
     \item \textbf{DPPO} la ajusta por refuerzo, con la recompensa del entorno.
 \end{itemize}
-\vspace{0.3em}
-\begin{block}{Pregunta}
-¿Cambia la tasa de éxito al ajustarla con DPPO, dentro y fuera de la zona de las demostraciones?
-\end{block}
-\column{0.44\textwidth}
+\column{0.38\textwidth}
 \centering
-\begin{tikzpicture}
-    \node [box, text width=4.6cm, minimum height=1.2cm, font=\normalsize] (a) at (0,3.2) {\textbf{Demostraciones}\\667 episodios};
-    \node [box, text width=4.6cm, minimum height=1.2cm, font=\normalsize] (b) at (0,1.6) {\textbf{Política base}\\imitación};
-    \node [sim, text width=4.6cm, minimum height=1.2cm, font=\normalsize] (c) at (0,0) {\textbf{Política ajustada}\\DPPO en simulación};
+\begin{tikzpicture}[scale=0.85, transform shape]
+    \node [box, text width=4.2cm, minimum height=1.1cm] (a) at (0,3.0) {\textbf{Demostraciones}\\667 episodios};
+    \node [box, text width=4.2cm, minimum height=1.1cm] (b) at (0,1.5) {\textbf{Política base}\\imitación};
+    \node [sim, text width=4.2cm, minimum height=1.1cm] (c) at (0,0) {\textbf{Política ajustada}\\DPPO en simulación};
     \draw [arr] (a) -- (b);
     \draw [arr] (b) -- (c);
 \end{tikzpicture}
 \end{columns}
+\vspace{0.3em}
+\begin{block}{Pregunta}
+\small \textquestiondown{}Cambia la tasa de éxito al ajustarla con DPPO, dentro y fuera de la zona de las demostraciones?
+\end{block}
 \end{frame}
 
 % ---------------------------------------------------------------
@@ -80,6 +129,26 @@
 \end{frame}
 
 % ---------------------------------------------------------------
+\begin{frame}{Área de trabajo}
+\begin{columns}[c]
+\column{0.27\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figs/escena_demo.png}\\[2pt]
+{\scriptsize Vista desde la cámara de la muñeca}
+\column{0.40\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figs/niveles.pdf}
+\column{0.29\textwidth}
+\begin{itemize}\small\setlength{\itemsep}{0.7em}
+    \item Las poses de la tijera se generan con una secuencia cuasi aleatoria de \textbf{Halton}, con semilla fija.
+    \item Se descartan las poses fuera de la mesa o dentro de zonas excluidas.
+    \item Cada punto del mapa es una pose. El contorno azul delimita la zona de las demostraciones.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+\section{Método}
 \begin{frame}{Cómo se ajusta con DPPO}
 \begin{columns}[c]
 \column{0.37\textwidth}
@@ -105,7 +174,7 @@
 
 % ---------------------------------------------------------------
 \begin{frame}{Antes de medir, corregir el entorno}
-\begin{columns}[T]
+\begin{columns}[c]
 \column{0.52\textwidth}
 \begin{itemize}\setlength{\itemsep}{0.7em}
     \item El informe de avance obtuvo 8 de 10 con cada modelo, sin pares discordantes. \textbf{No permitía concluir.}
@@ -141,6 +210,33 @@
 \end{frame}
 
 % ---------------------------------------------------------------
+\begin{frame}{Protocolo de evaluación pareada}
+\begin{columns}[c]
+\column{0.64\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.95, transform shape, every node/.append style={minimum height=1.5cm}]
+    \node [box, text width=2.5cm] (s1) at (0,2.6) {\textbf{1. Muestreo}\\pose Halton\\semilla fija};
+    \node [sim, text width=2.5cm] (s2) at (3.6,2.6) {\textbf{2. Inferencia}\\base y DPPO\\lazo a 20 Hz};
+    \node [grey, text width=2.5cm] (s3) at (7.2,2.6) {\textbf{3. Telemetría}\\TCP a 79 mm\\umbral 0,7 mm};
+    \node [box, text width=2.5cm] (s6) at (0,0) {\textbf{6. Análisis}\\estadística\\y paneles};
+    \node [grey, text width=2.5cm] (s5) at (3.6,0) {\textbf{5. Registro}\\CSV por\\episodio};
+    \node [sim, text width=2.5cm] (s4) at (7.2,0) {\textbf{4. Criterios}\\contacto $\le$ 10 mm\\y regreso};
+    \draw [arr] (s1) -- (s2);
+    \draw [arr] (s2) -- (s3);
+    \draw [arr] (s3) -- (s4);
+    \draw [arr] (s4) -- (s5);
+    \draw [arr] (s5) -- (s6);
+\end{tikzpicture}
+\column{0.34\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Cada pose se evalúa con \textbf{ambos modelos}, con la misma semilla.
+    \item El éxito se decide con criterios fijos, sin sensor de fuerza.
+    \item Todo queda en CSV, y de ahí salen las pruebas y las figuras.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
 \begin{frame}{Entrenamiento}
 \begin{columns}[c]
 \column{0.40\textwidth}
@@ -151,7 +247,48 @@
 \end{itemize}
 \column{0.58\textwidth}
 \centering
-\includegraphics[width=\linewidth]{figs/entrenamiento.pdf}
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=30pt, width=\linewidth, height=6.2cm, ymin=0, ymax=80,
+    ylabel={Episodios con \'exito (\%)}, ymajorgrids, grid style={black!15}, axis lines*=left,
+    symbolic x coords={1,2,3,4,5}, xtick=data, xticklabels={1.º,2.º,3.º,4.º,5.º},
+    xlabel={Bloque de episodios ID, en orden}, enlarge x limits=0.15,
+    xlabel style={font=\small}, ylabel style={font=\small}, tick label style={font=\small}]
+\addplot [fill=accent, draw=none, error bars/.cd, y dir=both, y explicit, error bar style={black,line width=1pt}]
+ coordinates {(1,28.6) +- (0,12) (2,35.4) +- (0,13) (3,39.6) +- (0,13.4) (4,52.1) +- (0,13.6) (5,44.9) +- (0,13.4)};
+\node [font=\scriptsize\bfseries, text=white] at (axis cs:1,6) {14/49};
+\node [font=\scriptsize\bfseries, text=white] at (axis cs:2,6) {17/48};
+\node [font=\scriptsize\bfseries, text=white] at (axis cs:3,6) {19/48};
+\node [font=\scriptsize\bfseries, text=white] at (axis cs:4,6) {25/48};
+\node [font=\scriptsize\bfseries, text=white] at (axis cs:5,6) {22/49};
+\end{axis}
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+\section{Resultados}
+\begin{frame}{Resumen de resultados}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\centering
+{\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Zona (100 poses)} & \textbf{Base} & \textbf{DPPO} & \textbf{$p$} \\
+\midrule
+ID & 30~\% & \textbf{46~\%} & 0,011 \\
+OOD-cerca & 2~\% & 2~\% & n.s. \\
+OOD-lejos & 0~\% & 0~\% & n.s. \\
+\midrule
+Distancia mínima (mediana) & 27,9~mm & \textbf{15,0~mm} & \\
+\bottomrule
+\end{tabular}}
+\column{0.38\textwidth}
+\begin{itemize}\small\setlength{\itemsep}{0.7em}
+    \item \textbf{+16 puntos} en ID (IC 6,0 a 25,5).
+    \item Fuera de la zona, sin evidencia de cambio.
+    \item DPPO se acerca más al objeto, sin mayor precisión de agarre.
+\end{itemize}
 \end{columns}
 \end{frame}
 
@@ -163,7 +300,7 @@
 \begin{tikzpicture}
 \begin{axis}[
     ybar, bar width=18pt, width=0.98\linewidth, height=6.4cm,
-    ymin=0, ymax=60, ylabel={Éxito (\%)},
+    ymin=0, ymax=60, ylabel={Éxito (\%)}, ymajorgrids, grid style={black!15}, axis lines*=left,
     symbolic x coords={ID,OOD-cerca,OOD-lejos}, xtick=data,
     enlarge x limits=0.22, legend style={at={(0.97,0.97)},anchor=north east,font=\normalsize}, xticklabel style={font=\footnotesize},
     nodes near coords, nodes near coords style={font=\normalsize},
@@ -201,11 +338,15 @@
 
 % ---------------------------------------------------------------
 \begin{frame}{La escena cambió}
+\vspace{-0.6em}
 \centering
-\includegraphics[width=0.74\linewidth]{figs/escena.pdf}
+\includegraphics[width=0.94\linewidth]{figs/escena.pdf}
 
-\vspace{0.4em}
-{\renewcommand{\arraystretch}{1.15}\small\setlength{\tabcolsep}{8pt}
+\vspace{0.3em}
+\begin{columns}[c]
+\column{0.52\textwidth}
+\centering
+{\renewcommand{\arraystretch}{1.1}\footnotesize\setlength{\tabcolsep}{6pt}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 \textbf{30 poses ID de validación} & \textbf{Base} & \textbf{DPPO} \\
@@ -214,32 +355,33 @@ Escena actual & 9 & 12 \\
 Escena reconstruida & 25 & 23 de 29 \\
 \bottomrule
 \end{tabular}}
-
-\vspace{0.4em}
-{\small El efecto grande es el de la \textbf{escena}. Con 30 poses no se puede probar la diferencia entre modelos.}
+\column{0.44\textwidth}
+{\footnotesize El efecto mayor corresponde a la \textbf{escena}. Con 30 poses no se puede probar una diferencia entre modelos.}
+\end{columns}
 \end{frame}
 
 % ---------------------------------------------------------------
+\section{Alcance y conclusión}
 \begin{frame}{Alcance del resultado}
 \begin{columns}[T]
 \column{0.32\textwidth}
-\textbf{Se puede afirmar}
-\begin{itemize}\small\setlength{\itemsep}{0.4em}
+\textcolor{okgreen!80!black}{\textbf{Se puede afirmar}}
+\begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
     \item De 30 a 46~\% en ID, en la escena de entrenamiento.
     \item Mejor aproximación al objeto.
     \item Fuera de la zona, sin evidencia de cambio.
 \end{itemize}
 \column{0.32\textwidth}
-\textbf{Límites}
-\begin{itemize}\small\setlength{\itemsep}{0.4em}
+\textcolor{accent}{\textbf{Límites}}
+\begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
     \item Una sola corrida.
     \item Tarea y adaptación a la escena, sin separar.
     \item Pesos de entrenamiento fijados con fracasos de la base en prueba.
     \item Éxito estimado sin sensor de fuerza.
 \end{itemize}
 \column{0.32\textwidth}
-\textbf{Quedó fuera}
-\begin{itemize}\small\setlength{\itemsep}{0.4em}
+\textcolor{black!60}{\textbf{Quedó fuera}}
+\begin{itemize}\footnotesize\setlength{\itemsep}{0.3em}
     \item Robot real.
     \item Otras herramientas y escenas.
     \item Error de seguimiento y error terminal.
@@ -258,6 +400,22 @@ Escena reconstruida & 25 & 23 de 29 \\
 \end{itemize}
 \vfill
 {\small El código y los datos de la evaluación están en el repositorio, y \texttt{reproduce\_final\_report.sh} regenera las cifras.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+\shade [top color=ucnblue, bottom color=ucnblue!55!black] (current page.south west) rectangle (current page.north east);
+\end{tikzpicture}
+\vfill
+\begin{center}
+{\color{white}\sffamily\bfseries\fontsize{28}{34}\selectfont Gracias por su atenci\'on\par}
+\end{center}
+\vfill
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[plain]
 \end{frame}
 
 \end{document}
