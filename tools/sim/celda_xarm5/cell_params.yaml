@@ -30,7 +30,13 @@ muneca:
   gripper: {modelo: "xArm Gripper G1 (AG1011)", tcp_z_m: 0.177, punta_abierto_z_m: 0.167}   # 0,172 / 0,162 del URDF + acople
   camara_color:
     xyz_m: [0.1131, 0.0, -0.0183]   # el sensor de color queda en el plano de simetría de la garra
-    inclinacion_hacia_garra_deg: 12.0   # del CAD. Con 12° los dedos abiertos caen en la fila 468 de 480; con 20°, en la 377
+    # Diseño del usuario y CAD: 12,0° con la horizontal (78,0° con la vertical). Recomendado antes de imprimir: 16° (74°); decide
+    # el usuario. Con el gripper G1 del URDF y los intrínsecos reales (campo vertical 43,2°; 20,4° por debajo del eje):
+    #   12°: se ven 31 mm de dedo abierto y 40 cerrado, tapa 1,4 %; el punto de agarre queda a 1° del borde (fila 468 de 480)
+    #   16°: 42 y 55 mm, tapa 3,7 %, sin el cuerpo del gripper; el punto de agarre a 5° (fila 422)
+    #   20°: 64 y 61 mm, tapa 10,8 % (ya entra el cuerpo); a 9° (fila 377)
+    inclinacion_hacia_garra_deg: 12.0
+    inclinacion_recomendada_deg: 16.0
     intrinsecos_640x480: {fx: 606.76, fy: 606.48, cx: 321.99, cy: 254.72}     # D435i real (camera_info del dataset)
 control:
   firmware: "v2.5.1"            # el del brazo real; la caja virtual reporta el mismo

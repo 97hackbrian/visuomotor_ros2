@@ -26,9 +26,10 @@ Valores y fuentes en `tools/sim/celda_xarm5/cell_params.yaml`.
 | Punta del gripper | 17,7 cm bajo la brida (5 mm son del acople) | CAD + URDF |
 | Cámara de color | a 11,3 cm del eje de la garra, centrada con ella e inclinada 12° | CAD |
 
-**Inclinación de la cámara.** Con 12° los dedos abiertos quedan en la fila 468 de 480: casi no se ven, ni el punto de
-agarre. Con 20° se ven enteros (fila 377) y la pinza ocupa poco. Conviene decidirlo antes de imprimir el acople. HOME3 se
-reajusta para que la mesa siga en cuadro.
+**Inclinación de la cámara (12° en el CAD; decide el usuario antes de imprimir).** Con 12° se ven los dedos, abiertos y cerrados,
+pero el punto de agarre queda a 1° del borde inferior. Recomendado: 16° (74° con la vertical). Se ven los dedos más completos, sin
+el cuerpo del gripper, la imagen tapada pasa de 1,4 % a 3,7 % y el punto de agarre queda a 5° del borde. HOME3 se reajusta para
+que la mesa siga en cuadro.
 
 ## 3. El robot clonado en software
 
