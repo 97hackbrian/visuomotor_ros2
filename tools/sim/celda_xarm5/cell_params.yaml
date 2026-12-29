@@ -12,7 +12,10 @@ celda:
     borde_cercano_x_m: 0.400    # fuente: ortofoto de 24 demos de Free-Drive (0,399-0,406 en 7 cortes)
     centro_y_m: -0.009          # fuente: ortofoto (bordes a +0,383 y -0,401 con el mantel)
     elevacion_opcional_m: 0.104 # v9 y parte de Free-Drive se grabaron con la mesa elevada
-    color: blanco (mantel)
+    color_rgb_lineal: [0.70, 0.72, 0.72]   # mantel blanco; se ajusta comparando con la foto real de HOME3
+    caida_mantel_m: 0.045       # foto de HOME3: el mantel cae ~4,5 cm por delante
+    pata_m: 0.05
+    margen_papel_aruco_m: 0.0045  # borde blanco del papel alrededor del marcador (foto)
   marcadores: visuomotor_bringup/config/realsense/table_markers.yaml     # ArUco 12 y 14, DICT_4X4_50, ~51 mm
   base_husky:
     chasis_largo_m: 0.71        # fuente: usuario
@@ -23,7 +26,14 @@ celda:
     distancia_entre_ejes_m: 0.60  # calculada: 0,86 - 2 x 0,13
     frente_chasis_x_m: 0.38     # fuente: ortofoto (borde del panel amarillo). El brazo queda ~2,5 cm detrás del centro; confirmar
     centro_y_m: -0.015          # fuente: ortofoto (panel amarillo de +0,227 a -0,255)
-    detalles: "chasis amarillo, placa superior negra con esquinas redondeadas, caja negra inclinada en el frente, llantas con tacos"
+    alto_libre_m: 0.10          # del suelo a la panza del chasis; supuesto (la cámara de la muñeca no lo ve)
+    # Medido con la nube de puntos de las demos de Free-Drive. A la profundidad se le quitan 1,5 cm: es lo que sale más alta la
+    # mesa frente a los ArUco. x, z en link_base.
+    placa_superior: {x_m: [-0.33, 0.30], ancho_m: 0.54, z_superior_m: -0.008, espesor_m: 0.006, radio_esquina_m: 0.055}
+    frente: {inicio_pendiente_x_m: 0.225, borde_superior_z_m: -0.098, borde_inferior_z_m: -0.25}
+    caja_frontal: {x_m: [0.330, 0.392], centro_y_m: -0.005, ancho_lejos_m: 0.25, ancho_cerca_m: 0.185, alto_m: 0.055, z_superior_m: -0.004}  # Kinect
+  luz: {temperatura_k: 6900, ambiente_intensidad: 170, techo_intensidad: 4300, techo_z_m: 2.7, tubos_xy_m: [[0.2, 0.9], [0.2, -0.9], [2.0, 0.9], [2.0, -0.9]]}
+  tiempo: {fisica_hz: 120, imagenes_hz: 30}   # 30 imágenes/s como la D435i real; 4 pasos de física por imagen
 muneca:
   # Del ensamble XF1305_M.SLDASM del usuario (2026-12-29). Marco de la brida (xarm_tcp): z hacia fuera, x hacia la cámara.
   acople_espesor_m: 0.005

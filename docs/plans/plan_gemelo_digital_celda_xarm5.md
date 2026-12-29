@@ -12,7 +12,7 @@ entrenar un modelo nuevo con la receta de T7. El modelo debe funcionar en la sim
 - **T7 no se reutiliza:** nunca vio el gripper ni la cámara nueva. Se reutilizan su receta y su cadena de datos.
 - **Dónde:** el procesamiento va en `practicas-Disc`. Portátil: código, plan y captura con la D435i.
 - El mundo anterior queda intacto: respaldo de solo lectura (185 archivos con `SHA256SUMS`) en
-  `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`; se trabaja en `celda_xarm5_v0.usda`.
+  `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`; el mundo nuevo es `celda_xarm5.usda`.
 
 ## 2. Lo que ya está medido
 
@@ -26,7 +26,7 @@ Valores y fuentes en `tools/sim/celda_xarm5/cell_params.yaml`.
 | Punta del gripper | 17,7 cm bajo la brida (5 mm son del acople) | CAD + URDF |
 | Cámara de color | a 11,3 cm del eje de la garra, centrada con ella e inclinada 12° | CAD |
 
-**Inclinación de la cámara (12° en el CAD; decide el usuario antes de imprimir).** Con 12° se ven los dedos, abiertos y cerrados,
+**Inclinación de la cámara (12° en el CAD; decide el usuario antes de imprimir; 18° es el máximo sensato).** Con 12° se ven los dedos, abiertos y cerrados,
 pero el punto de agarre queda a 1° del borde inferior. Recomendado: 16° (74° con la vertical). Se ven los dedos más completos, sin
 el cuerpo del gripper, la imagen tapada pasa de 1,4 % a 3,7 % y el punto de agarre queda a 5° del borde. HOME3 se reajusta para
 que la mesa siga en cuadro.
@@ -63,10 +63,10 @@ Parámetro `homes_blocked_with_tool` del puente.
 
 | Fase | Trabajo | Listo cuando |
 |---|---|---|
-| F0. Respaldo | Copia de solo lectura y clon | **Hecho** en la portátil; falta en el escritorio |
-| F1. Piezas | CAD a USD (`cad2usd.py`), en metros y con los ejes de la brida | Medidas ± 1 mm frente al CAD |
+| F0. Respaldo | Copia de solo lectura en los dos equipos | **Hecho** |
+| F1. Piezas | CAD a USD (`cad2usd.py`), en metros y con los ejes de la brida | **Hecho** en el escritorio; medidas iguales al CAD |
 | F2. Robot | xArm5 XF1305 y gripper articulados (URDF oficial), acople y D435i | La brida coincide con la cinemática del puente; el gripper abre y cierra |
-| F3. Ambiente | Husky redimensionada con ruedas sin deformar, suelo anterior en plano, mesa blanca, ArUco 12 y 14, luz | Medidas ± 5 mm |
+| F3. Ambiente | Husky redimensionada con ruedas sin deformar, suelo anterior en plano, mesa blanca, ArUco 12 y 14, luz (`build_cell.py` → `celda_xarm5.usda`) | **Primera versión hecha**: medidas exactas y ArUco a 5–7 píxeles de la foto real |
 | F4. Software | Caja virtual en el Node Graph; tópicos de la D435i (color, profundidad, info, IMU) | El launch del robot real funciona cambiando la IP |
 | F5. Herramientas | Escaneo de las 5 (`docs/escaneo_3d/README.md`) | Diferencia ≤ 1 mm con calibre y visto bueno del usuario |
 | F6. Datos | Experto en simulación, a 20 Hz y con el formato del dataset real | Después de cerrar el mundo |
