@@ -20,13 +20,16 @@
   validar modelos; después, datos nuevos en simulación y un modelo con la receta de T7. El procesamiento va en `practicas-Disc`.
   - Medidas y fuentes: `tools/sim/celda_xarm5/cell_params.yaml`. CAD y fotos del usuario en `misc/` (privado, nunca a git).
   - **Caja de control virtual** (`tools/sim/celda_xarm5/virtual_control_box.py`): habla el protocolo de la caja real; el driver
-    oficial y `xarm5_bridge` la manejan cambiando solo `robot_ip`. Probada sin Isaac; falta el Script Node del USD.
+    oficial y `xarm5_bridge` la manejan cambiando solo `robot_ip`.
   - `HOME1` bloqueada en el puente con herramienta montada (`homes_blocked_with_tool`).
   - Escaneo de las 5 herramientas con la D435i: `docs/escaneo_3d/README.md` (flujo propuesto; faltan las órdenes `tools/scan/*`).
   - Mundo anterior: respaldo de solo lectura en `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
   - **Acople v2 a 18°** (decisión del usuario, 2026-12-29; se imprime de nuevo): CAD revisado y cargado en los parámetros.
   - **Mundo con robot listo** en los dos equipos: `celda_xarm5.usda` (`build_robot.py` + `build_cell.py`; física comprobada con
-    `check_cell.py`). HOME3 nuevo para la muñeca nueva. Sigue F4: caja de control y tópicos de la cámara en el Node Graph.
+    `check_cell.py`). HOME3 nuevo para la muñeca nueva (`xarm5_wrist_v2_params.yaml`).
+  - **F4 hecha en la portátil:** caja de control y tópicos de la D435i dentro del USD; el driver oficial y el puente lo manejan con
+    `robot_ip:=127.0.0.5`. Va a 1,3 veces el tiempo real. Uso: `tools/sim/celda_xarm5/README.md`. `check_ros_flow.py` 7/7: llega al
+    punto de sujeción de una tijera provisoria (0,24 mm) y cierra el gripper. Gripper pintado como el real (foto del usuario).
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
   - En el escritorio: F5, refinado del escaneo medido con datos sintéticos. Un splat en Isaac se mueve con su cuerpo rígido, pero no
     proyecta sombra ni responde a la luz: el resultado principal será la malla con textura.
@@ -88,17 +91,10 @@
 
 ## 4. Pendientes, en orden
 
-- **Informe final de Ciencia de Datos: completo; terminología revisada con el usuario el 2026-12-20 ~14:40** (título "Fine-Tuning a Visuomotor Diffusion Policy with Online Reinforcement Learning (DPPO) for Simulated Robotic Tool Pick-Up"; términos verificados en conocimiento 26 §10; figuras nuevas en `experiments/rl_sim_v2/eval_v1/report_figures/`) (§1). Detalle
-  de la campaña: 2×2 en `experiments/rl_sim_v2/eval_2x2_val/` (README pre-registrado, `analyze_2x2.py`); iter_80 y su
-  análisis estocástico secundario en `eval_iter80/`; test en `eval_v1/analysis_final/`. Copia de `last/` en el portátil:
-  `visuomotor_core/outputs/dppo_v7_sim_v2_laptop/last/` (solo lectura).
-  - Después de la entrega: poner al día el árbol de `practicas-Disc` con `main` (HEAD `f931be0`; `rl_test/`,
-    `chain_logs/` y `eval_v1/` sin seguimiento chocan con `main`: moverlos o compararlos antes del pull). La unidad
-    `visuomotor-rl-supervisor` quedó deshabilitada el 2026-12-20 04:49 (`chain_logs/chain_status.log`); para reanudar
-    desde `last/` hay que cambiar `TRAIN_DEADLINE` o `ITERATIONS` del job de entrenamiento.
-  - Menores de la sesión del 2026-12-18 (videos de éxito y fracaso hechos: `experiments/rl_sim_v2/videos/2026-12-18/`):
-    ver si los `_MarkSprimDirty` salen sin `VIEW_CAMERA`; `timeStamp` de `/isaac/joint_states` en `lite6.usda`;
-    arreglar `grasped` en su origen; modo ≥ 1× (conocimiento 25 §7), después del informe.
+- **Celda simulada, lo que sigue:** abrirla con ventana (sin probar), armarla en el escritorio y medir allí su velocidad; escaneo de
+  las 5 herramientas (F5) y después los datos (F6). Faltan IMU, colisión de la caja virtual y velocidad real del gripper.
+- **Ciencia de Datos: ENTREGADO** (informe y presentación). Detalle: conocimiento 26 y `experiments/rl_sim_v2/`. Menores del mundo
+  anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
    pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,
    T4, v7), programa `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (474 intentos), modelos en

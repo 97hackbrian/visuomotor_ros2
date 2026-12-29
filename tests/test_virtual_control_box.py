@@ -17,8 +17,9 @@ HOME3 = (-0.03414, -0.73289, -1.61376, 1.91852, -0.00825)
 
 
 class TestKinematics(unittest.TestCase):
-    def test_manufacturer_poses(self):
-        for q, xyz in (([0] * 5, (0.2065, 0.0, 0.112)), ([0, 0, 0, -math.pi / 2, 0], (0.2275, 0.0, 0.285))):
+    def test_official_kinematics(self):
+        """Poses con los valores de xarm5_default_kinematics.yaml (xarm_description)."""
+        for q, xyz in (([0] * 5, (0.207, 0.0, 0.112)), ([0, 0, 0, -math.pi / 2, 0], (0.228, 0.0, 0.285))):
             for a, b in zip(V.forward(q)[:3], xyz):
                 self.assertAlmostEqual(a, b, places=6)
 

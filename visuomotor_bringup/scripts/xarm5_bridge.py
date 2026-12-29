@@ -103,6 +103,8 @@ class XArm5Bridge(Node):
                 f"No se pudo importar xarm_msgs/control_msgs ({_XARM_MSGS_ERROR}). "
                 "Compila xarm_ros2 (rama humble) y control_msgs en el workspace."
             )
+        # Con use_sim_time (gemelo en Isaac Sim) los plazos, límites y esperas van con /clock; con el robot, con el reloj del sistema
+        self._sim_time = bool(self.get_parameter("use_sim_time").value)
         self._declare_parameters()
         self._read_parameters()
 
@@ -122,7 +124,7 @@ class XArm5Bridge(Node):
         self._mt_brake = 0
         self._mt_able = 0
         self._joints: Optional[list] = None
-        self._last_moving_time = time.time()  # último reporte con state == 1 (en movimiento)
+        self._last_moving_time = self._time()  # último reporte con state == 1 (en movimiento)
         self._servo_pending = False
         self._servo_sent_time = 0.0
         self._servo_seq = 0
@@ -197,7 +199,7 @@ class XArm5Bridge(Node):
         if self.simulate_robot_state:
             self._measured_xyz = np.array(self.sim_initial_xyz, dtype=np.float64)
             self._measured_rpy = tuple(self.sim_initial_rpy)
-            self._robot_state_time = time.time()
+            self._robot_state_time = self._time()
             self._robot_mode, self._robot_state = XARM_MODE_POSITION, XARM_STATE_READY
 
         self.create_timer(1.0 / self.control_rate_hz, self._control_step, callback_group=self._cb_ctrl)
@@ -220,6 +222,19 @@ class XArm5Bridge(Node):
     # ------------------------------------------------------------------------------------------
     # Parámetros
     # ------------------------------------------------------------------------------------------
+    def _time(self) -> float:
+        """Segundos del reloj del puente: el del sistema con el robot real, /clock con use_sim_time."""
+        return self.get_clock().now().nanoseconds * 1e-9 if self._sim_time else time.time()
+
+    def _sleep(self, seconds: float):
+        """Espera en el reloj del puente. En simulación tiene un tope real, por si Isaac está en pausa."""
+        if not self._sim_time:
+            time.sleep(seconds)
+            return
+        end, limit = self._time() + seconds, time.monotonic() + max(5.0, 20.0 * seconds)
+        while self._time() < end and time.monotonic() < limit:
+            time.sleep(0.002)
+
     def _declare_parameters(self):
         d = self.declare_parameter
         d("hw_ns", "xarm")
@@ -507,7 +522,7 @@ class XArm5Bridge(Node):
             return False
         if self.simulate_robot_state:
             return True
-        return (time.time() - self._robot_state_time) < self.robot_state_timeout_s
+        return (self._time() - self._robot_state_time) < self.robot_state_timeout_s
 
     def _gripper_measured_closed(self) -> Optional[bool]:
         if self._gripper_real_pos is None:
@@ -658,9 +673,9 @@ class XArm5Bridge(Node):
 
     def _wait_err_cleared(self, timeout_s: float = 1.5) -> int:
         """Tras clean_error, espera a que robot_states refleje err == 0; devuelve el último código de error."""
-        end = time.time() + timeout_s
-        while time.time() < end and self._robot_err != 0:
-            time.sleep(0.05)
+        end = self._time() + timeout_s
+        while self._time() < end and self._robot_err != 0:
+            self._sleep(0.05)
         return self._robot_err
 
     def _srv_brakes_off(self, _req, res):
@@ -707,7 +722,7 @@ class XArm5Bridge(Node):
         if not self._robot_state_fresh():
             res.success, res.message = False, "No recent robot state."
             return res
-        idle = time.time() - self._last_moving_time
+        idle = self._time() - self._last_moving_time
         if self._robot_state == 1 or idle < self.brakes_on_min_idle_s:
             res.success = False
             res.message = (f"The arm moved {idle:.1f} s ago: wait >= {self.brakes_on_min_idle_s:.1f} s at "
@@ -720,7 +735,7 @@ class XArm5Bridge(Node):
         if not self._motion_enable_joint(MOTION_ENABLE_ALL_JOINTS, False):
             res.success, res.message = False, "motion_enable(8, 0) failed (see log)."
             return res
-        time.sleep(self.brakes_on_settle_s)
+        self._sleep(self.brakes_on_settle_s)
         drop_mm = float(np.linalg.norm(self._measured_xyz - before)) * 1000.0
         applied = self._mt_brake == 0 and self._mt_able == 0
         res.success = applied
@@ -785,18 +800,18 @@ class XArm5Bridge(Node):
     # Free-Drive (modo 2): brazo movible a mano con compensación de gravedad
     # ------------------------------------------------------------------------------------------
     def _free_drive_heartbeat_cb(self, _msg):
-        self._free_drive_last_hb = time.time()
+        self._free_drive_last_hb = self._time()
 
     def _publish_free_drive(self, active: bool):
         self._pub_free_drive.publish(Bool(data=bool(active)))
 
     def _wait_robot_mode(self, mode: int, timeout_s: float, need_no_error: bool = False) -> bool:
         """Sondea (cada 0,05 s) hasta que robot_states reporte ``mode`` (y, si se pide, sin error)."""
-        end = time.time() + timeout_s
-        while time.time() < end:
+        end = self._time() + timeout_s
+        while self._time() < end:
             if self._robot_state_fresh() and self._robot_mode == mode and (not need_no_error or self._robot_err == 0):
                 return True
-            time.sleep(0.05)
+            self._sleep(0.05)
         return False
 
     def _free_drive_back_to_position(self) -> bool:
@@ -815,7 +830,7 @@ class XArm5Bridge(Node):
         (como mucho una vez por ``free_drive_heartbeat_timeout_s``, mínimo 1 s). Devuelve si se confirmó."""
         if self._free_drive_back_to_position():
             return True
-        now = time.time()
+        now = self._time()
         if self._robot_state_fresh() and self._robot_mode == XARM_MODE_TEACH_JOINT:
             with self._lock:
                 if not self._free_drive:
@@ -905,15 +920,15 @@ class XArm5Bridge(Node):
                         f"(mode={self._robot_mode}, err={self._robot_err}). ")
         # Espera de asentamiento: si el operador tenía agarrado el brazo al entrar, el controlador marca C37 y sale
         # del modo 2 pocos ms después de confirmarlo. No se da por activo hasta que el modo se sostenga.
-        settle_end = time.time() + self.free_drive_settle_s
-        while time.time() < settle_end:
+        settle_end = self._time() + self.free_drive_settle_s
+        while self._time() < settle_end:
             if (not self._robot_state_fresh() or self._robot_mode != XARM_MODE_TEACH_JOINT
                     or self._robot_err != 0):
                 return fail(f"Free-drive dropped right after entry (mode={self._robot_mode}, "
                             f"err=C{self._robot_err}). Keep your hands OFF the arm while entering free-drive; "
                             "clear the error with ~/brakes_off (RViz: Release brakes) and retry.")
-            time.sleep(0.02)
-        now = time.time()
+            self._sleep(0.02)
+        now = self._time()
         with self._lock:
             self._free_drive = True
             self._free_drive_since = self._free_drive_last_hb = now
@@ -959,7 +974,7 @@ class XArm5Bridge(Node):
     def _free_drive_watchdog(self):
         if not self._free_drive:
             return
-        now = time.time()
+        now = self._time()
         if not self._robot_state_fresh():
             self._exit_free_drive("robot state lost (robot_states)", True)
         elif self._robot_err != 0:
@@ -1028,12 +1043,12 @@ class XArm5Bridge(Node):
         la nueva habilitación diría "todo liberado" aunque el freno acabe de quedar aplicado.
         """
         not_before = since + self.brake_state_settle_s
-        end = time.time() + timeout_s
-        while time.time() < end:
+        end = self._time() + timeout_s
+        while self._time() < end:
             if (self._robot_state_time > not_before and self._robot_state_fresh()
                     and brake_report(self._mt_brake, self._mt_able, self.dof)[0]):
                 return True
-            time.sleep(0.05)
+            self._sleep(0.05)
         return False
 
     def _motion_enable_joint(self, joint: int, enable: bool) -> bool:
@@ -1051,7 +1066,7 @@ class XArm5Bridge(Node):
         """
         if not self.brake_check_enabled:
             return True, "brake check disabled"
-        ok = self._poll_brakes(self.brake_check_timeout_s, since=time.time())
+        ok = self._poll_brakes(self.brake_check_timeout_s, since=self._time())
         attempt = 0
         while not ok and attempt < self.brake_release_retries:
             attempt += 1
@@ -1062,9 +1077,9 @@ class XArm5Bridge(Node):
             for j in joints:
                 if self.brake_retry_disable_cycle and j in stuck:
                     self._motion_enable_joint(j, False)
-                    time.sleep(self.brake_retry_pause_s)
+                    self._sleep(self.brake_retry_pause_s)
                 self._motion_enable_joint(j, True)
-            ok = self._poll_brakes(self.brake_retry_wait_s, since=time.time())
+            ok = self._poll_brakes(self.brake_retry_wait_s, since=self._time())
         if ok:
             if attempt and mode is not None:
                 req_m = SetInt16.Request()
@@ -1120,7 +1135,7 @@ class XArm5Bridge(Node):
             return
         with self._lock:
             self._target = msg
-            self._target_time = time.time()
+            self._target_time = self._time()
 
     def _robot_state_cb(self, msg):
         try:
@@ -1133,10 +1148,10 @@ class XArm5Bridge(Node):
             return
         with self._lock:
             self._measured_xyz, self._measured_rpy = xyz, rpy
-            self._robot_state_time = time.time()
+            self._robot_state_time = self._time()
             self._robot_mode, self._robot_state = msg.mode, msg.state
             if msg.state == 1:
-                self._last_moving_time = time.time()
+                self._last_moving_time = self._time()
             new_err, self._robot_warn = msg.err, msg.warn
             self._mt_brake, self._mt_able = int(msg.mt_brake), int(msg.mt_able)
             if len(msg.angle) >= self.dof:
@@ -1188,7 +1203,7 @@ class XArm5Bridge(Node):
             self.get_logger().info("Gripper command ignored: bridge disarmed.", throttle_duration_sec=2.0)
             self._gripper.closed = self._gripper_closed_cmd
             return
-        now = time.time()
+        now = self._time()
         if now - self._last_gripper_send < self.gripper_min_interval:
             self._gripper.closed = self._gripper_closed_cmd  # se reintentará con el próximo comando
             return
@@ -1255,7 +1270,7 @@ class XArm5Bridge(Node):
             self._disarm("robot state lost (robot_states)", restore_position_mode=False)
             return
         if self._servo_pending:
-            if time.time() - self._servo_sent_time > self.servo_response_timeout_s:
+            if self._time() - self._servo_sent_time > self.servo_response_timeout_s:
                 self._servo_pending = False
                 self._register_failure(
                     f"set_servo_cartesian got no response within {self.servo_response_timeout_s:.2f} s")
@@ -1264,7 +1279,7 @@ class XArm5Bridge(Node):
             target, t_target = self._target, self._target_time
             cmd_xyz, cmd_rpy = self._cmd_xyz.copy(), list(self._cmd_rpy)
             measured = self._measured_xyz.copy()
-        if target is None or (time.time() - t_target) > self.target_timeout_s:
+        if target is None or (self._time() - t_target) > self.target_timeout_s:
             self.get_logger().info("No recent target: holding position.", throttle_duration_sec=2.0)
             return
 
@@ -1291,7 +1306,7 @@ class XArm5Bridge(Node):
             return
         # Paso según el tiempo REAL desde el último comando (acotado al período nominal): si el ejecutor retrasa
         # un ciclo y luego dispara dos seguidos, el segundo paso es más corto y la velocidad nunca supera el límite.
-        now = time.time()
+        now = self._time()
         dt_nominal = 1.0 / self.control_rate_hz
         dt = dt_nominal if self._last_cmd_time <= 0.0 else min(max(now - self._last_cmd_time, 0.0), dt_nominal)
         self._last_cmd_time = now
@@ -1315,7 +1330,7 @@ class XArm5Bridge(Node):
                 self._cmd_xyz, self._cmd_rpy = new_xyz, new_rpy
                 if self.simulate_robot_state:
                     self._measured_xyz, self._measured_rpy = new_xyz.copy(), tuple(new_rpy)
-                    self._robot_state_time = time.time()
+                    self._robot_state_time = self._time()
             return
 
         req = MoveCartesian.Request()
@@ -1324,7 +1339,7 @@ class XArm5Bridge(Node):
         self._servo_seq += 1
         seq = self._servo_seq
         self._servo_pending = True
-        self._servo_sent_time = time.time()
+        self._servo_sent_time = self._time()
         future = self._cli_servo_cartesian.call_async(req)
         future.add_done_callback(lambda f, x=new_xyz, r=new_rpy, s=seq: self._servo_done(f, x, r, s))
 
@@ -1417,7 +1432,7 @@ class XArm5Bridge(Node):
         if self.simulate_robot_state:
             age = 0.0
         else:
-            age = time.time() - self._robot_state_time if self._robot_state_time else float("inf")
+            age = self._time() - self._robot_state_time if self._robot_state_time else float("inf")
         with self._lock:
             xyz, rpy = self._measured_xyz, self._measured_rpy
         pose = "pose=desconocida"
@@ -1433,7 +1448,7 @@ class XArm5Bridge(Node):
                 f"orientation_mode={self.orientation_mode} "
                 f"pitch_limits_rad=[{self.pitch_limits[0]:.4f},{self.pitch_limits[1]:.4f}] "
                 f"yaw_limits_rad=[{self.yaw_min:.4f},{self.yaw_max:.4f}] yaw_offset_rad={self.yaw_offset:.4f}")
-        fd_age = (time.time() - self._free_drive_last_hb) if self._free_drive_last_hb else float("inf")
+        fd_age = (self._time() - self._free_drive_last_hb) if self._free_drive_last_hb else float("inf")
         text += (f" free_drive={self._free_drive} free_drive_enabled={self.free_drive_enabled} "
                  f"payload_measured={self.free_drive_payload_measured} free_drive_age_s={fd_age:.1f} "
                  f"free_drive_exit_reason={self._free_drive_exit_reason.replace(' ', '_') or 'none'}")

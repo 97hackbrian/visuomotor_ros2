@@ -63,8 +63,14 @@ Cámara D435i  -> mismos tópicos que realsense2_camera            recolector
   Código: `tools/sim/celda_xarm5/virtual_control_box.py`; pruebas: `tests/test_virtual_control_box.py`.
 - **Ventaja:** el lazo rápido del brazo queda dentro de la simulación y avanza con su reloj. Es lo que faltaba para acelerarla
   sin que el brazo se mueva distinto (`plan_flujo_sim_rapido_dp_dppo.md`, parte A).
-- **Falta:** meterla en el Script Node; detección de colisión; velocidad real del gripper; ajustar la cinemática a la
-  calibración del brazo (la nominal difiere 6 mm en HOME3; hay encoders y poses de 39 demos para ajustarla).
+- **Probado con Isaac (2026-12-29, portátil):** la caja va dentro del USD y el driver oficial se conecta a ella. El puente rechaza
+  HOME1, llega a HOME3, se arma y sigue la trayectoria con 0,3 mm de error, con la cámara publicando. La simulación va a 1,3 veces el
+  tiempo real; el mundo anterior iba a 0,27. Uso: `tools/sim/celda_xarm5/README.md`.
+- **La tarea nueva, de punta a punta (`check_ros_flow.py`, 7/7):** HOME3, aproximación al punto de sujeción de la tijera provisoria
+  (0,24 mm de error) y cierre del gripper, que se detiene sobre los mangos.
+- **Reloj:** con una IP `127.x` todos los nodos usan `/clock`, y los plazos y límites del puente van en tiempo simulado.
+- **Falta:** detección de colisión, IMU, velocidad real del gripper y la calibración propia del brazo (la nominal difiere 5 mm en
+  HOME3; hay encoders y poses de 39 demos para ajustarla).
 - Isaac pide permiso para ejecutar Script Nodes: el lanzador ya lo concede.
 
 **HOME1 (todas las juntas a 0) queda bloqueada con herramienta:** la punta quedaría 6,5 cm por debajo del plano de montaje.
@@ -78,7 +84,7 @@ Parámetro `homes_blocked_with_tool` del puente.
 | F1. Piezas | CAD a USD (`cad2usd.py`), en metros y con los ejes de la brida | **Hecho** en el escritorio; medidas iguales al CAD |
 | F2. Robot | xArm5 XF1305 y gripper articulados (URDF oficial), acople v2 y D435i (`build_robot.py`) | **Hecho**: brida a 0,5 mm de la cinemática del puente; sostiene la pose (0,004°), sigue objetivos a 0,5 rad/s con 0,2° de retraso y el gripper cierra en 1 s con 30 N (`check_cell.py`) |
 | F3. Ambiente | Husky redimensionada con ruedas sin deformar, suelo anterior en plano, mesa blanca, ArUco 12 y 14, luz (`build_cell.py` → `celda_xarm5.usda`) | **Primera versión hecha**, ya con el robot: medidas exactas, ArUco a 5–7 píxeles de la foto real y el mismo encuadre desde la muñeca |
-| F4. Software | Caja virtual en el Node Graph; tópicos de la D435i (color, profundidad, info, IMU) | El launch del robot real funciona cambiando la IP |
+| F4. Software | Caja virtual en el Node Graph; tópicos de la D435i (color, profundidad, info) (`build_graph.py`) | **Hecho en la portátil**: el launch del robot real funciona cambiando la IP (`check_ros_flow.py`) |
 | F5. Herramientas | Escaneo de las 5 (`docs/escaneo_3d/README.md`) | Diferencia ≤ 1 mm con calibre y visto bueno del usuario |
 | F6. Datos | Experto en simulación, a 20 Hz y con el formato del dataset real | Después de cerrar el mundo |
 | F7. Modelo | Receta de T7 con los datos nuevos; velocidad, DPPO e Isaac Lab | Después de F6 |

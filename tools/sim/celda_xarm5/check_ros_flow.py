@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Prueba de punta a punta de la celda simulada: driver oficial de UFACTORY + xarm5_bridge contra el robot del USD.
+
+Con la celda corriendo (run_cell.sh) y, en el contenedor de ROS y el mismo ROS_DOMAIN_ID:
+    ros2 launch visuomotor_bringup xarm5_real.launch.py robot_ip:=127.0.0.5 dry_run:=false \
+        extra_params_file:=/ros/visuomotor_bringup/config/xarm5/xarm5_wrist_v2_params.yaml
+    python3 tools/sim/celda_xarm5/check_ros_flow.py
+Hace la tarea nueva con la herramienta provisoria: HOME3, aproximación al punto de sujeción y cierre del gripper. Tiempos en segundos
+simulados. Solo acepta la caja virtual: si el reloj de la simulación no está, no mueve nada. Salida 0 = todo bien.
+"""
+import math
+import sys
+import time
+
+import numpy as np
+import rclpy
+from geometry_msgs.msg import PoseStamped
+from rclpy.parameter import Parameter
+from sensor_msgs.msg import JointState
+from std_msgs.msg import Float64MultiArray
+from std_srvs.srv import Trigger
+from xarm_msgs.msg import RobotMsg
+
+from visuomotor_bringup.xarm5_interface import arm_azimuth, arm_plane_quat
+
+HOME, TILT = np.array([0.1493, 0.0, 0.6689]), -0.7792                 # HOME3 de la muñeca nueva (xarm5_wrist_v2_params.yaml)
+GRASP_XY, HOVER_Z, GRASP_Z = np.array([0.595, 0.094]), 0.32, 0.205     # punto de sujeción de la tijera provisoria; z de la brida
+
+rclpy.init()
+n = rclpy.create_node("check_ros_flow", parameter_overrides=[Parameter("use_sim_time", value=True)])
+state, grip, count, ok = [], [None], [0], []
+
+
+def now():
+    return n.get_clock().now().nanoseconds * 1e-9
+
+
+def on_state(m):
+    state.append((now(), m))
+
+
+def on_joints(_):
+    count[0] += 1
+
+
+def on_grip(m):
+    grip[0] = m.position[0]
+
+
+n.create_subscription(RobotMsg, "/xarm/robot_states", on_state, 200)
+n.create_subscription(JointState, "/xarm/joint_states", on_joints, 50)
+n.create_subscription(JointState, "/visuomotor/gripper_joint_states", on_grip, 10)
+pub = n.create_publisher(PoseStamped, "/target_frame", 10)
+pub_grip = n.create_publisher(Float64MultiArray, "/position_controller/commands", 10)
+
+
+def report(name, good, text):
+    ok.append(bool(good))
+    print(f"[{'OK ' if good else 'MAL'}] {name}: {text}", flush=True)
+
+
+def spin(seconds, action=None):
+    end, limit, nxt = now() + seconds, time.monotonic() + 60, 0.0
+    while now() < end and time.monotonic() < limit:
+        if action and now() >= nxt:
+            action()
+            nxt = now() + 0.05
+        rclpy.spin_once(n, timeout_sec=0.005)
+
+
+def call(name, timeout=60):
+    c = n.create_client(Trigger, "/xarm5_bridge/" + name)
+    if not c.wait_for_service(timeout_sec=15):
+        return False, "servicio no disponible"
+    f, end = c.call_async(Trigger.Request()), time.monotonic() + timeout
+    while not f.done() and time.monotonic() < end:
+        rclpy.spin_once(n, timeout_sec=0.02)
+    return (f.result().success, f.result().message) if f.done() else (False, "sin respuesta")
+
+
+def send(xyz, pitch, close):
+    p, o = PoseStamped(), arm_plane_quat(arm_azimuth(xyz), pitch, 0.0)
+    p.header.frame_id, p.header.stamp = "link_base", n.get_clock().now().to_msg()
+    p.pose.position.x, p.pose.position.y, p.pose.position.z = map(float, xyz)
+    q = p.pose.orientation
+    q.x, q.y, q.z, q.w = map(float, o)
+    pub.publish(p)
+    g = Float64MultiArray()
+    g.data = [-0.01 if close else 0.0] * 2
+    pub_grip.publish(g)
+
+
+def travel(a, b, pa, pb, seconds):
+    t0 = now()
+
+    def step():
+        u = min(1.0, (now() - t0) / seconds)
+        u = u * u * (3 - 2 * u)
+        send(a + (b - a) * u, pa + (pb - pa) * u, False)
+    spin(seconds, step)
+
+
+w = time.monotonic()
+while (now() == 0 or not state) and time.monotonic() - w < 30:
+    rclpy.spin_once(n, timeout_sec=0.05)
+if now() == 0 or not state:
+    sys.exit("no hay reloj de simulación o el driver no entrega estado: no se mueve nada")
+spin(0.5)
+state.clear()
+count[0], a, b = 0, now(), time.monotonic()
+spin(3)
+hz = len(state) / (now() - a)
+report("estado del driver", 90 < hz < 110, f"{hz:.0f} Hz simulados; la simulación va a {(now() - a) / (time.monotonic() - b):.2f} veces el tiempo real")
+good, msg = call("go_home1", 20)
+report("HOME1 bloqueada con el gripper", not good, msg[:80])
+good, msg = call("go_home3")
+report("HOME3", good, msg[:80])
+good, msg = call("arm")
+report("armar", good, msg[:80])
+hover, grasp = np.array([*GRASP_XY, HOVER_Z]), np.array([*GRASP_XY, GRASP_Z])
+state.clear()
+travel(HOME, hover, TILT, 0.0, 9.0)
+travel(hover, grasp, 0.0, 0.0, 3.0)
+spin(1.0, lambda: send(grasp, 0.0, False))
+m = state[-1][1]
+err = math.dist(grasp * 1000, m.pose[:3])
+t = np.array([s[0] for s in state])[::10]
+v = np.linalg.norm(np.diff(np.array([s[1].pose[:3] for s in state])[::10], axis=0), axis=1) / 1000 / np.maximum(np.diff(t), 1e-6)
+report("llega al punto de sujeción", err < 2.0 and m.err == 0, f"error {err:.2f} mm, velocidad máxima {v.max():.3f} m/s")
+spin(3.0, lambda: send(grasp, 0.0, True))
+g = grip[0]
+report("cierra sobre la herramienta", g is not None and -0.0085 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
+good, msg = call("disarm")
+report("desarmar", good, msg[:80])
+print(f"RESUMEN: {sum(ok)}/{len(ok)}", flush=True)
+rclpy.shutdown()
+sys.exit(0 if all(ok) else 1)

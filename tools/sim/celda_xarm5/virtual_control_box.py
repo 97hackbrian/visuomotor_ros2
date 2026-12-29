@@ -54,7 +54,7 @@ ERR_TOOL_COMM, ERR_JOINT_LIMIT, ERR_JOINT_SPEED = 19, 23, 24
 FB_MOTION_FINISH = 2
 
 # --- Cinemática nominal del XF1305 en el plano del brazo (r, z), en metros (URDF xarm5 de xarm_ros2) ---
-SHOULDER_Z, UPPER, FORE, WRIST = 0.267, (0.053, 0.2845), (0.0775, -0.3425), (0.076, -0.097)
+SHOULDER_Z, UPPER, FORE, WRIST = 0.267, (0.0535, 0.2845), (0.0775, -0.3425), (0.076, -0.097)
 # Límites del Hardware Manual v2.7.1 para el XF1305 (los mismos de xarm5_real_params.yaml), rad
 JOINT_LOWER = (-6.283185, -2.042035, -3.822271, -1.692969, -6.283185)
 JOINT_UPPER = (6.283185, 2.024582, 0.174533, 3.141593, 6.283185)
@@ -209,6 +209,15 @@ class VirtualControlBox:
                     c.sendall(struct.pack(">HHHBB", tid, prot, len(out) + 2, reg, st) + out)
                 except OSError:
                     return
+
+    def reset(self, q, drive_joint=0.0):
+        """Vuelve al estado de recién encendida en la pose ``q``, sin cortar las conexiones."""
+        with self.lock:
+            self.q, self.meas_q, self.meas_dq = list(q), list(q), [0.0] * 5
+            self.queue.clear()
+            self.active = self.servo_goal = None
+            self.mode, self.state, self.err, self.warn, self.mt_brake, self.mt_able = MODE_POSITION, 4, 0, 0, 0, 0
+            self.grip = self.grip_goal = self.meas_grip = G_OPEN - 1000.0 * drive_joint
 
     def close(self):
         self._alive = False

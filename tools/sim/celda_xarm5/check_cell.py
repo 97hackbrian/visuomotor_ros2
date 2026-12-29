@@ -10,7 +10,7 @@ import sys
 
 from isaacsim import SimulationApp
 
-app = SimulationApp({"headless": True})
+app = SimulationApp({"headless": True, "extra_args": ["--/app/player/useFixedTimeStepping=true"]})   # el paso lo fija el USD
 import numpy as np  # noqa: E402
 import omni.timeline  # noqa: E402
 import omni.usd  # noqa: E402

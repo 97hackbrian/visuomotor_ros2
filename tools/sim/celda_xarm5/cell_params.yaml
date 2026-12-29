@@ -32,6 +32,17 @@ celda:
     placa_superior: {x_m: [-0.33, 0.30], ancho_m: 0.54, z_superior_m: -0.008, espesor_m: 0.006, radio_esquina_m: 0.055}
     frente: {inicio_pendiente_x_m: 0.225, borde_superior_z_m: -0.098, borde_inferior_z_m: -0.25}
     caja_frontal: {x_m: [0.330, 0.392], centro_y_m: -0.005, ancho_lejos_m: 0.25, ancho_cerca_m: 0.185, alto_m: 0.055, z_superior_m: -0.004}  # Kinect
+  herramientas:                 # x, y en link_base; se reemplaza por las cinco escaneadas (docs/escaneo_3d/README.md)
+    - nombre: tijera_provisoria
+      usd: others/Pruning_shears/scene.usdc                  # la del mundo anterior: 21,4 x 9 x 1,8 cm con esta escala
+      escala: 0.0003
+      volteo_x_deg: 180.0
+      apoyo_z_m: 0.0105                                      # del origen a la mesa
+      posicion_xy_m: [0.62, 0.10]
+      giro_deg: 0.0                                          # 0 = hojas hacia el fondo de la mesa, como en las demos
+      punto_de_sujecion_m: [-0.025, -0.006, 0.0]             # entre los mangos, junto al eje: 6 cm de ancho (el gripper abre 8,9)
+      masa_kg: 0.20
+      friccion: 0.9
   luz: {temperatura_k: 6900, ambiente_intensidad: 170, techo_intensidad: 4300, techo_z_m: 2.7, tubos_xy_m: [[0.2, 0.9], [0.2, -0.9], [2.0, 0.9], [2.0, -0.9]]}
   tiempo: {fisica_hz: 120, imagenes_hz: 30}   # 30 imágenes/s como la D435i real; 4 pasos de física por imagen
 robot:
@@ -43,7 +54,12 @@ muneca:
   # Del ensamble XF1305_M.SLDASM del usuario (2026-12-29). Marco de la brida (xarm_tcp): z hacia fuera, x hacia la cámara.
   acople_espesor_m: 0.005
   gripper: {modelo: "xArm Gripper G1 (AG1011)", tcp_z_m: 0.177, punta_abierto_z_m: 0.167,   # 0,172 / 0,162 del URDF + acople
-            fuerza_maxima_n: 30}                                                             # Hardware Manual v2.7.1
+            fuerza_maxima_n: 30,                                                             # Hardware Manual v2.7.1
+            colores: {                              # foto del usuario (misc/gripper.jpge), con el mantel blanco de referencia
+              cuerpo: {rgb_lineal: [0.72, 0.72, 0.72], rugosidad: 0.15, brillo: 0.5},
+              negro: {rgb_lineal: [0.050, 0.046, 0.044], rugosidad: 0.5, brillo: 0.5},
+              almohadilla: {rgb_lineal: [0.36, 0.36, 0.36], rugosidad: 0.7, brillo: 0.3},
+              metal: {rgb_lineal: [0.40, 0.39, 0.37], rugosidad: 0.3, brillo: 0.8}}}
   cad_usd: celda_xarm5/piezas/acople_v2/XF1305_M.usd      # ensamble del usuario (new_partsv2.rar) convertido con cad2usd.py
   cad_origen_brida_mm: [0.0, 128.0, -187.6836]            # centro de la brida en el ensamble (mm, Y arriba)
   acople_color_rgb_lineal: [0.02, 0.02, 0.02]             # supuesto (negro); falta el color real de la impresión
@@ -60,3 +76,13 @@ muneca:
 control:
   firmware: "v2.5.1"            # el del brazo real; la caja virtual reporta el mismo
   robot_ip_simulado: "127.0.0.5"
+  puerto: 502                   # el de la caja real; por ser < 1024 pide permiso (run_cell.sh lo da)
+  ms_min_por_paso: 2.0          # tiempo real mínimo entre pasos de física: deja contestar a los nodos de ROS (tope 4x el tiempo real)
+camara_ros:                     # los mismos tópicos, marco y tamaño que realsense2_camera (d435i_camera_params.yaml)
+  tamano: [640, 480]
+  marco: camera_color_optical_frame
+  topico_color: /camera/camera/color/image_raw
+  topico_color_info: /camera/camera/color/camera_info
+  topico_profundidad: /camera/camera/aligned_depth_to_color/image_raw
+  topico_profundidad_info: /camera/camera/aligned_depth_to_color/camera_info
+  profundidad_rango_m: [0.17, 10.0]      # fuera de aquí la D435i no mide (0); hoja de datos, 640x480

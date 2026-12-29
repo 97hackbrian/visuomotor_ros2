@@ -76,6 +76,13 @@ def launch_setup(context, *args, **kwargs):
     start_driver = _as_bool(LaunchConfiguration("start_driver").perform(context)) and not simulate
     start_smoother = _as_bool(LaunchConfiguration("start_smoother").perform(context))
 
+    # Gemelo en Isaac Sim: la caja virtual usa una IP local (127.x) y todo va con el reloj de la simulación
+    sim_arg = LaunchConfiguration("use_sim_time").perform(context).strip()
+    sim_time = robot_ip.startswith("127.") if sim_arg == "" else _as_bool(sim_arg)
+    clock = {"use_sim_time": sim_time}
+    extra_file = LaunchConfiguration("extra_params_file").perform(context).strip()
+    extra = [extra_file] if extra_file else []
+
     overrides = {"dry_run": dry_run, "simulate_robot_state": simulate, "gripper_type": gripper_type,
                  "free_drive_enabled": free_drive}
     for speed_arg in ("max_linear_speed_m_s", "max_angular_speed_rad_s"):
@@ -100,6 +107,8 @@ def launch_setup(context, *args, **kwargs):
             parameters=[
                 xarm_default_params,   # valores por defecto del paquete oficial
                 params_file,           # superposición del proyecto (servicios habilitados, report_type, ...)
+                *extra,
+                clock,
                 {
                     "robot_ip": robot_ip,
                     "add_gripper": gripper_type == "xarm_gripper",
@@ -114,7 +123,7 @@ def launch_setup(context, *args, **kwargs):
             executable="pose_smoother.py",
             name="pose_smoother",
             output="screen",
-            parameters=[LaunchConfiguration("smoother_params_file").perform(context)],
+            parameters=[LaunchConfiguration("smoother_params_file").perform(context), clock],
         ))
 
     actions.append(Node(
@@ -125,6 +134,8 @@ def launch_setup(context, *args, **kwargs):
         emulate_tty=True,
         parameters=[
             params_file,
+            *extra,
+            clock,
             overrides,
         ],
     ))
@@ -149,7 +160,7 @@ def launch_setup(context, *args, **kwargs):
             executable="robot_state_publisher",
             name="xarm5_robot_state_publisher",
             output="screen",
-            parameters=[{"robot_description": robot_description}],
+            parameters=[{"robot_description": robot_description}, clock],
             remappings=[("joint_states", rd["joint_states_topic"])],
         ))
 
@@ -159,12 +170,13 @@ def launch_setup(context, *args, **kwargs):
             executable="xarm5_teleop_marker.py",
             name="xarm5_teleop_marker",
             output="screen",
-            parameters=[params_file],
+            parameters=[params_file, *extra, clock],
         ))
 
     mode = "DRY-RUN" if dry_run else "REAL (el brazo SE MOVERÁ tras ~/arm)"
     source = "SIMULADO (sin driver)" if simulate else (f"driver -> {robot_ip}" if start_driver else "driver externo")
-    summary = LogInfo(msg=f"[xarm5_real] modo={mode} | estado={source} | gripper={gripper_type}")
+    summary = LogInfo(msg=f"[xarm5_real] modo={mode} | estado={source} | gripper={gripper_type} | "
+                          f"reloj={'simulación (/clock)' if sim_time else 'sistema'}{' | extra=' + extra_file if extra else ''}")
     return [summary] + actions
 
 
@@ -175,6 +187,10 @@ def generate_launch_description():
         DeclareLaunchArgument("params_file", default_value=default_params,
                               description="YAML con secciones ufactory_driver, xarm5_bridge, xarm5_teleop_marker y xarm5_robot_description"),
         DeclareLaunchArgument("robot_ip", default_value="", description="IP del controlador ('' = YAML)"),
+        DeclareLaunchArgument("use_sim_time", default_value="",
+                              description="Reloj de la simulación ('' = solo si robot_ip es 127.x, la caja virtual de Isaac Sim)"),
+        DeclareLaunchArgument("extra_params_file", default_value="",
+                              description="YAML que se superpone al principal (p. ej. xarm5_wrist_v2_params.yaml)"),
         DeclareLaunchArgument("gripper_type", default_value="",
                               description="xarm_gripper | vacuum | none ('' = YAML)"),
         DeclareLaunchArgument("dry_run", default_value="", description="true = no se envían comandos ('' = YAML)"),

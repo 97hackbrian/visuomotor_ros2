@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 
 from build_cell import HERE, matte, yaml
 
@@ -57,6 +57,15 @@ def add_camera(stage, eef, m):
     cam.CreateHorizontalApertureOffsetAttr((w / 2 - k["cx"]) * f / k["fx"])
     cam.CreateVerticalApertureOffsetAttr((k["cy"] - h / 2) * f / k["fy"])
     cam.CreateClippingRangeAttr(Gf.Vec2f(0.01, 100.0))
+    # Los mismos intrínsecos como lente OpenCV: de aquí los toma camera_info (con la apertura sola daría el centro en w/2, h/2)
+    p, lens = cam.GetPrim(), "omni:lensdistortion:opencvPinhole:"
+    p.AddAppliedSchema("OmniLensDistortionOpenCvPinholeAPI")
+    p.CreateAttribute("omni:lensdistortion:model", Sdf.ValueTypeNames.Token).Set("opencvPinhole")
+    p.CreateAttribute(lens + "imageSize", Sdf.ValueTypeNames.Int2).Set(Gf.Vec2i(w, h))
+    for name in ("fx", "fy", "cx", "cy"):
+        p.CreateAttribute(lens + name, Sdf.ValueTypeNames.Float).Set(float(k[name]))
+    for name in ("k1", "k2", "p1", "p2", "k3", "k4", "k5", "k6", "s1", "s2", "s3", "s4"):
+        p.CreateAttribute(lens + name, Sdf.ValueTypeNames.Float).Set(0.0)
 
 
 def add_wrist(stage, eef, m, cad_rel, cad_path):
@@ -107,6 +116,60 @@ def add_gripper_physics(stage, m):
     return torque
 
 
+def mesh_parts(points, faces):
+    """Piezas sueltas de una malla de triángulos: etiqueta por cara (los vértices repetidos se unen por posición)."""
+    _, w = np.unique(np.round(points / 1e-5).astype(np.int64), axis=0, return_inverse=True)
+    f = w.reshape(-1)[faces]
+    label = np.arange(w.max() + 1)
+    while True:                                                   # propaga la etiqueta menor hasta que no cambia
+        low = label[f].min(1)
+        new = label.copy()
+        np.minimum.at(new, f.ravel(), np.repeat(low, 3))
+        new = new[new]
+        if (new == label).all():
+            return label[f[:, 0]]
+        label = new
+
+
+def paint_gripper(stage, eef, colors):
+    """Colores del gripper real (foto del usuario): cuerpo blanco brillante, dedos y brazos negros, almohadillas gris claro y
+    rodamientos metálicos. La malla del URDF es una sola por eslabón, así que se separa por piezas."""
+    root = "/xarm5_gripper/Materiales"
+    mats = {k: matte(stage, f"{root}/gripper_{k}", c["rgb_lineal"], c["rugosidad"], c.get("brillo", 0.5)) for k, c in colors.items()}
+    count = dict.fromkeys(mats, 0)
+    links = {p.GetName(): p for p in Usd.PrimRange(stage.GetPrimAtPath(eef)) if p.HasAPI(UsdPhysics.RigidBodyAPI)}
+    for link, visual in [("xarm_gripper_base_link", "base_link")] + [(n, n) for n in links if n.endswith(("finger", "knuckle"))]:
+        v = links[link].GetChild(visual)
+        v.SetInstanceable(False)
+        mesh = next(UsdGeom.Mesh(q) for q in Usd.PrimRange(v) if q.IsA(UsdGeom.Mesh))
+        scale = UsdGeom.XformCache(0).GetLocalToWorldTransform(mesh.GetPrim()).GetRow3(0).GetLength()
+        pts = np.array(mesh.GetPointsAttr().Get(), float) * scale          # metros
+        faces = np.array(mesh.GetFaceVertexIndicesAttr().Get()).reshape(-1, 3)
+        lab = mesh_parts(pts, faces)
+        ids, sizes = np.unique(lab, return_counts=True)
+        groups = {}
+        for i in ids:
+            size = np.sort(np.ptp(pts[faces[lab == i]].reshape(-1, 3), axis=0)) * 1000
+            if visual == "base_link":
+                kind = "cuerpo" if i == ids[sizes.argmax()] else "negro"
+            elif abs(size[-1] - 9.2) < 0.3 or (abs(size[0] - 9.2) < 0.3 and abs(size[1] - 9.2) < 0.3):
+                kind = "metal"                                    # rodamientos de 9,2 mm
+            elif visual.endswith("finger") and size[0] < 3.2 and size[1] > 25:
+                kind = "almohadilla"
+            else:
+                kind = "negro"
+            groups.setdefault(kind, []).append(np.flatnonzero(lab == i))
+            count[kind] += 1
+        api = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim())
+        api.Bind(mats["cuerpo" if visual == "base_link" else "negro"], UsdShade.Tokens.strongerThanDescendants if len(groups) == 1 else UsdShade.Tokens.weakerThanDescendants)
+        if len(groups) > 1:
+            for kind, parts in groups.items():
+                sub = api.CreateMaterialBindSubset(kind, Vt.IntArray.FromNumpy(np.sort(np.concatenate(parts)).astype(np.int32)))
+                UsdShade.MaterialBindingAPI.Apply(sub.GetPrim()).Bind(mats[kind])
+            api.SetMaterialBindSubsetsFamilyType(UsdGeom.Tokens.partition)
+    return count
+
+
 def set_initial_pose(stage, q):
     """El brazo aparece y arranca en ``q``: gira los eslabones y fija la posición y el objetivo de cada junta."""
     links = {p.GetName(): p for p in Usd.PrimRange(stage.GetPrimAtPath("/xarm5_gripper/Geometry")) if p.HasAPI(UsdPhysics.RigidBodyAPI)}
@@ -148,6 +211,7 @@ def main():
     add_wrist(stage, eef, m, "../" + str(cad.relative_to(out.parent.parent)), cad)
     add_camera(stage, eef, m)
     torque = add_gripper_physics(stage, m)
+    painted = paint_gripper(stage, eef, m["gripper"]["colores"])
     set_initial_pose(stage, r["pose_inicial_rad"])
     stage.GetRootLayer().Save()
     del stage
@@ -161,6 +225,7 @@ def main():
     tilt = math.degrees(math.atan2(rel[2, 0], -rel[2, 2]))
     print(f"brida en link_base: {e[3, :3].round(4).tolist()}  | cámara en la brida: {rel[3, :3].round(4).tolist()} inclinación {tilt:.2f}°")
     print(f"gripper: {m['gripper']['fuerza_maxima_n']} N -> par máximo {torque:.2f} N·m  | muñeca: {m['masa_acople_y_camara_kg']} kg")
+    print("piezas pintadas del gripper:", painted)
     print("escrito", out)
 
 

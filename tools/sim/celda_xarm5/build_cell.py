@@ -28,6 +28,8 @@ except ImportError:                                  # el Python de Isaac trae y
     sys.path += [str(Path(p).parent) for p in glob.glob("/isaac-sim/extscache/omni.cip.pip*/pip_prebundle/yaml")]
     import yaml
 
+from build_graph import add_camera_topics, add_control, find_camera  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -311,6 +313,38 @@ def build_markers(stage, markers_yaml, top, tex_dir, isaac_dir, margin):
         add_mesh(stage, f"/World/Marcadores/aruco_{mid}", pts, [4], [3, 2, 1, 0], mat, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
 
 
+def add_tool(stage, isaac_dir, t, top):
+    """Herramienta apoyada en la mesa: cuerpo rígido, colisión por partes y su punto de sujeción (marco que usa la tarea)."""
+    path = f"/World/Herramientas/{t['nombre']}"
+    g = UsdGeom.Xform.Define(stage, path)
+    g.AddTranslateOp().Set(Gf.Vec3d(*t["posicion_xy_m"], top + t["apoyo_z_m"]))
+    g.AddRotateZOp().Set(float(t["giro_deg"]))
+    UsdPhysics.RigidBodyAPI.Apply(g.GetPrim())
+    UsdPhysics.MassAPI.Apply(g.GetPrim()).CreateMassAttr(float(t["masa_kg"]))
+    m = UsdGeom.Xform.Define(stage, path + "/modelo")
+    m.AddRotateXOp().Set(float(t["volteo_x_deg"]))
+    m.AddScaleOp().Set(Gf.Vec3f(float(t["escala"])))
+    m.GetPrim().GetReferences().AddReference("./" + t["usd"])
+    grip = UsdShade.Material.Define(stage, "/World/Materiales/agarre")
+    phys = UsdPhysics.MaterialAPI.Apply(grip.GetPrim())
+    phys.CreateStaticFrictionAttr(float(t["friccion"]))
+    phys.CreateDynamicFrictionAttr(float(t["friccion"]) * 0.9)
+    phys.CreateRestitutionAttr(0.0)
+    n = 0
+    for p in Usd.PrimRange(m.GetPrim()):
+        if p.IsInstance():
+            p.SetInstanceable(False)
+    for p in Usd.PrimRange(m.GetPrim()):
+        if p.IsA(UsdGeom.Mesh):
+            UsdPhysics.CollisionAPI.Apply(p)
+            UsdPhysics.MeshCollisionAPI.Apply(p).CreateApproximationAttr("convexHull")
+            UsdShade.MaterialBindingAPI.Apply(p).Bind(grip, UsdShade.Tokens.weakerThanDescendants, "physics")
+            n += 1
+    assert n, f"{t['usd']} no trae mallas"
+    UsdGeom.Xform.Define(stage, path + "/punto_de_sujecion").AddTranslateOp().Set(Gf.Vec3d(*t["punto_de_sujecion_m"]))
+    return path
+
+
 def build_lights(stage, c):
     lz = c["luz"]
     dome = UsdLux.DomeLight.Define(stage, "/World/Luces/ambiente")
@@ -358,7 +392,8 @@ def main():
     ap.add_argument("--out", default="celda_xarm5.usda")
     a = ap.parse_args()
     isaac = Path(a.isaac_dir)
-    c = yaml.safe_load(Path(a.params).read_text())["celda"]
+    params = yaml.safe_load(Path(a.params).read_text())
+    c = params["celda"]
     if a.out == a.old_world:
         sys.exit("--out no puede ser el mundo anterior")
     tex = isaac / "celda_xarm5" / "texturas"
@@ -372,6 +407,8 @@ def main():
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     stage.SetTimeCodesPerSecond(float(c["tiempo"]["imagenes_hz"]))
+    stage.SetStartTimeCode(0)                         # sin un final lejano, la línea de tiempo se queda en 0
+    stage.SetEndTimeCode(1e8)
     world = UsdGeom.Xform.Define(stage, "/World")
     stage.SetDefaultPrim(world.GetPrim())
     UsdGeom.Scope.Define(stage, "/World/Materiales")
@@ -381,8 +418,13 @@ def main():
     build_base(stage, old, c, z0)
     top = build_table(stage, c, z0, tex, isaac)
     build_markers(stage, a.markers, top, tex, isaac, float(c["mesa"]["margen_papel_aruco_m"]))
+    for t in c["herramientas"]:
+        add_tool(stage, isaac, t, top)
     build_lights(stage, c)
     robot = add_robot(stage, isaac, a.robot, z0)
+    if robot:                                         # el control va dentro del USD: caja virtual y tópicos de la cámara
+        add_control(stage, "/World/xarm5", params["control"])
+        add_camera_topics(stage, find_camera(stage, "/World/xarm5"), params["camara_ros"])
     stage.GetRootLayer().Save()
     bb = UsdGeom.BBoxCache(0, ["default", "render"])
     for p in ("/World/BaseHusky", "/World/Mesa/mantel", "/World/Marcadores"):

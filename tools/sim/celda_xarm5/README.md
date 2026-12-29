@@ -1,0 +1,53 @@
+# Celda real del xArm5 en Isaac Sim
+
+El mundo copia la celda del laboratorio: xArm5 XF1305 con gripper AG1011, D435i en el acople de 18°, base tipo Husky, mesa blanca con
+los dos ArUco y el suelo del mundo anterior, en plano. El control va **dentro del USD**: el driver oficial de UFACTORY se conecta como
+al robot real, cambiando solo la IP. Plan y estado: `docs/plans/plan_gemelo_digital_celda_xarm5.md`.
+
+## Usarla
+
+```bash
+tools/sim/celda_xarm5/run_cell.sh gui --max-rtf 1.0      # con ventana, a tiempo real
+tools/sim/celda_xarm5/run_cell.sh headless               # sin ventana, lo más rápido que pueda
+tools/sim/celda_xarm5/run_cell.sh stop                   # o: log
+```
+
+En el contenedor de ROS, con el mismo `ROS_DOMAIN_ID` (42 si no se indica):
+
+```bash
+ros2 launch visuomotor_bringup xarm5_real.launch.py robot_ip:=127.0.0.5 dry_run:=false \
+    extra_params_file:=/ros/visuomotor_bringup/config/xarm5/xarm5_wrist_v2_params.yaml
+python3 tools/sim/celda_xarm5/check_ros_flow.py          # HOME3, aproximación al punto de sujeción y cierre del gripper
+```
+
+Con una IP `127.x`, el launch pasa todos los nodos al reloj de la simulación (`/clock`). Con el robot real nada cambia.
+
+## Qué se parece a lo real y qué no
+
+| Parte | En la simulación |
+|---|---|
+| Control | La caja virtual habla el protocolo de la real (puertos 502 y 30001–30003), con firmware v2.5.1. Falta: detección de colisión y rango cartesiano |
+| Cámara | Mismos tópicos, tamaño (640 × 480), 30 imágenes/s e intrínsecos que la D435i. Profundidad en milímetros, sin el ruido ni los huecos de la real. Falta el IMU |
+| Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real |
+| Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |
+| Colores | Mantel, base y gripper, ajustados con fotos reales. El color del acople es supuesto |
+| Herramienta | La tijera del mundo anterior, provisoria. Se reemplaza por las cinco escaneadas |
+
+## Rehacer el mundo
+
+Las medidas están en `cell_params.yaml`, cada una con su fuente. Dentro del contenedor de Isaac (tardan un segundo cada uno y no tocan
+otros USD):
+
+```bash
+bash usd_python.sh build_robot.py --isaac-dir <robo_imitate/xarm_bringup/isaac>
+bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup/config/realsense/table_markers.yaml
+```
+
+| Archivo | Para qué |
+|---|---|
+| `build_cell.py`, `build_robot.py`, `build_graph.py` | mundo, robot con la muñeca, y Node Graph |
+| `virtual_control_box.py`, `control_box_node.py`, `depth_mm_node.py` | caja de control y profundidad; se copian dentro del USD |
+| `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
+| `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
+
+Las piezas del CAD y el mundo quedan en `robo_imitate/xarm_bringup/isaac/` y no se versionan.
