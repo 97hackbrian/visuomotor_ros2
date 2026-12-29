@@ -219,11 +219,15 @@ class TeleopChecker(Node):
                        f"err={err:.5f} rad, pitch={pitch:.3f}")
         n_angle = len(self.stats()["set_servo_angle"])
         self.menu(HOME1, wait=1.5)
+        self.menu(HOME1, wait=3.0)               # con herramienta montada, el puente rechaza HOME1 (homes_blocked_with_tool)
+        home1_blocked = len(self.stats()["set_servo_angle"]) == n_angle
+        self.menu(HOME2, wait=1.5)
         first_only = len(self.stats()["set_servo_angle"]) == n_angle
-        self.menu(HOME1, wait=3.0)
+        self.menu(HOME2, wait=3.0)
         s = self.stats()
-        self.check("11. Menu in English, without 'home2 working pose'/'unwind'; 'Go to HOME1' (zero) needs 2 clicks",
-                   first_only and s["set_servo_angle"][-1:] == [[0.0, 0.0, 0.0, 0.0, 0.0]]
+        self.check("11. Menu in English, without 'home2 working pose'/'unwind'; HOME needs 2 clicks and HOME1 is blocked with a tool",
+                   first_only and home1_blocked
+                   and s["set_servo_angle"][-1:] == [[round(v, 3) for v in BR["home2_joints_rad"]]]
                    and not any("nwind" in x or "esenroll" in x or "solo desarmado" in x for x in titles)
                    and "Go to HOME1: zero / transport pose (double click)" in titles
                    and all(x.isascii() for x in titles), f"menu={titles}")

@@ -1,0 +1,158 @@
+"""Pruebas de la caja de control virtual del xArm5 (protocolo de red de UFACTORY), sin ROS, Isaac ni robot.
+
+Ejecutar:  python3 -m pytest tests/test_virtual_control_box.py -q
+"""
+import math
+import random
+import socket
+import struct
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/sim/celda_xarm5"))
+import virtual_control_box as V  # noqa: E402
+
+HOME3 = (-0.03414, -0.73289, -1.61376, 1.91852, -0.00825)
+
+
+class TestKinematics(unittest.TestCase):
+    def test_manufacturer_poses(self):
+        for q, xyz in (([0] * 5, (0.2065, 0.0, 0.112)), ([0, 0, 0, -math.pi / 2, 0], (0.2275, 0.0, 0.285))):
+            for a, b in zip(V.forward(q)[:3], xyz):
+                self.assertAlmostEqual(a, b, places=6)
+
+    def test_home3_close_to_real_arm(self):
+        """El brazo real tiene su propia calibración: la cinemática nominal queda a < 10 mm (medido: 0,1500 / 0 / 0,7500)."""
+        self.assertLess(math.dist(V.forward(HOME3)[:3], (0.150, 0.0, 0.750)), 0.010)
+
+    def test_round_trip(self):
+        random.seed(0)
+        n = 0
+        while n < 1500:
+            q = [random.uniform(-2.5, 2.5), random.uniform(-1.2, 1.2), random.uniform(-2.6, -0.2), random.uniform(-1.0, 2.8),
+                 random.uniform(-3, 3)]
+            f = V.forward(q)
+            if abs(q[1] + q[2] + q[3]) > 1.45 or f[2] < 0 or f[0] * math.cos(q[0]) + f[1] * math.sin(q[0]) < 0.12:
+                continue
+            n += 1
+            s = V.inverse(f, q)
+            self.assertIsNotNone(s)
+            for a, b in zip(q, s):
+                self.assertAlmostEqual(a, b, places=6)
+
+    def test_unreachable(self):
+        self.assertIsNone(V.inverse((1.5, 0.0, 0.3, math.pi, 0.0, 0.0), HOME3))
+
+
+class TestProtocol(unittest.TestCase):
+    """Cliente mínimo con las tramas del SDK."""
+
+    def setUp(self):
+        self.box = V.VirtualControlBox(ip="127.0.0.1", serve=False)
+        self.box._listen(0, self.box._serve_control)
+        self.sock = socket.create_connection(self.box._socks[0].getsockname())
+        self.sock.settimeout(3.0)
+        self.tid = 0
+
+    def tearDown(self):
+        self.sock.close()
+        self.box.close()
+
+    def read(self):
+        head = b""
+        while len(head) < 6:
+            head += self.sock.recv(6 - len(head))
+        body = b""
+        while len(body) < struct.unpack(">H", head[4:6])[0]:
+            body += self.sock.recv(4096)
+        return struct.unpack(">H", head[:2])[0], body
+
+    def cmd(self, reg, payload=b""):
+        self.tid += 1
+        self.sock.sendall(struct.pack(">HHHB", self.tid, 2, len(payload) + 1, reg) + payload)
+        tid, body = self.read()
+        self.assertEqual((tid, body[0]), (self.tid, reg))
+        return body[1], body[2:]
+
+    def run_for(self, seconds, dt=0.004):
+        for _ in range(int(seconds / dt)):
+            self.box.step(dt)
+
+    def ready(self, mode):
+        self.cmd(V.MOTION_EN, bytes([8, 1]))
+        self.cmd(V.SET_MODE, bytes([mode]))
+        self.cmd(V.SET_STATE, b"\0")
+
+    def test_identifies_as_the_users_arm(self):
+        st, out = self.cmd(V.GET_VERSION)
+        self.assertTrue(out.startswith(b"5,5,XF1305,DC1305,v2.5.1"))
+        self.assertTrue(st & V.ST_NOT_READY)      # recién encendida: detenida
+
+    def test_joint_move_and_finish_notice(self):
+        self.ready(0)
+        self.cmd(V.SET_FEEDBACK_TYPE, bytes([V.FB_MOTION_FINISH]))
+        goal = (0.0, -0.5, -0.27, 1.02, 0.0)
+        st, _ = self.cmd(V.MOVE_JOINT, struct.pack("<10f", *goal, 0, 0, 1.0, 10.0, 0))
+        self.assertEqual(st, 0)
+        move_tid = self.tid
+        self.run_for(2.5)
+        tid, body = self.read()
+        self.assertEqual((tid, body[0], body[2], body[6]), (move_tid, 0xFF, V.FB_MOTION_FINISH, 0))
+        for a, b in zip(self.box.q, goal):
+            self.assertAlmostEqual(a, b, places=5)
+
+    def test_servo_cartesian_reaches_target(self):
+        self.ready(1)
+        x0 = V.forward(self.box.q)
+        for k in range(1, 81):
+            x = [a + (b - a) * k / 80 for a, b in zip(x0, (0.32, 0.08, 0.40, math.pi, 0.0, 0.2))]
+            st, _ = self.cmd(V.MOVE_SERVO_CART, struct.pack("<9f", x[0] * 1e3, x[1] * 1e3, x[2] * 1e3, *x[3:], 0, 0, 0))
+            self.assertEqual(st, 0)
+            self.run_for(0.05)
+        self.run_for(0.5)
+        self.assertLess(math.dist(V.forward(self.box.q)[:3], (0.32, 0.08, 0.40)), 1e-4)
+
+    def test_sudden_jump_gives_c24(self):
+        """Un salto grande de orientación en modo servo pide más velocidad articular que el límite: C24, como el brazo real."""
+        self.ready(1)
+        x = V.forward(self.box.q)
+        self.cmd(V.MOVE_SERVO_CART, struct.pack("<9f", x[0] * 1e3, x[1] * 1e3, x[2] * 1e3, math.pi, 0.0, 0.0, 0, 0, 0))
+        self.run_for(0.02)
+        self.assertEqual(self.cmd(V.GET_ERROR)[1][0], V.ERR_JOINT_SPEED)
+
+    def test_rejects_like_the_real_box(self):
+        move = struct.pack("<10f", 0, -0.5, -0.3, 1.0, 0, 0, 0, 1.0, 10.0, 0)
+        self.assertTrue(self.cmd(V.MOVE_JOINT, move)[0] & V.ST_INVALID)                 # motores apagados
+        self.ready(1)
+        self.assertTrue(self.cmd(V.MOVE_JOINT, move)[0] & V.ST_INVALID)                 # modo equivocado
+        self.ready(0)
+        self.cmd(V.MOVE_JOINT, struct.pack("<10f", 0, 3.0, -0.3, 1.0, 0, 0, 0, 1.0, 10.0, 0))
+        self.assertEqual(self.cmd(V.GET_ERROR)[1][0], V.ERR_JOINT_LIMIT)                 # C23
+        self.assertTrue(self.cmd(V.GET_STATE)[0] & V.ST_ERROR)
+        self.cmd(V.CLEAN_ERR)
+        self.assertEqual(self.cmd(V.GET_ERROR)[1][0], 0)
+
+    def gripper(self, func, addr, count, data=b""):
+        return self.cmd(V.RS485_RTU, bytes([9, 8, func]) + struct.pack(">HH", addr, count) + data)
+
+    def test_gripper(self):
+        self.gripper(0x10, V.G_ENABLE, 1, b"\x02" + struct.pack(">h", 1))
+        self.gripper(0x10, V.G_SPEED, 1, b"\x02" + struct.pack(">h", 1500))
+        self.gripper(0x10, V.G_TARGET, 2, b"\x04" + struct.pack(">i", 0))
+        self.run_for(2.0)
+        self.assertEqual(struct.unpack(">i", self.gripper(0x03, V.G_POS, 2)[1][4:8])[0], 0)
+        self.assertAlmostEqual(self.box.gripper_target(), 0.85)                         # drive_joint cerrado
+
+    def test_missing_gripper_gives_c19(self):
+        self.box.gripper_present = False
+        self.gripper(0x03, V.G_POS, 2)
+        self.assertEqual(self.cmd(V.GET_ERROR)[1][0], V.ERR_TOOL_COMM)
+
+    def test_report_sizes(self):
+        for frame, size in ((self.box._report_dev(), 135), (self.box._report_normal(), 145), (self.box._report_rich(), 417)):
+            self.assertEqual((len(frame), struct.unpack(">I", frame[:4])[0]), (size, size))
+
+
+if __name__ == "__main__":
+    unittest.main()

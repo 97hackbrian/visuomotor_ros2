@@ -35,8 +35,29 @@ import numpy as np
 
 ORIENTATION_MODES = ("top_down_yaw", "arm_plane", "fixed", "passthrough")
 GRIPPER_TYPES = ("xarm_gripper", "vacuum", "none")
+HOME_LABELS = ("HOME1", "HOME2", "HOME3")
 
 _MM_PER_M = 1000.0
+
+
+# ----------------------------------------------------------------------------------------------
+# HOME bloqueadas con herramienta montada
+# ----------------------------------------------------------------------------------------------
+def parse_blocked_homes(labels: Sequence[str]) -> Tuple[str, ...]:
+    """Valida ``homes_blocked_with_tool`` (las cadenas vacías se ignoran: [""] = ninguna)."""
+    out = tuple(str(v).strip().upper() for v in labels if str(v).strip())
+    unknown = [v for v in out if v not in HOME_LABELS]
+    if unknown:
+        raise ValueError(f"homes_blocked_with_tool: unknown {unknown}. Options: {HOME_LABELS}")
+    return out
+
+
+def home_blocked_reason(label: str, gripper_type: str, blocked: Sequence[str]) -> Optional[str]:
+    """Motivo del rechazo de una HOME con herramienta en la brida, o ``None`` si se puede ir."""
+    if gripper_type == "none" or label not in blocked:
+        return None
+    return (f"{label} REJECTED: it is blocked while a tool is mounted (gripper_type={gripper_type}): the tool would hit "
+            "the base or the table. Use ~/go_home3, or change homes_blocked_with_tool only after checking it by hand.")
 
 
 # ----------------------------------------------------------------------------------------------

@@ -188,6 +188,11 @@ xarm5_bridge:
     #   reporta pitch = J2+J3+J4 - 0.00052 y yaw = J1 - J5 + 0.00135 (desfases medidos el 2026-11-20 con go_home3).
     #   -> J4 = 0.04688 (pitch 0) y J5 = -0.01681 (yaw 0). Brida ~(0.219, 0.000, 0.117) m, herramienta hacia abajo.
     #   home3_joints_rad (anterior): [-0.01816, -0.00199, -0.04436, 0.04688, -0.01681]
+    # HOME que el puente RECHAZA con una herramienta montada (gripper_type distinto de "none"). HOME1 (todas las juntas a 0)
+    # deja la brida a z = 0.112 m mirando hacia abajo: la punta del gripper xArm (0.172 m, más 5 mm del acople de la D435i)
+    # quedaría ~6.5 cm por debajo del plano de montaje del brazo y chocaría con la base o la mesa. Decisión del usuario,
+    # 2026-12-29. [""] = no bloquear ninguna.
+    homes_blocked_with_tool: ["HOME1"]
     home_speed_rad_s: 0.35
     home_acc_rad_s2: 10.0
     home_timeout_s: 30.0

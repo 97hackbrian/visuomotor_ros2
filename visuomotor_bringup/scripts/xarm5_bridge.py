@@ -66,10 +66,12 @@ from visuomotor_bringup.xarm5_interface import (
     continuous_rpy,
     joints_near_limits,
     from_robot_pose,
+    home_blocked_reason,
     is_finite_pose,
     limit_angle_step,
     limit_step,
     linear_map,
+    parse_blocked_homes,
     project_arm_plane,
     project_orientation,
     quat_to_rpy,
@@ -287,6 +289,7 @@ class XArm5Bridge(Node):
         d("home_timeout_s", 30.0)
         d("home2_joints_rad", [0.0, 0.0, 0.0, -math.pi / 2.0, 0.0])
         d("home3_joints_rad", [0.0, 0.0, 0.0, 0.0, 0.0])
+        d("homes_blocked_with_tool", ["HOME1"])
         d("dof", 5)
         d("brake_check_enabled", True)
         d("brake_check_timeout_s", 2.0)
@@ -383,6 +386,7 @@ class XArm5Bridge(Node):
         self.home_timeout = float(g("home_timeout_s"))
         self.home2_joints = [float(v) for v in g("home2_joints_rad")]
         self.home3_joints = [float(v) for v in g("home3_joints_rad")]
+        self.homes_blocked_with_tool = parse_blocked_homes(g("homes_blocked_with_tool"))
         self.dof = int(g("dof"))
         self.brake_check_enabled = bool(g("brake_check_enabled"))
         self.brake_check_timeout_s = float(g("brake_check_timeout_s"))
@@ -596,6 +600,11 @@ class XArm5Bridge(Node):
         return self._go_joints(self.home3_joints, "HOME3", res)
 
     def _go_joints(self, joints, label: str, res):
+        blocked = home_blocked_reason(label, self.gripper_type, self.homes_blocked_with_tool)
+        if blocked is not None:
+            res.success, res.message = False, blocked
+            self.get_logger().error(blocked)
+            return res
         if self._free_drive:
             res.success, res.message = False, "Free-drive active: call ~/free_drive_off first."
             return res

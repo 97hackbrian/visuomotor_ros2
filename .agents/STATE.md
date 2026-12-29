@@ -1,6 +1,8 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-20 ~14:40 (revisión de terminología del informe final: título nuevo, DDPM/DDIM, crítico MLP y no ViT, regularización hacia la base y no imitación; figuras de poses Halton y de distancia TCP–objeto; conocimiento 26 §10. Antes, ~06:00: campaña DPPO en simulación cerrada e informe final completo; base de conocimientos, `context.md` 65–68, `AGENTS.md` §29, skills y ADR de CBM §19 al día; antes, 2026-12-14: los 7 T empaquetados en `deploy/jetson/models/`, Jetson y robot apagados, falta J0).
+> **Última actualización:** 2026-12-29 (rumbo nuevo del usuario: clonar la celda real del xArm5 en Isaac Sim para volver a
+> grabar datos en simulación; opción B de DPPO y velocidad de la simulación, en pausa). Antes, 2026-12-22: escritorio y portátil
+> sincronizados; informe y diapositivas de Ciencia de Datos entregados.
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -13,32 +15,25 @@
 
 ## 1. Qué corre ahora
 
-- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO; informe completo (2026-12-20 05:00).**
-  `informe_final_visuomotor_cd.tex` compila sin marcas `\pend` (entrega domingo 2026-12-20 12:00, límite 16:00).
-  - **Resultado en test (`experiments/rl_sim_v2/eval_v1/analysis_final/`):** ID 46/100 frente a base 30/100 (22 vs 6
-    discordantes; +16,0 pp, Newcombe 6,0–25,5; McNemar exacto p = 0,004, Holm 0,011); ood_near 2/100 frente a 2/98
-    (2 vs 2); ood_far 0/100 frente a 0/100. Tiempo en las 24 poses con éxito de ambos: sin diferencia (HL −1,6 s).
-  - **Falla de infraestructura:** la instancia 42 perdió la física desde ood_far_test_016 (17 fell, 10 dropped falsos,
-    1 sim_timeout, 1 éxito espurio). Los 29 episodios se repitieron con OK del usuario en 3 instancias nuevas
-    (`rl_test_rerun_d42/`, 29/29 time_limit); análisis principal con `rl_test_derived/eval_episodes_d42_rerun_merged.csv`,
-    exclusión como sensibilidad (`analysis_final_excl/`). `rl_test/` original intacto (sha 8f8c489e…).
-  - **Entrenamiento:** terminó el 2026-12-19 12:02:32 en la iteración 233 de 300 (plazo de las 12:00; extensión
-    descartada por el usuario). 431 episodios, 110 éxitos, 0 reanudaciones, código `f931be0`
-    (`experiments/rl_sim_v2/train_dppo_v7_sim_v2/`, README con la procedencia). `rl_state.pt` sigue en `practicas-Disc`
-    para reanudar desde `last/` después de la entrega.
-  - **Escena:** la base pasa de 9/30 a 25/30 en la escena reconstruida con la disposición de v7. DPPO no la mejora ahí
-    (23/29 vs 24/29) y en la actual gana 3 (12 vs 9, p = 0,51) (`eval_2x2_val/`). Parte de la ganancia puede ser
-    adaptación a la escena.
-  - **`practicas-Disc`:** cadena terminada, Isaac bajado, unidad `visuomotor-rl-supervisor` deshabilitada (04:49). Pendiente después de la entrega: poner su árbol al día con `main`, sin `git pull` directo porque
-    `rl_test/` y `chain_logs/` sin seguimiento chocan con lo que ya está en `main`.
-  - Siguiente, si se sigue: DPPO en la escena reconstruida o con variaciones de luz y fondo, más semillas, reanudar
-    desde `last/`.
-  - Configuración y registro completo de la campaña: conocimiento 26 (regiones `train_v2` 2:1 fijadas por el job con
-    `REGIONS`; el YAML sigue con `train_v1` por defecto).
-  - Salidas de prueba `smoke_dppo_v2_20261217` y `smoke2_dppo_v2_20261217` (lección 63): se borran con registro cuando
-    el usuario lo pida.
-  - `grasped` no mide agarre (conocimiento 25 §5). Atajo inicio-objeto de v7 (r = 0,975/0,941): limitación declarada.
-  - Temporal que se borra con registro (pendiente del OK): `datasets/_tmp_v7_done_fixed_stride10.zarr`.
+- **EN CURSO: la celda real clonada en Isaac Sim** (`docs/plans/plan_gemelo_digital_celda_xarm5.md`). xArm5 XF1305 + gripper
+  AG1011 + D435i en el acople nuevo + base Husky redimensionada + mesa blanca. Objetivo por ahora: solo el mundo tal cual, sin
+  validar modelos; después, datos nuevos en simulación y un modelo con la receta de T7. El procesamiento va en `practicas-Disc`.
+  - Medidas y fuentes: `tools/sim/celda_xarm5/cell_params.yaml`. CAD y fotos del usuario en `misc/` (privado, nunca a git).
+  - **Caja de control virtual** (`tools/sim/celda_xarm5/virtual_control_box.py`): habla el protocolo de la caja real; el driver
+    oficial y `xarm5_bridge` la manejan cambiando solo `robot_ip`. Probada sin Isaac; falta el Script Node del USD.
+  - `HOME1` bloqueada en el puente con herramienta montada (`homes_blocked_with_tool`).
+  - Escaneo de las 5 herramientas con la D435i: `docs/escaneo_3d/README.md` (flujo propuesto; faltan las órdenes `tools/scan/*`).
+  - Mundo anterior: respaldo de solo lectura en `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
+  - Decide el usuario: inclinación de la cámara en el acople (12° del CAD o 20°) y si la tarea nueva incluye agarrar.
+- **Velocidad de la simulación (a medias, 2026-12-29):** `experiments/rl_sim_v2/speed_probe/2026-12-29/README.md`.
+- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
+  Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
+  - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de
+    v7 la base ya logra 25/30 y DPPO no la mejora.
+  - `last/` con `rl_state.pt` está en los dos equipos: se puede reanudar cambiando `TRAIN_DEADLINE` e `ITERATIONS`.
+  - Opción B (DPPO desde la base en la escena reconstruida): aprobada el 2026-12-29 y puesta en pausa el mismo día.
+  - Se borran con registro cuando el usuario lo pida: `smoke_dppo_v2_20261217`, `smoke2_dppo_v2_20261217`. **No borrar**
+    `datasets/_tmp_v7_done_fixed_stride10.zarr`: tiene las acciones y estados completos de v7 (sirve sin el disco WD).
 - **Velocidad de la simulación (conocimiento 25 §7):** ~0,30–0,36× en headless y con ventana; un paso de física por
   cuadro y un hilo de render de Kit al 100 %; DLSS/eco/resolución no la cambian. Pasar a ≥ 1× (separar render y física,
   sincronizar controladores) queda para después del informe. Videos de la base (`experiments/rl_sim_v2/videos/2026-12-18/`):

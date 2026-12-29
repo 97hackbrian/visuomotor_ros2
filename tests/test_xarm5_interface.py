@@ -27,11 +27,13 @@ from visuomotor_bringup.xarm5_interface import (  # noqa: E402
     joints_near_limits,
     joints_with_bit_cleared,
     from_robot_pose,
+    home_blocked_reason,
     is_finite_pose,
     limit_angle_step,
     limit_step,
     linear_map,
     normalize_quat,
+    parse_blocked_homes,
     project_arm_plane,
     project_orientation,
     quat_to_matrix,
@@ -398,3 +400,29 @@ class TestReachLimit(unittest.TestCase):
             ReachLimit([0.1, 0.0, 0.267], [-0.076, 0.0, -0.097], 0.6)
         with self.assertRaises(ValueError):
             ReachLimit([0.0, 0.0, 0.267], [-0.076, 0.0, -0.097], 0.6, 0.7)
+
+
+class TestBlockedHomes(unittest.TestCase):
+    """HOME1 (todas las juntas a 0) se rechaza con una herramienta montada (decisión del usuario, 2026-12-29)."""
+
+    def test_home1_blocked_only_with_tool(self):
+        blocked = parse_blocked_homes(["HOME1"])
+        for tool in ("xarm_gripper", "vacuum"):
+            self.assertIn("HOME1 REJECTED", home_blocked_reason("HOME1", tool, blocked))
+            self.assertIsNone(home_blocked_reason("HOME2", tool, blocked))
+            self.assertIsNone(home_blocked_reason("HOME3", tool, blocked))
+        self.assertIsNone(home_blocked_reason("HOME1", "none", blocked))
+
+    def test_list_is_validated(self):
+        self.assertEqual(parse_blocked_homes([""]), ())
+        self.assertEqual(parse_blocked_homes([" home1 ", "HOME2"]), ("HOME1", "HOME2"))
+        with self.assertRaises(ValueError):
+            parse_blocked_homes(["HOME4"])
+
+    def test_yaml_blocks_home1_and_gripper_tip_would_hit(self):
+        import yaml
+        cfg = Path(__file__).resolve().parents[1] / "visuomotor_bringup/config/xarm5/xarm5_real_params.yaml"
+        br = yaml.safe_load(cfg.read_text())["xarm5_bridge"]["ros__parameters"]
+        self.assertIn("HOME1", parse_blocked_homes(br["homes_blocked_with_tool"]))
+        # Brida de HOME1 a 0.112 m mirando hacia abajo; gripper xArm 0.172 m + acople 0.005 m
+        self.assertLess(0.112 - 0.172 - 0.005, 0.0)

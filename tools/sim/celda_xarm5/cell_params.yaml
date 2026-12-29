@@ -1,0 +1,37 @@
+# Celda real del xArm5, medida para reproducirla en Isaac Sim (tools/sim/celda_xarm5/). Unidades: metros y grados.
+# Marco: link_base del xArm5 (x hacia la mesa, y a la izquierda, z arriba; z = 0 en la superficie de montaje del brazo).
+# "fuente" dice de dónde sale cada valor; "confirmar" = falta comprobarlo con cinta métrica.
+celda:
+  suelo:
+    z_m: -0.425                 # fuente: usuario, 2026-12-29 (del suelo a la base del brazo)
+    textura: "la de plane_2.usdc del mundo anterior (World/surface), sobre un plano sin relieve"   # pedido del usuario
+  mesa:
+    largo_x_m: 0.70             # fuente: usuario (70 x 74 cm); orientación: ortofoto y fotos IMG_20261123_*: 70 hacia adelante
+    ancho_y_m: 0.74
+    z_superior_m: 0.020         # fuente: ArUco triangulados con el robot (table_markers.yaml). Altura desde el suelo: 0.445 m; confirmar
+    borde_cercano_x_m: 0.400    # fuente: ortofoto de 24 demos de Free-Drive (0,399-0,406 en 7 cortes)
+    centro_y_m: -0.009          # fuente: ortofoto (bordes a +0,383 y -0,401 con el mantel)
+    elevacion_opcional_m: 0.104 # v9 y parte de Free-Drive se grabaron con la mesa elevada
+    color: blanco (mantel)
+  marcadores: visuomotor_bringup/config/realsense/table_markers.yaml     # ArUco 12 y 14, DICT_4X4_50, ~51 mm
+  base_husky:
+    chasis_largo_m: 0.71        # fuente: usuario
+    chasis_ancho_m: 0.51
+    total_largo_m: 0.86         # con ruedas; fuente: usuario
+    total_ancho_m: 0.75
+    radio_rueda_m: 0.13         # fuente: usuario
+    distancia_entre_ejes_m: 0.60  # calculada: 0,86 - 2 x 0,13
+    frente_chasis_x_m: 0.38     # fuente: ortofoto (borde del panel amarillo). El brazo queda ~2,5 cm detrás del centro; confirmar
+    centro_y_m: -0.015          # fuente: ortofoto (panel amarillo de +0,227 a -0,255)
+    detalles: "chasis amarillo, placa superior negra con esquinas redondeadas, caja negra inclinada en el frente, llantas con tacos"
+muneca:
+  # Del ensamble XF1305_M.SLDASM del usuario (2026-12-29). Marco de la brida (xarm_tcp): z hacia fuera, x hacia la cámara.
+  acople_espesor_m: 0.005
+  gripper: {modelo: "xArm Gripper G1 (AG1011)", tcp_z_m: 0.177, punta_abierto_z_m: 0.167}   # 0,172 / 0,162 del URDF + acople
+  camara_color:
+    xyz_m: [0.1131, 0.0, -0.0183]   # el sensor de color queda en el plano de simetría de la garra
+    inclinacion_hacia_garra_deg: 12.0   # del CAD. Con 12° los dedos abiertos caen en la fila 468 de 480; con 20°, en la 377
+    intrinsecos_640x480: {fx: 606.76, fy: 606.48, cx: 321.99, cy: 254.72}     # D435i real (camera_info del dataset)
+control:
+  firmware: "v2.5.1"            # el del brazo real; la caja virtual reporta el mismo
+  robot_ip_simulado: "127.0.0.5"

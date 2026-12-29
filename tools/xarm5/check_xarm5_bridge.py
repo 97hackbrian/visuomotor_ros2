@@ -5,7 +5,7 @@ Requiere, en el mismo ROS_DOMAIN_ID:
   1) python3 tools/xarm5/fake_xarm_driver.py
   2) ros2 launch visuomotor_bringup xarm5_real.launch.py start_driver:=false start_smoother:=false dry_run:=false
 
-Luego:  python3 tools/xarm5/check_xarm5_bridge.py      (35 comprobaciones; código de salida 0 = todas OK)
+Luego:  python3 tools/xarm5/check_xarm5_bridge.py      (36 comprobaciones; código de salida 0 = todas OK)
 Los objetivos se publican directamente en /target_frame (entrada del puente).
 """
 
@@ -251,16 +251,25 @@ class Checker(Node):
 
         self.arm()
         modes_before = len(self.stats()["set_mode"])
-        refused = self.call(Trigger, "/xarm5_bridge/go_home1")
+        refused = self.call(Trigger, "/xarm5_bridge/go_home3")
         self.disarm()
         s = self.stats()
-        self.check("16. go_home1 rechazado estando armado; disarm vuelve a modo posición (0)",
+        self.check("16. go_home3 rechazado estando armado; disarm vuelve a modo posición (0)",
                    not refused.success and s["set_mode"][modes_before:][-1:] == [0], refused.message)
+        tool = BR["gripper_type"] != "none" and "HOME1" in BR["homes_blocked_with_tool"]
+        n_angle = len(self.stats()["set_servo_angle"])
         r = self.call(Trigger, "/xarm5_bridge/go_home1", timeout=BR["home_timeout_s"] + 10)
         s = self.stats()
-        self.check("17. go_home1 (HOME1 = cero UFACTORY) desarmado: set_servo_angle con home1_joints_rad",
-                   r.success and s["set_servo_angle"][-1] == [round(v, 3) for v in BR["home1_joints_rad"]],
-                   r.message)
+        if tool:
+            self.check("17a. go_home1 (cero UFACTORY) RECHAZADO con herramienta montada: no se envía movimiento",
+                       not r.success and "HOME1 REJECTED" in r.message and len(s["set_servo_angle"]) == n_angle, r.message)
+        else:
+            self.check("17a. go_home1 (cero UFACTORY) desarmado y sin herramienta: set_servo_angle con home1_joints_rad",
+                       r.success and s["set_servo_angle"][-1] == [round(v, 3) for v in BR["home1_joints_rad"]], r.message)
+        r = self.call(Trigger, "/xarm5_bridge/go_home2", timeout=BR["home_timeout_s"] + 10)
+        s = self.stats()
+        self.check("17b. go_home2 desarmado: set_servo_angle con home2_joints_rad",
+                   r.success and s["set_servo_angle"][-1] == [round(v, 3) for v in BR["home2_joints_rad"]], r.message)
 
         # --- Frenos (semántica SDK: bit 1 = freno liberado / motor habilitado) -------------------------
         all_axes = (1 << BR["dof"]) - 1

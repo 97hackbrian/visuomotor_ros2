@@ -1,0 +1,89 @@
+# Plan: la celda real clonada en Isaac Sim (xArm5 + gripper + D435i + base tipo Husky)
+
+Estado (2026-12-29): aprobado por el usuario, con las correcciones de esta versión. En pausa: opción B (DPPO en la escena
+reconstruida) y prueba de velocidad.
+
+## 1. Objetivo
+
+Un mundo igual a la celda real, en hardware y sobre todo en software, para **volver a grabar los datos en simulación** y
+entrenar un modelo nuevo con la receta de T7. El modelo debe funcionar en la simulación y, con el mismo flujo, en el robot.
+
+- **Ahora:** solo tener el mundo tal cual. No se valida T7 ni ningún modelo.
+- **T7 no se reutiliza:** nunca vio el gripper ni la cámara nueva. Se reutilizan su receta y su cadena de datos.
+- **Dónde:** el procesamiento va en `practicas-Disc`. Portátil: código, plan y captura con la D435i.
+- El mundo anterior queda intacto: respaldo de solo lectura (185 archivos con `SHA256SUMS`) en
+  `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`; se trabaja en `celda_xarm5_v0.usda`.
+
+## 2. Lo que ya está medido
+
+Valores y fuentes en `tools/sim/celda_xarm5/cell_params.yaml`.
+
+| Qué | Valor | Fuente |
+|---|---|---|
+| Mesa | 70 cm hacia adelante × 74 de ancho, borde a 40 cm del eje del brazo, centrada; altura calculada 44,5 cm | usuario + vista cenital de 24 demos con encoders + ArUco |
+| Base | chasis 71 × 51, total 86 × 75, ruedas de 13 cm de radio; suelo a 42,5 cm bajo el brazo; frente del chasis a ~38 cm | usuario + vista cenital |
+| Muñeca | el ensamble SolidWorks convierte completo (brazo, acople, D435i, gripper) | conversión de prueba |
+| Punta del gripper | 17,7 cm bajo la brida (5 mm son del acople) | CAD + URDF |
+| Cámara de color | a 11,3 cm del eje de la garra, centrada con ella e inclinada 12° | CAD |
+
+**Inclinación de la cámara.** Con 12° los dedos abiertos quedan en la fila 468 de 480: casi no se ven, ni el punto de
+agarre. Con 20° se ven enteros (fila 377) y la pinza ocupa poco. Conviene decidirlo antes de imprimir el acople. HOME3 se
+reajusta para que la mesa siga en cuadro.
+
+## 3. El robot clonado en software
+
+El USD lleva una **caja de control virtual** en su Node Graph. Habla el protocolo de red de la caja real (puertos 502 y
+30001–30003), así que en el equipo de ROS corre **lo mismo que con el robot**, cambiando solo la IP:
+
+```
+ros2 launch visuomotor_bringup xarm5_real.launch.py robot_ip:=127.0.0.5      # simulado
+ros2 launch visuomotor_bringup xarm5_real.launch.py robot_ip:=192.168.1.228  # real
+```
+
+```
+USD (Isaac)                                                    Equipo de ROS (sin cambios)
+OnPhysicsStep -> Script Node "caja de control" -> articulación   xarm_driver (oficial) -> xarm5_bridge -> pose_smoother -> policy_node
+Cámara D435i  -> mismos tópicos que realsense2_camera            recolector
+```
+
+- **Probado sin Isaac (2026-12-29):** el driver oficial reconoció `XF1305 v2.5.1` y recibió el estado a 100 Hz. El puente
+  rechazó HOME1, llegó a HOME3, se armó, siguió un objetivo (error 0,0 mm) y abrió y cerró el gripper.
+  Código: `tools/sim/celda_xarm5/virtual_control_box.py`; pruebas: `tests/test_virtual_control_box.py`.
+- **Ventaja:** el lazo rápido del brazo queda dentro de la simulación y avanza con su reloj. Es lo que faltaba para acelerarla
+  sin que el brazo se mueva distinto (`plan_flujo_sim_rapido_dp_dppo.md`, parte A).
+- **Falta:** meterla en el Script Node; detección de colisión; velocidad real del gripper; ajustar la cinemática a la
+  calibración del brazo (la nominal difiere 6 mm en HOME3; hay encoders y poses de 39 demos para ajustarla).
+- Isaac pide permiso para ejecutar Script Nodes: el lanzador ya lo concede.
+
+**HOME1 (todas las juntas a 0) queda bloqueada con herramienta:** la punta quedaría 6,5 cm por debajo del plano de montaje.
+Parámetro `homes_blocked_with_tool` del puente.
+
+## 4. Fases
+
+| Fase | Trabajo | Listo cuando |
+|---|---|---|
+| F0. Respaldo | Copia de solo lectura y clon | **Hecho** en la portátil; falta en el escritorio |
+| F1. Piezas | CAD a USD (`cad2usd.py`), en metros y con los ejes de la brida | Medidas ± 1 mm frente al CAD |
+| F2. Robot | xArm5 XF1305 y gripper articulados (URDF oficial), acople y D435i | La brida coincide con la cinemática del puente; el gripper abre y cierra |
+| F3. Ambiente | Husky redimensionada con ruedas sin deformar, suelo anterior en plano, mesa blanca, ArUco 12 y 14, luz | Medidas ± 5 mm |
+| F4. Software | Caja virtual en el Node Graph; tópicos de la D435i (color, profundidad, info, IMU) | El launch del robot real funciona cambiando la IP |
+| F5. Herramientas | Escaneo de las 5 (`docs/escaneo_3d/README.md`) | Diferencia ≤ 1 mm con calibre y visto bueno del usuario |
+| F6. Datos | Experto en simulación, a 20 Hz y con el formato del dataset real | Después de cerrar el mundo |
+| F7. Modelo | Receta de T7 con los datos nuevos; velocidad, DPPO e Isaac Lab | Después de F6 |
+
+F1–F4 avanzan con una tijera provisoria. F5 va en paralelo.
+
+## 5. Antes de usar el gripper en el robot real
+
+1. Subir el piso de la brida: hoy es 0,15 m y la punta quedaría bajo la mesa. Con 2 cm de margen, ≥ 0,22 m con la mesa baja
+   y ≥ 0,33 m con la elevada.
+2. Volver a identificar la carga (`fd_iden_payload.sh`; hoy 0,111 kg) y la posición de la cámara (`tools/xarm5/vio_gt/`).
+3. Unificar el umbral de cierre (−0,001 en el puente, −0,005 en la simulación).
+
+## 6. Riesgos
+
+- **Tamaño frente al gripper:** abre ~8,5 cm. El tanque del rociador y la canasta del recolector parecen más anchos: habrá que
+  tomarlos por el mango o el cuello.
+- **Imagen simulada frente a la real:** es el riesgo principal al pasar al robot. Se ataca con el escaneo, la luz ajustada a las
+  fotos y variación de luz y texturas en los datos.
+- El escritorio no es del usuario: cada fase terminada se copia a la portátil.

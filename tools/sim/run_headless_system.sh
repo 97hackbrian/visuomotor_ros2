@@ -336,7 +336,7 @@ if [ "$INSTANCES" -eq 1 ]; then
             export OMNI_KIT_ACCEPT_EULA=YES
             export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
             export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
-            export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\"
+            export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\" SIM_RENDER_HZ=\"${SIM_RENDER_HZ:-0}\" SIM_CAMERA_HZ=\"${SIM_CAMERA_HZ:-0}\" SIM_VIEWPORT=\"${SIM_VIEWPORT:-0}\"
             export VIEW_CAMERA=\"${VIEW_CAMERA:-0}\" VIEW_CAM_POS=\"${VIEW_CAM_POS:-}\" VIEW_CAM_TARGET=\"${VIEW_CAM_TARGET:-}\" VIEW_CAM_RES=\"${VIEW_CAM_RES:-}\"
             ${ISAAC_LAUNCH_CMD} \
                 --/app/omni.graph.scriptnode/enable_opt_in=false \
@@ -380,7 +380,7 @@ else
                 export OMNI_KIT_ACCEPT_EULA=YES
                 export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
                 export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
-                export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\"
+                export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\" SIM_RENDER_HZ=\"${SIM_RENDER_HZ:-0}\" SIM_CAMERA_HZ=\"${SIM_CAMERA_HZ:-0}\" SIM_VIEWPORT=\"${SIM_VIEWPORT:-0}\"
                 export VIEW_CAMERA=\"${VIEW_CAMERA:-0}\" VIEW_CAM_POS=\"${VIEW_CAM_POS:-}\" VIEW_CAM_TARGET=\"${VIEW_CAM_TARGET:-}\" VIEW_CAM_RES=\"${VIEW_CAM_RES:-}\"
                 ${ISAAC_LAUNCH_CMD} \
                     --/app/livestream/port=$((8211 + k - 1)) \
@@ -731,7 +731,7 @@ print(f'/ros/datasets/demonstrations_v{max_v + 1}.zarr')
                     export OMNI_KIT_ACCEPT_EULA=YES
                     export CAMERA_FRAME_SKIP=\"${CAMERA_FRAME_SKIP:-1}\"
                     export CAMERA_RESOLUTION=\"${CAMERA_RESOLUTION:-256x256}\" RENDER_PROFILE=\"${RENDER_PROFILE:-fast}\"
-                    export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\"
+                    export SPEED_PROBE=\"${SPEED_PROBE:-0}\" SPEED_PROBE_PERIOD_S=\"${SPEED_PROBE_PERIOD_S:-10}\" SPEED_PHASES=\"${SPEED_PHASES:-}\" SPEED_PHASE_S=\"${SPEED_PHASE_S:-60}\" SIM_RENDER_HZ=\"${SIM_RENDER_HZ:-0}\" SIM_CAMERA_HZ=\"${SIM_CAMERA_HZ:-0}\" SIM_VIEWPORT=\"${SIM_VIEWPORT:-0}\"
                     export VIEW_CAMERA=\"${VIEW_CAMERA:-0}\" VIEW_CAM_POS=\"${VIEW_CAM_POS:-}\" VIEW_CAM_TARGET=\"${VIEW_CAM_TARGET:-}\" VIEW_CAM_RES=\"${VIEW_CAM_RES:-}\"
                     ${ISAAC_LAUNCH_CMD} \
                         --/app/livestream/port=${c_port} \
