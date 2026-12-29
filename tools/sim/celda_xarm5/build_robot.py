@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Arma el robot de la celda: xArm5 XF1305 con gripper G1 (URDF oficial ya importado) y, en la muñeca, el acople y la D435i del
+CAD del usuario. Escribe ``celda_xarm5/robot/xarm5_gripper.usd``; no toca lo importado ni el CAD.
+
+Solo usa la biblioteca de USD (tarda un segundo). En el contenedor de Isaac:
+    bash usd_python.sh build_robot.py --isaac-dir /workspace/robo_imitate/xarm_bringup/isaac
+
+Todo sale de ``cell_params.yaml`` (secciones ``muneca`` y ``robot``): pose e inclinación de la cámara, intrínsecos, masas, fuerza del
+gripper y pose inicial. La raíz es link_base: x hacia la mesa, z arriba, metros.
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
+
+from build_cell import HERE, matte, yaml
+
+IMPORTED = "import/xarm5_1305_g1_celda/xarm5_1305_g1_celda.usda"
+CAD_ROOT = "/XF1305_M/XF1305_M/tn__aaa0ab9"
+FOLLOWERS = ("left_finger_joint", "left_inner_knuckle_joint", "right_outer_knuckle_joint", "right_finger_joint", "right_inner_knuckle_joint")
+KNUCKLE_ARM_M = 0.050          # brazo medio de la articulación al apretar: 0,042 m abierto y 0,054 m cerrado (URDF)
+
+
+def set_attr(prim, name, typ, value):
+    a = prim.GetAttribute(name)
+    (a if a else prim.CreateAttribute(name, typ)).Set(value)
+
+
+def camera_axes(tilt_deg):
+    """Ejes de la cámara USD (x derecha, y arriba, -z adelante) en el marco de la brida, inclinada hacia la garra."""
+    a = math.radians(tilt_deg)
+    forward = np.array([-math.sin(a), 0.0, math.cos(a)])
+    up = np.array([math.cos(a), 0.0, math.sin(a)])                # arriba de la imagen: se aleja de la garra
+    return np.cross(forward, up), up, -forward
+
+
+def add_camera(stage, eef, m):
+    c = m["camara_color"]
+    k, w, h = c["intrinsecos_640x480"], 640, 480
+    pivot = UsdGeom.Xform.Define(stage, eef + "/d435i_color")
+    pivot.AddTranslateOp().Set(Gf.Vec3d(*c["xyz_m"]))
+    cam = UsdGeom.Camera.Define(stage, eef + "/d435i_color/camera_color")
+    x, y, z = camera_axes(c["inclinacion_hacia_garra_deg"])
+    t = np.eye(4)
+    t[0, :3], t[1, :3], t[2, :3] = x, y, z
+    cam.AddTransformOp().Set(Gf.Matrix4d(*t.flatten().tolist()))
+    ha = 20.955
+    f = k["fx"] * ha / w
+    cam.CreateFocalLengthAttr(f)
+    cam.CreateHorizontalApertureAttr(ha)
+    cam.CreateVerticalApertureAttr(h * f / k["fy"])
+    cam.CreateHorizontalApertureOffsetAttr((w / 2 - k["cx"]) * f / k["fx"])
+    cam.CreateVerticalApertureOffsetAttr((k["cy"] - h / 2) * f / k["fy"])
+    cam.CreateClippingRangeAttr(Gf.Vec2f(0.01, 100.0))
+
+
+def add_wrist(stage, eef, m, cad_rel, cad_path):
+    """Acople y D435i del ensamble. CAD en mm con Y arriba; en la brida: x = -Z, y = +X, z = -Y."""
+    ox, oy, oz = m["cad_origen_brida_mm"]
+    g = UsdGeom.Xform.Define(stage, eef + "/cad_muneca")
+    g.AddTransformOp().Set(Gf.Matrix4d(0, .001, 0, 0, 0, 0, -.001, 0, -.001, 0, 0, 0, oz * .001, -ox * .001, oy * .001, 1))
+    cad = Usd.Stage.Open(str(cad_path))
+    names = [c.GetName() for c in cad.GetPrimAtPath(CAD_ROOT).GetChildren()]
+    pick = lambda key: next(n for n in names if key in n)
+    root = "/xarm5_gripper/Materiales"
+    UsdGeom.Scope.Define(stage, root)
+    mats = {"acople": matte(stage, root + "/acople", m["acople_color_rgb_lineal"], 0.6, 0.3),
+            "cuerpo": matte(stage, root + "/d435i_aluminio", (0.42, 0.43, 0.45), 0.35, 0.5),
+            "vidrio": matte(stage, root + "/d435i_frente", (0.004, 0.004, 0.005), 0.12, 0.5)}
+    for name, key, approx in (("acople", "wrist_support", "convexDecomposition"), ("d435i", "RealSense", "convexHull")):
+        comp = pick(key)
+        g = UsdGeom.Xform.Define(stage, f"{eef}/cad_muneca/{name}").GetPrim()
+        g.GetReferences().AddReference(cad_rel, f"{CAD_ROOT}/{comp}")
+        g.SetInstanceable(False)                                  # como instancia no admite ni material ni colisión propios
+        meshes = [q for q in Usd.PrimRange(g) if q.IsA(UsdGeom.Mesh)]
+        assert meshes, f"sin mallas en {comp}"
+        largest = max(meshes, key=lambda x: len(x.GetAttribute("points").Get()))
+        for q in meshes:
+            body = q == largest
+            mat = mats["acople"] if name == "acople" else mats["cuerpo" if body else "vidrio"]
+            UsdShade.MaterialBindingAPI.Apply(q).Bind(mat, UsdShade.Tokens.strongerThanDescendants)
+            if body:                                              # choca como en la realidad; el gripper ya trae las suyas
+                UsdPhysics.CollisionAPI.Apply(q)
+                UsdPhysics.MeshCollisionAPI.Apply(q).CreateApproximationAttr(approx)
+    prim = stage.GetPrimAtPath(eef)                               # el URDF no le da masa y PhysX pondría 1 kg
+    api = UsdPhysics.MassAPI.Apply(prim)
+    api.CreateMassAttr(float(m["masa_acople_y_camara_kg"]))
+    api.CreateCenterOfMassAttr(Gf.Vec3f(*m["centro_de_masa_m"]))
+    api.CreateDiagonalInertiaAttr(Gf.Vec3f(1.5e-4, 3.0e-4, 3.5e-4))
+
+
+def add_gripper_physics(stage, m):
+    for j in FOLLOWERS:                                           # el importador solo escribe el mimic de Newton; PhysX usa este
+        p = stage.GetPrimAtPath(f"/xarm5_gripper/Physics/{j}")
+        p.AddAppliedSchema("PhysxMimicJointAPI:rotX")
+        p.CreateRelationship("physxMimicJoint:rotX:referenceJoint").SetTargets([Sdf.Path("/xarm5_gripper/Physics/drive_joint")])
+        set_attr(p, "physxMimicJoint:rotX:referenceJointAxis", Sdf.ValueTypeNames.Token, "rotX")
+        set_attr(p, "physxMimicJoint:rotX:gearing", Sdf.ValueTypeNames.Float, -1.0)
+        set_attr(p, "physxMimicJoint:rotX:offset", Sdf.ValueTypeNames.Float, 0.0)
+    torque = 2 * float(m["gripper"]["fuerza_maxima_n"]) * KNUCKLE_ARM_M      # dos dedos movidos por un motor
+    set_attr(stage.GetPrimAtPath("/xarm5_gripper/Physics/drive_joint"), "drive:angular:physics:maxForce", Sdf.ValueTypeNames.Float, torque)
+    return torque
+
+
+def set_initial_pose(stage, q):
+    """El brazo aparece y arranca en ``q``: gira los eslabones y fija la posición y el objetivo de cada junta."""
+    links = {p.GetName(): p for p in Usd.PrimRange(stage.GetPrimAtPath("/xarm5_gripper/Geometry")) if p.HasAPI(UsdPhysics.RigidBodyAPI)}
+    for i, qi in enumerate(q, 1):
+        j = stage.GetPrimAtPath(f"/xarm5_gripper/Physics/joint{i}")
+        base = Gf.Quatd(j.GetAttribute("physics:localRot0").Get())
+        rot = base * Gf.Quatd(math.cos(qi / 2), 0, 0, math.sin(qi / 2))
+        a = links[f"link{i}"].GetAttribute("xformOp:orient")
+        a.Set(Gf.Quatf(rot) if a.GetTypeName() == Sdf.ValueTypeNames.Quatf else rot)
+        j.AddAppliedSchema("PhysicsJointStateAPI:angular")
+        set_attr(j, "state:angular:physics:position", Sdf.ValueTypeNames.Float, math.degrees(qi))
+        set_attr(j, "state:angular:physics:velocity", Sdf.ValueTypeNames.Float, 0.0)
+        set_attr(j, "drive:angular:physics:targetPosition", Sdf.ValueTypeNames.Float, math.degrees(qi))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--isaac-dir", required=True)
+    ap.add_argument("--params", default=str(HERE / "cell_params.yaml"))
+    ap.add_argument("--out", default="celda_xarm5/robot/xarm5_gripper.usd")
+    a = ap.parse_args()
+    p = yaml.safe_load(Path(a.params).read_text())
+    m, r = p["muneca"], p["robot"]
+    out = Path(a.isaac_dir) / a.out
+    cad = Path(a.isaac_dir) / m["cad_usd"]
+    for f in (out.parent / IMPORTED, cad):
+        if not f.is_file():
+            sys.exit(f"falta {f}")
+    tmp = out.with_name(out.stem + "_nuevo.usda")
+    tmp.unlink(missing_ok=True)
+    stage = Usd.Stage.CreateNew(str(tmp))
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    root = UsdGeom.Xform.Define(stage, "/xarm5_gripper").GetPrim()
+    stage.SetDefaultPrim(root)
+    root.GetReferences().AddReference("./" + IMPORTED)
+    root.GetVariantSets().GetVariantSet("Physics").SetVariantSelection("physx")
+    eef = next(str(q.GetPath()) for q in Usd.PrimRange(root) if q.GetName() == "link_eef")
+    add_wrist(stage, eef, m, "../" + str(cad.relative_to(out.parent.parent)), cad)
+    add_camera(stage, eef, m)
+    torque = add_gripper_physics(stage, m)
+    set_initial_pose(stage, r["pose_inicial_rad"])
+    stage.GetRootLayer().Save()
+    del stage
+    tmp.replace(out)
+
+    s = Usd.Stage.Open(str(out))
+    xc = UsdGeom.XformCache(0)
+    e = np.array(xc.GetLocalToWorldTransform(s.GetPrimAtPath(eef)))
+    c = np.array(xc.GetLocalToWorldTransform(s.GetPrimAtPath(eef + "/d435i_color/camera_color")))
+    rel = c @ np.linalg.inv(e)
+    tilt = math.degrees(math.atan2(rel[2, 0], -rel[2, 2]))
+    print(f"brida en link_base: {e[3, :3].round(4).tolist()}  | cámara en la brida: {rel[3, :3].round(4).tolist()} inclinación {tilt:.2f}°")
+    print(f"gripper: {m['gripper']['fuerza_maxima_n']} N -> par máximo {torque:.2f} N·m  | muñeca: {m['masa_acople_y_camara_kg']} kg")
+    print("escrito", out)
+
+
+if __name__ == "__main__":
+    main()

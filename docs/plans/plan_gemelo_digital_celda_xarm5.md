@@ -35,7 +35,12 @@ en su CAD antes de imprimir:
 - Se ven 54 mm de dedo abierto y 61 cerrado; la imagen tapada es 7,5 % y 6,3 %. El punto de agarre queda a 7° del borde inferior
   (con 12° quedaba a 1°).
 
-HOME3 se reajusta para que la mesa siga en cuadro.
+**HOME3 para la muñeca nueva:** con el de siempre, la cámara miraría casi en vertical y la mesa saldría cortada. El nuevo deja la
+cámara en la misma posición e inclinación que en las demos reales: brida en (0,149, 0, 0,669) m, inclinada 44,6° (juntas en
+`cell_params.yaml`). En el robot real se cambia solo al montar el acople.
+
+**Tarea de los datos nuevos (usuario, 2026-12-29):** aproximarse, como hasta ahora, y al llegar **cerrar el gripper en el punto de
+sujeción de la herramienta**. No incluye levantar. Cada herramienta necesita su punto de sujeción definido al escanearla.
 
 ## 3. El robot clonado en software
 
@@ -71,8 +76,8 @@ Parámetro `homes_blocked_with_tool` del puente.
 |---|---|---|
 | F0. Respaldo | Copia de solo lectura en los dos equipos | **Hecho** |
 | F1. Piezas | CAD a USD (`cad2usd.py`), en metros y con los ejes de la brida | **Hecho** en el escritorio; medidas iguales al CAD |
-| F2. Robot | xArm5 XF1305 y gripper articulados (URDF oficial), acople y D435i | La brida coincide con la cinemática del puente; el gripper abre y cierra |
-| F3. Ambiente | Husky redimensionada con ruedas sin deformar, suelo anterior en plano, mesa blanca, ArUco 12 y 14, luz (`build_cell.py` → `celda_xarm5.usda`) | **Primera versión hecha**: medidas exactas y ArUco a 5–7 píxeles de la foto real |
+| F2. Robot | xArm5 XF1305 y gripper articulados (URDF oficial), acople v2 y D435i (`build_robot.py`) | **Hecho**: brida a 0,5 mm de la cinemática del puente; sostiene la pose (0,004°), sigue objetivos a 0,5 rad/s con 0,2° de retraso y el gripper cierra en 1 s con 30 N (`check_cell.py`) |
+| F3. Ambiente | Husky redimensionada con ruedas sin deformar, suelo anterior en plano, mesa blanca, ArUco 12 y 14, luz (`build_cell.py` → `celda_xarm5.usda`) | **Primera versión hecha**, ya con el robot: medidas exactas, ArUco a 5–7 píxeles de la foto real y el mismo encuadre desde la muñeca |
 | F4. Software | Caja virtual en el Node Graph; tópicos de la D435i (color, profundidad, info, IMU) | El launch del robot real funciona cambiando la IP |
 | F5. Herramientas | Escaneo de las 5 (`docs/escaneo_3d/README.md`) | Diferencia ≤ 1 mm con calibre y visto bueno del usuario |
 | F6. Datos | Experto en simulación, a 20 Hz y con el formato del dataset real | Después de cerrar el mundo |

@@ -25,7 +25,11 @@
   - Escaneo de las 5 herramientas con la D435i: `docs/escaneo_3d/README.md` (flujo propuesto; faltan las órdenes `tools/scan/*`).
   - Mundo anterior: respaldo de solo lectura en `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
   - **Acople v2 a 18°** (decisión del usuario, 2026-12-29; se imprime de nuevo): CAD revisado y cargado en los parámetros.
-  - Mundo sin robot: `celda_xarm5.usda` (lo arma `build_cell.py`). Decide el usuario: si la tarea nueva incluye agarrar.
+  - **Mundo con robot listo** en los dos equipos: `celda_xarm5.usda` (`build_robot.py` + `build_cell.py`; física comprobada con
+    `check_cell.py`). HOME3 nuevo para la muñeca nueva. Sigue F4: caja de control y tópicos de la cámara en el Node Graph.
+  - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
+  - En el escritorio: F5, refinado del escaneo medido con datos sintéticos. Un splat en Isaac se mueve con su cuerpo rígido, pero no
+    proyecta sombra ni responde a la luz: el resultado principal será la malla con textura.
 - **Velocidad de la simulación (a medias, 2026-12-29):** `experiments/rl_sim_v2/speed_probe/2026-12-29/README.md`.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.

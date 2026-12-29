@@ -3,7 +3,7 @@
 
     cd /isaac-sim && ./python.sh render_cell.py MUNDO.usda SALIDA --shots shots.json
 ``shots.json``: lista de {"name", "size": [w, h], "K": [fx, fy, cx, cy], "T": 4x4 cámara óptica -> mundo (x derecha, y abajo, z
-adelante)} o {"name", "size", "fov_deg", "eye": [...], "target": [...]}. No guarda nada en el USD.
+adelante)}, {"name", "size", "fov_deg", "eye": [...], "target": [...]} o {"name", "size", "prim": ruta de una cámara del mundo}. No guarda nada en el USD.
 """
 import json
 import sys
@@ -28,6 +28,11 @@ stage.SetEditTarget(stage.GetSessionLayer())
 annots = []
 for i, s in enumerate(shots):
     w, h = s["size"]
+    if "prim" in s:                                   # cámara que ya está en el mundo (p. ej. la de la muñeca)
+        a = rep.AnnotatorRegistry.get_annotator("rgb")
+        a.attach(rep.create.render_product(s["prim"], (w, h)))
+        annots.append(a)
+        continue
     cam = UsdGeom.Camera.Define(stage, f"/World/CamarasPrueba/c{i}")
     f = 10.0
     if "K" in s:
