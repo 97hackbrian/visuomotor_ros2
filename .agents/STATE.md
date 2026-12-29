@@ -24,7 +24,8 @@
   - `HOME1` bloqueada en el puente con herramienta montada (`homes_blocked_with_tool`).
   - Escaneo de las 5 herramientas con la D435i: `docs/escaneo_3d/README.md` (flujo propuesto; faltan las órdenes `tools/scan/*`).
   - Mundo anterior: respaldo de solo lectura en `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
-  - Decide el usuario: inclinación de la cámara en el acople (12° del CAD o 16°, lo recomendado) y si la tarea nueva incluye agarrar.
+  - **Acople v2 a 18°** (decisión del usuario, 2026-12-29; se imprime de nuevo): CAD revisado y cargado en los parámetros.
+  - Mundo sin robot: `celda_xarm5.usda` (lo arma `build_cell.py`). Decide el usuario: si la tarea nueva incluye agarrar.
 - **Velocidad de la simulación (a medias, 2026-12-29):** `experiments/rl_sim_v2/speed_probe/2026-12-29/README.md`.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.

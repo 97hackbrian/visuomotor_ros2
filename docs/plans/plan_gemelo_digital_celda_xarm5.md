@@ -24,12 +24,18 @@ Valores y fuentes en `tools/sim/celda_xarm5/cell_params.yaml`.
 | Base | chasis 71 × 51, total 86 × 75, ruedas de 13 cm de radio; suelo a 42,5 cm bajo el brazo; frente del chasis a ~38 cm | usuario + vista cenital |
 | Muñeca | el ensamble SolidWorks convierte completo (brazo, acople, D435i, gripper) | conversión de prueba |
 | Punta del gripper | 17,7 cm bajo la brida (5 mm son del acople) | CAD + URDF |
-| Cámara de color | a 11,3 cm del eje de la garra, centrada con ella e inclinada 12° | CAD |
+| Cámara de color | a 11,1 cm del eje de la garra, centrada con ella e inclinada 18° | CAD (acople v2) |
 
-**Inclinación de la cámara (12° en el CAD; decide el usuario antes de imprimir; 18° es el máximo sensato).** Con 12° se ven los dedos, abiertos y cerrados,
-pero el punto de agarre queda a 1° del borde inferior. Recomendado: 16° (74° con la vertical). Se ven los dedos más completos, sin
-el cuerpo del gripper, la imagen tapada pasa de 1,4 % a 3,7 % y el punto de agarre queda a 5° del borde. HOME3 se reajusta para
-que la mesa siga en cuadro.
+**Inclinación de la cámara: 18° con la horizontal, 72° con la vertical (acople v2, decisión del usuario, 2026-12-29).** Revisado
+en su CAD antes de imprimir:
+
+- El STL coincide con la pieza y está cerrado. La cámara giró con el acople en el ensamble y nada choca.
+- Los dos tornillos M6 del gripper y los dos M3 de la cámara quedan en el mismo eje que los agujeros del acople. Los otros dos
+  agujeros de la placa no coinciden con nada en la brida ni en el gripper.
+- Se ven 54 mm de dedo abierto y 61 cerrado; la imagen tapada es 7,5 % y 6,3 %. El punto de agarre queda a 7° del borde inferior
+  (con 12° quedaba a 1°).
+
+HOME3 se reajusta para que la mesa siga en cuadro.
 
 ## 3. El robot clonado en software
 
@@ -80,6 +86,7 @@ F1–F4 avanzan con una tijera provisoria. F5 va en paralelo.
    y ≥ 0,33 m con la elevada.
 2. Volver a identificar la carga (`fd_iden_payload.sh`; hoy 0,111 kg) y la posición de la cámara (`tools/xarm5/vio_gt/`).
 3. Unificar el umbral de cierre (−0,001 en el puente, −0,005 en la simulación).
+4. Tornillos M6 del gripper 5 mm más largos: es lo que suma la placa del acople entre la brida y el gripper.
 
 ## 6. Riesgos
 
