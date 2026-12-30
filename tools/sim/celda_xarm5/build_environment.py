@@ -57,6 +57,7 @@ def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, 
     sun.CreateAngleAttr(0.6)
     sun.CreateColorAttr(Gf.Vec3f(1))
     sun.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(1, 0, 0, 0))
+    sun.GetPrim().CreateAttribute("visibleInPrimaryRay", T.Bool).Set(False)     # el sol que se ve es el de la foto del cielo
     sun.CreateVisibilityAttr("invisible")
     g1, g2 = B.matte(stage, "/World/Materiales/hoja_1", (0.09, 0.20, 0.035), 0.6, 0.3), B.matte(stage, "/World/Materiales/hoja_2", (0.17, 0.27, 0.06), 0.6, 0.3)
     s1, s2 = B.matte(stage, "/World/Materiales/hoja_seca_1", (0.33, 0.19, 0.06), 0.8), B.matte(stage, "/World/Materiales/hoja_seca_2", (0.42, 0.31, 0.10), 0.8)

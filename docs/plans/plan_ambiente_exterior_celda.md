@@ -3,7 +3,22 @@
 **Pedido del usuario:** el fondo de aire libre del mundo anterior y, al grabar demostraciones, cambios de iluminación, oclusiones, viento
 y un poco de polvo. Lo principal es la **iluminación**: el mundo anterior tenía una sola luz fija que hacía de sol.
 
-**Estado:** plan, con una prueba de factibilidad hecha. Nada está integrado todavía en `celda_xarm5.usda`.
+**Estado (2026-12-30): hecho A1–A6 en la portátil.** Probado: 16 ambientes sin imágenes quemadas, herramienta visible ≥ 81 %, misma
+semilla = misma imagen (2–3 niveles de diferencia, por hojas y nubes en movimiento), y la tarea completa con el robot en nivel 3 con la
+mesa corrida 7 cm (`check_ros_flow.py --semilla 7`: 8/8, 0,25 mm, 1,05 veces el tiempo real). Falta A7: 100 semillas, paquete y escritorio.
+
+**Decisiones del usuario (2026-12-30):**
+
+- Cielos nuevos: sí. Son 4 de Poly Haven (CC0): mediodía, campo con nubes, mañana y nublado.
+- **La cámara no se mueve.** En cambio, **la mesa se corre hasta 7 cm**, una vez por demostración. Hacia el robot casi no puede (0,5 cm):
+  tocaría la caja del frente de la base.
+- Mantel variable: sí. 25 % con luz de laboratorio: sí.
+- **Los ArUco se tapan al azar en cada demostración** (libre, a medias o del todo), también con luz de laboratorio.
+- El fondo debe coincidir con la luz de la escena. Se saca de cada cielo la dirección, el color y la fuerza de su sol
+  (`prepare_sky.py`) y con eso se alumbra: por eso ya no sale un fondo oscuro con la mesa a pleno sol.
+- No grabar demostraciones hasta tener las herramientas escaneadas.
+
+Uso: `/sim/ambiente/comando` con `{"semilla": 12, "escenario": "auto"}`; valores en `tools/sim/celda_xarm5/ambiente_params.yaml`.
 
 ## 1. Qué había y qué se probó
 
@@ -82,7 +97,7 @@ posiciones y semillas, para saber cuál falla y no solo el promedio. Entra con l
 **Reparto:** esto se hace en la portátil. El escritorio sigue con el escaneo. De su lista, el mantel y la luz (tarea 7) pasan a A2 y A6;
 conserva el ruido de la profundidad y el IMU (tarea 6).
 
-## 5. Decide el usuario
+## 5. Lo que se preguntó (respondido arriba)
 
 1. **Cielos:** solo el del mundo anterior, o sumar 3 o 4 más (mediodía, nublado) de una biblioteca libre. Recomendado: sumarlos; se
    revisa la licencia de cada uno antes de usarlo.

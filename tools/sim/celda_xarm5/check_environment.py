@@ -13,11 +13,12 @@ import time
 ap = argparse.ArgumentParser()
 ap.add_argument("world")
 ap.add_argument("out")
-ap.add_argument("--semillas", default="0:12")
+ap.add_argument("--semillas", default="0:12", help="rango a:b o lista a,b,c")
 ap.add_argument("--escenario", default="auto")
 ap.add_argument("--nivel", type=int, default=-1)
 ap.add_argument("--externa", action="store_true")
 ap.add_argument("--tiempo", action="store_true")
+ap.add_argument("--video", type=float, default=0.0, help="segundos por semilla: guarda la muñeca y la vista de afuera a 15 cuadros/s y no mide")
 a = ap.parse_args()
 from isaacsim import SimulationApp  # noqa: E402
 
@@ -48,7 +49,7 @@ with Usd.EditContext(stage, stage.GetSessionLayer()):
     from isaacsim.core.experimental.utils.semantics import add_labels
     for t in tools:
         add_labels(t, labels=["herramienta"], taxonomy="class")
-    if a.externa:
+    if a.externa or a.video:
         c = UsdGeom.Camera.Define(stage, "/World/CamaraDeAfuera")
         c.CreateFocalLengthAttr(20.0)
         UsdGeom.Xformable(c).AddTransformOp().Set(Gf.Matrix4d().SetLookAt(Gf.Vec3d(1.9, -2.1, 1.05), Gf.Vec3d(0.32, 0, 0.70), Gf.Vec3d(0, 0, 1)).GetInverse())
@@ -56,7 +57,7 @@ rp = rep.create.render_product(cam, (640, 480))
 seg = rep.AnnotatorRegistry.get_annotator("semantic_segmentation", init_params={"colorize": False})
 seg.attach(rp)
 ext = None
-if a.externa:
+if a.externa or a.video:
     ext = rep.AnnotatorRegistry.get_annotator("rgb")
     ext.attach(rep.create.render_product("/World/CamaraDeAfuera", (800, 600)))
 tl = omni.timeline.get_timeline_interface()
@@ -88,9 +89,22 @@ def lineal(im):
 ref = ask(0, "referencia", 0)
 cv2.imwrite(f"{a.out}/referencia.png", ref[:, :, ::-1])
 print("REF media", round(float(ref.mean()), 1), "| lineal", round(float(lineal(ref[4::12, 4::12]).mean()), 4), "| ArUco", sorted(np.ravel(D.detectMarkers(ref)[1]).tolist() if D.detectMarkers(ref)[1] is not None else []), flush=True)
-i0, i1 = map(int, a.semillas.split(":"))
+seeds = list(range(*map(int, a.semillas.split(":")))) if ":" in a.semillas else list(map(int, a.semillas.split(",")))
+i0 = seeds[0]
+if a.video:
+    n = 0
+    for s in seeds:
+        ask(s, a.escenario, a.nivel, 30)
+        for k in range(int(30 * a.video)):
+            app.update()
+            if k % 2 == 0:
+                w, o = G["_CAM"].color, np.asarray(ext.get_data())[:, :, :3]
+                cv2.imwrite(f"{a.out}/{n:05d}.jpg", np.hstack([w, cv2.resize(o, (640, 480))])[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 93])
+                n += 1
+        print("VIDEO", s, G["_AMB"].ep.escenario, G["_AMB"].ep.nivel, G["_AMB"].ep.cielo, flush=True)
+    seeds = []
 rows, hide = [], ("/World/Ambiente/sueltas", "/World/Ambiente/ramita", "/World/Ambiente/volando")
-for s in range(i0, i1):
+for s in seeds:
     im = ask(s, a.escenario, a.nivel)
     e, seen = G["_AMB"].ep, tool_pixels()
     state = [stage.GetPrimAtPath(p).GetAttribute("visibility").Get() for p in hide]
@@ -111,10 +125,11 @@ for s in range(i0, i1):
     if ext is not None:
         cv2.imwrite(f"{a.out}/s{s:03d}_ext.png", np.asarray(ext.get_data())[:, :, 2::-1])
 json.dump(rows, open(f"{a.out}/resumen.json", "w"), indent=1, ensure_ascii=False)
-x, y = ask(i0, a.escenario, a.nivel).astype(int), None
-ask(i0 + 1, a.escenario, a.nivel)
-y = ask(i0, a.escenario, a.nivel).astype(int)
-print("REPETIR misma semilla: diferencia media", round(float(np.abs(x - y).mean()), 2), "niveles; distinta semilla:", round(float(np.abs(x - ask(i0 + 1, a.escenario, a.nivel).astype(int)).mean()), 2), flush=True)
+if not a.video:
+    x, y = ask(i0, a.escenario, a.nivel).astype(int), None
+    ask(i0 + 1, a.escenario, a.nivel)
+    y = ask(i0, a.escenario, a.nivel).astype(int)
+    print("REPETIR misma semilla: diferencia media", round(float(np.abs(x - y).mean()), 2), "niveles; distinta semilla:", round(float(np.abs(x - ask(i0 + 1, a.escenario, a.nivel).astype(int)).mean()), 2), flush=True)
 if a.tiempo:
     seg.detach()
     if ext is not None:
