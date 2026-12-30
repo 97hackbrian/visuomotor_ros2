@@ -65,7 +65,7 @@ bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup
 | Archivo | Para qué |
 |---|---|
 | `build_cell.py`, `build_robot.py`, `build_graph.py` | mundo, robot con la muñeca, y Node Graph |
-| `virtual_control_box.py`, `control_box_node.py`, `depth_mm_node.py` | caja de control y profundidad; se copian dentro del USD |
+| `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py` | caja de control, cámara y ambiente; se copian dentro del USD |
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 

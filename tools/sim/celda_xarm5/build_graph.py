@@ -2,6 +2,7 @@
 
 ``/World/Control/robot``   en cada paso de física: caja de control del xArm5 (Script Node) y después el reloj ``/clock``.
 ``/World/Control/camara``  en cada imagen: color, info y profundidad con los tópicos de realsense2_camera.
+``/World/Control/ambiente``  cielo, luz, viento, oclusiones y mesa por demostración (build_environment.py).
 """
 from __future__ import annotations
 
@@ -74,7 +75,7 @@ def add_control(stage, robot_path, ctl):
          wires=[("execIn", "exec", "caja_de_control.execOut"), ("timeStamp", T.Double, "tiempo.simulationTime"), ("context", T.UInt64, "contexto.context")], pos=(700, 120))
 
 
-def add_camera_topics(stage, camera_path, cam):
+def add_camera_topics(stage, camera_path, cam, amb):
     g = make_graph(stage, "/World/Control/camara", "pipelineStageSimulation")
     w, h = cam["tamano"]
     node(stage, g, "imagen", "omni.graph.action.OnPlaybackTick", 2, execs=["tick"], pos=(0, 0))
@@ -85,15 +86,18 @@ def add_camera_topics(stage, camera_path, cam):
     base = [("execIn", "exec", "render.execOut"), ("renderProductPath", T.Token, "render.renderProductPath"), ("context", T.UInt64, "contexto.context")]
     common = [("frameId", T.String, cam["marco"]), ("resetSimulationTimeOnStop", T.Bool, False), ("useSystemTime", T.Bool, False)]
     for i, (name, kind, version, extra) in enumerate((
-            ("color", "ROS2CameraHelper", 3, [("type", T.Token, "rgb"), ("topicName", T.String, cam["topico_color"])]),
             ("color_info", "ROS2CameraInfoHelper", 1, [("topicName", T.String, cam["topico_color_info"])]),
             ("profundidad_info", "ROS2CameraInfoHelper", 1, [("topicName", T.String, cam["topico_profundidad_info"])]))):
         node(stage, g, name, f"isaacsim.ros2.bridge.{kind}", version, values=common + extra, wires=base, pos=(820, 180 * i - 120))
-    node(stage, g, "profundidad_mm", "omni.graph.scriptnode.ScriptNode", 2,          # el nodo de Isaac solo publica metros en 32FC1
-         values=[("script", T.String, (HERE / "depth_mm_node.py").read_text()), ("usePath", T.Bool, False),
-                 ("topico", T.String, cam["topico_profundidad"]), ("marco", T.String, cam["marco"]),
-                 ("rango_m", T.Double2, Gf.Vec2d(*cam["profundidad_rango_m"]))],
-         wires=[("execIn", "exec", "imagen.tick"), ("render", T.Token, "render.renderProductPath")], execs=["execOut"], pos=(820, 460))
+    a = amb["camara"]
+    node(stage, g, "camara_d435i", "omni.graph.scriptnode.ScriptNode", 2,             # color y profundidad como la cámara real
+         values=[("script", T.String, (HERE / "camera_node.py").read_text()), ("usePath", T.Bool, False), ("camara", T.String, camera_path),
+                 ("topico_color", T.String, cam["topico_color"]), ("topico_profundidad", T.String, cam["topico_profundidad"]),
+                 ("marco", T.String, cam["marco"]), ("rango_m", T.Double2, Gf.Vec2d(*cam["profundidad_rango_m"])),
+                 ("color_polvo", T.Double3, Gf.Vec3d(*amb["polvo"]["color_lineal"])), ("exposicion_base", T.Double, float(a["exposicion_base"])),
+                 ("objetivo_base", T.Double, float(a["objetivo_base"])), ("tau_exposicion_s", T.Double, float(a["tau_exposicion_s"])),
+                 ("tau_blancos_s", T.Double, float(a["tau_blancos_s"]))],
+         wires=[("execIn", "exec", "imagen.tick"), ("render", T.Token, "render.renderProductPath")], execs=["execOut"], pos=(820, 300))
 
 
 def find_camera(stage, robot_path):
