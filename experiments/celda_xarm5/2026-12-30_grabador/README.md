@@ -40,9 +40,11 @@ la carpeta de paso funcionaron igual en Docker rootless.
 | 2 | 1,08 y 0,57 | ~410 | 7,4 min | 24,3 GB (+19,5) | 3,3 GB, 4 % de uso |
 | 3 | 0,98, 1,00 y 0,58 | ~640 | 6 min | 28,9 GB (+24,2) | 5,8 GB, 5 % de uso |
 
-- Manda la CPU, no la GPU. Uno de los simuladores va siempre a la mitad: probablemente cae en los núcleos de eficiencia. Como el reparto de
-  demostraciones es fijo, ese marca el final. Con 20 demostraciones el arranque pesa: de punta a punta da ~170 por hora con 2 y ~200 con 3.
-- En 500 demostraciones la suma de la tabla es lo esperable, si el reparto no deja a uno esperando al lento.
+- Manda la CPU, no la GPU. En estas dos tandas uno de los simuladores fue a la mitad (probablemente en los núcleos de eficiencia) y, con el reparto
+  fijo de entonces, marcaba el final.
+- **Reparto por turnos (desde `deda118`):** cada simulador toma la siguiente demostración libre. 12 demostraciones con 3 simuladores: 2 min 14 s de punta a
+  punta, sin reintentos ni imágenes faltantes; hicieron 5, 4 y 3, a 0,71, 0,67 y 0,62 veces el tiempo real, ~530 por hora entre los tres.
+- La velocidad cambia de una tanda a otra: con 3 simuladores, contar con 530–640 por hora, más el arranque.
 
 ## Geometría auxiliar (T7) con datos simulados
 

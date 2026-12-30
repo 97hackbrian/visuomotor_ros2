@@ -25,7 +25,7 @@
     `docs/escaneo_3d/README.md`. Probado solo con datos sintéticos: falta la cámara real.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
-  - **Siguiente:** escaneo → 5 herramientas en la celda → `grabar.sh` (por hora: ~615 en la portátil con 2 simuladores, ~640 en el escritorio con 3;
+  - **Siguiente:** escaneo → 5 herramientas en la celda → `grabar.sh` (por hora: ~615 en la portátil con 2 simuladores, 530–640 en el escritorio con 3;
     `experiments/celda_xarm5/2026-12-30_grabador/`) → `build_sim_dataset.py` → `build_geometry_targets.py`. Aún sin datos ni entrenamiento, solo ensayos.
   - **Puente (2026-12-30):** al armar con algo agarrado ignoraba la orden de abrir el gripper. Corregido; llevarlo a la Jetson.
   - Reparto: la portátil lleva el mundo de la celda, el grabador y los push a GitHub; el escritorio, el refinado del escaneo. CAD, fotos y renders en `misc/`
