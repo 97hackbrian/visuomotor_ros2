@@ -1,0 +1,69 @@
+{
+ "marcador_en_A": {
+  "id": 0,
+  "tomas": 78,
+  "dispersion_mm": 0.31
+ },
+ "marcador_en_B": {
+  "id": 1,
+  "tomas": 81,
+  "dispersion_mm": 0.28
+ },
+ "espesor_pieza_mm": 3.2,
+ "icp": {
+  "fitness": 0.737,
+  "rmse_mm": 0.54,
+  "correccion_mm": 3.365,
+  "correccion_deg": 0.836
+ },
+ "pieza": {
+  "error_union_mm": {
+   "mediana": 0.169,
+   "p95": 0.232,
+   "max": 0.255
+  },
+  "error_giro_deg": 0.096,
+  "cotas_union": {
+   "largo": {
+    "exacta_mm": 211.23,
+    "reconstruida_mm": 211.86,
+    "error_mm": 0.63
+   },
+   "ancho": {
+    "exacta_mm": 84.2,
+    "reconstruida_mm": 84.13,
+    "error_mm": -0.07
+   },
+   "espesor": {
+    "exacta_mm": 17.67,
+    "reconstruida_mm": 17.96,
+    "error_mm": 0.29
+   }
+  }
+ },
+ "pieza+icp": {
+  "error_union_mm": {
+   "mediana": 0.427,
+   "p95": 1.529,
+   "max": 1.735
+  },
+  "error_giro_deg": 0.897,
+  "cotas_union": {
+   "largo": {
+    "exacta_mm": 211.18,
+    "reconstruida_mm": 211.87,
+    "error_mm": 0.7
+   },
+   "ancho": {
+    "exacta_mm": 83.93,
+    "reconstruida_mm": 83.87,
+    "error_mm": -0.05
+   },
+   "espesor": {
+    "exacta_mm": 17.67,
+    "reconstruida_mm": 19.0,
+    "error_mm": 1.33
+   }
+  }
+ }
+}

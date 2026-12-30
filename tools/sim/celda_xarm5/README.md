@@ -16,11 +16,14 @@ En el contenedor de ROS, con el mismo `ROS_DOMAIN_ID` (42 si no se indica):
 
 ```bash
 ros2 launch visuomotor_bringup xarm5_real.launch.py robot_ip:=127.0.0.5 dry_run:=false \
+    max_linear_speed_m_s:=0.15 max_angular_speed_rad_s:=1.0 \
     extra_params_file:=/ros/visuomotor_bringup/config/xarm5/xarm5_wrist_v2_params.yaml
 python3 tools/sim/celda_xarm5/check_ros_flow.py          # HOME3, aproximación al punto de sujeción y cierre del gripper
 ```
 
 Con una IP `127.x`, el launch pasa todos los nodos al reloj de la simulación (`/clock`). Con el robot real nada cambia.
+Las velocidades del launch son solo para la simulación: con los 0,05 m/s del YAML el recorrido de `check_ros_flow.py` no cabe en sus
+tiempos (5/7, error de 66 mm). No cambiar `xarm5_real_params.yaml`.
 
 ## Qué se parece a lo real y qué no
 

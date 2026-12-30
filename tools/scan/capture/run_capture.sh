@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Escaneo de herramientas con la D435i (docs/escaneo_3d/README.md, sección 5). Desde la raíz del repo, en la portátil.
+#
+#   tools/scan/capture/run_capture.sh build                      # imagen visuomotor_scan_capture:v1 (una vez, ~3 GB)
+#   tools/scan/capture/run_capture.sh replay <carpeta> [args]    # prueba sin cámara, con ventana
+#   tools/scan/capture/run_capture.sh camera                     # driver de la D435i con el perfil de escaneo (otra terminal)
+#   tools/scan/capture/run_capture.sh scan --tool rociador --peso-g 412 --cotas "largo=231.5" [args]
+#   tools/scan/capture/run_capture.sh join <pasada_A> <pasada_B> --espesor-mm <calibre> --out <carpeta>
+#   tools/scan/capture/run_capture.sh pdf                        # PDF de la pieza de unión (A4, 1:1)
+#
+# DDS local (dominio 0, solo esta máquina), como la recolección de demos. Los datos quedan en datasets/scans/ (fuera de git).
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+REPO="$PWD"
+IMG=visuomotor_scan_capture:v1
+CAM_IMG=visuomotor_ros2_vo:jazzy
+DDS=(-e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" -e ROS_LOCALHOST_ONLY=1
+     -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)
+X11=(-e DISPLAY="${DISPLAY:-:0}" -e QT_X11_NO_MITSHM=1 -v /tmp/.X11-unix:/tmp/.X11-unix:rw)
+[ -f "${XAUTHORITY:-$HOME/.Xauthority}" ] && X11+=(-v "${XAUTHORITY:-$HOME/.Xauthority}":/tmp/.Xauthority:ro -e XAUTHORITY=/tmp/.Xauthority)
+run() {  # contenedor desechable con GPU, red del host y el repo en /ros; archivos a nombre del usuario
+  docker run --rm -it --gpus all --net=host --ipc=host -u "$(id -u):$(id -g)" -e HOME=/tmp "${DDS[@]}" "${X11[@]}" \
+    -v "$REPO":/ros -w /ros "$@"
+}
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  build)  docker build -t "$IMG" tools/scan/capture ;;
+  replay) d="$(realpath "$1")"; shift
+          run -v "$d":/replay:ro "$IMG" bash -c "source /opt/ros/jazzy/setup.bash && python3 tools/scan/capture/scan_capture.py \
+            --tool prueba_replay --no-save --replay /replay --realtime --hold 3 $*" ;;
+  camera) docker run --rm -it --name visuomotor_scan_camera --net=host --ipc=host --privileged "${DDS[@]}" -e ROS_HOME=/tmp/.ros \
+            -v /dev:/dev:rw -v /sys:/sys:rw -v /dev/bus/usb:/dev/bus/usb:rw -v "$REPO":/ros:ro -w /ros "$CAM_IMG" \
+            bash -c "source /opt/ros/jazzy/setup.bash && ros2 run realsense2_camera realsense2_camera_node --ros-args \
+              -r __ns:=/camera -r __node:=camera --params-file /ros/visuomotor_bringup/config/realsense/d435i_scan_params.yaml" ;;
+  scan)   run "$IMG" bash -c "source /opt/ros/jazzy/setup.bash && python3 tools/scan/capture/scan_capture.py $(printf '%q ' "$@")" ;;
+  join)   run "$IMG" python3 tools/scan/capture/join_faces.py "$@" ;;
+  pdf)    mkdir -p datasets/scans; run "$IMG" python3 tools/scan/capture/make_face_piece.py --out datasets/scans/pieza_union_A4.pdf ;;
+  *) sed -n 2,10p "$0"; exit 1 ;;
+esac

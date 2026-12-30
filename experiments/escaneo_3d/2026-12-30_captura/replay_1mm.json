@@ -1,0 +1,52 @@
+{
+ "rendimiento": {
+  "ms_por_cuadro_mediana": 9.4,
+  "ms_por_cuadro_p95": 59.7,
+  "ms_integracion_mediana": 27.4,
+  "gpu_mib_pico_sobre_inicio": 3602.0,
+  "dispositivo_tsdf": "CUDA:0"
+ },
+ "escala_profundidad": {
+  "factor": 0.9992525755501137,
+  "desplazamiento_m": -7.76952586406085e-05,
+  "puntos": 835818,
+  "rango_z_m": [
+   0.16123227598517667,
+   0.5994586676532458
+  ],
+  "residuo_mm": 0.5251704234609375
+ },
+ "tomas_clave": 212,
+ "cobertura": 0.9583333333333334,
+ "contra_malla_exacta": {
+  "superficie": {
+   "precision_rec_a_gt_mm": {
+    "mediana": 0.182,
+    "p95": 2.146
+   },
+   "completitud_gt_a_rec_mm": {
+    "mediana": 0.24,
+    "p95": 5.561
+   },
+   "chamfer_sim_mediana_mm": 0.211,
+   "frac_gt_a_menos_de_1mm": 0.7395
+  },
+  "cotas": {
+   "largo": {
+    "exacta_mm": 211.28,
+    "reconstruida_mm": 211.82,
+    "error_mm": 0.54
+   },
+   "ancho": {
+    "exacta_mm": 84.0,
+    "reconstruida_mm": 83.94,
+    "error_mm": -0.06
+   },
+   "espesor": {
+    "exacta_mm": 17.67,
+    "reconstruida_mm": 17.3,
+    "error_mm": -0.37
+   }
+  }
+ }
+}
