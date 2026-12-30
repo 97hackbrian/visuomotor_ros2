@@ -159,6 +159,7 @@ xarm5_bridge:
     xarm_gripper_joint_name: "drive_joint"
     xarm_gripper_joint_open: 0.0        # objetivo/estado abierto (drive_joint)
     xarm_gripper_joint_closed: 0.85     # objetivo/estado cerrado; bajar (p. ej. 0.7) si aprieta demasiado
+    xarm_gripper_limit_tol: 0.05        # a menos de esto de un extremo, abierto o cerrado; en medio sujeta algo y la próxima orden se envía siempre
 
     # --- Posiciones de reposo del fabricante (servicios ~/go_home1 y ~/go_home2, solo desarmado) -------------
     # Modelo: UFACTORY xArm 5, código XF1305 ("XF13" en la caja), 5 GDL, 3 kg, 700 mm (controlador: DETAIL 5,5,XF1305).

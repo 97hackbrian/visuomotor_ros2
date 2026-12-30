@@ -13,6 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "visuomotor_bringup"))
 
 from visuomotor_bringup.xarm5_interface import (  # noqa: E402
+    gripper_known_state,
     GripperBinarizer,
     ReachLimit,
     WorkspaceLimits,
@@ -291,6 +292,16 @@ class TestUnitsAndGripper(unittest.TestCase):
         self.assertAlmostEqual(linear_map(0.85, 0.0, 0.85, 0.0, -0.01), -0.01)
         self.assertAlmostEqual(linear_map(0.425, 0.0, 0.85, 0.0, -0.01), -0.005)
         self.assertAlmostEqual(linear_map(2.0, 0.0, 0.85, 0.0, -0.01), -0.01)  # recortado
+
+
+
+class GripperKnownStateTest(unittest.TestCase):
+    def test_extremos_y_en_medio(self):
+        known = lambda p: gripper_known_state(p, 0.0, 0.85, 0.05)
+        self.assertIs(known(0.01), False)
+        self.assertIs(known(0.84), True)
+        self.assertIsNone(known(0.25))      # sujetando algo de 6 cm: más cerca de "abierto", pero no lo está
+        self.assertIsNone(known(0.60))
 
 
 if __name__ == "__main__":

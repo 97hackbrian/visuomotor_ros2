@@ -119,6 +119,7 @@ class FakeXArmDriver(Node):
                                 callback_group=cb)
         self.create_service(Trigger, "/fake_xarm/get_stats", self._get_stats, callback_group=cb)
         self.create_service(SetFloat32List, "/fake_xarm/set_joints", self._set_joints, callback_group=cb)
+        self.create_service(SetFloat32List, "/fake_xarm/set_gripper", self._set_gripper, callback_group=cb)
         self.create_service(SetInt16, "/fake_xarm/set_stuck_release_after", self._set_stuck_release_after,
                             callback_group=cb)
         ActionServer(self, GripperCommand, "/xarm_gripper/gripper_action", self._gripper_execute,
@@ -261,6 +262,12 @@ class FakeXArmDriver(Node):
             self.joints = [float(v) for v in req.datas[:self.dof]]
             if self.mode == 2 and self.fd_start_joints is not None:  # la "mano" parte de las juntas nuevas
                 self.fd_start_joints = list(self.joints)
+        res.ret = 0
+        return res
+
+    def _set_gripper(self, req, res):
+        """Deja el gripper donde quedaría al sujetar algo (posición en escala de drive_joint)."""
+        self.gripper = float(req.datas[0])
         res.ret = 0
         return res
 

@@ -5,7 +5,7 @@ Requiere, en el mismo ROS_DOMAIN_ID:
   1) python3 tools/xarm5/fake_xarm_driver.py
   2) ros2 launch visuomotor_bringup xarm5_real.launch.py start_driver:=false start_smoother:=false dry_run:=false
 
-Luego:  python3 tools/xarm5/check_xarm5_bridge.py      (36 comprobaciones; código de salida 0 = todas OK)
+Luego:  python3 tools/xarm5/check_xarm5_bridge.py      (37 comprobaciones; código de salida 0 = todas OK)
 Los objetivos se publican directamente en /target_frame (entrada del puente).
 """
 
@@ -208,6 +208,19 @@ class Checker(Node):
                        and abs(closed_state - BR["gripper_policy_closed_pos"]) < 1e-6
                        and abs(self.grip_state - BR["gripper_policy_open_pos"]) < 1e-6,
                        f"goals={s['gripper_goals']} estado_cerrado={closed_state} estado_abierto={self.grip_state}")
+
+            # Con una herramienta de 6 cm agarrada, la garra queda al 30 %: al volver a armar, "abrir" no se puede ignorar
+            self.call(Trigger, "/xarm5_bridge/disarm")
+            half = 0.3 * BR["xarm_gripper_joint_closed"]
+            self.call(SetFloat32List, "/fake_xarm/set_gripper", SetFloat32List.Request(datas=[half]))
+            self.spin_for(0.5)
+            self.arm()
+            n_goals = len(self.stats()["gripper_goals"])
+            self.spin_for(1.5, every=lambda: (self.target(*[v / 1000 for v in mid[:3]]),
+                                              self.pub_grip.publish(Float64MultiArray(data=[BR["gripper_policy_open_pos"]]))))
+            goals = self.stats()["gripper_goals"][n_goals:]
+            self.check("10b. Al armar con el gripper a medio cerrar, la orden de abrir se envía",
+                       goals == [BR["xarm_gripper_joint_open"]], f"órdenes tras armar={goals}")
 
         # Volver por etapas a la zona de trabajo de los checks siguientes (objetivos a z = 0.35)
         self.spin_for(5.0, every=lambda: self.target(0.30, 0.0, 0.35 + 0.5 * (z_top - 0.35)))

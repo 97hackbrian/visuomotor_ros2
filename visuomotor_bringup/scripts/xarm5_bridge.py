@@ -66,6 +66,7 @@ from visuomotor_bringup.xarm5_interface import (
     continuous_rpy,
     joints_near_limits,
     from_robot_pose,
+    gripper_known_state,
     home_blocked_reason,
     is_finite_pose,
     limit_angle_step,
@@ -298,6 +299,7 @@ class XArm5Bridge(Node):
         d("xarm_gripper_joint_name", "drive_joint")
         d("xarm_gripper_joint_open", 0.0)
         d("xarm_gripper_joint_closed", 0.85)
+        d("xarm_gripper_limit_tol", 0.05)
         d("home1_joints_rad", [0.0, 0.0, 0.0, 0.0, 0.0])
         d("home_speed_rad_s", 0.35)
         d("home_acc_rad_s2", 10.0)
@@ -395,6 +397,7 @@ class XArm5Bridge(Node):
         self.xarm_gripper_joint_name = g("xarm_gripper_joint_name")
         self.xarm_gripper_joint_open = float(g("xarm_gripper_joint_open"))
         self.xarm_gripper_joint_closed = float(g("xarm_gripper_joint_closed"))
+        self.xarm_gripper_limit_tol = float(g("xarm_gripper_limit_tol"))
         self.home1_joints = [float(v) for v in g("home1_joints_rad")]
         self.home_speed = float(g("home_speed_rad_s"))
         self.home_acc = float(g("home_acc_rad_s2"))
@@ -576,7 +579,9 @@ class XArm5Bridge(Node):
             self._last_cmd_time = 0.0
             self._target = None
             if measured_closed is not None:  # sincroniza el binarizador con el gripper real
-                self._gripper_closed_cmd = measured_closed
+                # None = quedó en medio (sujeta algo): la próxima orden se envía siempre, aunque sea "abrir"
+                self._gripper_closed_cmd = gripper_known_state(self._gripper_real_pos, self.xarm_gripper_joint_open,
+                                                               self.xarm_gripper_joint_closed, self.xarm_gripper_limit_tol)
                 self._gripper.closed = measured_closed
             self._armed = True
         msg = "ARMED" + (" (dry-run: no commands are sent)" if self.dry_run else " (servo mode, sending commands)")
@@ -1201,11 +1206,11 @@ class XArm5Bridge(Node):
             return
         if not self._armed:
             self.get_logger().info("Gripper command ignored: bridge disarmed.", throttle_duration_sec=2.0)
-            self._gripper.closed = self._gripper_closed_cmd
+            self._gripper.closed = bool(self._gripper_closed_cmd)
             return
         now = self._time()
         if now - self._last_gripper_send < self.gripper_min_interval:
-            self._gripper.closed = self._gripper_closed_cmd  # se reintentará con el próximo comando
+            self._gripper.closed = bool(self._gripper_closed_cmd)  # se reintentará con el próximo comando
             return
         self._gripper_closed_cmd = closed
         self._last_gripper_send = now

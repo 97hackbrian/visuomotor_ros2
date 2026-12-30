@@ -531,6 +531,17 @@ class GripperBinarizer:
         return self.closed
 
 
+def gripper_known_state(position: float, open_pos: float, closed_pos: float, tolerance: float) -> Optional[bool]:
+    """``False`` si el gripper está abierto del todo, ``True`` si está cerrado del todo y ``None`` si quedó en medio.
+
+    En medio casi siempre sujeta algo, y no se puede saber cuál fue la última orden: con una herramienta de 6 cm la garra queda al 30 % del
+    recorrido, más cerca de "abierta". Quien la use debe enviar la próxima orden, sea cual sea.
+    """
+    if abs(position - closed_pos) <= tolerance:
+        return True
+    return False if abs(position - open_pos) <= tolerance else None
+
+
 def linear_map(value: float, src_a: float, src_b: float, dst_a: float, dst_b: float) -> float:
     """Mapea linealmente ``value`` de ``[src_a, src_b]`` a ``[dst_a, dst_b]`` recortando al rango."""
     if abs(src_b - src_a) < 1e-12:
