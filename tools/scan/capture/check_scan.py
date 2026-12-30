@@ -39,6 +39,19 @@ def check_pass(d: Path, piece: bool, partial: bool):
         bad.append(f"la pieza de unión se ve en {0 if seen is None else seen[1]} tomas (mínimo {MIN['pieza']})")
     elif seen[2] > MIN["dispersion_mm"]:
         bad.append(f"la pose de la pieza varía {seen[2]:.2f} mm: ¿se movió o está arrugada?")
+    fixed = d / "correccion" / "informe.json"
+    if fixed.exists():
+        f = json.loads(fixed.read_text())
+        esc = f["escala_profundidad"]
+        if f["usadas"] < 0.8 * n:
+            bad.append(f"solo {f['usadas']} de {n} tomas con el tablero bien visto")
+        if f["error_px_puntos_aparte"] > 0.8:
+            warn.append(f"el tablero ajusta a {f['error_px_puntos_aparte']:.2f} px (normal: 0,3 a 0,5): ¿se movió la hoja?")
+        for k, v in f["pieza"].items():
+            if v["corrimiento_mm"] > 0.8 and piece:
+                bad.append(f"la pieza {'AB'[int(k)]} se corrió {v['corrimiento_mm']:.1f} mm durante la pasada")
+    elif (d / "calibracion.json").exists():
+        warn.append("falta corregir las poses: run_capture.sh check lo hace solo")
     if not 0.95 < esc["factor"] < 1.05 or esc.get("residuo_mm", 0) > MIN["residuo_mm"]:
         warn.append(f"escala de la profundidad {esc['factor']:.4f}, residuo {esc.get('residuo_mm', float('nan')):.2f} mm")
     files = sorted((d / "color").glob("*.png"))

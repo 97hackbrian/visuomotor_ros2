@@ -29,7 +29,11 @@ from scan_core import average_poses, rot_angle_deg  # noqa: E402
 
 
 def marker_poses(pass_dir: Path) -> dict:
-    """{id: (pose robusta, n, dispersión mm)} de los marcadores de la pieza vistos en una pasada."""
+    """{id: (pose robusta, n, dispersión mm)} de los marcadores de la pieza vistos en una pasada. Si la pasada está corregida (board_fit.py pass), la pose
+    ajustada con todas las tomas a la vez."""
+    fixed = pass_dir / "correccion" / "pieza.json"
+    if fixed.exists():
+        return {int(k): (np.array(v["T"]), v["tomas"], v["dispersion_mm"]) for k, v in json.loads(fixed.read_text()).items()}
     by_id: dict[int, list] = {}
     for fr in json.loads((pass_dir / "frames.json").read_text()):
           for k, T in fr.get("pieza_T_board_marker", {}).items():

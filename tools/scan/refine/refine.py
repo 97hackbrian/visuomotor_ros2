@@ -60,7 +60,13 @@ class Pasada:
         self.units = float(intr.get("depth_units_m", self.meta.get("unidades_profundidad_m", 0.001)))
         sc = self.meta.get("escala_profundidad", {})
         self.a, self.b = float(sc.get("factor", 1.0)), float(sc.get("desplazamiento_m", 0.0))
-        self.frames = json.loads((d / "frames.json").read_text())
+        c, self.remap = d / "correccion", None
+        self.corregida = (c / "frames.json").exists()            # board_fit.py pass: poses, escala y lente reales
+        if self.corregida:
+            sc, l = json.loads((c / "informe.json").read_text())["escala_profundidad"], json.loads((c / "lente.json").read_text())
+            self.a, self.b = float(sc["factor"]), float(sc["desplazamiento_m"])
+            self.remap = cv2.initUndistortRectifyMap(np.array(l["K"]), np.array(l["D"]), None, np.array(l["K_fabrica"]), (l["w"], l["h"]), cv2.CV_32FC1)
+        self.frames = json.loads(((c if self.corregida else d) / "frames.json").read_text())
         self.markers = marker_poses(d)
         self.T_A = np.eye(4)                                     # tablero de esta pasada -> tablero de la primera
         self.mapa_color = None                                   # ganancia RGB por píxel (color_cal), None = sin corregir
@@ -72,7 +78,9 @@ class Pasada:
         return z
 
     def color_crudo(self, i):
-        return cv2.imread(str(self.d / "color" / f"{i:05d}.png"))
+        """La foto; en una pasada corregida, sin la distorsión del lente y con los intrínsecos de fábrica, que son los de la profundidad alineada."""
+        c = cv2.imread(str(self.d / "color" / f"{i:05d}.png"))
+        return c if self.remap is None else cv2.remap(c, *self.remap, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
     def color(self, i):
         """BGR con el tinte de la cámara corregido (papel del tablero = sRGB 207 neutro), si hay corrección."""
@@ -99,7 +107,17 @@ def in_box(P, box):
 
 
 def unir(pasadas, thick, id_a, log):
+    """Lleva cada pasada al tablero de la primera. Si la carpeta trae ``union.json`` (tools/scan/capture/join_silhouettes.py: contorno de la herramienta en las
+    fotos), manda eso: la pieza de unión va pegada con masilla y puede ceder al dar vuelta la herramienta."""
     ref = pasadas[0]
+    fixed = ref.d.parent / "union.json"
+    if fixed.exists():
+        u = json.loads(fixed.read_text())
+        if all(p.d.name in u["T"] for p in pasadas):
+            for p in pasadas:
+                p.T_A = np.array(u["T"][p.d.name])
+                log[p.d.name] = {"union": u["metodo"], "error_mm": u.get("error_mm")}
+            return
     ia = max(ref.markers, key=lambda k: ref.markers[k][1])
     for p in pasadas[1:]:
         if not p.markers or not ref.markers:

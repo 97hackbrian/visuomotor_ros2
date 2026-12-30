@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
 import subprocess
 import sys
 import time
@@ -29,7 +30,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from scan_core import (Board, Coverage, DepthScaleEstimator, FacePiece, KeyframePolicy, KeyframeSelector, K_of,  # noqa: E402
-                       LiveTSDF, SessionWriter, grasp_from_fingers, lift_pixel, look_at, render_points)
+                       LiveTSDF, SessionWriter, grasp_from_fingers, lift_pixel, look_at, render_points, to_factory)
 
 REPO = HERE.parents[2]
 
@@ -67,10 +68,13 @@ class Pass:
         if not a.replay:
             meta["calibracion_nativa"] = app.src.native_calibration()
         meta["nota"] = a.nota
+        meta["calibracion_tablero"] = app.calib and str(app.calib)
         self.writer = SessionWriter(out, meta) if not a.no_save else None
         if self.writer:                                                              # mismo formato que la captura sintética
             (out / "intrinsics.json").write_text(json.dumps({"color": app.Kc, "depth": app.Kd,
                                                              "depth_units_m": app.src.depth_units_m}, indent=1))
+            if app.calib:
+                shutil.copy(app.calib, out / "calibracion.json")
         self.tsdf = LiveTSDF(voxel=a.voxel, device=a.device, roi=((-0.05, -0.05, -app.tool["altura_max_m"]), (0.40, 0.30, 0.005)))
         self.sel = KeyframeSelector(app.policy, app.target)
         self.cov = Coverage(app.target)
@@ -115,7 +119,7 @@ class Pass:
         self.pending = []
         fit = self.scale.fit()
         info = {"escala_profundidad": fit, "cobertura": self.cov.fraction(), "cobertura_conteo": self.cov.count,
-                "puntos_sujecion": self.grasps, "tomas_clave": self.keys, **(extra or {})}
+                "puntos_sujecion": self.grasps, "tomas_clave": self.keys, "camara": self.app.camera_settings, **(extra or {})}
         mesh = self.final_mesh = self.tsdf.mesh()
         if self.writer:
             import open3d as o3d
@@ -149,19 +153,28 @@ class App:
         self.board_cfg = type("B", (), {})()
         for k in ("squares_x", "squares_y", "square", "marker", "dictionary"):
             setattr(self.board_cfg, k, getattr(self.board, k))
+        self.calib = None
+        if not args.replay and args.calib != "no":                                   # mapa real de la hoja y lente (run_capture.sh calib)
+            found = [Path(args.calib)] if args.calib else sorted((REPO / "datasets/scans/_calibracion").glob("*/calibracion.json"))
+            if not found:
+                raise SystemExit("[escaneo] falta la calibración del tablero: run_capture.sh calib (o --calib no)")
+            self.calib = found[-1]
+            self.board.use_calibration(self.calib)
+            print(f"[escaneo] calibración del tablero: {self.calib}", flush=True)
         presets = yaml.safe_load((HERE / "herramientas.yaml").read_text())
         self.tool = presets.get(args.tool, presets["otra"])
         dmin, dmax = self.tool["distancia_m"]
-        self.policy = KeyframePolicy(dist_min=args.dist_min or dmin, dist_max=args.dist_max or dmax)
-        self.piece = FacePiece()
+        self.policy = KeyframePolicy(dist_min=args.dist_min or dmin, dist_max=args.dist_max or dmax, max_reproj_px=args.max_px)
+        self.piece = FacePiece(thickness=args.espesor_pieza_mm / 1000)
+        self.piece.lens = self.board.lens
         self.target = self.board.center + np.array([0, 0, -self.tool["punto_de_mira_m"]])
         m = args.scale_margin
         bw, bh = self.board.squares_x * self.board.square, self.board.squares_y * self.board.square
         self.board_size = (bw, bh)
         self.exclude_xy = ((m, m), (bw - m, bh - m))                                 # la herramienta va en el centro
-        self.camera_settings = {}
-        if not args.replay and not args.no_lock_camera:
-            self.camera_settings = lock_camera(self.src.node_handle(), args.camera_ns)
+        self.camera_settings = {} if args.replay or args.no_lock_camera or not args.headless else lock_camera(self, args.camera_ns)      # con ventana se fijan con el primer [P], ya apuntando a la herramienta
+        if not (args.replay or args.no_lock_camera or args.headless):                # la vez anterior la dejó en manual
+            set_camera(self.src.node_handle(), args.camera_ns, {"enable_auto_exposure": True, "enable_auto_white_balance": True})
         self.passes, self.grasp_clicks, self.first_mesh = [], [], None
         self.paused = not (args.replay or args.headless)                             # en vivo se empieza con [P], ya colocado
         self.grasp_frame, self.t_shot, self.n_panel = None, -1.0, 0
@@ -270,6 +283,18 @@ class App:
             if k == "q":
                 break
             if k == "p":
+                if self.paused and not (self.camera_settings or a.replay or a.no_lock_camera):
+                    view[:52] = (0, 90, 200)
+                    cv2.putText(view, "FIJANDO LUZ Y COLOR: no muevas la camara (10 s)", (16, 37), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 3, cv2.LINE_AA)
+                    cv2.imshow("escaneo", view)
+                    cv2.waitKey(50)
+                    try:
+                        self.camera_settings = lock_camera(self, a.camera_ns)                       # con lo que ve ahora
+                    except RuntimeError as e:
+                        print(f"[escaneo] {e}: apunta a la herramienta con el tablero a la vista y aprieta P otra vez", flush=True)
+                        set_camera(self.src.node_handle(), a.camera_ns, {"enable_auto_exposure": True, "enable_auto_white_balance": True})
+                        continue
+                    self.cur.sel.sharp_hist, self.cur.sel.prev = [], None
                 self.paused = not self.paused
             if k == "n":
                 self.next_pass()
@@ -279,7 +304,9 @@ class App:
                 self.grasp_mode, self.grasp_clicks, self.grasp_frame = True, [], (fr, T)
             if self.grasp_mode and len(self.grasp_clicks) >= 2:
                 gf, gT = self.grasp_frame
-                pts = [lift_pixel(u, v, self.cur.scale.correct(gf.depth_m), self.Kdm, gT) for u, v in self.grasp_clicks[:2]]
+                k = self.Kd["w"] / self.Kc["w"]                                       # clic en la foto -> píxel de la profundidad alineada
+                clicks = to_factory(np.array(self.grasp_clicks[:2]) / k, self.board.lens, self.Kcm) * k
+                pts = [lift_pixel(u, v, self.cur.scale.correct(gf.depth_m), self.Kdm, gT) for u, v in clicks]
                 if any(p is None for p in pts):
                     print("[escaneo] sin profundidad en un clic: repite [G]", flush=True)
                 else:
@@ -303,43 +330,13 @@ def input_label(i: int) -> str:
     return f"cara{i}"
 
 
-def lock_camera(node, ns: str, seconds: float = 2.0) -> dict:
-    """Fija exposición, ganancia y balance de blancos de la D435i en los valores automáticos actuales (color constante)."""
-    import rclpy
+def set_camera(node, ns: str, vals: dict):
+    """Escribe parámetros del driver, cada uno con el tipo que declara."""
     from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
     from rcl_interfaces.srv import SetParameters
-    rows = []
-    try:
-        from realsense2_camera_msgs.msg import Metadata
-        sub = node.create_subscription(Metadata, f"{ns}/color/metadata", lambda m: rows.append(json.loads(m.json_data)), 10)
-    except ImportError:
-        sub = None
-    t0 = time.time()
-    while time.time() - t0 < seconds:
-        time.sleep(0.05)
-    if sub is not None:
-        node.destroy_subscription(sub)
-    if not rows:
-        raise RuntimeError(f"sin metadatos en {ns}/color/metadata: no se puede fijar la exposición (obligatorio para el color)")
-    med = lambda k: float(np.median([r[k] for r in rows if k in r]))
-    vals = {"rgb_camera.enable_auto_exposure": False, "rgb_camera.enable_auto_white_balance": False,
-            "rgb_camera.exposure": int(round(med("actual_exposure"))), "rgb_camera.gain": int(round(med("gain_level"))),
-            "rgb_camera.white_balance": float(round(med("white_balance")))}
-    from rcl_interfaces.srv import GetParameters                                # usar el tipo que declara el driver
-    gcli = node.create_client(GetParameters, f"{ns}/get_parameters")
-    if gcli.wait_for_service(timeout_sec=5.0):
-        gf = gcli.call_async(GetParameters.Request(names=list(vals)))
-        t0 = time.time()
-        while not gf.done() and time.time() - t0 < 5.0:
-            time.sleep(0.05)
-        if gf.result() is not None:
-            for k, v in zip(list(vals), gf.result().values):
-                if v.type == ParameterType.PARAMETER_INTEGER:
-                    vals[k] = int(round(float(vals[k])))
-                elif v.type == ParameterType.PARAMETER_DOUBLE:
-                    vals[k] = float(vals[k])
-    cli = node.create_client(SetParameters, f"{ns}/set_parameters")
-    if not cli.wait_for_service(timeout_sec=5.0):
+    if not hasattr(node, "_set_camera"):
+        node._set_camera = node.create_client(SetParameters, f"{ns}/set_parameters")
+    if not node._set_camera.wait_for_service(timeout_sec=5.0):
         raise RuntimeError(f"sin servicio {ns}/set_parameters")
     req = SetParameters.Request()
     for k, v in vals.items():
@@ -350,16 +347,80 @@ def lock_camera(node, ns: str, seconds: float = 2.0) -> dict:
             pv.type, pv.integer_value = ParameterType.PARAMETER_INTEGER, v
         else:
             pv.type, pv.double_value = ParameterType.PARAMETER_DOUBLE, v
-        req.parameters.append(Parameter(name=k, value=pv))
-    fut = cli.call_async(req)
-    t0 = time.time()
+        req.parameters.append(Parameter(name=f"rgb_camera.{k}", value=pv))
+    fut, t0 = node._set_camera.call_async(req), time.time()
     while not fut.done() and time.time() - t0 < 5.0:
-        time.sleep(0.05)
+        time.sleep(0.01)
     res = fut.result()
     bad = [k for k, r in zip(vals, res.results if res else []) if not r.successful]
     if res is None or bad:
         raise RuntimeError(f"no se pudo fijar la cámara: {bad or 'sin respuesta'}")
-    print(f"[escaneo] cámara fija: {vals}", flush=True)
+
+
+def paper_bgr(color, board, K, target):
+    """Color del papel blanco del tablero (mediana de los bordes de los cuadros con marcador), o None si no se ve el tablero."""
+    T, _, _, _ = board.pose(cv2.cvtColor(color, cv2.COLOR_BGR2GRAY), K, at=target)
+    if T is None:
+        return None
+    c = np.array([m.mean(0) for m in board.markers3d.values()])
+    d = board.marker / 2 + (board.square - board.marker) / 4                      # a mitad de camino entre el marcador y el borde del cuadro
+    P = np.concatenate([c + [d, 0, 0], c - [d, 0, 0], c + [0, d, 0], c - [0, d, 0]])
+    Tc = np.linalg.inv(T)
+    q = np.round(cv2.projectPoints(P, cv2.Rodrigues(Tc[:3, :3])[0], Tc[:3, 3], *(board.lens or (K, None)))[0].reshape(-1, 2)).astype(int)
+    q = q[(q > 2).all(1) & (q[:, 0] < color.shape[1] - 3) & (q[:, 1] < color.shape[0] - 3)]
+    v = np.array([color[y - 1:y + 2, x - 1:x + 2].reshape(-1, 3).mean(0) for x, y in q])
+    g = v.max(1)
+    return np.median(v[g > np.percentile(g, 40)], 0) if len(v) > 20 else None       # sin los que tapa la herramienta o su sombra
+
+
+def lock_camera(app, ns: str, level=190.0) -> dict:
+    """Fija exposición, ganancia y balance de blancos de la D435i con el papel del tablero como referencia (color constante en todo el escaneo).
+
+    El driver no informa los valores automáticos (sin metadatos del kernel), así que se buscan: exposición de 10 ms, o 20 o 30 si falta luz (múltiplos de 10 ms:
+    sin franjas con la luz de red), la temperatura que deja el papel neutro (rojo = azul) y la ganancia que lo deja claro sin quemarlo (``level`` de 255)."""
+    node, src = app.src.node_handle(), app.src
+
+    def see(n=3, wait=0.30):
+        t_set, out = time.time(), []
+        for fr in src:
+            if time.time() - t_set > wait:
+                v = paper_bgr(fr.color, app.board, app.Kcm, app.target)
+                if v is not None:
+                    out.append(v)
+            if len(out) >= n:
+                return np.median(out, 0)
+            if time.time() - t_set > 3.0:
+                raise RuntimeError("no se ve el tablero")
+
+    set_camera(node, ns, {"enable_auto_exposure": False, "enable_auto_white_balance": False})
+    vals = {}
+
+    def search(lo, hi, steps, make, low):
+        """Bisección: ``low(papel)`` = el valor probado quedó corto."""
+        for _ in range(steps):
+            mid = (lo + hi) / 2
+            set_camera(node, ns, make(mid))
+            lo, hi = (mid, hi) if low(see()) else (lo, mid)
+        return (lo + hi) / 2
+
+    for exposure in (100, 200, 300):
+        vals["exposure"] = exposure
+        set_camera(node, ns, {"exposure": exposure, "gain": 32})
+        wb = search(2800, 6500, 5, lambda x: {"white_balance": float(round(x / 10) * 10)}, lambda p: p[2] < p[0])          # más temperatura = más cálido
+        vals["white_balance"] = float(round(wb / 10) * 10)
+        gain = search(0, 128, 6, lambda x: {"gain": int(round(x))}, lambda p: p.max() < level)
+        vals["gain"] = int(round(gain))
+        if gain <= 96:
+            break
+    vals.update(enable_auto_exposure=False, enable_auto_white_balance=False)
+    for _ in range(4):                                                               # la cámara está en la mano: el brillo cambia con la vista
+        set_camera(node, ns, vals)
+        got = see(5)
+        if abs(got.max() - level) < 15 or not 0 < vals["gain"] < 128:
+            break
+        vals["gain"] = int(np.clip(round(vals["gain"] + (level - got.max()) / 0.85), 0, 128))
+    vals["papel_bgr"] = [round(float(x), 1) for x in got]
+    print(f"[escaneo] cámara fija: {vals['exposure'] / 10:.0f} ms, ganancia {vals['gain']}, {vals['white_balance']:.0f} K; papel (RGB) {got[2]:.0f} {got[1]:.0f} {got[0]:.0f}", flush=True)
     return vals
 
 
@@ -383,6 +444,9 @@ def main():
     ap.add_argument("--nota", default="", help='texto libre para meta.json (p. ej. "con talco", "pieza en el mango")')
     ap.add_argument("--cotas", default="", help='cotas medidas con calibre, "largo=231.5,espesor_hoja=2.1" (mm)')
     ap.add_argument("--board", default=str(REPO / "visuomotor_bringup/config/realsense/charuco_board.yaml"))
+    ap.add_argument("--calib", default="", help="calibracion.json de board_fit.py; por defecto, la última. no = hoja plana y lente de fábrica")
+    ap.add_argument("--max-px", type=float, default=2.0, help="error de reproyección máximo del tablero; board_fit.py pass corrige después el resto")
+    ap.add_argument("--espesor-pieza-mm", type=float, default=3.0, help="espesor total de la pieza de unión, con papel")
     ap.add_argument("--camera-ns", default="/camera/camera")
     ap.add_argument("--qos", default="sensor", choices=("sensor", "reliable"), help="si se pierden cuadros grandes, probar reliable")
     ap.add_argument("--depth-w", type=int, default=1280)

@@ -60,6 +60,16 @@ class Board:
         self.corners3d = self.cv.getChessboardCorners()
         self.markers3d = {int(i): np.array(p, np.float64).reshape(4, 3) for i, p in zip(self.cv.getIds().ravel(), self.cv.getObjPoints())}
         self.center = np.array([self.squares_x * self.square / 2, self.squares_y * self.square / 2, 0.0])
+        self.lens = None                                                       # (K, distorsión) reales, si hay calibración
+
+    def use_calibration(self, path: str | Path):
+        """Mapa real de la hoja (ondas e impresión) y lente medidos con board_fit.py."""
+        import json
+        c = json.loads(Path(path).read_text())
+        P, n = np.array(c["puntos_m"], np.float64), len(self.corners3d)
+        self.corners3d = P[:n]
+        self.markers3d = {i: P[n + 4 * i:n + 4 * i + 4] for i in self.markers3d}
+        self.lens = (np.array(c["K"], np.float64), np.array(c["D"], np.float64))
 
     def pose(self, gray: np.ndarray, K: np.ndarray, min_markers: int = 4, at: np.ndarray | None = None, noise_px: float = 0.5):
         """-> (T_board_cam, puntos usados, error de reproyección en px, desviación esperada en ``at`` en m) o (None, 0, inf, inf).
@@ -69,6 +79,7 @@ class Board:
         medias puede dar esquinas falsas: se descartan los puntos que no concuerdan con el resto. Con pocos marcadores, todos a un
         lado, la reproyección sale bien y la pose no: por eso se devuelve cuánto puede correrse el punto ``at`` (el centro de la
         herramienta) con ``noise_px`` de ruido por esquina."""
+        K, D = self.lens or (K, None)
         cc, ci, mc, mi = self.detector.detectBoard(gray)
         ids = [] if mi is None else [(k, int(i)) for k, i in enumerate(mi.ravel()) if int(i) in self.markers3d]
         if len(ids) < min_markers:
@@ -82,10 +93,10 @@ class Board:
         img, obj = np.concatenate(img).astype(np.float64), np.concatenate(obj).astype(np.float64)
         keep = np.ones(len(img), bool)
         for _ in range(4):
-            ok, rv, tv = cv2.solvePnP(obj[keep], img[keep], K, None, flags=cv2.SOLVEPNP_ITERATIVE)
+            ok, rv, tv = cv2.solvePnP(obj[keep], img[keep], K, D, flags=cv2.SOLVEPNP_ITERATIVE)
             if not ok:
                 return None, 0, math.inf, math.inf
-            e = np.linalg.norm(cv2.projectPoints(obj, rv, tv, K, None)[0].reshape(-1, 2) - img, axis=1)
+            e = np.linalg.norm(cv2.projectPoints(obj, rv, tv, K, D)[0].reshape(-1, 2) - img, axis=1)
             new = e < max(1.0, 3.0 * float(np.median(e[keep])))
             if new.sum() < 0.7 * len(img) or (new == keep).all():
                 break
@@ -94,7 +105,7 @@ class Board:
         R, _ = cv2.Rodrigues(rv)
         Tcb = np.eye(4)
         Tcb[:3, :3], Tcb[:3, 3] = R, tv.ravel()
-        J = cv2.projectPoints(obj[keep], rv, tv, K, None)[1][:, :6]
+        J = cv2.projectPoints(obj[keep], rv, tv, K, D)[1][:, :6]
         X = (self.center if at is None else at).reshape(1, 3).astype(np.float64)
         D = np.zeros((3, 6))                                                       # cuánto mueve a ``at`` cada parámetro de la pose
         for i in range(3):
@@ -124,6 +135,7 @@ class DepthScaleEstimator:
         self.n = max_points_per_frame
         self.rng = np.random.default_rng(seed)
         self.a, self.b = 1.0, 0.0
+        self.height = None                                                       # (x, y, z[x, y]) de la hoja, si se midió su forma
 
     def add(self, depth_m: np.ndarray, K: np.ndarray, T_board_cam: np.ndarray, size_xy: tuple, exclude_xy: tuple | None = None):
         h, w = depth_m.shape
@@ -137,7 +149,13 @@ class DepthScaleEstimator:
         rb = R @ rays                                                            # rayo en el marco del tablero
         with np.errstate(divide="ignore", invalid="ignore"):
             s = -t[2] / rb[2]                                                    # corte con z_tablero = 0 -> z_cámara = s
-        p = t[:, None] + rb * s
+            p = t[:, None] + rb * s
+            if self.height is not None:                                          # corte con la hoja ondulada
+                gx, gy, gz = self.height
+                ix = np.clip((np.nan_to_num(p[0]) - gx[0]) / (gx[1] - gx[0]), 0, len(gx) - 1).round().astype(int)
+                iy = np.clip((np.nan_to_num(p[1]) - gy[0]) / (gy[1] - gy[0]), 0, len(gy) - 1).round().astype(int)
+                s = (gz[ix, iy] - t[2]) / rb[2]
+                p = t[:, None] + rb * s
         ok = (s > 0.05) & (s < 2.0)
         if exclude_xy is not None:                                               # fuera de la zona de la herramienta
             (x0, y0), (x1, y1) = exclude_xy
@@ -171,6 +189,12 @@ class DepthScaleEstimator:
 
 
 # ------------------------------------------------------------------------------------------------------ calidad y tomas
+
+
+def to_factory(px, lens, K) -> np.ndarray:
+    """Píxeles de la foto (lente real) -> los que tendrían con los intrínsecos ``K`` de fábrica, sin distorsión: los de la profundidad alineada."""
+    px = np.asarray(px, np.float64).reshape(-1, 2)
+    return px if lens is None else cv2.undistortPoints(px.reshape(-1, 1, 2), lens[0], lens[1], P=K).reshape(-1, 2)
 
 
 def sharpness(gray: np.ndarray) -> float:
@@ -437,6 +461,7 @@ class FacePiece:
         self.det = cv2.aruco.ArucoDetector(self.dict, prm)
         s = self.size / 2
         self.obj = np.array([[-s, s, 0], [s, s, 0], [s, -s, 0], [-s, -s, 0]], np.float64)   # orden de esquinas de OpenCV
+        self.lens = None                                                      # como Board.lens
         self.T_A_B = np.eye(4)
         self.T_A_B[:3, :3] = np.diag([1.0, -1.0, -1.0])
         self.T_A_B[2, 3] = -self.thickness                   # z de A sale de la placa: B queda a ``thickness`` por debajo
@@ -454,7 +479,7 @@ class FacePiece:
         for c, i in zip(corners, ids.ravel()):
             if i not in (self.id_a, self.id_b):
                 continue
-            c2 = c.reshape(4, 2).astype(np.float64)
+            c2 = to_factory(c, self.lens, K)
             T = None
             if depth_m is not None:
                 T = self._pose_with_depth(c2, K, depth_m, Kd)
@@ -533,6 +558,7 @@ class SessionWriter:
         if depth_native_u16 is not None:
             cv2.imwrite(str(self.out / "depth_native" / f"{i:05d}.png"), depth_native_u16)
         self.frames.append({"i": i, **rec})
+        (self.out / "frames.json").write_text(json.dumps(self.frames))              # si el programa se corta, las poses no se pierden
 
     def close(self, extra: dict | None = None):
         import hashlib

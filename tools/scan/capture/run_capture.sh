@@ -4,6 +4,8 @@
 #   tools/scan/capture/run_capture.sh build                      # imagen visuomotor_scan_capture:v1 (una vez, ~3 GB)
 #   tools/scan/capture/run_capture.sh replay <carpeta> [args]    # prueba sin cámara, con ventana
 #   tools/scan/capture/run_capture.sh camera                     # driver de la D435i con el perfil de escaneo (otra terminal)
+#   tools/scan/capture/run_capture.sh flat                       # ¿la hoja del tablero está plana? en vivo, con la cámara abierta
+#   tools/scan/capture/run_capture.sh calib                      # forma real de la hoja y lente, con el tablero vacío (1 minuto)
 #   tools/scan/capture/run_capture.sh scan --tool rociador --peso-g 412 --cotas "largo=231.5" [args]
 #   tools/scan/capture/run_capture.sh join <pasada_A> <pasada_B> --espesor-mm <calibre> --out <carpeta>
 #   tools/scan/capture/run_capture.sh check datasets/scans/<h>   # ¿quedó bien? antes de despegar la pieza de unión
@@ -33,9 +35,15 @@ case "$cmd" in
             -v /dev:/dev:rw -v /sys:/sys:rw -v /dev/bus/usb:/dev/bus/usb:rw -v "$REPO":/ros:ro -w /ros "$CAM_IMG" \
             bash -c "source /opt/ros/jazzy/setup.bash && ros2 run realsense2_camera realsense2_camera_node --ros-args \
               -r __ns:=/camera -r __node:=camera --params-file /ros/visuomotor_bringup/config/realsense/d435i_scan_params.yaml" ;;
+  flat)   run "$IMG" bash -c "source /opt/ros/jazzy/setup.bash && python3 tools/scan/capture/check_board_flat.py ${*:+$(printf '%q ' "$@")}" ;;
+  calib)  run "$IMG" bash -c "source /opt/ros/jazzy/setup.bash && python3 tools/scan/capture/board_fit.py live ${*:+$(printf '%q ' "$@")}" ;;
   scan)   run "$IMG" bash -c "source /opt/ros/jazzy/setup.bash && python3 tools/scan/capture/scan_capture.py $(printf '%q ' "$@")" ;;
   join)   run "$IMG" python3 tools/scan/capture/join_faces.py "$@" ;;
-  check)  python3 -B tools/scan/capture/check_scan.py "$@" ;;       # OpenCV y NumPy del host; no toca nada
+  check)  for f in "$1"/*/calibracion.json; do                      # primero corrige las poses de las pasadas nuevas (deja <pasada>/correccion/)
+            d="$(dirname "$f")"; [ -f "$d/meta.json" ] && [ ! -f "$d/correccion/informe.json" ] || continue
+            docker run --rm -u "$(id -u):$(id -g)" -v "$REPO":/ros -w /ros "$IMG" python3 -B tools/scan/capture/board_fit.py pass "$d"
+          done
+          python3 -B tools/scan/capture/check_scan.py "$@" ;;       # OpenCV y NumPy del host
   pdf)    python3 -B tools/scan/capture/make_print_sheets.py "$@" ;;
-  *) sed -n 2,11p "$0"; exit 1 ;;
+  *) sed -n 2,13p "$0"; exit 1 ;;
 esac
