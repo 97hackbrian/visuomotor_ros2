@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 
 CELL, NX, NY, FAR = 0.0008, 412, 337, 0.37                                  # celda y tamaño del mapa (m), distancia típica
+AREA = np.array([-0.06, -0.06]), np.array([0.40, 0.33])                     # zona de la mesa de los mapas de altura, en el tablero (m): una herramienta larga se sale de él
 
 
 def color_mask(im, paper, c):
@@ -94,7 +95,7 @@ def top_map(d, cell=0.0006, el_min=38):
     import json
     c, I = d / "correccion", json.loads((d / "intrinsics.json").read_text())
     e, X = json.loads((c / "informe.json").read_text())["escala_profundidad"], np.array(json.loads((c / "extrinseca.json").read_text())["T_color_profundidad"])
-    K, nx, ny, P, n = I["depth"], int(0.33 / cell), int(0.27 / cell), [], 0
+    (nx, ny), K, P, n = np.round((AREA[1] - AREA[0]) / cell).astype(int), I["depth"], [], 0
     u, v = np.meshgrid(np.arange(K["w"]), np.arange(K["h"]))
     h, plates = 0.0245, [np.array(p["T"]) for p in json.loads((c / "pieza.json").read_text()).values()]        # la pieza de unión no es de la herramienta
     box = np.array([[a, b, q] for a in (-h, h) for b in (-h, h) for q in (0.003, -0.007)])
@@ -114,10 +115,10 @@ def top_map(d, cell=0.0006, el_min=38):
             k &= hide == 0
         z = (z[k] - e["desplazamiento_m"]) / e["factor"]
         q = np.stack([(u[k] - K["cx"]) / K["fx"] * z, (v[k] - K["cy"]) / K["fy"] * z, z], 1) @ T[:3, :3].T + T[:3, 3]
-        P.append(q[(q[:, 2] < -0.012) & (q[:, 2] > -0.12) & (q[:, 0] > 0) & (q[:, 0] < 0.33) & (q[:, 1] > 0) & (q[:, 1] < 0.27)])
+        P.append(q[(q[:, 2] < -0.012) & (q[:, 2] > -0.12) & ((q[:, :2] > AREA[0]) & (q[:, :2] < AREA[1] - 1e-4)).all(1)])
         n += 1
     P = np.concatenate(P)
-    g = (P[:, 0] / cell).astype(int) * ny + (P[:, 1] / cell).astype(int)
+    g = np.minimum(((P[:, 0] - AREA[0][0]) / cell).astype(int), nx - 1) * ny + np.minimum(((P[:, 1] - AREA[0][1]) / cell).astype(int), ny - 1)
     o = np.lexsort((P[:, 2], g))
     a, i, m = np.unique(g[o], return_index=True, return_counts=True)
     M, ok = np.full(nx * ny, np.nan), m >= max(4, 0.12 * n)
@@ -145,10 +146,10 @@ def align_maps(A, B, cell, T0, iters=60):
     S = np.where(w > 0.6, s / np.maximum(w, 1e-6), np.nan)
     gx, gy = np.gradient(S, cell)
     i, j = np.nonzero(np.nan_to_num(B) < cut)
-    P, T = np.c_[(i + 0.5) * cell, (j + 0.5) * cell, B[i, j]], np.array(T0, float)
+    P, T = np.c_[AREA[0][0] + (i + 0.5) * cell, AREA[0][1] + (j + 0.5) * cell, B[i, j]], np.array(T0, float)
     for k in range(iters):
         Q = P @ T[:3, :3].T + T[:3, 3]
-        co = [Q[:, 0] / cell - 0.5, Q[:, 1] / cell - 0.5]
+        co = [(Q[:, 0] - AREA[0][0]) / cell - 0.5, (Q[:, 1] - AREA[0][1]) / cell - 0.5]
         za, sx, sy = [map_coordinates(m, co, order=1, cval=np.nan) for m in (S, gx, gy)]
         r = za - Q[:, 2]
         ok = np.isfinite(r) & np.isfinite(sx) & np.isfinite(sy) & (np.abs(r) < max(0.0015, 0.008 * 0.9 ** k)) & (np.hypot(sx, sy) < 1.7) & (za < cut + 0.002)

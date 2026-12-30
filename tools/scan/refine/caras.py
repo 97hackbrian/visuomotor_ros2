@@ -169,13 +169,13 @@ def median_height(passes, G):
     import sys
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "capture"))
-    from depth_color import top_map
+    from depth_color import AREA, top_map
     P = []
     for d, T in passes:
         M, cell = top_map(d, cell=G.v)
         M = without_block(M, cell)
         i, j = np.nonzero(np.isfinite(M))
-        P.append(np.c_[(i + 0.5) * cell, (j + 0.5) * cell, M[i, j]] @ T[:3, :3].T + T[:3, 3])
+        P.append(np.c_[AREA[0][0] + (i + 0.5) * cell, AREA[0][1] + (j + 0.5) * cell, M[i, j]] @ T[:3, :3].T + T[:3, 3])
     P = (np.concatenate(P) - G.lo) / G.v
     i, j = np.round(P[:, 0]).astype(int), np.round(P[:, 1]).astype(int)
     k = (i >= 0) & (j >= 0) & (i < G.n[0]) & (j < G.n[1])
@@ -264,7 +264,7 @@ def main():
     faces = [[(n, load_views(a.tool / n, np.array(u["T"][n]))) for n in g] for g in u["caras"]]
     assert len(faces) == 2, "hacen falta las dos caras"
     # tamaño: donde las dos caras ven algo sobre el tablero, con una grilla gruesa
-    G = Grid((0, 0, -0.10), (0.33, 0.27, -0.008), 0.002)
+    G = Grid((-0.06, -0.06, -0.10), (0.40, 0.33, -0.008), 0.002)
     maps = [[(a.tool / n, np.array(u["T"][n])) for n, _ in g] for g in faces]
     H = [median_height(m, G) for m in maps]
     th = H[1] - H[0]
@@ -272,8 +272,8 @@ def main():
     R = lab == 1 + st[1:, 4].argmax()                                        # generoso: el recorte fino lo hace la grilla fina
     i, j = np.nonzero(R)
     zs = np.concatenate([H[0][R], H[1][R]])
-    lo = np.array([i.min() * G.v, j.min() * G.v, np.nanpercentile(zs, 1)]) + [0, 0, 0] - a.margen
-    hi = np.array([i.max() * G.v, j.max() * G.v, min(-0.008, np.nanpercentile(zs, 99) + a.margen)]) + [a.margen, a.margen, 0]
+    lo = np.array([G.lo[0] + i.min() * G.v, G.lo[1] + j.min() * G.v, np.nanpercentile(zs, 1)]) - a.margen
+    hi = np.array([G.lo[0] + i.max() * G.v, G.lo[1] + j.max() * G.v, min(-0.008, np.nanpercentile(zs, 99) + a.margen)]) + [a.margen, a.margen, 0]
     G = Grid(lo, hi, a.voxel)
     print(f"herramienta de {1000 * (i.max() - i.min()) * 0.002:.0f} x {1000 * (j.max() - j.min()) * 0.002:.0f} mm; grilla {G.n.tolist()} | {time.time() - t:.0f} s", flush=True)
     D = [fuse_face([v for _, vs in g for v in vs], G, a.trunc) for g in faces]

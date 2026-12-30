@@ -6,6 +6,7 @@ cuenta. En una herramienta de un solo color (``contorno.huecos``) solo se usan p
 foto ve toma el color del punto visto más cercano.
 
     docker run --rm -u 1000:1000 -e OMP_NUM_THREADS=8 -v "$PWD":/ros -w /ros visuomotor_scan_capture:v1 python3 -B tools/scan/refine/vista_previa.py datasets/scans/recolector
+    … vista_previa.py datasets/scans/recolector --refinado datasets/scans/recolector/refinado        # el modelo final, con su textura
 """
 import argparse
 import json
@@ -50,14 +51,23 @@ def rays(eye, R, w, h, f, cx, cy):
 
 
 class Model:
-    def __init__(self, path, smooth):
+    def __init__(self, path, smooth, texture=None):
         m = o3d.io.read_triangle_mesh(str(path))
+        self.tex, self.uv = None, None
+        if texture:                                                          # modelo final: ya limpio y en el marco de la herramienta (z hacia arriba)
+            self.tex, self.uv = cv2.imread(str(texture)), np.asarray(m.triangle_uvs).reshape(-1, 3, 2)
+            m.compute_vertex_normals()
+            self.finish(m)
+            return
         c, n, _ = m.cluster_connected_triangles()
         c, n = np.asarray(c), np.asarray(n)
         m.remove_triangles_by_mask(n[c] < 0.3 * n.max())
         m.remove_unreferenced_vertices()
         m = m.filter_smooth_taubin(smooth)
         m.compute_vertex_normals()
+        self.finish(m)
+
+    def finish(self, m):
         self.mesh, self.P, self.N, self.F = m, np.asarray(m.vertices), np.asarray(m.vertex_normals), np.asarray(m.triangles)
         self.scene = o3d.t.geometry.RaycastingScene()
         self.scene.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(m))
@@ -82,6 +92,15 @@ class Model:
         n = self.N[f[:, 0]] * (1 - b.sum(1))[:, None] + self.N[f[:, 1]] * b[:, :1] + self.N[f[:, 2]] * b[:, 1:]
         n /= np.linalg.norm(n, axis=1)[:, None]
         n *= np.where((n * r[hit][:, 3:]).sum(1) > 0, -1, 1)[:, None]
+        shade = 0.55 + 0.45 * np.abs((n * r[hit][:, 3:]).sum(1)) / np.linalg.norm(r[hit][:, 3:], axis=1)
+        color, form = np.full((H, W, 3), 246.0), np.full((H, W, 3), 246.0)
+        form[hit] = np.array([205, 190, 170]) * shade[:, None]
+        if self.tex is not None:
+            q = self.uv[a["primitive_ids"].numpy()[hit]]
+            q = q[:, 0] * (1 - b.sum(1))[:, None] + q[:, 1] * b[:, :1] + q[:, 2] * b[:, 1:]
+            s = self.tex.shape[0]
+            color[hit] = self.tex[np.clip((s - 1 - q[:, 1] * s + 0.5).astype(int), 0, s - 1), np.clip((q[:, 0] * s).astype(int), 0, s - 1)] * (0.6 + 0.4 * shade[:, None])
+            return color, form, 0.0
         cols, ws = np.zeros((len(X), 4, 3)), np.zeros((len(X), 4))
         for T, im, K, ok, z in photos:
             q = X @ T[:3, :3].T + T[:3, 3]
@@ -108,9 +127,7 @@ class Model:
         blind = tot == 0
         if blind.any() and not blind.all():
             c[blind] = c[~blind][cKDTree(X[~blind]).query(X[blind], workers=6)[1]]
-        shade = 0.55 + 0.45 * np.abs((n * r[hit][:, 3:]).sum(1)) / np.linalg.norm(r[hit][:, 3:], axis=1)
-        color, form = np.full((H, W, 3), 246.0), np.full((H, W, 3), 246.0)
-        color[hit], form[hit] = c, np.array([205, 190, 170]) * shade[:, None]
+        color[hit] = c
         return color, form, float(blind.mean())
 
 
@@ -118,15 +135,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("tool", type=Path)
     ap.add_argument("--malla", type=Path, help="por defecto, <tool>/malla_caras.ply")
+    ap.add_argument("--refinado", type=Path, help="carpeta de refine.py: muestra el modelo final con su textura")
     ap.add_argument("--suavizado", type=int, default=5)
     ap.add_argument("--fotos", type=int, default=160)
     ap.add_argument("--out", type=Path, help="por defecto, <tool>/vista_previa")
     a = ap.parse_args()
     t0, out = time.time(), a.out or a.tool / "vista_previa"
     conf = yaml.safe_load((HERE.parent / "capture" / "herramientas.yaml").read_text()).get(a.tool.name, {})
-    U, col = json.loads((a.tool / "union.json").read_text())["T"], conf.get("contorno", {})
-    M = Model(a.malla or a.tool / "malla_caras.ply", a.suavizado)
-    photos = []
+    U, col, photos = {}, conf.get("contorno", {}), []
+    if a.refinado:
+        M = Model(a.refinado / "visual.obj", 0, a.refinado / "textura.png")
+        out = a.out or a.refinado
+    else:
+        U = json.loads((a.tool / "union.json").read_text())["T"]
+        M = Model(a.malla or a.tool / "malla_caras.ply", a.suavizado)
     for n, T in U.items():
         for T, im, K, ok in load(a.tool / n, np.array(T), a.fotos // len(U), col):
             photos.append((T, im, K, ok, M.depth(T, K, im.shape[1], im.shape[0])))
@@ -134,7 +156,8 @@ def main():
     c = (M.P.max(0) + M.P.min(0)) / 2
     E = np.linalg.eigh(np.cov((M.P - M.P.mean(0)).T))[1]
     standing = bool(conf.get("sin_taco"))
-    up = np.array([0, 0, -1.0]) if standing else E[:, 0] * np.sign(-E[2, 0])   # parada: la vertical del tablero; acostada: el eje más corto
+    z = np.array([0, 0, 1.0 if a.refinado else -1.0])                        # el tablero tiene z hacia abajo; el modelo final, hacia arriba
+    up = z if standing else E[:, 0] * np.sign(E[:, 0] @ z)                   # parada: la vertical; acostada: el eje más corto
     X = E[:, 2] if not standing else np.linalg.svd((M.P - c) - np.outer((M.P - c) @ up, up), full_matrices=False)[2][0]
     X = X - X @ up * up
     X /= np.linalg.norm(X)
@@ -154,8 +177,8 @@ def main():
         print(f"  {name}: {100 * blind:.0f} % sin foto que lo vea | {time.time() - t0:.0f} s", flush=True)
     out.mkdir(parents=True, exist_ok=True)
     for k, name in enumerate(("color", "forma")):
-        cv2.imwrite(str(out / f"{name}.jpg"), np.vstack([np.hstack([S[0][k], S[1][k]]), np.hstack([S[2][k], S[3][k]])]), [cv2.IMWRITE_JPEG_QUALITY, 92])
-    print(f"caja {np.round(1000 * size, 1).tolist()} mm | escrito {out}/color.jpg y forma.jpg | {time.time() - t0:.0f} s", flush=True)
+        cv2.imwrite(str(out / (f"vista_{name}.jpg" if a.refinado else f"{name}.jpg")), np.vstack([np.hstack([S[0][k], S[1][k]]), np.hstack([S[2][k], S[3][k]])]), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    print(f"caja {np.round(1000 * size, 1).tolist()} mm | imágenes en {out} | {time.time() - t0:.0f} s", flush=True)
 
 
 if __name__ == "__main__":
