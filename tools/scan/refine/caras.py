@@ -4,6 +4,9 @@
 Con una sola TSDF para todo, en una hoja de 2–3 mm las tomas de un lado cancelan a las del otro y la hoja desaparece (tijera real, 2026-12-30). Aquí cada cara
 promedia solo lo suyo; lo que una cara no ve por estar detrás de su superficie se da por lleno, y lo decide la otra. El taco se va solo: del otro lado hay aire.
 
+Una herramienta parada sobre el tablero (rociador) tiene una sola pasada, vista de todos lados: ahí el sólido es todo lo que ninguna toma vio vacío, cortado a
+``--piso-mm`` del tablero. Sale cerrado, con la base plana.
+
 La grilla está en el marco de la primera pasada (z hacia abajo). Solo NumPy, OpenCV y PyTorch con GPU; la malla sale con *surface nets*, sin bibliotecas extra.
 """
 import cv2
@@ -70,6 +73,18 @@ def solid(faces, grid, w_min=1.5, floor=None):
     F[:, [0, -1]] = 1
     F[:, :, [0, -1]] = 1
     return F.cpu().numpy()
+
+
+def biggest(F):
+    """Deja la pieza más grande (F < 0) y rellena las burbujas de adentro: aire que no llega al borde de la grilla."""
+    from scipy.ndimage import label
+    lab, n = label(F < 0)
+    if n > 1:
+        F = np.where((F < 0) & (lab != 1 + np.bincount(lab.ravel())[1:].argmax()), 1, F)
+    lab, n = label(F >= 0)
+    if n > 1:
+        F = np.where((F >= 0) & (lab != lab[0, 0, 0]), -1, F)
+    return F.astype(np.float32)
 
 
 def surface_nets(F, lo, voxel):
@@ -257,10 +272,38 @@ def main():
     ap.add_argument("--voxel", type=float, default=0.0005)
     ap.add_argument("--trunc", type=float, default=0.003)
     ap.add_argument("--hoja-mm", type=float, default=0.0, help="espesor mínimo (el de la hoja, con calibre); 0 = no tocar lo delgado")
+    ap.add_argument("--piso-mm", type=float, default=4.0, help="herramienta parada: alto sobre el tablero que se da por base (la hoja y su ruido)")
     ap.add_argument("--margen", type=float, default=0.012, help="m que se dejan alrededor de la herramienta")
     ap.add_argument("--out", type=Path, help="malla PLY en el marco de la primera pasada; por defecto, <herramienta>/malla_caras.ply")
     a = ap.parse_args()
-    u, t = json.loads((a.union or a.tool / "union.json").read_text()), time.time()
+    t, un = time.time(), a.union or a.tool / "union.json"
+    if not un.exists():                                                      # una sola pasada: parada sobre el tablero
+        d = [p.parent.parent for p in a.tool.glob("*/correccion/informe.json")]
+        assert len(d) == 1, "sin union.json hace falta que haya una sola pasada"
+        views = load_views(d[0], np.eye(4))
+        G = Grid((-0.06, -0.06, -0.38), (0.40, 0.33, 0.0), 0.004)
+        D, W = fuse_face(views[::6], G, 0.012)
+        F = biggest(torch.where((W >= 1.5) & (G.X[:, 2] < -0.012), D, torch.where(G.X[:, 2] < -0.012, -1.0, 1.0)).reshape(*G.n).cpu().numpy())
+        i = np.argwhere(F < 0)
+        lo, hi = G.lo + i.min(0) * G.v - a.margen, G.lo + (i.max(0) + 1) * G.v + a.margen
+        G = Grid(lo, [hi[0], hi[1], 0.004], a.voxel)
+        print(f"herramienta parada de {np.round(1000 * (hi - lo - 2 * a.margen)).tolist()} mm; grilla {G.n.tolist()} | {time.time() - t:.0f} s", flush=True)
+        D, W = fuse_face(views, G, a.trunc)
+        F, seen = torch.where(W >= 1.5, D, -1.0).reshape(*G.n), (W >= 1.5).reshape(*G.n)
+        s, pool = (F < 0).float()[None, None], lambda x: torch.nn.functional.max_pool3d(x, 7, 1, 3)
+        F = torch.where((s[0, 0] > 0) & ~seen & (pool(-pool(-s))[0, 0] <= 0), 1.0, F)                       # migajas de lo que nadie vio (debajo del pico o del mango)
+        F = torch.where(G.X[:, 2].reshape(*G.n) > -a.piso_mm / 1000, 1.0, F).cpu().numpy()
+        F[[0, -1]], F[:, [0, -1]], F[:, :, [0, -1]] = 1, 1, 1
+        V, T = surface_nets(biggest(F), G.lo, a.voxel)
+        V[:, 2] = np.where(V[:, 2] > -a.piso_mm / 1000 - 0.75 * a.voxel, 0.0, V[:, 2])                      # el corte baja hasta el tablero: base plana en z = 0
+        out = a.out or a.tool / "malla_caras.ply"
+        write_ply(out, V, T)
+        (a.tool / "union.json").write_text(json.dumps({"metodo": "una sola pasada, herramienta parada", "T": {d[0].name: np.eye(4).tolist()}, "caras": [[d[0].name]], "error_mm": 0.0}, indent=1))
+        print(f"{len(views)} tomas, {len(V)} vértices, {len(T)} triángulos | {time.time() - t:.0f} s\nescrito {out}", flush=True)
+        return
+    u = json.loads(un.read_text())
+    if len(u["caras"]) == 1:
+        raise SystemExit("una sola pasada: borra union.json para rehacerla")
     faces = [[(n, load_views(a.tool / n, np.array(u["T"][n]))) for n in g] for g in u["caras"]]
     assert len(faces) == 2, "hacen falta las dos caras"
     # tamaño: donde las dos caras ven algo sobre el tablero, con una grilla gruesa
@@ -281,7 +324,7 @@ def main():
     if a.hoja_mm:
         F, th, R = add_blades(F, *[median_height(m, G) for m in maps], G.lo, a.voxel, a.hoja_mm / 1000, a.trunc)
         F[[0, -1]], F[:, [0, -1]], F[:, :, [0, -1]] = 1, 1, 1
-    V, T = surface_nets(F, G.lo, a.voxel)
+    V, T = surface_nets(biggest(F), G.lo, a.voxel)
     out = a.out or a.tool / "malla_caras.ply"
     write_ply(out, V, T)
     print(f"{sum(len(vs) for g in faces for _, vs in g)} tomas, {len(V)} vértices, {len(T)} triángulos | {time.time() - t:.0f} s\nescrito {out}", flush=True)

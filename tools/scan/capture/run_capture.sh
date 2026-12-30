@@ -9,6 +9,7 @@
 #   tools/scan/capture/run_capture.sh scan --tool rociador --peso-g 412 --cotas "largo=231.5" [args]
 #   tools/scan/capture/run_capture.sh join <pasada_A> <pasada_B> --espesor-mm <calibre> --out <carpeta>
 #   tools/scan/capture/run_capture.sh check datasets/scans/<h>   # ¿quedó bien? antes de despegar la pieza de unión
+#   tools/scan/capture/run_capture.sh agarre <refinado> [otro…]  # por dónde toma la garra cada modelo final: dos clics en una ventana
 #   tools/scan/capture/run_capture.sh pdf [--papel carta]        # hojas para imprimir (pieza de unión y tablero de repuesto, 1:1)
 #
 # DDS local (dominio 0, solo esta máquina), como la recolección de demos. Los datos quedan en datasets/scans/ (fuera de git).
@@ -44,6 +45,12 @@ case "$cmd" in
             docker run --rm -u "$(id -u):$(id -g)" -v "$REPO":/ros -w /ros "$IMG" python3 -B tools/scan/capture/board_fit.py pass "$d"
           done
           python3 -B tools/scan/capture/check_scan.py "$@" ;;       # OpenCV y NumPy del host
+  agarre) run "$IMG" python3 -B tools/scan/refine/marcar_sujecion.py "$@"
+          for d in "$@"; do                                         # lo recién marcado pasa a los USD y a refinado.json
+            j="$d/sujecion_marcada.json"; [ -f "$j" ] && [ "$j" -nt "$d/refinado.json" ] || continue
+            docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$REPO":/ros -w /ros --entrypoint python3 visuomotor_scan_refine:v1 \
+              tools/scan/refine/poner_sujecion.py "$d" $(python3 -c 'import json, sys; g = json.load(open(sys.argv[1])); print("--centro", *("%.5f" % x for x in g["centro"]), "--cierre-deg", "%.2f" % g["cierre_deg"], "--ancho-m", "%.5f" % g["ancho_m"])' "$j")
+          done ;;
   pdf)    python3 -B tools/scan/capture/make_print_sheets.py "$@" ;;
-  *) sed -n 2,13p "$0"; exit 1 ;;
+  *) sed -n 2,14p "$0"; exit 1 ;;
 esac

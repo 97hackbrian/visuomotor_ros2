@@ -159,7 +159,7 @@ def mask_depth(z, K, T_board_cam, roi, z_board_min, boxes):
     return out
 
 
-def fundir(pasadas, views, a, boxes_by_pass):
+def fundir(pasadas, views, a, boxes_by_pass, z_min):
     dev = o3d.core.Device("CUDA:0" if o3d.core.cuda.is_available() else "CPU:0")
     vbg = o3d.t.geometry.VoxelBlockGrid(("tsdf", "weight", "color"), (o3d.core.float32,) * 3, ((1), (1), (3)),
                                         voxel_size=a.voxel, block_resolution=16, block_count=a.block_count, device=dev)
@@ -167,7 +167,7 @@ def fundir(pasadas, views, a, boxes_by_pass):
     for p, fr in views:
         Kd = K_of(p.Kd)
         T = np.array(fr["T_board_cam"]) @ p.T_cd
-        z = mask_depth(p.depth(fr["i"]), Kd, T, roi, a.z_tablero_mm / 1000, boxes_by_pass[p.d.name])
+        z = mask_depth(p.depth(fr["i"]), Kd, T, roi, z_min, boxes_by_pass[p.d.name])
         c = cv2.cvtColor(cv2.resize(p.color(fr["i"]), (p.Kd["w"], p.Kd["h"]), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
         if p.solo_forma:
             c[:] = 128
@@ -180,7 +180,11 @@ def fundir(pasadas, views, a, boxes_by_pass):
         ext = o3d.core.Tensor(np.linalg.inv(p.T_A @ T), o3d.core.float64)
         blk = vbg.compute_unique_block_coordinates(dt, Kt, ext, 1.0, 0.8, 4.0)
         vbg.integrate(blk, dt, ct, Kt, Kt, ext, 1.0, 0.8, 4.0)
-    return vbg.extract_triangle_mesh(a.peso_min).to_legacy()
+    mesh = vbg.extract_triangle_mesh(a.peso_min).to_legacy()
+    del vbg
+    if o3d.core.cuda.is_available():
+        o3d.core.cuda.release_cache()                            # Open3D se guarda la memoria de la GPU y la textura (PyTorch) no entraba en 8 GB
+    return mesh
 
 
 def tallar(mesh, pasadas, views, a):
@@ -384,9 +388,10 @@ def textura(mesh, views, T_tool_A, size, max_views):
     order = torch.nonzero(area > 0.05).ravel()                   # las astillas sin área en UV no pintan texeles
     order = order[torch.argsort(ext[order].max(1).values)]
     lado = ext[order].max(1).values.cpu().numpy().astype(np.int64)          # ordenado de menor a mayor
+    tope = 20_000_000 if DEV == "cpu" or torch.cuda.mem_get_info()[0] > 10e9 else 4_000_000             # portátil de 8 GB con el escaneo abierto
     trozos, i0 = [], 0                                           # trozos de a lo más ~2e7 texeles candidatos (cabe en la GPU
     while i0 < len(order):                                       # también con triángulos grandes en UV; antes: 20000 fijos)
-        n = int(np.searchsorted(np.arange(1, len(order) - i0 + 1) * lado[i0:] ** 2, 20_000_000, side="right"))
+        n = int(np.searchsorted(np.arange(1, len(order) - i0 + 1) * lado[i0:] ** 2, tope, side="right"))
         n = max(1, min(n, 20000))
         trozos.append(order[i0:i0 + n])
         i0 += n
@@ -592,7 +597,7 @@ def main():
                     help="margen alrededor de la placa. La placa va pegada al costado de la herramienta: con 4 mm le quitaba al mango "
                          "una franja de 3-5 mm de hondo; con 0,5 mm quedan restos de la placa (ensayo de la tijera de poda, 2026-12-30)")
     ap.add_argument("--voxel", type=float, default=0.0006)
-    ap.add_argument("--block-count", type=int, default=80000)
+    ap.add_argument("--block-count", type=int, default=25000, help="bloques reservados en la GPU (82 kB cada uno: 2 GB); crece solo si hace falta")
     ap.add_argument("--peso-min", type=float, default=3.0, help="peso mínimo de la TSDF para la superficie")
     ap.add_argument("--roi", type=float, nargs=6, default=None,
                     help="volumen de trabajo en el marco de cada tablero (m); por defecto -0.06 -0.06 -h 0.40 0.32 0, con h la altura_max_m "
@@ -633,7 +638,11 @@ def main():
     if a.roi is None:
         a.roi = (-0.06, -0.06, -max(0.25, ajustes["altura_max_m"] + 0.02), 0.40, 0.32, 0.0)
     if a.z_tablero_mm is None:
-        a.z_tablero_mm = 1.5 if not pasadas[0].corregida else 4.0 if ajustes.get("sin_taco") else 12.0
+        a.z_tablero_mm = 1.5 if not pasadas[0].corregida else 5.0 if ajustes.get("sin_taco") else 12.0
+    # cámara real y herramienta parada en el tablero: se funde también la hoja y se recorta la malla; recortando cada toma, la cola del ruido (> 5 mm) la dejaba entera
+    recorte = a.z_tablero_mm / 1000 if pasadas[0].corregida and ajustes.get("sin_taco") else None
+    if recorte:
+        a.roi = (*a.roi[:5], 0.02)
     if ajustes.get("contorno", {}).get("huecos"):
         for p in pasadas:
             p.contorno = ajustes["contorno"]
@@ -669,7 +678,7 @@ def main():
         rep["malla"] = {"archivo": a.malla, "vertices": len(mesh.vertices)}
         mesh = limpiar(mesh, np.zeros(len(mesh.vertices), bool))
     else:
-        mesh = fundir(pasadas, views, a, boxes)
+        mesh = fundir(pasadas, views, a, boxes, z_min=-0.02 if recorte else a.z_tablero_mm / 1000)
         n0 = len(mesh.vertices)
         print(f"[refinado] TSDF: {n0} vértices ({time.time() - t0:.0f} s)", flush=True)
         bad, free, seen = tallar(mesh, pasadas, views, a)
@@ -679,7 +688,8 @@ def main():
             for T, _, _ in p.markers.values():
                 in_plate |= in_box(V, plate_box(p.T_A @ T, pz.get("size", 0.03) * 1000 + 10, thick, margin))
         rep["talla"] = {"vertices": n0, "libres": int(bad.sum()), "placa": int(in_plate.sum())}
-        mesh = limpiar(mesh, bad | in_plate)
+        low = V[:, 2] > -recorte if recorte else np.zeros(len(V), bool)
+        mesh = limpiar(mesh, bad | in_plate | low)
     mesh.compute_vertex_normals()
     print(f"[refinado] tallada: quedan {len(mesh.vertices)} vértices ({time.time() - t0:.0f} s)", flush=True)
 
@@ -706,23 +716,20 @@ def main():
     json.dump({"T_herramienta_tableroA": T_tool_A.tolist(), **{f"T_tableroA_{p.d.name}": p.T_A.tolist() for p in pasadas}},
               open(out / "marcos.json", "w"), indent=1)
 
-    # punto de sujeción (de la primera pasada que lo tenga, el último que se marcó: repetir [G] corrige), al marco de la herramienta
-    grasp = None
-    for p in pasadas:
-        for g in p.meta.get("puntos_sujecion", [])[-1:]:
-            M = T_tool_A @ p.T_A
-            c = M[:3, :3] @ np.array(g["centro_m"]) + M[:3, 3]
-            x = M[:3, :3] @ np.array(g["eje_cierre"])
-            z = np.array([0, 0, 1.0]) - x[2] * x
-            z = z / np.linalg.norm(z) if np.linalg.norm(z) > 1e-6 else np.array([0, 0, 1.0])
-            x = x - (x @ z) * z
-            x /= np.linalg.norm(x)
-            R = np.stack([x, np.cross(z, x), z], 1)
-            grasp = {"centro": c.tolist(), "quat_wxyz": quat_wxyz(R), "ancho_m": g["ancho_m"], "pasada": p.d.name,
-                     "supera_apertura": g["supera_apertura"]}
-            break
-        if grasp:
-            break
+    # punto de sujeción, al marco de la herramienta: el que se marcó sobre el modelo (marcar_sujecion.py) o, si no, el de la primera pasada que lo tenga
+    # (el último que se marcó ahí: repetir [G] corrige)
+    grasp, f = None, tool / "sujecion.json"
+    marcas = [(np.eye(4), json.loads(f.read_text()), f.name)] if f.exists() else [(p.T_A, p.meta["puntos_sujecion"][-1], p.d.name) for p in pasadas if p.meta.get("puntos_sujecion")]
+    for T_A, g, origen in marcas[:1]:
+        M = T_tool_A @ T_A
+        c = M[:3, :3] @ np.array(g["centro_m"]) + M[:3, 3]
+        x = M[:3, :3] @ np.array(g["eje_cierre"])
+        z = np.array([0, 0, 1.0]) - x[2] * x
+        z = z / np.linalg.norm(z) if np.linalg.norm(z) > 1e-6 else np.array([0, 0, 1.0])
+        x = x - (x @ z) * z
+        x /= np.linalg.norm(x)
+        grasp = {"centro": c.tolist(), "quat_wxyz": quat_wxyz(np.stack([x, np.cross(z, x), z], 1)), "ancho_m": g["ancho_m"], "pasada": origen,
+                 "supera_apertura": g["supera_apertura"]}
     rep["punto_de_sujecion"] = grasp
 
     # malla visual: la de cubos marchantes trae astillas (caras de área ~0 a lo largo de la rejilla) que xatlas pone en islas

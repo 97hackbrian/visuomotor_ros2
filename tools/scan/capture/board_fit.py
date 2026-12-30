@@ -143,6 +143,8 @@ def locate(view, P, K, D, height, sT=STW, iters=12):
         H, g = (A.T * w) @ A, (A.T * w) @ e.ravel()
         H[range(6, 12), range(6, 12)] += 1 / sT ** 2
         g[6:] -= tw / sT ** 2
+        if not (np.diag(H) > 0).all():                                       # ningún punto concuerda: foto movida o mal leída
+            return x[:3], x[3:], tw, math.inf
         s = 1 / np.sqrt(np.diag(H))
         d = s * np.linalg.solve(H * s[:, None] * s, g * s)
         x, tw, noise = x + d[:6], tw + d[6:], max(0.15, float(np.median(r)) / 1.18)
