@@ -164,7 +164,8 @@ def fundir(pasadas, views, a, boxes_by_pass):
 
 
 def tallar(mesh, pasadas, views, a):
-    """Votos de espacio libre: un vértice que muchas tomas ven ATRÁS (profundidad medida mucho mayor) no es de la herramienta."""
+    """Votos de espacio libre: un vértice que muchas tomas ven ATRÁS (profundidad medida mucho mayor) no es de la herramienta. Se compara con la profundidad más
+    chica a ``--borde-talla-px`` píxeles a la redonda: la cámara real corre los bordes 1–2 píxeles y, sin eso, las tomas de arriba borraban los costados."""
     V = torch.tensor(np.asarray(mesh.vertices), dtype=torch.float32, device=DEV)
     free = torch.zeros(len(V), device=DEV)
     seen = torch.zeros(len(V), device=DEV)
@@ -177,6 +178,8 @@ def tallar(mesh, pasadas, views, a):
         v = torch.round(Pc[:, 1] / z * K["fy"] + K["cy"]).long()
         ok = (z > 0.05) & (u >= 0) & (u < K["w"]) & (v >= 0) & (v < K["h"])
         d = torch.tensor(p.depth(fr["i"]), device=DEV)
+        if a.borde_talla_px:                                        # un hueco cerca (0) tampoco vota
+            d = -torch.nn.functional.max_pool2d(-d[None, None], 2 * a.borde_talla_px + 1, 1, a.borde_talla_px)[0, 0]
         dm = torch.zeros_like(z)
         dm[ok] = d[v[ok], u[ok]]
         ok &= dm > 0
@@ -571,6 +574,7 @@ def main():
     ap.add_argument("--vistas-talla", type=int, default=150)
     ap.add_argument("--tol-talla-mm", type=float, default=4.0)
     ap.add_argument("--votos-libres", type=int, default=3)
+    ap.add_argument("--borde-talla-px", type=int, default=2, help="píxeles alrededor en que se busca la profundidad más chica al tallar")
     ap.add_argument("--razon-libre", type=float, default=0.5)
     ap.add_argument("--caras-visual", type=int, default=200000)
     ap.add_argument("--caras-colision", type=int, default=4000)
