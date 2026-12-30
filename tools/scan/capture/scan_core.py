@@ -213,8 +213,8 @@ class KeyframePolicy:
     max_rot_deg_s: float = 8.0
     max_stamp_offset_s: float = 0.020      # desfase entre los sellos del color y de la profundidad
     sharp_ratio: float = 0.6               # nitidez >= 0,6 x la mediana de la sesión
-    min_trans_m: float = 0.02
-    min_rot_deg: float = 5.0
+    min_trans_m: float = 0.010             # antes 2 cm y 5 grados: pedía moverse demasiado entre foto y foto (usuario, 2026-12-30)
+    min_rot_deg: float = 2.5
 
 
 @dataclass

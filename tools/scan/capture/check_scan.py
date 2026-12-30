@@ -71,7 +71,7 @@ def main():
     ap.add_argument("--una-cara", action="store_true", help="no pide la segunda cara ni la pieza de unión")
     ap.add_argument("--parcial", nargs="*", default=[], help="pasadas que solo agregan una zona: no se les pide cobertura")
     a = ap.parse_args()
-    dirs = [Path(p) for p in a.pasadas] if a.pasadas else sorted(p.parent for p in Path(a.tool_dir).glob("*/frames.json"))
+    dirs = [Path(p) for p in a.pasadas] if a.pasadas else sorted(p.parent for p in Path(a.tool_dir).glob("*/frames.json") if not (p.parent / "partida.json").exists())
     if not dirs:
         raise SystemExit(f"no hay pasadas en {a.tool_dir}")
     fail, grasp = False, False

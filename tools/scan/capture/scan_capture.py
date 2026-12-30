@@ -457,7 +457,7 @@ def main():
     ap.add_argument("--dist-max", type=float, default=None)
     ap.add_argument("--scale-frames", type=int, default=8, help="tomas para el primer ajuste de la escala de la profundidad")
     ap.add_argument("--scale-margin", type=float, default=0.045, help="margen del tablero usado como plano (m desde el borde)")
-    ap.add_argument("--max-keys", type=int, default=400)
+    ap.add_argument("--max-keys", type=int, default=600)
     ap.add_argument("--no-lock-camera", action="store_true", help="NO fijar exposición/balance (solo para pruebas)")
     ap.add_argument("--headless", action="store_true")
     ap.add_argument("--no-save", action="store_true")

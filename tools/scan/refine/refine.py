@@ -590,7 +590,7 @@ def main():
     tool = Path(a.tool_dir)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=False)
-    dirs = [Path(p) for p in a.pasadas] if a.pasadas else sorted(p.parent for p in tool.glob("*/frames.json"))
+    dirs = [Path(p) for p in a.pasadas] if a.pasadas else sorted(p.parent for p in tool.glob("*/frames.json") if not (p.parent / "partida.json").exists())
     solo = {Path(p).name for p in a.solo_forma}
     pasadas = [Pasada(d, d.name in solo) for d in dirs]
     meta0 = pasadas[0].meta
