@@ -202,11 +202,32 @@ def median_height(passes, G):
     return np.where(full & (w > 1e-3), s / np.maximum(w, 1e-6), np.nan) * G.v + G.lo[2]
 
 
+def light_metal(passes, G, z, n=10):
+    """Columnas de la grilla con metal claro (gancho y resorte de la tijera roja), según las ``n`` fotos más de arriba de una cara. ``z``: altura de la herramienta ahí."""
+    import json
+    i, j = np.nonzero(np.isfinite(z))
+    P, S = np.c_[G.lo[0] + i * G.v, G.lo[1] + j * G.v, z[i, j]], []
+    for d, T in passes:
+        c = d / "correccion"
+        l, paper = json.loads((c / "lente.json").read_text()), np.array(json.loads((d / "meta.json").read_text())["camara"].get("papel_bgr", [200] * 3), float)
+        K, D, fr = np.array(l["K"]), np.array(l["D"]), [f for f in json.loads((c / "frames.json").read_text()) if f["error_px"] < 0.8]
+        fr.sort(key=lambda f: np.linalg.norm((np.array(f["T_board_cam"])[:2, 3] - [0.162, 0.126])) / -f["T_board_cam"][2][3])
+        for f in fr[:n]:
+            M = np.linalg.inv(T @ np.array(f["T_board_cam"]))
+            u = cv2.projectPoints(P.reshape(-1, 1, 3), cv2.Rodrigues(M[:3, :3])[0], M[:3, 3], K, D)[0].reshape(-1, 2)
+            im = np.clip(cv2.imread(str(d / "color" / f"{f['i']:05d}.png")) * (200 / paper), 0, 255).astype(np.uint8)
+            u = np.round(u).astype(int).clip(0, [im.shape[1] - 1, im.shape[0] - 1])
+            S.append(cv2.cvtColor(cv2.GaussianBlur(im, (5, 5), 0), cv2.COLOR_BGR2HSV)[u[:, 1], u[:, 0]])
+    S, out = np.median(np.stack(S), 0), np.zeros(z.shape, np.uint8)
+    out[i, j] = (S[:, 2] > 90) & (S[:, 1] < 90)
+    return cv2.morphologyEx(cv2.morphologyEx(out, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)) > 0
+
+
 def add_blades(F, za, zb, lo, voxel, thickness, trunc=0.003):
     """Agrega un espesor mínimo a lo delgado (hojas, resorte), alrededor del plano medio entre las dos caras.
 
     La D435i ve hundidas las piezas delgadas y oscuras: en la hoja negra de la tijera, 2–3 mm por lado, y las dos caras se cruzan. El corrimiento es parecido de los
-    dos lados, así que el plano medio queda en su lugar. ``thickness``: espesor medido con el calibre (m)."""
+    dos lados, así que el plano medio queda en su lugar. ``thickness``: espesor medido con el calibre (m), uno solo o uno por columna."""
     z, t = lo[2] + np.arange(F.shape[2]) * voxel, zb - za
     oval = lambda mm: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(mm / 1000 / voxel) | 1,) * 2)
     both = cv2.morphologyEx((np.nan_to_num(t, nan=-1) > -0.020).astype(np.uint8), cv2.MORPH_OPEN, oval(2.5))
@@ -229,9 +250,20 @@ def add_blades(F, za, zb, lo, voxel, thickness, trunc=0.003):
     return np.minimum(F, np.clip(sheet, -1, 1)), t, R
 
 
-def load_views(d, T_A, max_px=0.9, max_adv=0.8):
-    """Tomas de una pasada corregida para ``fuse_face``: pose de la cámara de profundidad en la grilla, profundidad con su escala, y la placa de la pieza tapada."""
+def load_views(d, T_A, max_px=0.9, max_adv=0.8, sunk=(0.0, 0.0), col=None):
+    """Tomas de una pasada corregida para ``fuse_face``: pose de la cámara de profundidad en la grilla, profundidad con su escala, y la placa de la pieza tapada.
+
+    ``sunk``: mm que la D435i hunde el material de color parejo (``col``) y el resto. Depende del material: 1,8 mm en el plástico rojo brillante y 0,8 en el metal
+    (medido con los contornos y con detalles ubicados en las fotos, comprobar_puntos.py)."""
     import json
+    if col and sunk[0] != sunk[1]:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "capture"))
+        from depth_color import color_mask
+        l, paper = json.loads((d / "correccion" / "lente.json").read_text()), np.array(json.loads((d / "meta.json").read_text())["camara"].get("papel_bgr", [200] * 3), float)
+        Kc = np.array(l["K_fabrica"])
+        remap = cv2.initUndistortRectifyMap(np.array(l["K"]), np.array(l["D"]), None, Kc, (l["w"], l["h"]), cv2.CV_32FC1)
     c, I = d / "correccion", json.loads((d / "intrinsics.json").read_text())
     e, X = json.loads((c / "informe.json").read_text())["escala_profundidad"], np.array(json.loads((c / "extrinseca.json").read_text())["T_color_profundidad"])
     k, plates = I["depth"], [np.array(v["T"]) for v in json.loads((c / "pieza.json").read_text()).values()]
@@ -243,6 +275,13 @@ def load_views(d, T_A, max_px=0.9, max_adv=0.8):
             continue
         z = cv2.imread(str(d / "depth" / f"{f['i']:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * I["depth_units_m"]
         z, Tc = np.where(z > 0, (z - e["desplazamiento_m"]) / e["factor"], 0).astype(np.float32), np.array(f["T_board_cam"]) @ X
+        if col and sunk[0] != sunk[1]:                                       # el color de cada píxel de profundidad, a la distancia media de la herramienta
+            m = color_mask(cv2.remap(cv2.imread(str(d / "color" / f"{f['i']:05d}.png")), *remap, cv2.INTER_LINEAR), paper, col)
+            Hm = Kc @ (X[:3, :3] + np.outer(X[:3, 3], [0, 0, 1]) / float(np.median(z[z > 0]))) @ np.linalg.inv(K)
+            m = cv2.warpPerspective(m, Hm, (z.shape[1], z.shape[0]), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+            z = np.where(z > 0, z - np.where(m > 0, *sunk) / 1000, 0).astype(np.float32)
+        elif sunk[1]:
+            z = np.where(z > 0, z - sunk[1] / 1000, 0).astype(np.float32)
         Ti, hide = np.linalg.inv(Tc), np.zeros(z.shape, np.uint8)
         for M in plates:
             q = (box @ M[:3, :3].T + M[:3, 3]) @ Ti[:3, :3].T + Ti[:3, 3]
@@ -271,8 +310,10 @@ def main():
     ap.add_argument("--union", type=Path, help="por defecto, <herramienta>/union.json")
     ap.add_argument("--voxel", type=float, default=0.0005)
     ap.add_argument("--trunc", type=float, default=0.003)
-    ap.add_argument("--hoja-mm", type=float, default=0.0, help="espesor mínimo (el de la hoja, con calibre); 0 = no tocar lo delgado")
+    ap.add_argument("--hoja-mm", type=float, nargs="+", help="espesor de lo delgado, con calibre: uno solo, o el de lo oscuro y el del metal claro; 0 = no tocarlo. "
+                    "Por defecto, hoja_mm de herramientas.yaml")
     ap.add_argument("--piso-mm", type=float, default=4.0, help="herramienta parada: alto sobre el tablero que se da por base (la hoja y su ruido)")
+    ap.add_argument("--hundido-mm", type=float, nargs=2, help="lo que la profundidad hunde el color parejo y el resto; por defecto, hundido_mm de herramientas.yaml")
     ap.add_argument("--margen", type=float, default=0.012, help="m que se dejan alrededor de la herramienta")
     ap.add_argument("--out", type=Path, help="malla PLY en el marco de la primera pasada; por defecto, <herramienta>/malla_caras.ply")
     a = ap.parse_args()
@@ -304,7 +345,10 @@ def main():
     u = json.loads(un.read_text())
     if len(u["caras"]) == 1:
         raise SystemExit("una sola pasada: borra union.json para rehacerla")
-    faces = [[(n, load_views(a.tool / n, np.array(u["T"][n]))) for n in g] for g in u["caras"]]
+    import yaml
+    conf = yaml.safe_load((Path(__file__).resolve().parents[1] / "capture" / "herramientas.yaml").read_text()).get(a.tool.name, {})
+    sunk = a.hundido_mm or conf.get("hundido_mm", (0.0, 0.0))
+    faces = [[(n, load_views(a.tool / n, np.array(u["T"][n]), sunk=sunk, col=conf.get("contorno"))) for n in g] for g in u["caras"]]
     assert len(faces) == 2, "hacen falta las dos caras"
     # tamaño: donde las dos caras ven algo sobre el tablero, con una grilla gruesa
     G = Grid((-0.06, -0.06, -0.10), (0.40, 0.33, -0.008), 0.002)
@@ -321,8 +365,15 @@ def main():
     print(f"herramienta de {1000 * (i.max() - i.min()) * 0.002:.0f} x {1000 * (j.max() - j.min()) * 0.002:.0f} mm; grilla {G.n.tolist()} | {time.time() - t:.0f} s", flush=True)
     D = [fuse_face([v for _, vs in g for v in vs], G, a.trunc) for g in faces]
     F = solid(D, G)
-    if a.hoja_mm:
-        F, th, R = add_blades(F, *[median_height(m, G) for m in maps], G.lo, a.voxel, a.hoja_mm / 1000, a.trunc)
+    hoja = a.hoja_mm or conf.get("hoja_mm", [0.0])
+    if hoja[0]:
+        za, zb = [median_height(m, G) for m in maps]
+        t_mm = hoja[0]
+        if len(hoja) > 1 and hoja[1] != hoja[0]:                             # una hoja oscura delgada y un gancho claro grueso: cada uno con lo suyo
+            k = light_metal(maps[0], G, np.where(np.isfinite(za), za, zb)).astype(np.float32)
+            t_mm = hoja[0] + (hoja[1] - hoja[0]) * cv2.GaussianBlur(k, (0, 0), 0.0008 / a.voxel)
+            print(f"metal claro en el {100 * k.sum() / np.isfinite(np.fmax(za, zb)).sum():.0f} % de la planta, con {hoja[1]:g} mm; lo oscuro, con {hoja[0]:g}", flush=True)
+        F, th, R = add_blades(F, za, zb, G.lo, a.voxel, t_mm / 1000, a.trunc)
         F[[0, -1]], F[:, [0, -1]], F[:, :, [0, -1]] = 1, 1, 1
     V, T = surface_nets(biggest(F), G.lo, a.voxel)
     out = a.out or a.tool / "malla_caras.ply"
