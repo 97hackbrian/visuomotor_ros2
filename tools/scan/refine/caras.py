@@ -137,17 +137,29 @@ def without_block(M, cell):
     top = block_top(M)
     if top > -0.0145:
         return M                                                             # sin taco
-    near = np.isfinite(M) & (np.abs(np.nan_to_num(M) - top) < 0.003)
-    top = float(np.median(M[near]))
-    flat = (np.isfinite(M) & (np.abs(np.nan_to_num(M) - top) < 0.002)).astype(np.uint8)
-    r = int(round(0.005 / cell))
-    wide = cv2.morphologyEx(flat, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
-    n, lab, st, _ = cv2.connectedComponentsWithStats(wide)
-    wide = np.isin(lab, [k for k in range(1, n) if st[k, 4] * cell ** 2 > 1e-4])                                                # trozos de más de 1 cm2
-    if not wide.any():
+    top = float(np.median(M[np.isfinite(M) & (np.abs(np.nan_to_num(M) - top) < 0.003)]))
+    seen = np.isfinite(M).astype(np.uint8)
+    cs, _ = cv2.findContours(cv2.morphologyEx(seen, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    P = np.concatenate(cs)[:, 0].astype(float)
+    P = P[[np.abs(np.nan_to_num(M[max(0, y - 4):y + 5, max(0, x - 4):x + 5]) - top).min() < 0.003 for x, y in P.astype(int)]]      # bordes a la altura del taco
+    if len(P) < 60:
         return M
-    (cy, cx), rad = cv2.minEnclosingCircle(np.argwhere(wide)[:, ::-1].astype(np.float32))
-    circle = cv2.circle(np.zeros_like(flat), (int(round(cy)), int(round(cx))), int(np.ceil(rad + 0.003 / cell)), 1, -1)
+    # el círculo que pasa por más puntos del borde: aunque la herramienta tape casi todo el taco, algún arco se ve
+    q = P[np.random.default_rng(0).integers(0, len(P), (6000, 3))]
+    a, b = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]
+    d = 2 * (a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+    d = np.where(np.abs(d) < 1e-6, np.nan, d)
+    a2, b2 = (a ** 2).sum(1), (b ** 2).sum(1)
+    c = q[:, 0] + np.stack([b[:, 1] * a2 - a[:, 1] * b2, a[:, 0] * b2 - b[:, 0] * a2], 1) / d[:, None]
+    r = np.linalg.norm(c - q[:, 0], axis=1)
+    ok = np.isfinite(r) & (r * cell > 0.030) & (r * cell < 0.050)
+    if not ok.any():
+        return M
+    c, r = c[ok], r[ok]
+    votes = np.array([(np.abs(np.linalg.norm(P - k, axis=1) - h) < 0.0010 / cell).sum() for k, h in zip(c, r)])
+    k = votes.argmax()
+    circle = cv2.circle(np.zeros_like(seen), tuple(int(round(x)) for x in c[k]), int(np.ceil(r[k] + 0.003 / cell)), 1, -1)
+    print(f"  taco: {-1000 * top:.1f} mm de alto, radio {1000 * r[k] * cell:.1f} mm ({votes[k]} de {len(P)} puntos del borde)", flush=True)
     return np.where((circle > 0) & (np.nan_to_num(M) > top - 0.0025), np.nan, M)
 
 
