@@ -58,24 +58,55 @@ class Board:
         self.cv = cv2.aruco.CharucoBoard((self.squares_x, self.squares_y), self.square, self.marker, d)
         self.detector = cv2.aruco.CharucoDetector(self.cv)
         self.corners3d = self.cv.getChessboardCorners()
+        self.markers3d = {int(i): np.array(p, np.float64).reshape(4, 3) for i, p in zip(self.cv.getIds().ravel(), self.cv.getObjPoints())}
         self.center = np.array([self.squares_x * self.square / 2, self.squares_y * self.square / 2, 0.0])
 
-    def pose(self, gray: np.ndarray, K: np.ndarray, min_corners: int = 10):
-        """-> (T_board_cam, esquinas vistas, error de reproyección en px) o (None, n, inf)."""
-        cc, ci, _, _ = self.detector.detectBoard(gray)
-        n = 0 if ci is None else len(ci)
-        if n < min_corners:
-            return None, n, math.inf
-        obj = self.corners3d[ci.ravel()]
-        ok, rv, tv = cv2.solvePnP(obj, cc, K, None, flags=cv2.SOLVEPNP_ITERATIVE)
-        if not ok:
-            return None, n, math.inf
-        proj, _ = cv2.projectPoints(obj, rv, tv, K, None)
-        err = float(np.sqrt(np.mean(np.sum((proj.reshape(-1, 2) - cc.reshape(-1, 2)) ** 2, 1))))
+    def pose(self, gray: np.ndarray, K: np.ndarray, min_markers: int = 4, at: np.ndarray | None = None, noise_px: float = 0.5):
+        """-> (T_board_cam, puntos usados, error de reproyección en px, desviación esperada en ``at`` en m) o (None, 0, inf, inf).
+
+        Usa las esquinas del tablero y las de los marcadores que se ven enteros. Las del tablero solas no alcanzan: cada una pide
+        libres sus dos marcadores vecinos y, con la herramienta encima, desde arriba casi nunca quedan 12. Un marcador tapado a
+        medias puede dar esquinas falsas: se descartan los puntos que no concuerdan con el resto. Con pocos marcadores, todos a un
+        lado, la reproyección sale bien y la pose no: por eso se devuelve cuánto puede correrse el punto ``at`` (el centro de la
+        herramienta) con ``noise_px`` de ruido por esquina."""
+        cc, ci, mc, mi = self.detector.detectBoard(gray)
+        ids = [] if mi is None else [(k, int(i)) for k, i in enumerate(mi.ravel()) if int(i) in self.markers3d]
+        if len(ids) < min_markers:
+            return None, 0, math.inf, math.inf
+        q = np.concatenate([mc[k].reshape(4, 1, 2) for k, _ in ids]).astype(np.float32)
+        q = cv2.cornerSubPix(gray, q, (4, 4), (-1, -1), (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 30, 0.01))
+        img, obj = [q.reshape(-1, 2)], [np.concatenate([self.markers3d[i] for _, i in ids])]
+        if ci is not None:
+            img.append(cc.reshape(-1, 2))
+            obj.append(self.corners3d[ci.ravel()])
+        img, obj = np.concatenate(img).astype(np.float64), np.concatenate(obj).astype(np.float64)
+        keep = np.ones(len(img), bool)
+        for _ in range(4):
+            ok, rv, tv = cv2.solvePnP(obj[keep], img[keep], K, None, flags=cv2.SOLVEPNP_ITERATIVE)
+            if not ok:
+                return None, 0, math.inf, math.inf
+            e = np.linalg.norm(cv2.projectPoints(obj, rv, tv, K, None)[0].reshape(-1, 2) - img, axis=1)
+            new = e < max(1.0, 3.0 * float(np.median(e[keep])))
+            if new.sum() < 0.7 * len(img) or (new == keep).all():
+                break
+            keep = new
+        err = float(np.sqrt(np.mean(e[keep] ** 2)))
         R, _ = cv2.Rodrigues(rv)
         Tcb = np.eye(4)
         Tcb[:3, :3], Tcb[:3, 3] = R, tv.ravel()
-        return np.linalg.inv(Tcb), n, err
+        J = cv2.projectPoints(obj[keep], rv, tv, K, None)[1][:, :6]
+        X = (self.center if at is None else at).reshape(1, 3).astype(np.float64)
+        D = np.zeros((3, 6))                                                       # cuánto mueve a ``at`` cada parámetro de la pose
+        for i in range(3):
+            d = np.zeros((3, 1))
+            d[i] = 1e-6
+            D[:, i] = ((cv2.Rodrigues(rv + d)[0] - R) @ X.T).ravel() / 1e-6
+        D[:, 3:] = np.eye(3)
+        try:
+            sigma = noise_px * math.sqrt(np.linalg.eigvalsh(D @ np.linalg.inv(J.T @ J) @ D.T).max())
+        except np.linalg.LinAlgError:
+            sigma = math.inf
+        return np.linalg.inv(Tcb), int(keep.sum()), err, sigma
 
 
 # ----------------------------------------------------------------------------------------------- escala de la profundidad
@@ -94,7 +125,7 @@ class DepthScaleEstimator:
         self.rng = np.random.default_rng(seed)
         self.a, self.b = 1.0, 0.0
 
-    def add(self, depth_m: np.ndarray, K: np.ndarray, T_board_cam: np.ndarray, exclude_xy: tuple | None = None):
+    def add(self, depth_m: np.ndarray, K: np.ndarray, T_board_cam: np.ndarray, size_xy: tuple, exclude_xy: tuple | None = None):
         h, w = depth_m.shape
         v, u = np.nonzero(depth_m > 0)
         if len(u) == 0:
@@ -111,7 +142,7 @@ class DepthScaleEstimator:
         if exclude_xy is not None:                                               # fuera de la zona de la herramienta
             (x0, y0), (x1, y1) = exclude_xy
             ok &= ~((p[0] > x0) & (p[0] < x1) & (p[1] > y0) & (p[1] < y1))
-        ok &= (p[0] > 0) & (p[1] > 0)                                            # dentro del patrón
+        ok &= (p[0] > 0) & (p[1] > 0) & (p[0] < size_xy[0]) & (p[1] < size_xy[1])  # dentro del patrón (no la mesa de alrededor)
         z = depth_m[v, u]
         ok &= np.abs(z - s) < 0.03                                               # tolera un 7 % de escala a 40 cm
         idx = np.nonzero(ok)[0][: self.n]
@@ -151,8 +182,9 @@ def sharpness(gray: np.ndarray) -> float:
 class KeyframePolicy:
     dist_min: float = 0.28
     dist_max: float = 0.40
-    min_corners: int = 12
+    min_corners: int = 12                  # puntos del tablero (esquinas y marcadores enteros)
     max_reproj_px: float = 1.0
+    max_sigma_m: float = 0.0006            # precisión esperada de la pose en la herramienta
     max_speed_m_s: float = 0.03            # casi quieta: obturador rodante y color/profundidad en instantes distintos
     max_rot_deg_s: float = 8.0
     max_stamp_offset_s: float = 0.020      # desfase entre los sellos del color y de la profundidad
@@ -178,7 +210,7 @@ class KeyframeSelector:
         self.keys: list[np.ndarray] = []
         self.sharp_hist: list[float] = []
 
-    def check(self, t: float, T: np.ndarray | None, n_corners: int, reproj: float, gray: np.ndarray,
+    def check(self, t: float, T: np.ndarray | None, n_corners: int, reproj: float, sigma_m: float, gray: np.ndarray,
               stamp_offset_s: float = 0.0) -> FrameCheck:
         p, r = self.p, []
         sh = sharpness(gray)
@@ -193,7 +225,7 @@ class KeyframeSelector:
             sp = float(np.linalg.norm(T[:3, 3] - self.prev[1][:3, 3]) / dt)
             rs = rot_angle_deg(T[:3, :3], self.prev[1][:3, :3]) / dt
         self.prev = (t, T)
-        if n_corners < p.min_corners or reproj > p.max_reproj_px:
+        if n_corners < p.min_corners or reproj > p.max_reproj_px or sigma_m > p.max_sigma_m:
             r.append("tablero mal visto")
         if d < p.dist_min:
             r.append("muy cerca")
@@ -222,39 +254,36 @@ class KeyframeSelector:
 
 
 class Coverage:
-    """Semiesfera sobre la herramienta: acimut x elevación de la cámara, contada en tomas clave."""
+    """Semiesfera sobre la herramienta: acimut x elevación de la cámara, contada en tomas clave. Cuanto más alto el anillo, menos sectores:
+    desde arriba la cámara casi no se desplaza al dar la vuelta."""
 
-    def __init__(self, center: np.ndarray, n_az: int = 12, elev_edges=(10, 30, 50, 70, 90)):
-        self.c, self.n_az, self.edges = center, n_az, np.array(elev_edges, float)
-        self.count = np.zeros((len(elev_edges) - 1, n_az), int)
+    def __init__(self, center: np.ndarray, sectors=(12, 12, 8, 4), elev_edges=(10, 30, 50, 70, 90)):
+        self.c, self.sectors, self.edges = center, sectors, np.array(elev_edges, float)
+        self.count = [[0] * n for n in sectors]
 
     def add(self, T: np.ndarray):
         v = T[:3, 3] - self.c
         v = np.array([v[0], v[1], -v[2]])                                       # z hacia arriba
         el = math.degrees(math.atan2(v[2], math.hypot(v[0], v[1])))
         az = (math.degrees(math.atan2(v[1], v[0])) + 360) % 360
-        i = np.searchsorted(self.edges, el) - 1
-        if 0 <= i < self.count.shape[0]:
-            self.count[i, int(az // (360 / self.n_az)) % self.n_az] += 1
+        i = int(np.searchsorted(self.edges, el)) - 1
+        if 0 <= i < len(self.sectors):
+            self.count[i][int(az // (360 / self.sectors[i])) % self.sectors[i]] += 1
 
     def fraction(self, min_count: int = 2) -> float:
-        return float((self.count >= min_count).mean())
+        cells = [n for ring in self.count for n in ring]
+        return float(np.mean([n >= min_count for n in cells]))
 
     def image(self, size: int = 260) -> np.ndarray:
         img = np.full((size, size, 3), 30, np.uint8)
-        c, R = size // 2, size // 2 - 8
-        ne = self.count.shape[0]
-        for i in range(ne):                                                     # anillo exterior = elevación baja
+        c, R, ne = size // 2, size // 2 - 8, len(self.sectors)
+        for i, ring in enumerate(self.count):                                   # anillo exterior = elevación baja
             r0, r1 = R * (ne - i) / ne, R * (ne - i - 1) / ne
-            for j in range(self.n_az):
-                n = self.count[i, j]
+            for j, n in enumerate(ring):
                 col = (60, 60, 60) if n == 0 else ((0, 170, 255) if n < 2 else (0, 200, 0))
-                a0, a1 = 360 * j / self.n_az, 360 * (j + 1) / self.n_az
-                pts = []
-                for a in np.linspace(a0, a1, 8):
-                    pts.append((c + r0 * math.cos(math.radians(a)), c - r0 * math.sin(math.radians(a))))
-                for a in np.linspace(a1, a0, 8):
-                    pts.append((c + r1 * math.cos(math.radians(a)), c - r1 * math.sin(math.radians(a))))
+                a0, a1 = 360 * j / len(ring), 360 * (j + 1) / len(ring)
+                steps = np.radians(np.linspace(a0, a1, 24))
+                pts = [(c + r0 * math.cos(a), c - r0 * math.sin(a)) for a in steps] + [(c + r1 * math.cos(a), c - r1 * math.sin(a)) for a in steps[::-1]]
                 cv2.fillPoly(img, [np.int32(pts)], col)
                 cv2.polylines(img, [np.int32(pts)], True, (20, 20, 20), 1)
         cv2.putText(img, f"{100 * self.fraction():.0f} %", (c - 30, c + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)

@@ -6,7 +6,8 @@
 #   tools/scan/capture/run_capture.sh camera                     # driver de la D435i con el perfil de escaneo (otra terminal)
 #   tools/scan/capture/run_capture.sh scan --tool rociador --peso-g 412 --cotas "largo=231.5" [args]
 #   tools/scan/capture/run_capture.sh join <pasada_A> <pasada_B> --espesor-mm <calibre> --out <carpeta>
-#   tools/scan/capture/run_capture.sh pdf                        # PDF de la pieza de unión (A4, 1:1)
+#   tools/scan/capture/run_capture.sh check datasets/scans/<h>   # ¿quedó bien? antes de despegar la pieza de unión
+#   tools/scan/capture/run_capture.sh pdf [--papel carta]        # hojas para imprimir (pieza de unión y tablero de repuesto, 1:1)
 #
 # DDS local (dominio 0, solo esta máquina), como la recolección de demos. Los datos quedan en datasets/scans/ (fuera de git).
 set -euo pipefail
@@ -34,6 +35,7 @@ case "$cmd" in
               -r __ns:=/camera -r __node:=camera --params-file /ros/visuomotor_bringup/config/realsense/d435i_scan_params.yaml" ;;
   scan)   run "$IMG" bash -c "source /opt/ros/jazzy/setup.bash && python3 tools/scan/capture/scan_capture.py $(printf '%q ' "$@")" ;;
   join)   run "$IMG" python3 tools/scan/capture/join_faces.py "$@" ;;
-  pdf)    mkdir -p datasets/scans; run "$IMG" python3 tools/scan/capture/make_face_piece.py --out datasets/scans/pieza_union_A4.pdf ;;
-  *) sed -n 2,10p "$0"; exit 1 ;;
+  check)  python3 -B tools/scan/capture/check_scan.py "$@" ;;       # OpenCV y NumPy del host; no toca nada
+  pdf)    python3 -B tools/scan/capture/make_print_sheets.py "$@" ;;
+  *) sed -n 2,11p "$0"; exit 1 ;;
 esac

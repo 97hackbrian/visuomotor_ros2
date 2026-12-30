@@ -1,8 +1,8 @@
 # Escaneo 3D de las herramientas con la RealSense D435i
 
-Estado (2026-12-30): el programa de captura existe (`tools/scan/capture/`, sección 6) y está probado con datos sintéticos;
-falta probarlo con la cámara. Se prueba primero con el rociador (la más fácil) y la hoz (la más difícil), y se ajusta antes de
-escanear las cinco. El refinado en el escritorio (sección 4) todavía se corre a mano.
+Estado (2026-12-30): el programa de captura existe (`tools/scan/capture/`, sección 5) y está probado con datos sintéticos;
+falta probarlo con la cámara. Se empieza por la tijera de poda, la que ya se ensayó en simulación con las hojas reales. El refinado en el
+escritorio (sección 4) todavía se corre a mano. **Guía para quien escanea** (carta, con imágenes): `guia/guia_escaneo.tex`.
 
 ## 1. Idea
 
@@ -29,7 +29,9 @@ translúcido y hojas finas falla, y ahí la forma sale de las fotos.
 ## 2. Qué preparar
 
 - D435i en un puerto USB 3 de la portátil (ahí ya tiene los permisos).
-- Tablero ChArUco A3 ya medido (cuadros de 36,0 mm), pegado en algo rígido. Da la escala y la posición de la cámara.
+- Tablero ChArUco A3 ya medido (cuadros de 36,0 mm), pegado en algo rígido. Da la escala y la posición de la cámara. Si se perdió,
+  `run_capture.sh pdf` saca uno igual en dos hojas carta.
+- Pieza de unión de caras (la otra hoja que saca `run_capture.sh pdf`; sección 5).
 - Un taco mate de 3 a 5 cm para levantar la herramienta y ver sus bordes.
 - Luz pareja y difusa: dos lámparas con papel o tela, sin sol directo ni flash.
 - Balanza de cocina y calibre (pie de metro).
@@ -41,13 +43,18 @@ translúcido y hojas finas falla, y ahí la forma sale de las fotos.
 2. Fíjala en la posición en que se usará. Las tijeras, siempre con la misma apertura. La correa negra de la de frutas, sujeta.
 3. Déjala quieta sobre el taco, en el centro del tablero. **Se mueve la cámara, no la herramienta**, para que los brillos no
    cambien de lugar.
-4. Escanea a 28–40 cm, despacio, en tres vueltas: baja, a 45° y desde arriba. Termina cuando la cobertura esté completa en pantalla.
+4. Escanea a la distancia de `tools/scan/capture/herramientas.yaml` (28–42 cm las planas, hasta 60 el rociador), avanzando y deteniéndote, en
+   tres vueltas (baja, en diagonal y alta) y con tomas desde arriba. Termina cuando la cobertura esté completa en pantalla.
 5. Dale la vuelta y repite, con la **pieza de unión** sujeta todo el tiempo (sección 5).
-6. En las difíciles, una pasada más con talco. Se usa solo para la forma; el color sale de las pasadas sin talco.
+6. En las difíciles, dos caras más con talco. Se usan solo para la forma; el color sale de las pasadas sin talco.
+7. `run_capture.sh check datasets/scans/<herramienta>` antes de despegar la pieza.
+
+**El rociador se escanea parado sobre su base, sin taco** (y la segunda cara, acostado). Acostado tapa el tablero: a 50 cm, desde arriba, solo la
+mitad de las vistas conserva cuatro marcadores enteros.
 
 | Herramienta | Dificultad | Qué cuidar |
 |---|---|---|
-| Rociador verde | Baja | Casi todo mate. Es ancho: definir por dónde se agarra |
+| Rociador verde | Media | Casi todo mate, pero grande: parado y más lejos. Definir por dónde se agarra |
 | Tijera de poda roja | Media | Mango brillante, resorte cromado |
 | Tijera de frutas naranja | Alta | Hojas finas, resorte abierto, correa que se mueve |
 | Recolector naranja | Alta | Plástico translúcido y calado: pasada con talco |
@@ -108,21 +115,25 @@ tools/scan/capture/run_capture.sh join datasets/scans/rociador/<pasada1> dataset
     --espesor-mm <calibre> --out datasets/scans/rociador/union
 ```
 
-**En pantalla:** la cámara con el estado (verde = toma válida; si no, la razón: sin tablero, muy cerca, muy lejos, moviendo,
-borrosa, color y profundidad desfasados), la distancia, la velocidad, las tomas; a la derecha, el modelo (cada 2 s, una vista
-fija y una que gira) y la cobertura (acimut × elevación; verde = 2 tomas o más). Toma una vista solo con la cámara **casi
-quieta** (< 3 cm/s, < 8°/s), a 28–40 cm, nítida y a más de 2 cm / 5° de las anteriores.
+**En pantalla:** arriba, la cámara con el aviso (TOMADA con marco verde en cada foto; si no, la razón: sin tablero, muy cerca, muy lejos,
+moviendo, borrosa, esta vista ya está), la distancia y las tomas; abajo, el modelo (una vista fija y una que gira) y la cobertura (acimut ×
+elevación; el borde es la vuelta baja; verde = 2 tomas o más). Toma una vista solo con la cámara **casi quieta** (< 3 cm/s, < 8°/s), dentro de
+la distancia de la herramienta, nítida y a más de 2 cm / 5° de las anteriores.
 
-**Teclas:** [N] siguiente cara (cierra la pasada y abre otra), [P] pausa, [G] punto de sujeción (clic en el apoyo de cada
-dedo; avisa si pasa de 84 mm), [Q] guarda y sale.
+**Teclas:** [P] empezar, pausa y seguir (arranca en pausa), [N] siguiente cara (cierra la pasada, abre otra y queda en pausa mientras se da
+vuelta la herramienta), [G] punto de sujeción (congela la imagen; clic en el apoyo de cada dedo; avisa si pasa de 84 mm), [Q] guarda y sale.
+
+**La pose sale de las esquinas del tablero y de los marcadores enteros** (mínimo 4). Las esquinas solas no alcanzaban: cada una pide libres sus dos
+marcadores vecinos, y con la herramienta encima, desde arriba, casi nunca quedaban las 12 que se exigían.
 
 **Al empezar** fija la exposición, la ganancia y el balance de blancos en los valores automáticos del momento (obligatorio:
 el color tiene que ser constante). Las primeras 8 tomas ajustan la escala de la profundidad contra el plano del tablero
 (`z_medida = a·z + b`, en `meta.json`); se aplica en vivo y al refinar, sin tocar el crudo.
 
-**Pieza de unión de caras:** `run_capture.sh pdf` (o el PDF enviado) imprime, a escala 1:1, dos ArUco DICT_6X6_50 de 30 mm,
-ids 0 y 1, uno por lado de una placa rígida de 40 × 40 mm. Las instrucciones de montaje están en la hoja. Va sujeta a un costado
-de la herramienta en las dos caras, sin moverse; `join_faces.py` une las caras con ella (el ICP queda apagado: empeora).
+**Pieza de unión de caras:** `run_capture.sh pdf` imprime, a escala 1:1 y en carta, dos ArUco DICT_6X6_50 de 30 mm, ids 0 y 1, en una sola tira
+que se dobla y abraza una placa rígida de 40 × 40 mm: así los dos quedan alineados sin medir. Trae tres tiras, para placas de 2, 3 y 4 mm; se
+usa una. Va sujeta a un costado de la herramienta en las dos caras, sin moverse; `join_faces.py` une las caras con ella (el ICP queda apagado:
+empeora). Da lo mismo qué lado queda arriba.
 
 **Medido con datos sintéticos (tijera de 211 mm, D435i simulada, profundidad en pasos de 1 mm):**
 - TSDF en vivo de 1 mm en la GPU, sobre la malla exacta: 0,18 mm de mediana y cotas a ≤ 0,54 mm. La GPU llega a 3,6 GB,

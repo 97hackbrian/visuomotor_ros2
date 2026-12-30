@@ -7,7 +7,8 @@ listas para el refinado en el escritorio (splat + malla).
     # sin cámara, con una captura guardada (prueba): mide contra la malla exacta
     python3 tools/scan/capture/scan_capture.py --tool prueba --replay <carpeta> --headless --gt-mesh <carpeta>/gt_mesh.ply
 
-Teclas: [N] siguiente cara o pasada   [P] pausa   [G] punto de sujeción (dos clics, uno por dedo)   [Q] guardar y salir.
+Teclas: [P] empezar, pausa y seguir   [N] siguiente cara o pasada (queda en pausa)   [G] punto de sujeción (congela la imagen; dos
+clics, uno por dedo)   [Q] guardar y salir. Las distancias de cada herramienta están en ``herramientas.yaml``.
 Guarda en ``<out-root>/<herramienta>/<fecha>_<pasada>/`` (ver ``scan_core.SessionWriter``); nunca reescribe.
 """
 from __future__ import annotations
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -69,7 +71,7 @@ class Pass:
         if self.writer:                                                              # mismo formato que la captura sintética
             (out / "intrinsics.json").write_text(json.dumps({"color": app.Kc, "depth": app.Kd,
                                                              "depth_units_m": app.src.depth_units_m}, indent=1))
-        self.tsdf = LiveTSDF(voxel=a.voxel, device=a.device)
+        self.tsdf = LiveTSDF(voxel=a.voxel, device=a.device, roi=((-0.05, -0.05, -app.tool["altura_max_m"]), (0.40, 0.30, 0.005)))
         self.sel = KeyframeSelector(app.policy, app.target)
         self.cov = Coverage(app.target)
         self.scale = DepthScaleEstimator()
@@ -85,7 +87,7 @@ class Pass:
         app = self.app
         self.sel.add(T)
         self.cov.add(T)
-        self.scale.add(fr.depth_m, app.Kdm, T, app.exclude_xy)
+        self.scale.add(fr.depth_m, app.Kdm, T, app.board_size, app.exclude_xy)
         rgb = cv2.cvtColor(cv2.resize(fr.color, (app.Kd["w"], app.Kd["h"]), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
         piece = {str(k): (T @ v).tolist() for k, v in app.piece.detect(gray, app.Kcm, self.scale.correct(fr.depth_m), app.Kdm).items()}
         if self.writer:
@@ -112,7 +114,7 @@ class Pass:
             self.integrate(d, c, t)
         self.pending = []
         fit = self.scale.fit()
-        info = {"escala_profundidad": fit, "cobertura": self.cov.fraction(), "cobertura_conteo": self.cov.count.tolist(),
+        info = {"escala_profundidad": fit, "cobertura": self.cov.fraction(), "cobertura_conteo": self.cov.count,
                 "puntos_sujecion": self.grasps, "tomas_clave": self.keys, **(extra or {})}
         mesh = self.final_mesh = self.tsdf.mesh()
         if self.writer:
@@ -147,71 +149,93 @@ class App:
         self.board_cfg = type("B", (), {})()
         for k in ("squares_x", "squares_y", "square", "marker", "dictionary"):
             setattr(self.board_cfg, k, getattr(self.board, k))
-        self.policy = KeyframePolicy(dist_min=args.dist_min, dist_max=args.dist_max)
+        presets = yaml.safe_load((HERE / "herramientas.yaml").read_text())
+        self.tool = presets.get(args.tool, presets["otra"])
+        dmin, dmax = self.tool["distancia_m"]
+        self.policy = KeyframePolicy(dist_min=args.dist_min or dmin, dist_max=args.dist_max or dmax)
         self.piece = FacePiece()
-        self.target = self.board.center + np.array([0, 0, -0.01])
+        self.target = self.board.center + np.array([0, 0, -self.tool["punto_de_mira_m"]])
         m = args.scale_margin
         bw, bh = self.board.squares_x * self.board.square, self.board.squares_y * self.board.square
+        self.board_size = (bw, bh)
         self.exclude_xy = ((m, m), (bw - m, bh - m))                                 # la herramienta va en el centro
         self.camera_settings = {}
         if not args.replay and not args.no_lock_camera:
             self.camera_settings = lock_camera(self.src.node_handle(), args.camera_ns)
-        self.passes, self.paused, self.grasp_clicks, self.first_mesh = [], False, [], None
+        self.passes, self.grasp_clicks, self.first_mesh = [], [], None
+        self.paused = not (args.replay or args.headless)                             # en vivo se empieza con [P], ya colocado
+        self.grasp_frame, self.t_shot, self.n_panel = None, -1.0, 0
         self.gpu0, self.gpu_peak = gpu_used_mib(), 0.0
         self.t_frame = []
         self.cur = Pass(self, 1, "cara1")
 
     # -------------------------------------------------------------- interfaz
     def on_mouse(self, ev, x, y, flags, frame_state):
-        if ev != cv2.EVENT_LBUTTONDOWN or not self.grasp_mode:
+        if ev != cv2.EVENT_LBUTTONDOWN or not self.grasp_mode or y >= self.view_h or x >= self.view_w:
             return
         sx = self.Kd["w"] / self.view_w
         self.grasp_clicks.append((x * sx, y * sx))
 
-    def panel(self, fr, chk, T):
-        a = self.args
-        vw = 960
-        self.view_w = vw
-        cam = cv2.resize(fr.color, (vw, int(vw * fr.color.shape[0] / fr.color.shape[1])))
-        msg = "OK" if chk.ok else " / ".join(chk.reasons)
-        col = (0, 200, 0) if chk.ok else (0, 140, 255)
-        cv2.putText(cam, f"{msg}", (12, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.9, col, 2, cv2.LINE_AA)
-        info = (f"dist {chk.dist * 100:.0f} cm  vel {chk.speed * 100:.1f} cm/s  nitidez {chk.sharp:.0f}  tomas {self.cur.keys}  "
-                f"cara {self.cur.idx}")
-        cv2.putText(cam, info, (12, cam.shape[0] - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
+    def status(self, chk, new, t):
+        """Texto grande y color (BGR) de lo que está pasando."""
+        green, orange, yellow = (0, 200, 0), (0, 140, 255), (0, 220, 255)
         if self.grasp_mode:
-            cv2.putText(cam, f"SUJECION: clic en el dedo {len(self.grasp_clicks) + 1} de 2", (12, 70), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
-                        (255, 0, 255), 2, cv2.LINE_AA)
-            for u, v in self.grasp_clicks:
-                s = vw / self.Kd["w"]
-                cv2.circle(cam, (int(u * s), int(v * s)), 8, (255, 0, 255), 2)
-        now = time.time()
-        if now - getattr(self, "_last_prev", 0) > 2.0:
-            self._last_prev = now
+            return f"SUJECION: clic en el dedo {len(self.grasp_clicks) + 1} de 2", (255, 0, 255)
+        if self.paused:
+            return ("PAUSA: apunta y aprieta P para empezar" if self.cur.keys == 0 and self.cur.idx == 1 else
+                    "PAUSA: da vuelta la herramienta y aprieta P" if self.cur.keys == 0 else "PAUSA: aprieta P para seguir"), orange
+        if 0 <= t - self.t_shot < 0.4:
+            return "TOMADA: avanza", green
+        if not chk.ok:
+            return " / ".join(chk.reasons), orange
+        return ("quieta..." if new else "esta vista ya esta: avanza"), (green if new else yellow)
+
+    def panel(self, fr, chk, T, new=True):
+        """Arriba, la cámara; abajo, el modelo (vista fija y vista que gira) y la cobertura."""
+        vw, vh = 1280, 720
+        shown = self.grasp_frame[0] if self.grasp_mode else fr
+        self.view_w, self.view_h = vw, vh
+        cam = cv2.resize(shown.color, (vw, vh), interpolation=cv2.INTER_AREA)
+        msg, col = self.status(chk, new, fr.t)
+        cam[:52] = (cam[:52] * 0.35).astype(np.uint8)
+        cam[-40:] = (cam[-40:] * 0.35).astype(np.uint8)
+        cv2.putText(cam, msg, (16, 37), cv2.FONT_HERSHEY_SIMPLEX, 1.1, col, 3, cv2.LINE_AA)
+        dmin, dmax = 100 * self.policy.dist_min, 100 * self.policy.dist_max
+        num = lambda v: "--" if math.isnan(v) else f"{v * 100:.0f}"
+        info = (f"cara {self.cur.idx}   tomas {self.cur.keys}   distancia {num(chk.dist)} cm (entre {dmin:.0f} y {dmax:.0f})   "
+                f"velocidad {num(chk.speed)} cm/s")
+        cv2.putText(cam, info, (16, vh - 13), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
+        if 0 <= fr.t - self.t_shot < 0.4:
+            cv2.rectangle(cam, (0, 0), (vw - 1, vh - 1), (0, 220, 0), 14)
+        for u, v in self.grasp_clicks if self.grasp_mode else ():
+            s = vw / self.Kd["w"]
+            cv2.circle(cam, (int(u * s), int(v * s)), 8, (255, 0, 255), 2)
+        if fr.t - getattr(self, "_last_prev", -9.0) > (1.0 if self.args.guardar_pantalla else 2.0):
+            self._last_prev = fr.t
             P, C = self.cur.tsdf.point_cloud()
-            c = self.target
-            K = np.array([[500.0, 0, 240], [0, 500.0, 180], [0, 0, 1]])
-            ang = (now / 8) % (2 * math.pi)
-            v1 = render_points(P, C, look_at(c + np.array([0.0, 0.25, -0.25]), c), K, 480, 360)
-            v2 = render_points(P, C, look_at(c + np.array([0.3 * math.cos(ang), 0.3 * math.sin(ang), -0.15]), c), K, 480, 360)
-            self._prev = np.vstack([v1, v2])
-        right = np.vstack([self._prev, cv2.resize(self.cur.cov.image(), (480, 480))])
-        h = max(cam.shape[0], right.shape[0])
-        pad = lambda im: np.pad(im, ((0, h - im.shape[0]), (0, 0), (0, 0)))
-        return np.hstack([pad(cam), pad(right)])
+            c, ph = self.target, 360
+            K = np.array([[480.0, 0, 230], [0, 480.0, ph / 2], [0, 0, 1]])
+            ang = (fr.t / 8) % (2 * math.pi)
+            far = 0.36 + 0.5 * self.tool["altura_max_m"]
+            v1 = render_points(P, C, look_at(c + far * np.array([0.0, 0.71, -0.71]), c), K, 460, ph)
+            v2 = render_points(P, C, look_at(c + far * np.array([0.89 * math.cos(ang), 0.89 * math.sin(ang), -0.45]), c), K, 460, ph)
+            self._prev = np.hstack([v1, v2])
+        return np.vstack([cam, np.hstack([self._prev, cv2.resize(self.cur.cov.image(), (360, 360))])])
 
     def next_pass(self):
         self.passes.append(self.cur.close())
         if self.first_mesh is None:
             self.first_mesh = self.cur.final_mesh
         self.cur = Pass(self, len(self.passes) + 1, input_label(len(self.passes) + 1))
-        print(f"[escaneo] pasada {self.cur.idx}: da vuelta la herramienta (la pieza de unión sigue sujeta)", flush=True)
+        self.paused = not (self.args.replay or self.args.headless)
+        print(f"[escaneo] cara {self.cur.idx}: da vuelta la herramienta SIN despegar la pieza de unión y aprieta P", flush=True)
 
     # -------------------------------------------------------------- lazo
     def run(self):
         a = self.args
-        self.grasp_mode, self._prev = False, np.zeros((720, 480, 3), np.uint8)
-        last_fr = last_T = None
+        self.grasp_mode, self._prev = False, np.zeros((360, 920, 3), np.uint8)
+        if a.guardar_pantalla:
+            Path(a.guardar_pantalla).mkdir(parents=True, exist_ok=True)
         if not a.headless:
             cv2.namedWindow("escaneo", cv2.WINDOW_NORMAL)
             cv2.setMouseCallback("escaneo", self.on_mouse)
@@ -219,32 +243,43 @@ class App:
         for fr in self.src:
             t0 = time.perf_counter()
             gray = cv2.cvtColor(fr.color, cv2.COLOR_BGR2GRAY)
-            T, n, err = self.board.pose(gray, self.Kcm)
-            chk = self.cur.sel.check(fr.t, T, n, err, gray, fr.stamp_offset_s)
-            if chk.ok and not self.paused and not self.grasp_mode and self.cur.sel.is_new(T) and self.cur.keys < a.max_keys:
+            T, n, err, sigma = self.board.pose(gray, self.Kcm, at=self.target)
+            chk = self.cur.sel.check(fr.t, T, n, err, sigma, gray, fr.stamp_offset_s)
+            new = bool(chk.ok) and self.cur.sel.is_new(T)
+            if new and not self.paused and not self.grasp_mode and self.cur.keys < a.max_keys:
                 self.cur.keyframe(fr, T, gray)
+                self.t_shot = fr.t
+                if not a.headless:
+                    print("\a", end="", flush=True)                                 # pitido de la terminal en cada toma
             self.t_frame.append(time.perf_counter() - t0)
-            if T is not None:
-                last_fr, last_T = fr, T
             if time.time() - last_gpu > 2.0:
                 last_gpu = time.time()
                 self.gpu_peak = max(self.gpu_peak, gpu_used_mib() - self.gpu0)
             if a.auto_next and self.cur.keys >= a.auto_next:                      # prueba: pasa sola a la cara siguiente
                 self.next_pass()
+            if a.headless and not a.guardar_pantalla:
+                continue
+            view = self.panel(fr, chk, T, new)
+            if a.guardar_pantalla:
+                cv2.imwrite(f"{a.guardar_pantalla}/{self.n_panel:05d}.jpg", view, [cv2.IMWRITE_JPEG_QUALITY, 92])
+                self.n_panel += 1
             if a.headless:
                 continue
-            cv2.imshow("escaneo", self.panel(fr, chk, T))
-            k = cv2.waitKey(1) & 0xFF
-            if k == ord("q"):
+            cv2.imshow("escaneo", view)
+            k = chr(cv2.waitKey(1) & 0xFF).lower()
+            if k == "q":
                 break
-            if k == ord("p"):
+            if k == "p":
                 self.paused = not self.paused
-            if k == ord("n"):
+            if k == "n":
                 self.next_pass()
-            if k == ord("g"):
-                self.grasp_mode, self.grasp_clicks = True, []
-            if self.grasp_mode and len(self.grasp_clicks) == 2 and last_fr is not None:
-                pts = [lift_pixel(u, v, self.cur.scale.correct(last_fr.depth_m), self.Kdm, last_T) for u, v in self.grasp_clicks]
+            if k == "g" and T is None:
+                print("[escaneo] [G] necesita ver el tablero: apunta y aprieta G otra vez", flush=True)
+            elif k == "g":                                                           # imagen congelada: los dos clics son del mismo cuadro
+                self.grasp_mode, self.grasp_clicks, self.grasp_frame = True, [], (fr, T)
+            if self.grasp_mode and len(self.grasp_clicks) >= 2:
+                gf, gT = self.grasp_frame
+                pts = [lift_pixel(u, v, self.cur.scale.correct(gf.depth_m), self.Kdm, gT) for u, v in self.grasp_clicks[:2]]
                 if any(p is None for p in pts):
                     print("[escaneo] sin profundidad en un clic: repite [G]", flush=True)
                 else:
@@ -354,8 +389,8 @@ def main():
     ap.add_argument("--depth-h", type=int, default=720)
     ap.add_argument("--voxel", type=float, default=0.001)
     ap.add_argument("--device", default="auto", help="auto | CUDA:0 | CPU:0 (TSDF)")
-    ap.add_argument("--dist-min", type=float, default=0.28)
-    ap.add_argument("--dist-max", type=float, default=0.40)
+    ap.add_argument("--dist-min", type=float, default=None, help="m; por defecto, la de herramientas.yaml")
+    ap.add_argument("--dist-max", type=float, default=None)
     ap.add_argument("--scale-frames", type=int, default=8, help="tomas para el primer ajuste de la escala de la profundidad")
     ap.add_argument("--scale-margin", type=float, default=0.045, help="margen del tablero usado como plano (m desde el borde)")
     ap.add_argument("--max-keys", type=int, default=400)
@@ -372,6 +407,7 @@ def main():
     ap.add_argument("--gt-mesh", default="")
     ap.add_argument("--auto-next", type=int, default=0, help="prueba: nueva pasada cada N tomas clave (como la tecla N)")
     ap.add_argument("--report", default="")
+    ap.add_argument("--guardar-pantalla", default="", help="carpeta donde guardar la ventana cuadro a cuadro (también sin ventana)")
     a = ap.parse_args()
     app = App(a)
     perf = app.run()

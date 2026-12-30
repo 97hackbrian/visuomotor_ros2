@@ -20,9 +20,9 @@
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
   - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): `/sim/ambiente/comando`. 50 % `mesa_real` (fiel a las fotos
     reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta, pose y altura de la mesa (baja o +10,4 cm).
-  - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil (previsto para el 2026-12-30): captura en
-    `tools/scan/capture/` y refinado en `tools/scan/refine/` (malla con textura, USD con masa y punto de sujeción, splat). Guía:
-    `docs/escaneo_3d/README.md`. Probado solo con datos sintéticos: falta la cámara real.
+  - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil: captura en `tools/scan/capture/`, refinado en `tools/scan/refine/`.
+    Guía del operador (carta): `docs/escaneo_3d/guia/`; hojas para imprimir: `run_capture.sh pdf`; después de cada herramienta, `run_capture.sh check`.
+    Ensayado en simulación con las hojas reales (`experiments/escaneo_3d/2026-12-30_ensayo_hojas_reales/`). Falta la cámara real. Primero, la tijera roja.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **Siguiente:** escaneo → 5 herramientas en la celda → `grabar.sh` (por hora: ~615 en la portátil con 2 simuladores, 530–640 en el escritorio con 3;

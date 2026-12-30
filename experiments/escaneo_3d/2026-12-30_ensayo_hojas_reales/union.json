@@ -1,0 +1,38 @@
+{
+ "marcador_en_A": {
+  "id": 0,
+  "tomas": 54,
+  "dispersion_mm": 0.17
+ },
+ "marcador_en_B": {
+  "id": 1,
+  "tomas": 54,
+  "dispersion_mm": 0.18
+ },
+ "espesor_pieza_mm": 3.0,
+ "pieza": {
+  "error_union_mm": {
+   "mediana": 0.081,
+   "p95": 0.172,
+   "max": 0.197
+  },
+  "error_giro_deg": 0.103,
+  "cotas_union": {
+   "largo": {
+    "exacta_mm": 211.19,
+    "reconstruida_mm": 211.92,
+    "error_mm": 0.73
+   },
+   "ancho": {
+    "exacta_mm": 83.81,
+    "reconstruida_mm": 80.28,
+    "error_mm": -3.54
+   },
+   "espesor": {
+    "exacta_mm": 18.37,
+    "reconstruida_mm": 76.06,
+    "error_mm": 57.69
+   }
+  }
+ }
+}
