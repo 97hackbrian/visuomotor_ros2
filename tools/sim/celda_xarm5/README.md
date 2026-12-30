@@ -33,8 +33,37 @@ Al abrir, el mundo está en modo **referencia** (luz de laboratorio, sin variaci
 ros2 topic pub --once /sim/ambiente/comando std_msgs/msg/String '{data: "{\"semilla\": 12, \"escenario\": \"auto\"}"}'
 ```
 
-`escenario`: `auto`, `exterior`, `laboratorio` o `referencia`; `nivel`: 0 a 3 (opcional). La misma semilla da el mismo ambiente. Lo aplicado
-se lee en `/sim/ambiente/estado` (incluye cuánto se corrió la mesa). Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
+| Campo | Qué hace |
+|---|---|
+| `semilla` | La misma semilla da el mismo ambiente |
+| `escenario` | `auto` (50 % `mesa_real`, 50 % `exterior`), `mesa_real`, `exterior` o `referencia` |
+| `nivel` | 0 a 3, opcional: cuánta variación |
+| `herramienta`, `xy`, `giro` | Opcionales: cuál se usa y dónde (link_base, grados), antes de correr la mesa. Las demás esperan escondidas |
+
+- **`mesa_real`**: la mesa del laboratorio como la ve la D435i real. Mantel sacado de las fotos, posición y giro medidos con el brazo, y los
+  defectos de color de la cámara. La mesa se mueve ~1 cm, como en la realidad. El suelo es el verde del mundo anterior (pedido del usuario).
+- **`exterior`**: otros cielos y soles, sombras de hojas, viento, polvo y la mesa corrida hasta 7 cm.
+- Los ArUco se tapan al azar en los dos.
+
+Lo aplicado se lee en `/sim/ambiente/estado`: corrimiento de la mesa y `sujecion` (punto en link_base, dirección de cierre y ancho de la
+herramienta elegida). `/sim/herramienta/sujecion` publica dónde está ese punto **ahora**, medido en la física: es a donde debe ir el experto.
+Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
+
+**Cuánto se parece `mesa_real` a las fotos** (302 fotos reales; `real/compare_real.py`; detalle en
+`experiments/celda_xarm5/2026-12-30_mesa_real/README.md`):
+
+| | Real | Simulado |
+|---|---|---|
+| Color del mantel (RGB, mediana) | 155, 168, 168 | 157, 168, 168 |
+| ArUco: negro y blanco | 49 y 158 | 50 y 160 |
+| Ancho de un borde nítido | 1,05 px | 1,08 px |
+| Diferencia media punto a punto | | 3 de 255 |
+
+## Poner una herramienta escaneada
+
+1. Copiar la carpeta que deja `tools/scan/refine` a `celda_xarm5/herramientas/<nombre>/` (junto al mundo, no en git).
+2. Agregar en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la colisión y el punto de sujeción vienen en el archivo.
+3. Rehacer el mundo (abajo).
 
 ## Qué se parece a lo real y qué no
 
@@ -44,7 +73,7 @@ se lee en `/sim/ambiente/estado` (incluye cuánto se corrió la mesa). Rangos: `
 | Cámara | Mismos tópicos, tamaño (640 × 480), 30 imágenes/s e intrínsecos que la D435i. Profundidad en milímetros, sin el ruido ni los huecos de la real. Falta el IMU |
 | Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real |
 | Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |
-| Colores | Mantel, base y gripper, ajustados con fotos reales; acople negro. Las patas de la mesa son aproximadas: la cámara no las ve |
+| Colores | Ajustados con fotos reales; acople negro. La curva de tono es lineal (la del simulador, ACES, oscurecía hasta 3 veces los tonos oscuros). Las patas de la mesa son aproximadas: la cámara no las ve |
 | Herramienta | La tijera del mundo anterior, provisoria. Se reemplaza por las cinco escaneadas |
 
 ## En otro PC
@@ -62,7 +91,7 @@ tar xzf celda_xarm5_<fecha>.tar.gz -C $W && (cd $W && sha256sum -c SHA256SUMS)
 ```
 
 3. Crear los dos contenedores, Isaac Sim (`docker/isaac/README.md`) y ROS 2 con el driver (`docker/README.md`), y compilar el repo.
-4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 7/7.
+4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 7/7 (8/8 con `--semilla`).
 
 Con eso se usa el mundo. Para **rehacerlo** con los programas hace falta además el mundo anterior (`new_world_3.usda` y lo que usa, 255 MB).
 
@@ -81,6 +110,7 @@ bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup
 | `build_cell.py`, `build_robot.py`, `build_graph.py` | mundo, robot con la muñeca, y Node Graph |
 | `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py` | caja de control, cámara y ambiente; se copian dentro del USD |
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
+| `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 
 Las piezas del CAD y el mundo quedan en `robo_imitate/xarm_bringup/isaac/` y no se versionan.

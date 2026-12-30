@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 import numpy as np
-from pxr import Gf, UsdGeom, UsdLux, Vt
+from pxr import Gf, UsdGeom, UsdLux, UsdShade, Vt
 
 import build_cell as B
 from build_graph import T, make_graph, node
@@ -43,7 +43,7 @@ def instancer(stage, path, protos, n):
 
 
 def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, amb):
-    """Crea los objetos y el nodo. ``tools``: rutas de las herramientas. ``markers``: centros (x, y) de los ArUco."""
+    """Crea los objetos y el nodo. ``tools``: ruta de cada herramienta y sus datos (add_tool). ``markers``: centros (x, y) de los ArUco."""
     cell = Path(isaac) / "celda_xarm5"
     skies = json.loads((cell / "cielos" / "cielos.json").read_text())
     for k, s in skies.items():
@@ -61,7 +61,8 @@ def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, 
     sun.CreateVisibilityAttr("invisible")
     g1, g2 = B.matte(stage, "/World/Materiales/hoja_1", (0.09, 0.20, 0.035), 0.6, 0.3), B.matte(stage, "/World/Materiales/hoja_2", (0.17, 0.27, 0.06), 0.6, 0.3)
     s1, s2 = B.matte(stage, "/World/Materiales/hoja_seca_1", (0.33, 0.19, 0.06), 0.8), B.matte(stage, "/World/Materiales/hoja_seca_2", (0.42, 0.31, 0.10), 0.8)
-    paper, rag = B.matte(stage, "/World/Materiales/papel", (0.66, 0.63, 0.55), 0.9), B.matte(stage, "/World/Materiales/trapo", (0.16, 0.20, 0.27), 0.95)
+    covers = {"papel": [0.66, 0.63, 0.55], "trapo": [0.16, 0.20, 0.27]}
+    paper, rag = B.matte(stage, "/World/Materiales/papel", covers["papel"], 0.9), B.matte(stage, "/World/Materiales/trapo", covers["trapo"], 0.95)
     instancer(stage, A + "/follaje", [(g1, {}), (g2, {"width": 0.28})], int(amb["follaje"]["hojas"]))
     for q in stage.GetPrimAtPath(A + "/follaje").GetChildren():       # el árbol queda fuera de cuadro: da sombra, pero ninguna cámara lo ve
         UsdGeom.PrimvarsAPI(q).CreatePrimvar("hideForCamera", T.Bool).Set(True)
@@ -114,18 +115,19 @@ def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, 
             q.AddRotateZOp().Set(math.degrees(a) + 70)
             q.AddScaleOp().Set(Gf.Vec3f(0.068))
     for path in ("/World/Mesa", "/World/Marcadores"):                 # la mesa se corre entera, con sus ArUco
-        UsdGeom.Xform.Define(stage, path).AddTranslateOp().Set(Gf.Vec3d(0))
+        x = UsdGeom.Xform.Define(stage, path)
+        x.AddTranslateOp().Set(Gf.Vec3d(0))
+        x.AddRotateZOp().Set(0.0)
+    UsdShade.Shader(stage.GetPrimAtPath("/World/Materiales/mantel/Shader")).CreateInput("diffuse_texture", T.Asset).Set("")
+    photos = sorted((cell / "texturas").glob("mantel_real_*.png"), key=lambda f: int(f.stem.split("_")[-1]))
+    assert photos, "faltan las fotos del mantel: extract_real_cloth.py"
+    m = c["mesa"]
     n_tex = int(amb["mantel"]["texturas"])
     normals = [f"./celda_xarm5/texturas/mantel_normal{'' if i == 0 else '_' + str(i)}.png" for i in range(n_tex)]
     info = {"cielos": skies, "tubos": len(c["luz"]["tubos_xy_m"]), "domo_lab": c["luz"]["ambiente_intensidad"], "techo_lab": c["luz"]["techo_intensidad"],
-            "temp_lab": c["luz"]["temperatura_k"], "mesa_z": top, "aruco_xy": [list(map(float, m)) for m in markers], "n_sueltas": MAX_LOOSE,
-            "mantel_normales": normals, "mantel_relieve": c["mesa"]["relieve_mantel"], "mantel_color": c["mesa"]["color_rgb_lineal"], "camara": robot_camera, "herramientas": {}}
-    for path, t in zip(tools, c["herramientas"]):
-        a = math.radians(t["giro_deg"])
-        gx, gy = t["punto_de_sujecion_m"][:2]
-        x, y = t["posicion_xy_m"]
-        info["herramientas"][path] = {"pos": [x, y, top + t["apoyo_z_m"]], "giro": t["giro_deg"], "radio_m": t["radio_m"],
-                                      "agarre_xy": [x + gx * math.cos(a) - gy * math.sin(a), y + gx * math.sin(a) + gy * math.cos(a)]}
+            "temp_lab": c["luz"]["temperatura_k"], "mesa_z": top, "base_z": -float(c["suelo"]["z_m"]), "aruco_xy": [list(map(float, m)) for m in markers], "n_sueltas": MAX_LOOSE,
+            "mantel_normales": normals, "mantel_fotos": [f"./celda_xarm5/texturas/{f.name}" for f in photos],
+            "mesa_centro": [m["borde_cercano_x_m"] + m["largo_x_m"] / 2, m["centro_y_m"]], "mantel_relieve": c["mesa"]["relieve_mantel"], "tapas_rgb": covers, "mantel_color": c["mesa"]["color_rgb_lineal"], "camara": robot_camera, "herramientas": tools}
     g = make_graph(stage, "/World/Control/ambiente", "pipelineStageSimulation")
     node(stage, g, "imagen", "omni.graph.action.OnPlaybackTick", 2, execs=["tick"], outs=[("deltaSeconds", T.Double)], pos=(0, 0))
     node(stage, g, "ambiente", "omni.graph.scriptnode.ScriptNode", 2,

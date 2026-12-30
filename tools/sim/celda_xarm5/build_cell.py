@@ -169,7 +169,7 @@ def build_base(stage, old, c, z0):
     root = "/World/BaseHusky"
     UsdGeom.Xform.Define(stage, root)
     yellow = matte(stage, "/World/Materiales/amarillo", (0.60, 0.36, 0.02), 0.6, 0.3)
-    black = matte(stage, "/World/Materiales/placa_negra", (0.012, 0.012, 0.013), 0.5, 0.25)
+    black = matte(stage, "/World/Materiales/placa", b["placa_superior"]["color_rgb_lineal"], 0.45, 0.6)      # aluminio, como en las fotos
     rubber = matte(stage, "/World/Materiales/goma", (0.010, 0.010, 0.010), 0.95)
     dark = matte(stage, "/World/Materiales/plastico_negro", (0.006, 0.006, 0.006), 0.55)
     metal = preview_material(stage, "/World/Materiales/aluminio", (0.62, 0.63, 0.65), 0.35, 0.9)
@@ -244,12 +244,16 @@ def cloth_textures(folder, seed=0, n=2048, name="mantel_normal.png"):
         g = cv2.resize(g, (n, n), interpolation=cv2.INTER_CUBIC)
         h += amp * g / g.std()
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
-    folds = ((0.30, 0, 0.004, 2.2), (0.64, 0, 0.004, 3.0), (0.93, 0, 0.004, 1.6), (0.36, 1, 0.005, 1.8), (0.78, 1, 0.005, 1.4))
+    # Pliegues: posición, eje, ancho y pendiente máxima en grados (negativa = hacia abajo). Una arruga de planchado inclina la tela 4 a 12 grados;
+    # más que eso, con sol bajo parece una cuerda.
+    folds = ((0.30, 0, 0.005, 7), (0.64, 0, 0.005, 10), (0.93, 0, 0.005, -5), (0.36, 1, 0.006, 6), (0.78, 1, 0.006, -5))
     if seed:                                          # otras formas de doblar el mantel, para variar entre demostraciones
-        folds = [(rng.uniform(0.08, 0.95), int(rng.integers(0, 2)), rng.uniform(0.003, 0.008), rng.uniform(0.8, 3.2)) for _ in range(int(rng.integers(3, 9)))]
-    for pos, axis, width, amp in folds:
-        d = (xx if axis == 0 else yy) - pos + 0.004 * np.sin(12 * (yy if axis == 0 else xx) + pos * 9)
-        h += amp * np.exp(-(d / width) ** 2)                      # pliegue marcado
+        folds = [(rng.uniform(0.08, 0.95), int(rng.integers(0, 2)), rng.uniform(0.004, 0.009), rng.uniform(4, 12) * rng.choice((-1, 1))) for _ in range(int(rng.integers(3, 9)))]
+    for pos, axis, width, deg in folds:
+        along = yy if axis == 0 else xx
+        d = (xx if axis == 0 else yy) - pos + 0.004 * np.sin(12 * along + pos * 9)
+        fade = 0.55 + 0.45 * np.sin(2 * np.pi * (rng.uniform(0.7, 1.8) * along + rng.uniform()))      # a lo largo se marca más o menos
+        h += math.tan(math.radians(deg)) * width * n / (0.858 * 6.0) * fade * np.exp(-(d / width) ** 2)
     gx, gy = np.gradient(h, axis=1), np.gradient(h, axis=0)
     nrm = np.dstack([-gx * 6.0, gy * 6.0, np.ones_like(h)])
     nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
@@ -263,6 +267,8 @@ def build_table(stage, c, z0, tex_dir, isaac_dir):
     UsdGeom.Xform.Define(stage, root)
     x0, lx, ly, top = t["borde_cercano_x_m"], t["largo_x_m"], t["ancho_y_m"], z0 + t["z_superior_m"]
     cx, cy = x0 + lx / 2, t["centro_y_m"]
+    yaw = math.radians(t["giro_deg"])
+    turn = lambda x, y: (cx + math.cos(yaw) * (x - cx) - math.sin(yaw) * (y - cy), cy + math.sin(yaw) * (x - cx) + math.cos(yaw) * (y - cy))      # la mesa no está a escuadra con el robot
     normal = cloth_textures(tex_dir)
     rel = "./" + str(normal.resolve().relative_to(Path(isaac_dir).resolve()))
     cloth = omnipbr(stage, "/World/Materiales/mantel", {
@@ -280,22 +286,26 @@ def build_table(stage, c, z0, tex_dir, isaac_dir):
     for v in idx:
         px, py, _ = pts[v]
         uvs.append(((py - (cy - ly / 2)) / ly, (px - x0) / lx))
-    cover = add_mesh(stage, f"{root}/mantel", pts, counts, idx, cloth, uvs)
+    cover = add_mesh(stage, f"{root}/mantel", [(*turn(p[0], p[1]), p[2]) for p in pts], counts, idx, cloth, uvs)
     UsdPhysics.CollisionAPI.Apply(cover.GetPrim())
     UsdPhysics.MeshCollisionAPI.Apply(cover.GetPrim()).CreateApproximationAttr("convexHull")
     # Patas metidas hacia adentro, unidas por un marco bajo el tablero: el borde vuela sobre ellas y las ruedas de la base caben debajo
+    card = matte(stage, "/World/Materiales/carton", t["carton"]["color_rgb_lineal"], 0.9)                     # cartón que asoma bajo las esquinas
+    cw, ch = t["carton"]["ancho_m"], t["carton"]["alto_m"]
+    for i, sgn in enumerate((-1, 1)):
+        add_box(stage, f"{root}/carton_{i}", (*turn(x0 + 0.012, cy + sgn * (ly / 2 - cw / 2 - 0.004)), top - over - ch / 2), (0.006, cw, ch), card, yaw=t["giro_deg"])
     leg, (inx, iny) = t["pata_m"], t["patas_adentro_m"]
     xa, xb, ya, yb = x0 + inx + leg / 2, x0 + lx - inx - leg / 2, cy - ly / 2 + iny + leg / 2, cy + ly / 2 - iny - leg / 2
     for i, (a, b_) in enumerate(((xa, ya), (xa, yb), (xb, ya), (xb, yb))):
-        add_box(stage, f"{root}/pata_{i}", (a, b_, (top - over) / 2), (leg, leg, top - over), wood, True)
+        add_box(stage, f"{root}/pata_{i}", (*turn(a, b_), (top - over) / 2), (leg, leg, top - over), wood, True, yaw=t["giro_deg"])
     zr = top - over - 0.03
     for i, (center, size) in enumerate((((xa, cy, zr), (0.02, yb - ya, 0.06)), ((xb, cy, zr), (0.02, yb - ya, 0.06)),
                                         (((xa + xb) / 2, ya, zr), (xb - xa, 0.02, 0.06)), (((xa + xb) / 2, yb, zr), (xb - xa, 0.02, 0.06)))):
-        add_box(stage, f"{root}/marco_{i}", center, size, wood)
+        add_box(stage, f"{root}/marco_{i}", (*turn(center[0], center[1]), center[2]), size, wood, yaw=t["giro_deg"])
     return top
 
 
-def build_markers(stage, markers_yaml, top, tex_dir, isaac_dir, margin):
+def build_markers(stage, markers_yaml, top, tex_dir, isaac_dir, margin, tones):
     """ArUco con las esquinas trianguladas con el robot, apoyados en la mesa, con el borde blanco del papel."""
     import cv2
     m = yaml.safe_load(Path(markers_yaml).read_text())["table_markers"]
@@ -307,7 +317,7 @@ def build_markers(stage, markers_yaml, top, tex_dir, isaac_dir, margin):
         img = gen(dic, int(mid), 6 * px)
         pad = int(round(margin / side * 6 * px))
         img = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=255)
-        img = np.where(img > 127, 225, 18).astype(np.uint8)       # papel y tóner, no blanco y negro puros
+        img = np.where(img > 127, *tones).astype(np.uint8)        # papel y tóner, no blanco y negro puros
         file = tex_dir / f"aruco_{mid}.png"
         cv2.imwrite(str(file), cv2.cvtColor(img, cv2.COLOR_GRAY2BGR))
         c = np.array(corners, float)[:, :2]                       # orden: sup-izq, sup-der, inf-der, inf-izq de la imagen
@@ -328,35 +338,54 @@ def build_markers(stage, markers_yaml, top, tex_dir, isaac_dir, margin):
 
 
 def add_tool(stage, isaac_dir, t, top):
-    """Herramienta apoyada en la mesa: cuerpo rígido, colisión por partes y su punto de sujeción (marco que usa la tarea)."""
+    """Herramienta apoyada en la mesa. Devuelve (ruta, datos para el ambiente): pose, punto de sujeción, eje de cierre, ancho y radio.
+
+    Dos orígenes: un modelo suelto (se le pone aquí cuerpo rígido, colisión y punto de sujeción, con los datos del YAML) o una escaneada
+    (``herramienta.usda`` de tools/scan/refine, que ya trae todo: masa pesada, colisión propia y ``punto_de_sujecion``)."""
     path = f"/World/Herramientas/{t['nombre']}"
+    scanned = Path(t["usd"]).name == "herramienta.usda"
+    assert (Path(isaac_dir) / t["usd"]).exists(), f"falta {t['usd']}"
+    rest = 0.0 if scanned else t["apoyo_z_m"]                                                # la escaneada tiene la base en z = 0
     g = UsdGeom.Xform.Define(stage, path)
-    g.AddTranslateOp().Set(Gf.Vec3d(*t["posicion_xy_m"], top + t["apoyo_z_m"]))
+    if scanned:
+        g.GetPrim().GetReferences().AddReference("./" + t["usd"])
+    g.AddTranslateOp().Set(Gf.Vec3d(*t["posicion_xy_m"], top + rest))
     g.AddRotateZOp().Set(float(t["giro_deg"]))
-    UsdPhysics.RigidBodyAPI.Apply(g.GetPrim())
-    UsdPhysics.MassAPI.Apply(g.GetPrim()).CreateMassAttr(float(t["masa_kg"]))
-    m = UsdGeom.Xform.Define(stage, path + "/modelo")
-    m.AddRotateXOp().Set(float(t["volteo_x_deg"]))
-    m.AddScaleOp().Set(Gf.Vec3f(float(t["escala"])))
-    m.GetPrim().GetReferences().AddReference("./" + t["usd"])
     grip = UsdShade.Material.Define(stage, "/World/Materiales/agarre")
     phys = UsdPhysics.MaterialAPI.Apply(grip.GetPrim())
     phys.CreateStaticFrictionAttr(float(t["friccion"]))
     phys.CreateDynamicFrictionAttr(float(t["friccion"]) * 0.9)
     phys.CreateRestitutionAttr(0.0)
-    n = 0
-    for p in Usd.PrimRange(m.GetPrim()):
-        if p.IsInstance():
-            p.SetInstanceable(False)
-    for p in Usd.PrimRange(m.GetPrim()):
-        if p.IsA(UsdGeom.Mesh):
-            UsdPhysics.CollisionAPI.Apply(p)
-            UsdPhysics.MeshCollisionAPI.Apply(p).CreateApproximationAttr("convexHull")
-            UsdShade.MaterialBindingAPI.Apply(p).Bind(grip, UsdShade.Tokens.weakerThanDescendants, "physics")
-            n += 1
-    assert n, f"{t['usd']} no trae mallas"
-    UsdGeom.Xform.Define(stage, path + "/punto_de_sujecion").AddTranslateOp().Set(Gf.Vec3d(*t["punto_de_sujecion_m"]))
-    return path
+    if not scanned:
+        UsdPhysics.RigidBodyAPI.Apply(g.GetPrim())
+        UsdPhysics.MassAPI.Apply(g.GetPrim()).CreateMassAttr(float(t["masa_kg"]))
+        m = UsdGeom.Xform.Define(stage, path + "/modelo")
+        m.AddRotateXOp().Set(float(t["volteo_x_deg"]))
+        m.AddScaleOp().Set(Gf.Vec3f(float(t["escala"])))
+        m.GetPrim().GetReferences().AddReference("./" + t["usd"])
+        for p in Usd.PrimRange(m.GetPrim()):
+            if p.IsInstance():
+                p.SetInstanceable(False)
+        for p in Usd.PrimRange(m.GetPrim()):
+            if p.IsA(UsdGeom.Mesh):
+                UsdPhysics.CollisionAPI.Apply(p)
+                UsdPhysics.MeshCollisionAPI.Apply(p).CreateApproximationAttr("convexHull")
+        k = UsdGeom.Xform.Define(stage, path + "/punto_de_sujecion")
+        k.AddTranslateOp().Set(Gf.Vec3d(*t["punto_de_sujecion_m"]))
+        k.AddRotateZOp().Set(float(t["cierre_deg"]))
+        k.GetPrim().SetCustomDataByKey("ancho_m", float(t["ancho_m"]))
+    body, mass = UsdPhysics.RigidBodyAPI(g.GetPrim()), UsdPhysics.MassAPI(g.GetPrim()).GetMassAttr().Get()
+    grasp = stage.GetPrimAtPath(path + "/punto_de_sujecion")
+    solid = [p for p in Usd.PrimRange(g.GetPrim()) if p.HasAPI(UsdPhysics.CollisionAPI)]
+    assert body and mass and solid and grasp, f"{t['usd']}: falta cuerpo rígido, masa ({mass}), colisión ({len(solid)}) o punto_de_sujecion"
+    for p in solid:
+        UsdShade.MaterialBindingAPI.Apply(p).Bind(grip, UsdShade.Tokens.weakerThanDescendants, "physics")
+    local = UsdGeom.Xformable(grasp).GetLocalTransformation()
+    c, x = local.ExtractTranslation(), local.TransformDir(Gf.Vec3d(1, 0, 0))                 # x del marco = hacia donde cierran los dedos
+    box = UsdGeom.BBoxCache(0, ["default", "render"]).ComputeRelativeBound(g.GetPrim(), g.GetPrim()).ComputeAlignedRange()
+    reach = max(math.hypot(a - c[0], b - c[1]) for a in (box.GetMin()[0], box.GetMax()[0]) for b in (box.GetMin()[1], box.GetMax()[1]))
+    return path, {"pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
+                  "cierre_deg": math.degrees(math.atan2(x[1], x[0])), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
 
 
 def build_lights(stage, c):
@@ -432,8 +461,13 @@ def main():
     build_floor(stage, old, 0.0, isaac)
     build_base(stage, old, c, z0)
     top = build_table(stage, c, z0, tex, isaac)
-    build_markers(stage, a.markers, top, tex, isaac, float(c["mesa"]["margen_papel_aruco_m"]))
-    tools = [add_tool(stage, isaac, t, top) for t in c["herramientas"]]
+    build_markers(stage, a.markers, top, tex, isaac, float(c["mesa"]["margen_papel_aruco_m"]), c["mesa"]["aruco_papel_toner"])
+    tools = dict(add_tool(stage, isaac, t, top) for t in c["herramientas"])
+    for i, (path, info) in enumerate(tools.items()):                      # en la mesa solo la primera; las demás esperan escondidas detrás del robot
+        info["espera"] = [-2.0, -2.0 - 0.5 * i, 0.02]
+        if i:
+            UsdGeom.Xform(stage.GetPrimAtPath(path)).GetOrderedXformOps()[0].Set(Gf.Vec3d(*info["espera"]))
+            UsdGeom.Imageable(stage.GetPrimAtPath(path)).MakeInvisible()
     build_lights(stage, c)
     robot = add_robot(stage, isaac, a.robot, z0)
     if robot:                                         # el control va dentro del USD: caja virtual y tópicos de la cámara

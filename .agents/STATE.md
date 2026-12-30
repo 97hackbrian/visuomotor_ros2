@@ -1,8 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-29, noche (celda real del xArm5 clonada en Isaac Sim y funcionando con el driver oficial;
-> trabajo traspasado al escritorio; opción B de DPPO en pausa). Antes, 2026-12-22: escritorio y portátil
-> sincronizados; informe y diapositivas de Ciencia de Datos entregados.
+> **Última actualización:** 2026-12-30 (celda real del xArm5 en Isaac Sim con ambiente variable y modo «mesa real»; escaneo de las
+> herramientas listo para la sesión con el usuario; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -15,33 +14,21 @@
 
 ## 1. Qué corre ahora
 
-- **TRASPASO (2026-12-29, noche):** el usuario apagó la portátil. El escritorio termina el ambiente y el escaneo según
-  `docs/plans/traspaso_celda_escritorio.md`; al volver, `git pull` en la portátil y paquete del mundo por croc. Sin datos ni
-  entrenamiento hasta que el usuario lo pida.
-- **EN CURSO: la celda real clonada en Isaac Sim** (`docs/plans/plan_gemelo_digital_celda_xarm5.md`). xArm5 XF1305 + gripper
-  AG1011 + D435i en el acople nuevo + base Husky redimensionada + mesa blanca. Objetivo por ahora: solo el mundo tal cual, sin
-  validar modelos; después, datos nuevos en simulación y un modelo con la receta de T7. El procesamiento va en `practicas-Disc`.
-  - Medidas y fuentes: `tools/sim/celda_xarm5/cell_params.yaml`. CAD y fotos del usuario en `misc/` (privado, nunca a git).
-  - **Caja de control virtual** (`tools/sim/celda_xarm5/virtual_control_box.py`): habla el protocolo de la caja real; el driver
-    oficial y `xarm5_bridge` la manejan cambiando solo `robot_ip`.
-  - `HOME1` bloqueada en el puente con herramienta montada (`homes_blocked_with_tool`).
-  - Escaneo de las 5 herramientas con la D435i (el usuario escanea el 2026-12-30 en la portátil): programa `tools/scan/capture/`
-    (`run_capture.sh build|replay|camera|scan|join|pdf`; guía en `docs/escaneo_3d/README.md` §5), probado con datos sintéticos:
-    TSDF en vivo de 0,18 mm, 3,6 GB de GPU, escala de la profundidad corregida, unión de caras con la pieza de dos lados de 0,17 mm
-    (`experiments/escaneo_3d/2026-12-30_captura/`). Falta la cámara real y el refinado desde una sesión real.
-    La tarea 7 (mantel y luz) la tiene la portátil: no tocar `build_cell.py`, `build_graph.py` ni `cell_params.yaml` hasta su
-    aviso. La 4b (C31 en Isaac) espera por eso.
-  - Mundo anterior: respaldo de solo lectura en `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
-  - **Acople v2 a 18°** (decisión del usuario, 2026-12-29; se imprime de nuevo): CAD revisado y cargado en los parámetros.
-  - **Mundo con robot listo** en los dos equipos: `celda_xarm5.usda` (`build_robot.py` + `build_cell.py`; física comprobada con
-    `check_cell.py`). HOME3 nuevo para la muñeca nueva (`xarm5_wrist_v2_params.yaml`).
-  - **F4 hecha en la portátil:** caja de control y tópicos de la D435i dentro del USD; el driver oficial y el puente lo manejan con
-    `robot_ip:=127.0.0.5`. Va a 1,3 veces el tiempo real. Uso: `tools/sim/celda_xarm5/README.md`. `check_ros_flow.py` 7/7: llega al
-    punto de sujeción de una tijera provisoria (0,24 mm) y cierra el gripper. Gripper pintado como el real (foto del usuario).
+- **EN CURSO: la celda real clonada en Isaac Sim** (`docs/plans/plan_gemelo_digital_celda_xarm5.md`; uso: `tools/sim/celda_xarm5/README.md`).
+  xArm5 + gripper AG1011 + D435i en el acople v2 de 18° + base Husky + mesa blanca, con el driver oficial (`robot_ip:=127.0.0.5`, caja de
+  control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil. `check_ros_flow.py` 8/8, salvo un caso en exterior donde el
+  gripper cerró sin sujetar (en estudio con `run_experts.py`).
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
-  - En el escritorio: F5, refinado del escaneo medido con datos sintéticos. Un splat en Isaac se mueve con su cuerpo rígido, pero no
-    proyecta sombra ni responde a la luz: el resultado principal será la malla con textura.
-- **Velocidad de la simulación (a medias, 2026-12-29):** `experiments/rl_sim_v2/speed_probe/2026-12-29/README.md`.
+  - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): `/sim/ambiente/comando`. 50 % `mesa_real` (fiel a las fotos
+    reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta y pose.
+  - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil (previsto para el 2026-12-30): captura en
+    `tools/scan/capture/` y refinado en `tools/scan/refine/` (malla con textura, USD con masa y punto de sujeción, splat). Guía:
+    `docs/escaneo_3d/README.md`. Probado solo con datos sintéticos: falta la cámara real.
+  - **Todavía no se graban demostraciones ni se entrena** (usuario). Propuesta de expertos para reemplazar o sumar al PID:
+    `docs/research/controladores_expertos.md`, sin decidir.
+  - Reparto: la portátil es dueña de `build_*.py`, `environment_node.py`, `camera_node.py` y los YAML de la celda; el escritorio, del
+    refinado y de C31. CAD, fotos y renders del acople en `misc/` (privado, nunca a git). Respaldo del mundo anterior:
+    `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
   - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de
@@ -50,7 +37,7 @@
   - Opción B (DPPO desde la base en la escena reconstruida): aprobada el 2026-12-29 y puesta en pausa el mismo día.
   - Se borran con registro cuando el usuario lo pida: `smoke_dppo_v2_20261217`, `smoke2_dppo_v2_20261217`. **No borrar**
     `datasets/_tmp_v7_done_fixed_stride10.zarr`: tiene las acciones y estados completos de v7 (sirve sin el disco WD).
-- **Velocidad del mundo anterior (conocimiento 25 §7):** ~0,30× con un paso de física por cuadro. La celda nueva va a 1,3×.
+- **Velocidad del mundo anterior:** ~0,30× (conocimiento 25 §7; `experiments/rl_sim_v2/speed_probe/2026-12-29/README.md`, a medias).
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
   Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
@@ -99,8 +86,8 @@
 
 ## 4. Pendientes, en orden
 
-- **Celda simulada:** tareas en `docs/plans/traspaso_celda_escritorio.md`. Después, con el usuario: escanear las 5 herramientas con la
-  D435i en la portátil y los datos nuevos (F6). Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
+- **Celda simulada:** escanear las 5 herramientas con el usuario, ponerlas en la celda, elegir y programar el experto y, cuando el usuario lo
+  pida, los datos nuevos (F6). Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
 - **Ciencia de Datos: ENTREGADO** (informe y presentación). Detalle: conocimiento 26 y `experiments/rl_sim_v2/`. Menores del mundo
   anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan

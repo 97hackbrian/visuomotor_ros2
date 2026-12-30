@@ -7,19 +7,22 @@ celda:
     textura: "la de plane_2.usdc del mundo anterior (World/surface), sobre un plano sin relieve"   # pedido del usuario
   mesa:
     largo_x_m: 0.70             # fuente: usuario (70 x 74 cm); orientación: ortofoto y fotos IMG_20261123_*: 70 hacia adelante
-    ancho_y_m: 0.74
+    ancho_y_m: 0.747            # 74 cm (usuario) más el mantel: 7 mm medidos en las fotos del brazo
     z_superior_m: 0.020         # fuente: ArUco triangulados con el robot (table_markers.yaml). Altura desde el suelo: 0.445 m; confirmar
     borde_cercano_x_m: 0.400    # fuente: ortofoto de 24 demos de Free-Drive (0,399-0,406 en 7 cortes)
-    centro_y_m: -0.009          # fuente: ortofoto (bordes a +0,383 y -0,401 con el mantel)
+    centro_y_m: -0.020          # fuente: bordes del mantel en 100 fotos del brazo (pose por encoders), respecto de los ArUco; residuo 1-2 mm
+    giro_deg: -1.35             # misma fuente: borde cercano -1,05, izquierdo -1,68 y derecho -1,43
     elevacion_opcional_m: 0.104 # v9 y parte de Free-Drive se grabaron con la mesa elevada
     color_rgb_lineal: [0.70, 0.72, 0.72]   # mantel blanco; se ajusta comparando con la foto real de HOME3
     relieve_mantel: 1.0         # fuerza del relieve de la tela
     caida_mantel_m: 0.045       # foto de HOME3: el mantel cae ~4,5 cm por delante
+    carton: {ancho_m: 0.09, alto_m: 0.03, color_rgb_lineal: [0.30, 0.20, 0.12]}   # fotos de HOME3: bajo las dos esquinas delanteras
     pata_m: 0.05                # supuesto
     # Del borde de la mesa a las patas [adelante y atrás, lados]. Están más adentro que el borde (usuario). En las fotos de HOME3 se ve
     # el suelo hasta 10 cm detrás del borde delantero y no aparece ninguna pata. El usuario pidió dejarlo así: la cámara no las ve.
     patas_adentro_m: [0.12, 0.10]
     margen_papel_aruco_m: 0.0045  # borde blanco del papel alrededor del marcador (foto)
+    aruco_papel_toner: [207, 66]  # sRGB; en las fotos reales salen a 158 y 50 con el mantel a 168
   marcadores: visuomotor_bringup/config/realsense/table_markers.yaml     # ArUco 12 y 14, DICT_4X4_50, ~51 mm
   base_husky:
     chasis_largo_m: 0.71        # fuente: usuario
@@ -33,10 +36,12 @@ celda:
     alto_libre_m: 0.10          # del suelo a la panza del chasis; supuesto (la cámara de la muñeca no lo ve)
     # Medido con la nube de puntos de las demos de Free-Drive. A la profundidad se le quitan 1,5 cm: es lo que sale más alta la
     # mesa frente a los ArUco. x, z en link_base.
-    placa_superior: {x_m: [-0.33, 0.30], ancho_m: 0.54, z_superior_m: -0.008, espesor_m: 0.006, radio_esquina_m: 0.055}
+    placa_superior: {x_m: [-0.33, 0.30], ancho_m: 0.54, z_superior_m: -0.008, espesor_m: 0.006, radio_esquina_m: 0.055, color_rgb_lineal: [0.34, 0.33, 0.31]}
     frente: {inicio_pendiente_x_m: 0.225, borde_superior_z_m: -0.098, borde_inferior_z_m: -0.25}
     caja_frontal: {x_m: [0.330, 0.392], centro_y_m: -0.005, ancho_lejos_m: 0.25, ancho_cerca_m: 0.185, alto_m: 0.055, z_superior_m: -0.004}  # Kinect
-  herramientas:                 # x, y en link_base; se reemplaza por las cinco escaneadas (docs/escaneo_3d/README.md)
+  # x, y en link_base. De una escaneada (herramienta.usda de tools/scan/refine) bastan nombre, usd, posicion_xy_m, giro_deg y friccion: el resto
+  # viene en su archivo. Con varias, cada demostración usa una y las demás esperan escondidas fuera de la mesa.
+  herramientas:
     - nombre: tijera_provisoria
       usd: others/Pruning_shears/scene.usdc                  # la del mundo anterior: 21,4 x 9 x 1,8 cm con esta escala
       escala: 0.0003
@@ -45,7 +50,8 @@ celda:
       posicion_xy_m: [0.62, 0.10]
       giro_deg: 0.0                                          # 0 = hojas hacia el fondo de la mesa, como en las demos
       punto_de_sujecion_m: [-0.025, -0.006, 0.0]             # entre los mangos, junto al eje: 6 cm de ancho (el gripper abre 8,9)
-      radio_m: 0.11                                          # del punto de sujeción a la punta más lejana
+      cierre_deg: 90.0                                       # hacia dónde cierran los dedos, en el marco de la herramienta (90 = a lo ancho)
+      ancho_m: 0.060                                         # de mango a mango
       masa_kg: 0.20
       friccion: 0.9
   luz: {temperatura_k: 6900, ambiente_intensidad: 170, techo_intensidad: 4300, techo_z_m: 2.7, tubos_xy_m: [[0.2, 0.9], [0.2, -0.9], [2.0, 0.9], [2.0, -0.9]]}

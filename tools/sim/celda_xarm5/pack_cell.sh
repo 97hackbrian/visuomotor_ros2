@@ -15,11 +15,22 @@ docker cp "$HERE/usd_python.sh" "$C:/tmp/celda/usd_python.sh" >/dev/null
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 docker exec -i "$C" bash /tmp/celda/usd_python.sh - > "$T/lista.txt" 2> >(grep -v "@OmniPBR.mdl@" >&2) <<'EOF'
 import os
+import re
 import sys
-from pxr import UsdUtils
+from pxr import Usd, UsdUtils
 root = "/workspace/robo_imitate/xarm_bringup/isaac/"
 layers, assets, missing = UsdUtils.ComputeAllDependencies(root + "celda_xarm5.usda")
 files = {os.path.realpath(p) for p in [x.realPath for x in layers] + list(assets) if p}
+# El nodo de ambiente nombra cielos y manteles dentro de un texto: USD no los ve como dependencias
+stage = Usd.Stage.Open(root + "celda_xarm5.usda")
+for prim in stage.Traverse():
+    for attr in prim.GetAttributes():
+        text = attr.Get() if attr.GetTypeName() == "string" else None
+        for f in re.findall(r"celda_xarm5/[\w./-]+\.(?:png|jpg|hdr|exr|usd[ac]?)", text or ""):
+            files.add(os.path.realpath(root + f))
+gone = sorted(f for f in files if not os.path.exists(f))
+if gone:
+    sys.exit(f"faltan archivos que el mundo usa: {gone}")
 outside = sorted(f for f in files if not f.startswith(root))
 missing = [str(m) for m in missing if str(m) != "OmniPBR.mdl"]          # OmniPBR viene con Isaac Sim
 if outside or missing:
