@@ -80,5 +80,5 @@ y probarlo en la celda con el ambiente variable. Sirve también en el robot real
 13. Berscheid, Kröger. *Jerk-limited Real-time Trajectory Generation with Arbitrary Target States*. RSS 2021. 10.15607/RSS.2021.XVII.015
 14. Sundaralingam et al. *CuRobo: Parallelized Collision-Free Robot Motion Generation*. ICRA 2023. 10.1109/ICRA48891.2023.10160765
 15. Hogan. *Impedance Control: An Approach to Manipulation: Part I*. J. Dyn. Syst. Meas. Control 107, 1985. 10.1115/1.3140702
-16. Ross, Gordon, Bagnell. *A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning*. AISTATS 2011 (sin
-    verificar todavía en la fuente oficial).
+16. Ross, Gordon, Bagnell. *A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning*. AISTATS 2011,
+    PMLR 15:627–635.

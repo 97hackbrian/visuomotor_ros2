@@ -63,6 +63,8 @@ def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, 
     s1, s2 = B.matte(stage, "/World/Materiales/hoja_seca_1", (0.33, 0.19, 0.06), 0.8), B.matte(stage, "/World/Materiales/hoja_seca_2", (0.42, 0.31, 0.10), 0.8)
     paper, rag = B.matte(stage, "/World/Materiales/papel", (0.66, 0.63, 0.55), 0.9), B.matte(stage, "/World/Materiales/trapo", (0.16, 0.20, 0.27), 0.95)
     instancer(stage, A + "/follaje", [(g1, {}), (g2, {"width": 0.28})], int(amb["follaje"]["hojas"]))
+    for q in stage.GetPrimAtPath(A + "/follaje").GetChildren():       # el árbol queda fuera de cuadro: da sombra, pero ninguna cámara lo ve
+        UsdGeom.PrimvarsAPI(q).CreatePrimvar("hideForCamera", T.Bool).Set(True)
     instancer(stage, A + "/sueltas", [(s1, {}), (s2, {"width": 0.30, "bend": 0.18}), (g1, {}), (g2, {"width": 0.26})], MAX_LOOSE)
     r = UsdGeom.Xform.Define(stage, A + "/ramita")
     r.AddTranslateOp().Set(Gf.Vec3d(0.45, 0.16, 0.9))
