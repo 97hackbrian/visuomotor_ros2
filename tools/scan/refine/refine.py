@@ -570,7 +570,8 @@ def main():
                          "de la herramienta en tools/scan/capture/herramientas.yaml más 2 cm (mínimo 0.25)")
     ap.add_argument("--cerrar-base", choices=("auto", "si", "no"), default="auto",
                     help="tapar la base con un plano en z = 0; auto = cuando hay una sola pasada con color (parada, sin segunda cara)")
-    ap.add_argument("--z-tablero-mm", type=float, default=1.5)
+    ap.add_argument("--z-tablero-mm", type=float, default=None, help="alto sobre el tablero que se descarta. Por defecto, 1.5; con la cámara real y la herramienta "
+                    "sobre el taco, 12: la hoja se ondula y la profundidad tiene ~1 mm de ruido (sin eso, el tablero entero quedaba en el modelo)")
     ap.add_argument("--vistas-talla", type=int, default=150)
     ap.add_argument("--tol-talla-mm", type=float, default=4.0)
     ap.add_argument("--votos-libres", type=int, default=3)
@@ -595,13 +596,15 @@ def main():
     meta0 = pasadas[0].meta
     pz = meta0["pieza_union"]
     thick = a.espesor_pieza_mm / 1000 if a.espesor_pieza_mm is not None else pz["thickness"]
+    import yaml
+    presets = yaml.safe_load((HERE.parent / "capture" / "herramientas.yaml").read_text())
+    ajustes = presets.get(meta0.get("herramienta"), presets["otra"])
     if a.roi is None:
-        import yaml
-        presets = yaml.safe_load((HERE.parent / "capture" / "herramientas.yaml").read_text())
-        alto = presets.get(meta0.get("herramienta"), presets["otra"])["altura_max_m"]
-        a.roi = (-0.06, -0.06, -max(0.25, alto + 0.02), 0.40, 0.32, 0.0)
+        a.roi = (-0.06, -0.06, -max(0.25, ajustes["altura_max_m"] + 0.02), 0.40, 0.32, 0.0)
+    if a.z_tablero_mm is None:
+        a.z_tablero_mm = 12.0 if pasadas[0].corregida and not ajustes.get("sin_taco") else 1.5
     rep = {"pasadas": [p.d.name for p in pasadas], "rutas_pasadas": [str(p.d) for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000,
-           "volumen_trabajo_m": [round(float(v), 3) for v in a.roi]}
+           "volumen_trabajo_m": [round(float(v), 3) for v in a.roi], "z_tablero_mm": a.z_tablero_mm}
     print(f"[refinado] {len(pasadas)} pasadas: {rep['pasadas']}", flush=True)
 
     rep["color"] = {}

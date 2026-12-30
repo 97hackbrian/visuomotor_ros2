@@ -2,11 +2,13 @@
 #   distancia_m     [mínima, máxima] entre la cámara y el punto de mira
 #   punto_de_mira_m altura de ese punto sobre el tablero (la mitad de la herramienta, con el taco)
 #   altura_max_m    lo que se guarda en el modelo en vivo, por encima del tablero
+#   contorno        color parejo de la herramienta, para unir las pasadas (join_silhouettes.py): tono de OpenCV 0-179, saturación y valor mínimos 0-255,
+#                   con el papel llevado a blanco neutro
 # Elegidos con la visibilidad del tablero A3 con cada herramienta encima (docs/escaneo_3d/README.md, sección 3) y con la distancia mínima de la
 # profundidad de la D435i a 1280 x 720 (~28 cm): las altas se escanean más lejos.
 otra:         {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.04, altura_max_m: 0.20}
-tijera_poda:  {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.05, altura_max_m: 0.20}
+tijera_poda:  {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.05, altura_max_m: 0.20, contorno: {nombre: mangos rojos, tono: [168, 8], saturacion: 120, valor: 45}}
 tijera_fruta: {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.05, altura_max_m: 0.20}
 hoz:          {distancia_m: [0.30, 0.45], punto_de_mira_m: 0.05, altura_max_m: 0.20}
 recolector:   {distancia_m: [0.36, 0.52], punto_de_mira_m: 0.10, altura_max_m: 0.25}
-rociador:     {distancia_m: [0.42, 0.60], punto_de_mira_m: 0.13, altura_max_m: 0.36}      # parado sobre su base, sin taco (la segunda cara, si hace falta, acostado y sin taco)
+rociador:     {distancia_m: [0.42, 0.60], punto_de_mira_m: 0.13, altura_max_m: 0.36, sin_taco: true}      # parado sobre su base, sin taco (la segunda cara, si hace falta, acostado y sin taco)
