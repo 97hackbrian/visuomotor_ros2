@@ -51,8 +51,20 @@ Las imágenes no van a git: la licencia del modelo de la tijera no está confirm
    profundidad mayor de 2 mm en una ventana de 5 × 5.
 5. **Texeles sin foto buena:** se rellenan con el promedio de sus vecinos pintados, y solo si no queda otra con el color de la TSDF.
 
+## Splat (`splat.py`, `splat_taco.json`)
+
+En las 18 tomas de prueba (1 de cada 10, fuera del entrenamiento):
+- IoU de la silueta 0,95 (mín. 0,91).
+- PSNR dentro de la silueta 20,7 dB.
+- Opacidad mediana 0,9999, también en los píxeles oscuros de la herramienta (18 de 18 tomas): no quedan zonas negras huecas.
+- 113 mil gaussianas, 1,7 min, 3,7 GiB de GPU.
+
+Dos correcciones hicieron falta:
+1. Se ignoran los píxeles donde algo tapa la herramienta (el taco) y la placa de la pieza proyectada. Si no, el splat pintaba
+   manchas del taco y de la pieza. La IoU pasó de 0,89 a 0,95.
+2. Se quitó el reinicio de opacidad al final del entrenamiento.
+
 ## Falta
 
 - Quedan puntos oscuros leves en las empuñaduras.
-- El splat (2DGS) desde una sesión real y la revisión de sus zonas negras.
 - La cámara real.

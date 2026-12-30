@@ -81,7 +81,12 @@ malla exacta, el 85 % a menos de 1 mm. Cotas a ≤ 0,21 mm y un minuto en la RTX
 (`tools/scan/refine/check_usd_isaac.py`) cae, se apoya quieta y se ve con su textura. Detalle:
 `experiments/escaneo_3d/2026-12-30_refinado/README.md`.
 
-Falta: el splat (2DGS) desde una sesión real, las zonas negras del splat y los materiales por zona.
+Después, el splat (2DGS, gsplat) en el mismo marco: `docker run ... python tools/scan/refine/splat.py <carpeta> --refinado
+<carpeta>/refinado` (unos 2 min). Aprende solo la herramienta, con la máscara de `malla.ply`. Se entrena sobre un fondo de
+color al azar, así lo oscuro tiene que quedar opaco: con el fondo negro de F5 las zonas negras salían huecas. No usa los
+píxeles tapados por el taco ni por la pieza. Escribe `splat_herramienta.ply`, `splat.json` y `revision_splat.jpg`.
+
+Falta: los materiales por zona.
 
 **Se acepta si** las cotas difieren ≤ 1 mm del calibre, la silueta coincide en tomas no usadas (IoU ≥ 0,97) y el usuario lo aprueba.
 

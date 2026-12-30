@@ -451,7 +451,7 @@ def main():
     meta0 = pasadas[0].meta
     pz = meta0["pieza_union"]
     thick = a.espesor_pieza_mm / 1000 if a.espesor_pieza_mm is not None else pz["thickness"]
-    rep = {"pasadas": [p.d.name for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000}
+    rep = {"pasadas": [p.d.name for p in pasadas], "rutas_pasadas": [str(p.d) for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000}
     print(f"[refinado] {len(pasadas)} pasadas: {rep['pasadas']}", flush=True)
 
     rep["union"] = {}
