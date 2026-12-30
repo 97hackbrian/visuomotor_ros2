@@ -13,6 +13,7 @@ celda:
     centro_y_m: -0.009          # fuente: ortofoto (bordes a +0,383 y -0,401 con el mantel)
     elevacion_opcional_m: 0.104 # v9 y parte de Free-Drive se grabaron con la mesa elevada
     color_rgb_lineal: [0.70, 0.72, 0.72]   # mantel blanco; se ajusta comparando con la foto real de HOME3
+    relieve_mantel: 1.0         # fuerza del relieve de la tela
     caida_mantel_m: 0.045       # foto de HOME3: el mantel cae ~4,5 cm por delante
     pata_m: 0.05                # supuesto
     # Del borde de la mesa a las patas [adelante y atrás, lados]. Están más adentro que el borde (usuario). En las fotos de HOME3 se ve
@@ -44,6 +45,7 @@ celda:
       posicion_xy_m: [0.62, 0.10]
       giro_deg: 0.0                                          # 0 = hojas hacia el fondo de la mesa, como en las demos
       punto_de_sujecion_m: [-0.025, -0.006, 0.0]             # entre los mangos, junto al eje: 6 cm de ancho (el gripper abre 8,9)
+      radio_m: 0.11                                          # del punto de sujeción a la punta más lejana
       masa_kg: 0.20
       friccion: 0.9
   luz: {temperatura_k: 6900, ambiente_intensidad: 170, techo_intensidad: 4300, techo_z_m: 2.7, tubos_xy_m: [[0.2, 0.9], [0.2, -0.9], [2.0, 0.9], [2.0, -0.9]]}

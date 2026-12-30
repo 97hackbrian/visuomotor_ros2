@@ -9,6 +9,8 @@ Con la celda corriendo (run_cell.sh) y, en el contenedor de ROS y el mismo ROS_D
 Hace la tarea nueva con la herramienta provisoria: HOME3, aproximación al punto de sujeción y cierre del gripper. Tiempos en segundos
 simulados. Solo acepta la caja virtual: si el reloj de la simulación no está, no mueve nada. Salida 0 = todo bien.
 """
+import argparse
+import json
 import math
 import sys
 import time
@@ -18,7 +20,8 @@ import rclpy
 from geometry_msgs.msg import PoseStamped
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64MultiArray
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 from xarm_msgs.msg import RobotMsg
 
@@ -27,6 +30,11 @@ from visuomotor_bringup.xarm5_interface import arm_azimuth, arm_plane_quat
 HOME, TILT = np.array([0.1493, 0.0, 0.6689]), -0.7792                 # HOME3 de la muñeca nueva (xarm5_wrist_v2_params.yaml)
 GRASP_XY, HOVER_Z, GRASP_Z = np.array([0.595, 0.094]), 0.32, 0.205     # punto de sujeción de la tijera provisoria; z de la brida
 
+ap = argparse.ArgumentParser()
+ap.add_argument("--semilla", type=int, default=-1, help="pide ese ambiente antes de empezar (sin esto, el mundo queda como esté)")
+ap.add_argument("--escenario", default="exterior")
+ap.add_argument("--nivel", type=int, default=3)
+args = ap.parse_args()
 rclpy.init()
 n = rclpy.create_node("check_ros_flow", parameter_overrides=[Parameter("use_sim_time", value=True)])
 state, grip, count, ok = [], [None], [0], []
@@ -112,6 +120,17 @@ count[0], a, b = 0, now(), time.monotonic()
 spin(3)
 hz = len(state) / (now() - a)
 report("estado del driver", 90 < hz < 110, f"{hz:.0f} Hz simulados; la simulación va a {(now() - a) / (time.monotonic() - b):.2f} veces el tiempo real")
+if args.semilla >= 0:                                                # la mesa se corre en cada ambiente: el punto de sujeción, también
+    env, pub_env = [None], n.create_publisher(String, "/sim/ambiente/comando", 5)
+    n.create_subscription(String, "/sim/ambiente/estado", lambda m: env.__setitem__(0, json.loads(m.data)), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+    spin(1.0)
+    pub_env.publish(String(data=json.dumps({"semilla": args.semilla, "escenario": args.escenario, "nivel": args.nivel})))
+    spin(4.0)
+    e = env[0]
+    done = bool(e and e["semilla"] == args.semilla and e["listo"])
+    report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
+    if done:
+        GRASP_XY = GRASP_XY + np.array(e["mesa_dx_dy_m"])
 good, msg = call("go_home1", 20)
 report("HOME1 bloqueada con el gripper", not good, msg[:80])
 good, msg = call("go_home3")

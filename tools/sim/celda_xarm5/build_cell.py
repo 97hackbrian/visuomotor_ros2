@@ -53,7 +53,10 @@ def omnipbr(stage, path, inputs):
     sh.SetSourceAsset(Sdf.AssetPath("OmniPBR.mdl"), "mdl")
     sh.SetSourceAssetSubIdentifier("OmniPBR", "mdl")
     for name, (typ, val) in inputs.items():
-        sh.CreateInput(name, typ).Set(val)
+        i = sh.CreateInput(name, typ)
+        i.Set(val)
+        if name == "normalmap_texture":               # sin esto el relieve se lee como color (sRGB) e inclina toda la superficie
+            i.GetAttr().SetColorSpace("raw")
     out = sh.CreateOutput("out", Sdf.ValueTypeNames.Token)
     for terminal in (mat.CreateSurfaceOutput("mdl"), mat.CreateDisplacementOutput("mdl"), mat.CreateVolumeOutput("mdl")):
         terminal.ConnectToSource(out)
@@ -132,7 +135,7 @@ def build_floor(stage, old, z, isaac_dir):
             val = Sdf.AssetPath("./" + str(rel))
         inputs[i.GetBaseName()] = (i.GetTypeName(), val)
     mat = omnipbr(stage, "/World/Materiales/suelo", inputs)
-    h = 12.5
+    h = 80.0                                          # hasta el horizonte: la textura se proyecta y no cambia de escala
     add_mesh(stage, "/World/Suelo/plano", [(-h, -h, z), (h, -h, z), (h, h, z), (-h, h, z)], [4], [0, 1, 2, 3], mat,
              uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
     p = UsdGeom.Plane.Define(stage, "/World/Suelo/colision")
@@ -229,10 +232,10 @@ def build_base(stage, old, c, z0):
     body.CreateVisibilityAttr("invisible")
 
 
-def cloth_textures(folder, seed=0, n=2048):
+def cloth_textures(folder, seed=0, n=2048, name="mantel_normal.png"):
     """Relieve del mantel: ondas suaves y pliegues de planchado, como en la foto real. Devuelve el mapa de normales."""
     import cv2
-    path = folder / "mantel_normal.png"
+    path = folder / name
     rng = np.random.default_rng(seed)
     h = np.zeros((n, n), np.float32)
     for sigma, amp in ((160, 1.0), (60, 0.45), (18, 0.10)):
@@ -241,7 +244,10 @@ def cloth_textures(folder, seed=0, n=2048):
         g = cv2.resize(g, (n, n), interpolation=cv2.INTER_CUBIC)
         h += amp * g / g.std()
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
-    for pos, axis, width, amp in ((0.30, 0, 0.004, 2.2), (0.64, 0, 0.004, 3.0), (0.93, 0, 0.004, 1.6), (0.36, 1, 0.005, 1.8), (0.78, 1, 0.005, 1.4)):
+    folds = ((0.30, 0, 0.004, 2.2), (0.64, 0, 0.004, 3.0), (0.93, 0, 0.004, 1.6), (0.36, 1, 0.005, 1.8), (0.78, 1, 0.005, 1.4))
+    if seed:                                          # otras formas de doblar el mantel, para variar entre demostraciones
+        folds = [(rng.uniform(0.08, 0.95), int(rng.integers(0, 2)), rng.uniform(0.003, 0.008), rng.uniform(0.8, 3.2)) for _ in range(int(rng.integers(3, 9)))]
+    for pos, axis, width, amp in folds:
         d = (xx if axis == 0 else yy) - pos + 0.004 * np.sin(12 * (yy if axis == 0 else xx) + pos * 9)
         h += amp * np.exp(-(d / width) ** 2)                      # pliegue marcado
     gx, gy = np.gradient(h, axis=1), np.gradient(h, axis=0)
@@ -264,7 +270,7 @@ def build_table(stage, c, z0, tex_dir, isaac_dir):
         "reflection_roughness_constant": (Sdf.ValueTypeNames.Float, 0.95),
         "specular_level": (Sdf.ValueTypeNames.Float, 0.15),
         "normalmap_texture": (Sdf.ValueTypeNames.Asset, Sdf.AssetPath(rel)),
-        "bump_factor": (Sdf.ValueTypeNames.Float, 1.0)})
+        "bump_factor": (Sdf.ValueTypeNames.Float, float(t["relieve_mantel"]))})
     wood = preview_material(stage, "/World/Materiales/madera", (0.28, 0.17, 0.09), 0.8)
     r, over = 0.012, t["caida_mantel_m"]
     outline = rounded_rect(x0, x0 + lx, cy - ly / 2, cy + ly / 2, r, 5)
@@ -395,6 +401,7 @@ def main():
     ap.add_argument("--isaac-dir", required=True, help="robo_imitate/xarm_bringup/isaac (raíz de las rutas relativas)")
     ap.add_argument("--params", default=str(HERE / "cell_params.yaml"))
     ap.add_argument("--markers", required=True, help="table_markers.yaml")
+    ap.add_argument("--ambiente", default=str(HERE / "ambiente_params.yaml"))
     ap.add_argument("--old-world", default="new_world_3.usda")
     ap.add_argument("--robot", default="celda_xarm5/robot/xarm5_gripper.usd")
     ap.add_argument("--out", default="celda_xarm5.usda")
@@ -426,13 +433,20 @@ def main():
     build_base(stage, old, c, z0)
     top = build_table(stage, c, z0, tex, isaac)
     build_markers(stage, a.markers, top, tex, isaac, float(c["mesa"]["margen_papel_aruco_m"]))
-    for t in c["herramientas"]:
-        add_tool(stage, isaac, t, top)
+    tools = [add_tool(stage, isaac, t, top) for t in c["herramientas"]]
     build_lights(stage, c)
     robot = add_robot(stage, isaac, a.robot, z0)
     if robot:                                         # el control va dentro del USD: caja virtual y tópicos de la cámara
         add_control(stage, "/World/xarm5", params["control"])
-        add_camera_topics(stage, find_camera(stage, "/World/xarm5"), params["camara_ros"])
+        amb = yaml.safe_load(Path(a.ambiente).read_text())
+        camera = find_camera(stage, "/World/xarm5")
+        for i in range(1, int(amb["mantel"]["texturas"])):
+            if not (tex / f"mantel_normal_{i}.png").exists():
+                cloth_textures(tex, seed=i, name=f"mantel_normal_{i}.png")
+        corners = yaml.safe_load(Path(a.markers).read_text())["table_markers"]["corners_base_m"]
+        from build_environment import add_environment
+        add_environment(stage, isaac, params, c, tools, [np.mean(np.array(v, float)[:, :2], 0) for v in corners.values()], top, camera, amb)
+        add_camera_topics(stage, camera, params["camara_ros"], amb)
     stage.GetRootLayer().Save()
     bb = UsdGeom.BBoxCache(0, ["default", "render"])
     boxes = {q.GetName(): bb.ComputeWorldBound(q).ComputeAlignedRange() for r in ("/World/BaseHusky", "/World/Mesa")

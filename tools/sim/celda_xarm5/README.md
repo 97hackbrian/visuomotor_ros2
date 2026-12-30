@@ -25,6 +25,17 @@ Con una IP `127.x`, el launch pasa todos los nodos al reloj de la simulación (`
 Las velocidades del launch son solo para la simulación: con los 0,05 m/s del YAML el recorrido de `check_ros_flow.py` no cabe en sus
 tiempos (5/7, error de 66 mm). No cambiar `xarm5_real_params.yaml`.
 
+## Ambiente por demostración
+
+Al abrir, el mundo está en modo **referencia** (luz de laboratorio, sin variación). Para pedir un ambiente:
+
+```bash
+ros2 topic pub --once /sim/ambiente/comando std_msgs/msg/String '{data: "{\"semilla\": 12, \"escenario\": \"auto\"}"}'
+```
+
+`escenario`: `auto`, `exterior`, `laboratorio` o `referencia`; `nivel`: 0 a 3 (opcional). La misma semilla da el mismo ambiente. Lo aplicado
+se lee en `/sim/ambiente/estado` (incluye cuánto se corrió la mesa). Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
+
 ## Qué se parece a lo real y qué no
 
 | Parte | En la simulación |
@@ -68,7 +79,7 @@ bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup
 | Archivo | Para qué |
 |---|---|
 | `build_cell.py`, `build_robot.py`, `build_graph.py` | mundo, robot con la muñeca, y Node Graph |
-| `virtual_control_box.py`, `control_box_node.py`, `depth_mm_node.py` | caja de control y profundidad; se copian dentro del USD |
+| `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py` | caja de control, cámara y ambiente; se copian dentro del USD |
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 

@@ -1,0 +1,126 @@
+{
+ "n": 200,
+ "percentiles": [
+  10,
+  50,
+  90
+ ],
+ "resultados": {
+  "PID actual": {
+   "duracion_s": [
+    7.5,
+    8.225,
+    8.755
+   ],
+   "visible_frac": [
+    0.626,
+    0.673,
+    0.742
+   ],
+   "episodios_siempre_visible": 0.0,
+   "sacudida_rms_m_s3": [
+    7.924,
+    8.183,
+    8.559
+   ],
+   "quieta_frac": [
+    0.08,
+    0.086,
+    0.094
+   ],
+   "vel_max_m_s": [
+    0.15,
+    0.15,
+    0.15
+   ],
+   "accion_no_predecible": 0.082
+  },
+  "Mínima sacudida": {
+   "duracion_s": [
+    9.24,
+    10.2,
+    10.95
+   ],
+   "visible_frac": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "episodios_siempre_visible": 1.0,
+   "sacudida_rms_m_s3": [
+    0.027,
+    0.031,
+    0.038
+   ],
+   "quieta_frac": [
+    0.181,
+    0.187,
+    0.196
+   ],
+   "vel_max_m_s": [
+    0.147,
+    0.147,
+    0.148
+   ],
+   "accion_no_predecible": 0.155
+  },
+  "Optimizada con visibilidad": {
+   "duracion_s": [
+    9.24,
+    10.2,
+    10.95
+   ],
+   "visible_frac": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "episodios_siempre_visible": 1.0,
+   "sacudida_rms_m_s3": [
+    0.265,
+    0.379,
+    0.464
+   ],
+   "quieta_frac": [
+    0.026,
+    0.03,
+    0.036
+   ],
+   "vel_max_m_s": [
+    0.144,
+    0.146,
+    0.147
+   ],
+   "accion_no_predecible": 0.249
+  },
+  "Campo autónomo con visibilidad": {
+   "duracion_s": [
+    6.8,
+    7.4,
+    7.8
+   ],
+   "visible_frac": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "episodios_siempre_visible": 1.0,
+   "sacudida_rms_m_s3": [
+    0.281,
+    0.289,
+    0.301
+   ],
+   "quieta_frac": [
+    0.071,
+    0.075,
+    0.082
+   ],
+   "vel_max_m_s": [
+    0.147,
+    0.149,
+    0.15
+   ],
+   "accion_no_predecible": 0.13
+  }
+ }
+}
