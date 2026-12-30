@@ -432,7 +432,9 @@ def main():
     ap.add_argument("--pasadas", nargs="*", default=None, help="carpetas de pasada (por defecto, todas las de tool_dir)")
     ap.add_argument("--solo-forma", nargs="*", default=[], help="pasadas que no dan color (p. ej. con talco)")
     ap.add_argument("--espesor-pieza-mm", type=float, default=None, help="calibre de la pieza (por defecto, el de meta.json)")
-    ap.add_argument("--margen-pieza-mm", type=float, default=4.0, help="margen alrededor de la placa (masilla, cinta)")
+    ap.add_argument("--margen-pieza-mm", type=float, default=1.0,
+                    help="margen alrededor de la placa. La placa va pegada al costado de la herramienta: con 4 mm le quitaba al mango "
+                         "una franja de 3-5 mm de hondo; con 0,5 mm quedan restos de la placa (ensayo de la tijera de poda, 2026-12-30)")
     ap.add_argument("--voxel", type=float, default=0.0006)
     ap.add_argument("--block-count", type=int, default=80000)
     ap.add_argument("--peso-min", type=float, default=3.0, help="peso mínimo de la TSDF para la superficie")
