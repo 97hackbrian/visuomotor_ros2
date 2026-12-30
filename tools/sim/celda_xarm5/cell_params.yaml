@@ -47,8 +47,9 @@ celda:
     - {nombre: tijera_fruta, usd: celda_xarm5/herramientas/tijera_fruta/herramienta.usda, posicion_xy_m: [0.60, 0.05], giro_deg: 180.0, friccion: 0.9}
     - {nombre: recolector, usd: celda_xarm5/herramientas/recolector/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 0.0, friccion: 0.9}
     # Se toma por el tubo del mango, con la garra perpendicular a él (usuario, 2026-12-30). El xArm5 solo se inclina en su propio plano: el mango tiene que mirar al robot,
-    # con hasta 35 grados de giro a cada lado, y quedar a 43 cm o más de la base (más cerca, el codo se pliega de más: ensayo_numerico.py --inclinado 19.4).
-    - {nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 180.0, friccion: 0.9, giro_robot_deg: [180, 35], x_min_m: 0.52}
+    # derecho hacia él para que la garra llegue de frente y no en diagonal (usuario; 5 grados de variación, lo que cambia al ponerlo a mano), y quedar a 43 cm o más de
+    # la base (más cerca, el codo se pliega de más: ensayo_numerico.py --inclinado 19.4).
+    - {nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 180.0, friccion: 0.9, giro_robot_deg: [180, 5], x_min_m: 0.52}
     - {nombre: hoz, usd: celda_xarm5/herramientas/hoz/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 0.0, friccion: 0.9}
   luz: {temperatura_k: 6900, ambiente_intensidad: 170, techo_intensidad: 4300, techo_z_m: 2.7, tubos_xy_m: [[0.2, 0.9], [0.2, -0.9], [2.0, 0.9], [2.0, -0.9]]}
   tiempo: {fisica_hz: 120, imagenes_hz: 30}   # 30 imágenes/s como la D435i real; 4 pasos de física por imagen

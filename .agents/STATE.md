@@ -1,7 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-30 (celda real del xArm5 en Isaac Sim con ambiente variable y modo «mesa real»; escaneo de las
-> herramientas listo para la sesión con el usuario; opción B de DPPO en pausa).
+> **Última actualización:** 2026-12-30, noche (las cinco herramientas reales, escaneadas y dentro de la celda simulada; falta una decisión del
+> usuario sobre el agarre de las tijeras para grabar las demostraciones; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
 > nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
@@ -20,13 +20,15 @@
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
   - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): `/sim/ambiente/comando`. 50 % `mesa_real` (fiel a las fotos
     reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta, pose y altura de la mesa (baja o +10,4 cm).
-  - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil: `tools/scan/capture/` (hojas, `run_capture.sh pdf`; tras cada herramienta,
-    `check`) y refinado en `tools/scan/refine/`. Guía: `docs/escaneo_3d/guia/`. Ensayado en simulación con las hojas reales; falta la cámara real (primero, la
-    tijera roja). De punta a punta en simulación hasta el dataset: tijera, rociador y recolector. Correcciones: `experiments/celda_xarm5/2026-12-30_ensayo_herramientas_refinadas/`.
+  - **Escaneo de las 5 herramientas: HECHO** (2026-12-30): `experiments/escaneo_3d/2026-12-30_cinco_herramientas/`. Modelos en `datasets/scans/`: `tijera_poda/refinado_v9`,
+    `tijera_fruta/refinado_v4`, `recolector/refinado_v2`, `rociador/refinado_v2`, `hoz/refinado_v2`. Todo corre en la portátil (`visuomotor_scan_refine:v1`). Pesos estimados.
+  - **Agarre (usuario):** los puntos los marca el usuario (`run_capture.sh agarre`), no cambiarlos sin avisarle; hojas siempre adelante; rociador de frente y con la garra
+    perpendicular al tubo del mango. **DECISIÓN PENDIENTE, tijeras:** un mango (como está ahora; 18 de 18 cierres, 36 mm de margen; recomendado) o los dos (su marca en
+    `sujecion_dos_mangos.json`; 8 de 9 con la brida a 0,200 m y 12 de 12 a 0,197; 6 mm de margen; pide bajar `workspace_z_min` también en el robot).
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
-  - **Siguiente:** escaneo → 5 herramientas en la celda → `grabar.sh` (por hora: ~615 en la portátil con 2 simuladores, 530–640 en el escritorio con 3;
-    `experiments/celda_xarm5/2026-12-30_grabador/`) → `build_sim_dataset.py` → `build_geometry_targets.py`. Rehacer el mundo oficial (trae el nodo de ambiente viejo). Sin datos aún.
+  - **Siguiente:** con esa respuesta, `grabar.sh demonstrations_sim_v1 500 --elevada 0.3` (por hora: ~615 en la portátil, 530–640 en el escritorio) → `build_sim_dataset.py` →
+    `build_geometry_targets.py`. Mundo oficial con las cinco: sha256 `6d1a0200162f0145`; el escritorio tiene el viejo (`pack_cell.sh` y croc). Ensayado: 30 de 30 y `check_ros_flow.py` 8/8.
   - **Puente (2026-12-30):** al armar con algo agarrado ignoraba la orden de abrir el gripper. Corregido; llevarlo a la Jetson.
   - Reparto: la portátil lleva el mundo de la celda, el grabador y los push a GitHub; el escritorio, el refinado del escaneo. CAD, fotos y renders en `misc/`
     (privado, nunca a git). Respaldo del mundo anterior: `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
@@ -86,8 +88,7 @@
 
 ## 4. Pendientes, en orden
 
-- **Celda simulada:** escanear las 5 herramientas con el usuario, ponerlas en la celda y grabar (F6). Antes del robot real: plan §5 y llevar el puente
-  nuevo a la Jetson.
+- **Celda simulada:** decidir el agarre de las tijeras y grabar (F6). Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
 - **Ciencia de Datos: ENTREGADO** (informe y presentación). Detalle: conocimiento 26 y `experiments/rl_sim_v2/`. Menores del mundo
   anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
@@ -96,9 +97,8 @@
    `deploy/jetson/models/<ID>/`. J0: hora, bundle de `main`, `models-sync`, recrear el contenedor, `lab.sh check`;
    después el piloto (latencia, dry-run y 1 intento por modelo). Sin probar en la Jetson: `models-sync`,
    `server-switch` y la captura de profundidad nueva.
-1. **Más pruebas de T1/T3 en el robot («otro día»):** T1 frente a T3 en posiciones fijas y escenas con distractores
+1. **Más pruebas en el robot («otro día»):** v8 en celdas laterales, c7 y 180°; T1 frente a T3 en posiciones fijas y escenas con distractores
    (skill `xarm5-real-robot-trials` v0.3, en tmux); después revisar el final de `episode_432/434/454/468`.
-2. **Más ensayos del v8 en el robot** (celdas laterales, c7, 180°).
 3. **Pendientes de la revisión del 2026-12-02 (decide el usuario):** scripts de Isaac Sim sin versionar;
    `docker_ros2.sh` ignorado por git; `test_vo_collector_node_sim.py` falla a veces en la suite completa.
 4. **Decisión pendiente:** `gripper_type: "none"` permanente en `xarm5_real_params.yaml` (no hay pinza).

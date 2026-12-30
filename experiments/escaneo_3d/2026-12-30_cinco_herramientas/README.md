@@ -7,7 +7,7 @@ Primera sesión con la cámara y el usuario: de las herramientas del laboratorio
 
 | Herramienta | Fotos usadas | Cómo se obtuvo la forma | Modelo (mm) | Calibre del usuario (mm) |
 |---|---|---|---|---|
-| Tijera de poda roja | 546 (4 pasadas) | profundidad por caras (`caras.py`) | 183 × 143 × 20 | 200 × 140 × 18, gancho 8 |
+| Tijera de poda roja | 546 (4 pasadas) | profundidad por caras (`caras.py`) | 183 × 143 × 20 | 200 × 140 × 18; hoja negra 2,54 y clara 7,40 |
 | Tijera naranja | 704 (2) | profundidad por caras | 179 × 137 × 20 (con la correa) | 175 × 115 × 16, hoja 2 |
 | Recolector | 554 (2) | siluetas (`casco.py`) | 205 × 98 × 84 | 205 × 100 × 75 |
 | Rociador | 424 (1, parado) | profundidad, sólido cerrado (`caras.py`) | 259 × 229 × 123 | 250 × 230 × 125 |
@@ -38,10 +38,19 @@ Primera sesión con la cámara y el usuario: de las herramientas del laboratorio
 
 El usuario lo marcó con dos clics sobre cada modelo (`run_capture.sh agarre`). Dos cambios después de probarlo en la simulación:
 
-- **Tijeras: un solo mango.** Cruzando los dos mangos (73–76 mm), con la garra casi abierta del todo, las puntas apenas muerden: aguantó 1 de 23 cierres. Por el eje (63 mm),
-  0 de 12. Por un mango (15–17 mm), 9 de 9. La marca original está en `sujecion_dos_mangos.json`.
+- **Tijeras.** Cruzando los dos mangos (73–76 mm), como los marcó el usuario, la garra está casi abierta del todo y las puntas quedan más arriba:
+
+  | Agarre | Altura mínima de la brida | Cierres que aguantaron |
+  |---|---|---|
+  | dos mangos | 0,205 m (el límite de hoy; la meta da 0,205) | 1 de 23 |
+  | dos mangos | 0,200 m | 8 de 9 |
+  | dos mangos | 0,197 m (cerrada sin nada, toca la mesa) | 12 de 12 |
+  | por el eje (63 mm) | 0,205 m | 0 de 12 |
+  | un solo mango (15–17 mm) | 0,205 m | 21 de 21 (18 en los dos elegidos y 3 en otro) |
+
+  Con dos mangos la garra solo tiene 6 mm de margen a cada lado; con uno, 36. Mientras el usuario decide, el mundo tiene un solo mango. Su marca está en `sujecion_dos_mangos.json`.
 - **Rociador: garra perpendicular al tubo del mango** (pedido del usuario), que está a 19,4° de la vertical. El xArm5 solo se inclina en su propio plano, así que el mango
-  tiene que mirar al robot, con hasta 35° de giro a cada lado.
+  tiene que mirar al robot. Con hasta 35° de giro la garra llegaba en diagonal (usuario: «de un costado»): quedó en 5°.
 
 En todas, las hojas quedan adelante (arriba en la imagen de la muñeca), como en las demostraciones reales.
 
@@ -58,6 +67,5 @@ tools/sim/celda_xarm5/agregar_herramienta.sh <h>=datasets/scans/<h>/refinado    
 
 ## Lo que falta
 
-- Peso de las cinco (no había balanza): 240, 150, 180, 600 y 300 g son estimados.
-- Espesor de la hoja negra de la tijera roja: 3 mm supuestos.
+- Peso de las cinco (no hay balanza). Estimados con el volumen del modelo y el material: 240, 130, 130, 600 (vacío) y 170 g.
 - Rociador: la parte de abajo del pico y del mango, que ninguna foto vio (unas 25 fotos acostado, opcional).

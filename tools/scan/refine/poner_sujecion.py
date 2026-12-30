@@ -21,9 +21,22 @@ ap.add_argument("carpeta", type=Path)
 ap.add_argument("--centro", type=float, nargs=3)
 ap.add_argument("--cierre-deg", type=float, default=90.0)
 ap.add_argument("--eje", type=float, nargs=3, help="eje de la parte que se toma, si está parada (tubo del mango del rociador): la garra llega perpendicular a él y no desde arriba")
+ap.add_argument("--masa-g", type=float, help="corrige la masa del cuerpo rígido")
 ap.add_argument("--ancho-m", type=float, help="sin darlo, el medido en la malla")
 a = ap.parse_args()
 
+if a.masa_g:
+    from pxr import UsdPhysics
+    body = Usd.Stage.Open(str(a.carpeta / "herramienta.usda"))
+    m = UsdPhysics.MassAPI(body.GetDefaultPrim())
+    print(f"masa: de {1000 * m.GetMassAttr().Get():.0f} a {a.masa_g:.0f} g")
+    m.GetMassAttr().Set(a.masa_g / 1000)
+    body.GetRootLayer().Save()
+    f = a.carpeta / "refinado.json"
+    if f.exists():
+        r = json.loads(f.read_text())
+        r["fisica"]["masa_kg"] = a.masa_g / 1000
+        f.write_text(json.dumps(r, indent=1, ensure_ascii=False))
 st = Usd.Stage.Open(str(a.carpeta / "modelo.usda"))
 root = st.GetDefaultPrim().GetPath()
 path = f"{root}/punto_de_sujecion"

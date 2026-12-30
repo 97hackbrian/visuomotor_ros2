@@ -778,7 +778,7 @@ def main():
     rep["textura"] = {"px": a.textura, "caras": len(F2), "texeles_con_color": round(cob, 4)}
 
     com, com_metodo = centro_de_masa(mesh)
-    masa = meta0.get("peso_g")
+    masa = ajustes.get("peso_g") or meta0.get("peso_g")
     rep["fisica"] = {"masa_kg": masa / 1000 if masa else None, "centro_de_masa_m": com, "metodo_centro": com_metodo,
                      "colision": f"convexDecomposition sobre {len(col.triangles)} caras"}
     if not masa:
