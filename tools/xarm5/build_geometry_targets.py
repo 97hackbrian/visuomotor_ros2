@@ -30,6 +30,9 @@ Modo ``--from-dataset`` (dataset único v8+v9+Free-Drive, ``build_combined_train
 (``depth``, (T, 256, 256) uint16 mm, de SENSOR) y la pose real de la cámara (``cam_pose_base``) salen del PROPIO dataset,
 sin caché de cuadros ni DROID; la K (256x256) de los atributos del episodio y el factor de profundidad del YAML de los
 ArUco al pasar a metros. La comprobación física de la mesa se rige por ``physical_check.by_pose_source`` (YAML).
+Con ``pose_source == sim_joints`` (simulación, ``tools/sim/celda_xarm5/build_sim_dataset.py``) mandan ``source_policies``
+del YAML: escala de profundidad (``depth_scale``, 1,0) y altura de la mesa (``table_z_m``) del propio episodio, vertical
+exacta, y la garra se saca de la nube con su superficie conocida (``gripper_model.py``, sección ``gripper_removal``).
 
 La salida es un derivado de nombre fijo: se escribe en ``<out>.tmp``, se verifica y solo entonces reemplaza a
 ``<out>``. Con la verificación fallida deja ``<out>.tmp`` y no toca ``<out>``.
@@ -205,15 +208,39 @@ def _radius_outlier_filter(points, mask, radius: float, min_neighbors: int):
     return torch.as_tensor(keep, device=mask.device)
 
 
-def compute_targets(depth_m, poses, intr, g: dict, box: tuple, ep_idx: int, frame0: int, device: str) -> dict:
+def exclude_near(pts, valid, surfaces, margin: float):
+    """``valid`` sin los puntos a menos de ``margin`` de ``surfaces[i]`` ((M, 3) en el mismo marco que ``pts[i]``).
+    Devuelve el nuevo ``valid`` y cuántos puntos se quitaron por cuadro."""
+    import torch
+    from scipy.spatial import cKDTree
+    v = valid.cpu().numpy().copy()
+    p = pts.cpu().numpy()
+    n = np.zeros(len(v), np.int32)
+    for i, surf in enumerate(surfaces):
+        ids = np.flatnonzero(v[i])
+        if len(ids) and len(surf):
+            d, _ = cKDTree(surf).query(p[i, ids], distance_upper_bound=margin)
+            near = ids[np.isfinite(d)]
+            v[i, near] = False
+            n[i] = len(near)
+    return torch.as_tensor(v, device=valid.device), n
+
+
+def compute_targets(depth_m, poses, intr, g: dict, box: tuple, ep_idx: int, frame0: int, device: str,
+                    exclude=None) -> dict:
     """Núcleo por lote. ``depth_m`` (B,S,S) float32 torch (ya en metros, con la corrección de escala), ``poses``
-    (B,4,4) np T_base_opt, ``box`` ((x0,x1),(y0,y1),(z0,z1)). Devuelve arrays numpy listos para escribir."""
+    (B,4,4) np T_base_opt, ``box`` ((x0,x1),(y0,y1),(z0,z1)). ``exclude``: superficies (lista de (M, 3) en el marco
+    óptico) cuyos puntos cercanos se descartan antes de todo (la garra; ``gripper_removal.margin_m``). Devuelve arrays
+    numpy listos para escribir."""
     import torch
     b = depth_m.shape[0]
     size = depth_m.shape[1]
     cmin, cmax = g["camera_range_m"]
     depth_m = torch.where((depth_m >= cmin) & (depth_m <= cmax), depth_m, torch.zeros_like(depth_m))
     pts, valid = backproject(depth_m, intr)
+    n_excl = np.zeros(b, np.int32)
+    if exclude is not None:
+        valid, n_excl = exclude_near(pts, valid, exclude, float(g["gripper_removal"]["margin_m"]))
     t = torch.as_tensor(poses, dtype=torch.float32, device=device)
     base = torch.einsum("bij,bpj->bpi", t[:, :3, :3], pts) + t[:, None, :3, 3]
     inb = valid
@@ -270,7 +297,7 @@ def compute_targets(depth_m, poses, intr, g: dict, box: tuple, ep_idx: int, fram
         "n_box": n_box, "fg_cand": fg_cand, "plane_found": plane["found"].cpu().numpy(),
         "plane_centroid_base": c_b.cpu().numpy().astype(np.float64),
         "plane_normal_base": n_b.cpu().numpy().astype(np.float64),
-        "plane_inliers": plane["count"].cpu().numpy().astype(np.int32),
+        "plane_inliers": plane["count"].cpu().numpy().astype(np.int32), "n_excluded": n_excl,
     }
 
 
@@ -327,6 +354,21 @@ class Context:
         self.droid_dir = str(a.droid_dir)
         self.from_dataset = bool(getattr(a, "from_dataset", False))
         self.source_name = str(getattr(a, "source_name", "") or "")
+        self._gripper = None
+
+    def policy(self, pose_source: str) -> dict:
+        """Política del origen de las poses (``source_policies``); sin la sección o sin el origen, la de siempre (markers)."""
+        pol = (self.g.get("source_policies") or {}).get(pose_source)
+        return pol or {"depth_scale": "markers", "table_z": "markers", "gravity_base": "markers", "remove_gripper": False}
+
+    def gripper(self):
+        if self._gripper is None:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import gripper_model
+            gr = self.g["gripper_removal"]
+            self._gripper = gripper_model.GripperSurface(gripper_model.find_description(gr["description_candidates"]),
+                                                         float(gr["surface_spacing_m"]))
+        return self._gripper
 
 
 def load_home_params(path: Path) -> dict:
@@ -465,7 +507,7 @@ def process_episode(ctx: Context, key: str) -> dict:
         depth_all = src["depth"]
         if depth_all.shape != (t_len, size, size):
             raise RuntimeError(f"{key}: depth {depth_all.shape} != {(t_len, size, size)}")
-        t_link_opt = np.asarray(src.attrs["T_link_opt"], dtype=np.float64)
+        t_link_opt = np.asarray(src.attrs.get("T_link_opt", np.eye(4)), dtype=np.float64)
         no_depth = np.asarray([not np.asarray(depth_all[i]).any() for i in range(t_len)])
         dts = np.full(t_len, np.nan)
         err = np.zeros(1)
@@ -493,6 +535,17 @@ def process_episode(ctx: Context, key: str) -> dict:
             cam_src = "state_xarm5_encoders"
         else:
             raise RuntimeError(f"{key}: pose_source {pose_source!r} desconocido")
+    if ctx.from_dataset and pose_source not in ("droid_rgbd", "xarm5_encoders") \
+            and pose_source not in (g.get("source_policies") or {}):
+        raise RuntimeError(f"{key}: pose_source {pose_source!r} sin política en source_policies (YAML)")
+    pol = ctx.policy(pose_source) if ctx.from_dataset else ctx.policy("")
+    depth_corr = float(src.attrs["depth_scale"]) if pol["depth_scale"] == "attribute" else ctx.depth_corr
+    table_z = float(src.attrs["table_z_m"]) if pol["table_z"] == "attribute" else ctx.table_z
+    gravity = ctx.gravity if pol["gravity_base"] == "markers" else np.asarray(pol["gravity_base"], dtype=np.float64)
+    if pol["remove_gripper"]:
+        t_opt_gb = np.asarray(src.attrs["T_opt_gripper_base"], dtype=np.float64)
+        theta = state[:, 7] / float(src.attrs["gripper_policy_closed_pos"]) * float(src.attrs["gripper_drive_closed_rad"])
+        surf_model = ctx.gripper()
 
     out = zarr.open_group(ctx.tmp, mode="r+").create_group(key)
     shapes = {"points": ((t_len, g["n_points"], 3), "f4"), "points_uv": ((t_len, g["n_points"], 2), "u1"),
@@ -500,6 +553,8 @@ def process_episode(ctx: Context, key: str) -> dict:
               "fg_points": ((t_len, g["n_fg_points"], 3), "f4"), "fg_uv": ((t_len, g["n_fg_points"], 2), "u1"),
               "fg_valid": ((t_len, g["n_fg_points"]), "?"), "fg_n": ((t_len,), "i4"), "n_box": ((t_len,), "i4"),
               "fg_cand": ((t_len,), "i4"), "cam_pose_base": ((t_len, 4, 4), "f4")}
+    if pol["remove_gripper"]:
+        shapes["n_excluded"] = ((t_len,), "i4")
     for name, (shape, dtype) in shapes.items():
         out.create_dataset(name, shape=shape, chunks=(1,) + shape[1:], dtype=dtype)
 
@@ -516,9 +571,12 @@ def process_episode(ctx: Context, key: str) -> dict:
             depth = np.stack([np.zeros((size, size), np.uint16) if no_depth[i] else
                               depth_to_grid(cv2.imread(str(folder / assoc[k[i]][3]), cv2.IMREAD_UNCHANGED), size)
                               for i in range(s0, s1)]).astype(np.float32)
-        depth_m = torch.as_tensor(depth, device=ctx.device) * (ctx.depth_corr / scale)
+        depth_m = torch.as_tensor(depth, device=ctx.device) * (depth_corr / scale)
         poses = cam_poses[s0:s1]
-        r = compute_targets(depth_m, poses, intr, g, ctx.box, ep_idx, s0, ctx.device)
+        exclude = None
+        if pol["remove_gripper"]:
+            exclude = [surf_model.points(float(th)) @ t_opt_gb[:3, :3].T + t_opt_gb[:3, 3] for th in theta[s0:s1]]
+        r = compute_targets(depth_m, poses, intr, g, ctx.box, ep_idx, s0, ctx.device, exclude=exclude)
         r["cam_pose_base"] = poses.astype(np.float32)
         for name in shapes:
             out[name][s0:s1] = r[name]
@@ -536,8 +594,8 @@ def process_episode(ctx: Context, key: str) -> dict:
         tail = np.arange(int(math.floor((1.0 - g["physical_check"]["tail_fraction"]) * t_len)), t_len)
     tail = tail[found[tail]]
     if len(tail):
-        height_err = float(np.median(c_all[tail, 2] - ctx.table_z))
-        angle = float(np.median(plane_angle_deg(n_all[tail], ctx.gravity)))
+        height_err = float(np.median(c_all[tail, 2] - table_z))
+        angle = float(np.median(plane_angle_deg(n_all[tail], gravity)))
     else:
         height_err = angle = float("nan")
     nv, fn = np.asarray(out["n_valid"]), np.asarray(out["fg_n"])
@@ -554,6 +612,12 @@ def process_episode(ctx: Context, key: str) -> dict:
         "fg_sum": sums["fg"][0].tolist(), "fg_sumsq": sums["fg"][1].tolist(), "fg_count": int(sums["fg"][2]),
         "T_link_opt_from_calib": t_link_opt.tolist(),
     }
+    if ctx.from_dataset and pose_source not in ("droid_rgbd", "xarm5_encoders"):
+        attrs.update({"source_policy": pol, "depth_scale_used": depth_corr, "table_z_used_m": table_z,
+                      "gravity_base_used": gravity.tolist()})
+        if pol["remove_gripper"]:
+            ne = np.asarray(out["n_excluded"])
+            attrs.update({"gripper_points_removed_p50": float(np.median(ne)), "gripper_points_removed_p95": float(np.percentile(ne, 95))})
     out.attrs.update(attrs)
     return {"key": key, **{k_: v for k_, v in attrs.items() if not k_.startswith(("full_", "fg_sum", "fg_count", "T_link"))}}
 

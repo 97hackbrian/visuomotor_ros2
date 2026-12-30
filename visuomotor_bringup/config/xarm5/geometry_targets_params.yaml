@@ -68,6 +68,28 @@ geometry_targets:
     by_pose_source:
       droid_rgbd: {mode: report, height_tolerance_m: 0.015, normal_tolerance_deg: 5.0}
       xarm5_encoders: {mode: enforce, height_tolerance_m: 0.025, normal_tolerance_deg: 5.0}
+      # Simulación: la altura de la mesa del episodio es exacta (table_z_m del episodio) y la profundidad no tiene ruido. Con la
+      # tijera provisoria (20 demos, 6 con la mesa elevada; 2026-12-30) el plano quedó a -0,23 mm de mediana (peor episodio
+      # 0,35 mm) y la normal a 0,015° (peor 0,09°). Los topes dejan lugar al relieve del mantel y a otras escenas.
+      sim_joints: {mode: enforce, height_tolerance_m: 0.003, normal_tolerance_deg: 0.5}
+  # Solo con --from-dataset: qué escala de profundidad, qué altura de la mesa y qué vertical usa cada origen de las poses, y si se
+  # saca la garra de la nube. "markers" = la de table_markers.yaml (ArUco triangulados con el robot real: 0,986 de escala, z de la
+  # mesa y gravity_base medidos); "attribute" = la del propio episodio (depth_scale y table_z_m que escribe build_sim_dataset.py).
+  # Los orígenes reales no cambian: markers y sin sacar la garra.
+  source_policies:
+    droid_rgbd: {depth_scale: markers, table_z: markers, gravity_base: markers, remove_gripper: false}
+    xarm5_encoders: {depth_scale: markers, table_z: markers, gravity_base: markers, remove_gripper: false}
+    sim_joints: {depth_scale: attribute, table_z: attribute, gravity_base: [0.0, 0.0, -1.0], remove_gripper: true}
+  # La garra se ve abajo en toda la imagen (~2-3 % de los píxeles con profundidad) y quedaría en el primer plano. Se quitan los
+  # puntos a menos de margin_m de su superficie: mallas y cinemática del paquete oficial xarm_description (gripper_model.py),
+  # con la apertura de cada cuadro (state[7]) y la base del gripper en el marco óptico (T_opt_gripper_base del episodio).
+  # Medido en simulación (2026-12-30): todos los puntos de la garra quedan a < 3 mm del modelo; con la herramienta entre los
+  # dedos, de 3 a 4 mm hay ~90 puntos por cuadro: el margen solo se come la franja pegada a las almohadillas.
+  gripper_removal:
+    margin_m: 0.003
+    surface_spacing_m: 0.0015
+    description_candidates: [/tmp/xarm_ws/install/xarm_description/share/xarm_description,
+                             /opt/xarm_ws/install/xarm_description/share/xarm_description]
   verification:
     min_full_valid: 512         # puntos válidos mínimos en la nube completa...
     min_full_valid_fraction: 0.95   # ...en al menos esta fracción de los cuadros

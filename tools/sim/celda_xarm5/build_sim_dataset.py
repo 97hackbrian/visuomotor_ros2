@@ -35,6 +35,13 @@ a = ap.parse_args()
 s, c = math.sin(E.A), math.cos(E.A)
 T_FLANGE_CAM = np.eye(4)
 T_FLANGE_CAM[:3, :3], T_FLANGE_CAM[:3, 3] = np.array([[0, -c, -s], [1, 0, 0], [0, -s, c]]), E.CAM
+# para build_geometry_targets.py: altura exacta de la mesa, base del gripper en el marco óptico y escala de su apertura
+import yaml  # noqa: E402
+CELL = yaml.safe_load((Path(__file__).resolve().parent / "cell_params.yaml").read_text())
+T_FLANGE_GRIPPER = np.eye(4)
+T_FLANGE_GRIPPER[2, 3] = CELL["muneca"]["acople_espesor_m"]                                  # gripper_fix del URDF de la celda
+T_OPT_GRIPPER = np.linalg.inv(T_FLANGE_CAM) @ T_FLANGE_GRIPPER
+BRIDGE = yaml.safe_load((REPO / "visuomotor_bringup/config/xarm5/xarm5_real_params.yaml").read_text())["xarm5_bridge"]["ros__parameters"]
 
 
 def episode(npz, meta):
@@ -86,6 +93,8 @@ def episode(npz, meta):
              "quaternion_hemisphere": "home", "home_xyz_m": list(home[:3]), "sampling_rate_hz": 20.0, "total_steps": n, "done_frames": int(done.sum()), "camera_K_256": K256.ravel().tolist(),
              "camera_K_640": K.ravel().tolist(), "camera_image_size_640": [640, 480], "cam_pose_source": "sim_joints", "cam_pose_frame": "camera_color_optical_frame in link_base (x right, y down, z forward)",
              "depth_unit_m": 0.001, "depth_scale": 1.0, "depth_scale_correction": 1.0, "support_raised": amb["elevacion_m"] > 0.05, "support_raise_m": amb["elevacion_m"],
+             "table_z_m": CELL["celda"]["mesa"]["z_superior_m"] + amb["elevacion_m"], "T_opt_gripper_base": T_OPT_GRIPPER.tolist(),
+             "gripper_drive_closed_rad": BRIDGE["xarm_gripper_joint_closed"], "gripper_policy_closed_pos": BRIDGE["gripper_policy_closed_pos"],
              "tool": amb["herramienta"], "expert": meta["experto"], "scenario": amb["escenario"], "scenario_level": amb["nivel"], "seed": amb["semilla"], "environment": amb, "raw_episode": meta["episode"],
              "raw_npz_sha256": meta["npz_sha256"], "raw_git_commit": meta["git_commit"], "world_sha256": meta["mundo_sha256"], "grasp_lift_mm": meta["subio_mm"], "validation_verdict": "OK" if not bad else "REVISAR",
              "audit_flags": bad}

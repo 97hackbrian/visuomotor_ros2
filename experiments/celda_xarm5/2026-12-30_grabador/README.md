@@ -30,9 +30,39 @@ porque ya hubo cierres de sesión por falta de memoria.
    ociosa la mitad del tiempo, por eso conviene más un segundo simulador que pulir milisegundos.
 4. **Alcance.** Con la mesa elevada, algunas posiciones quedan fuera del alcance del brazo (a 69 cm faltaba 1 cm). El grabador lo comprueba antes y sortea otra.
 
+## En el escritorio (RTX 4090, i9-13900K con topes de potencia y perfil power-saver, 62 GB)
+
+20 demostraciones de prueba con cada cantidad de simuladores (tijera provisoria, `--elevada 0.3`), 2026-12-30. Ninguna imagen faltó; los permisos de
+la carpeta de paso funcionaron igual en Docker rootless.
+
+| Simuladores | Cada uno (veces el tiempo real) | Demostraciones por hora, los N juntos | 20 de punta a punta | RAM del equipo | GPU |
+|---|---|---|---|---|---|
+| 2 | 1,08 y 0,57 | ~410 | 7,4 min | 24,3 GB (+19,5) | 3,3 GB, 4 % de uso |
+| 3 | 0,98, 1,00 y 0,58 | ~640 | 6 min | 28,9 GB (+24,2) | 5,8 GB, 5 % de uso |
+
+- Manda la CPU, no la GPU. Uno de los simuladores va siempre a la mitad: probablemente cae en los núcleos de eficiencia. Como el reparto de
+  demostraciones es fijo, ese marca el final. Con 20 demostraciones el arranque pesa: de punta a punta da ~170 por hora con 2 y ~200 con 3.
+- En 500 demostraciones la suma de la tabla es lo esperable, si el reparto no deja a uno esperando al lento.
+
+## Geometría auxiliar (T7) con datos simulados
+
+`build_geometry_targets.py --from-dataset` acepta `pose_source: sim_joints` (`source_policies` en `geometry_targets_params.yaml`):
+
+- **Profundidad, mesa y vertical:** escala de profundidad del atributo del episodio (`depth_scale`, 1,0, no 0,986) y altura exacta de la mesa (`table_z_m`,
+  que ahora escribe `build_sim_dataset.py`: 0,020 m más la elevación). Vertical exacta. Tolerancia exigida: 3 mm y 0,5°. En las 20 demos el plano quedó a
+  −0,23 mm de mediana (peor 0,35 mm) y la normal a 0,015° (peor 0,09°).
+- **La garra fuera de la nube:** se quitan los puntos a menos de 3 mm de su superficie, con las mallas y la cinemática del paquete oficial
+  `xarm_description` (`tools/xarm5/gripper_model.py`), la apertura de cada cuadro y la base del gripper en el marco óptico (`T_opt_gripper_base`, que
+  escribe `build_sim_dataset.py`).
+  - **El modelo encaja:** proyectado en la imagen, cae a 1–2 mm de la profundidad simulada (mediana), y todos los puntos de la garra quedan a < 3 mm de él.
+  - **La cámara simulada no ve más cerca de ~0,17 m:** el 50–59 % de los píxeles de la garra no tienen profundidad.
+  - **Sin sacarla:** en el último cuadro el 27–35 % del primer plano era garra (137–178 de 512 puntos).
+  - **Sacándola:** ningún punto del primer plano queda a < 3 mm de la garra. La herramienta entre los dedos sigue ahí: 79–165 puntos por cuadro.
+  - Se quitan unos 1700 puntos por cuadro (mediana).
+- **Los datasets reales dan lo mismo:** un episodio de DROID (`episode_0`) y uno de Free-Drive (`episode_434`) del dataset único `v8v9fd_2026-12-06b`
+  salen idénticos, arrays y atributos, con el código anterior y con el nuevo.
+
 ## Pendiente
 
 - Repetir la comparación y el ensayo con las cinco herramientas escaneadas.
-- Para la receta de T7 (geometría auxiliar), `build_geometry_targets.py` necesita dos ajustes con datos simulados: escala de profundidad 1,0 y sacar la garra
-  de la nube de puntos.
 - El HOME3 de la muñeca nueva no es el de los datos reales anteriores: no mezclar los dos datasets sin revisar la home.
