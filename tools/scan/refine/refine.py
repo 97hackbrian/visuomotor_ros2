@@ -63,6 +63,7 @@ class Pasada:
         self.frames = json.loads((d / "frames.json").read_text())
         self.markers = marker_poses(d)
         self.T_A = np.eye(4)                                     # tablero de esta pasada -> tablero de la primera
+        self.mapa_color = None                                   # ganancia RGB por píxel (color_cal), None = sin corregir
 
     def depth(self, i):
         u = cv2.imread(str(self.d / "depth" / f"{i:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * self.units
@@ -70,8 +71,16 @@ class Pasada:
         z[u <= 0] = 0
         return z
 
-    def color(self, i):
+    def color_crudo(self, i):
         return cv2.imread(str(self.d / "color" / f"{i:05d}.png"))
+
+    def color(self, i):
+        """BGR con el tinte de la cámara corregido (papel del tablero = sRGB 207 neutro), si hay corrección."""
+        c = self.color_crudo(i)
+        if self.mapa_color is None:
+            return c
+        rgb = c[..., ::-1].astype(np.float32) * (207.0 / np.maximum(self.mapa_color, 1.0))
+        return np.clip(rgb[..., ::-1] + 0.5, 0, 255).astype(np.uint8)
 
 
 def plate_box(T_board_marker, plate_mm, thick, margin):
@@ -364,6 +373,7 @@ def escribir_usd(out, Vv, Fv, UV, Nv, Vc, Fc, grasp, masa_kg, com, nombre):
     sh.CreateIdAttr("UsdPreviewSurface")
     sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.6)
     sh.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+    sh.CreateInput("ior", Sdf.ValueTypeNames.Float).Set(1.2)       # F0 0,8 % (1,5 daría 4 %): la foto ya trae el reflejo
     tx = UsdShade.Shader.Define(st, f"/{nombre}/materiales/escaneo/textura")
     tx.CreateIdAttr("UsdUVTexture")
     tx.CreateInput("file", Sdf.ValueTypeNames.Asset).Set("./textura.png")
@@ -439,6 +449,7 @@ def main():
     ap.add_argument("--suavizado", type=int, default=10, help="iteraciones de Taubin en la malla visual (0 = ninguna)")
     ap.add_argument("--vistas-textura", type=int, default=120)
     ap.add_argument("--nombre", default=None, help="nombre del prim raíz (por defecto, el de la herramienta)")
+    ap.add_argument("--sin-correccion-color", action="store_true", help="usar las fotos tal cual (sin el tinte de la cámara)")
     ap.add_argument("--gt", default="", help="sintético: captura de Isaac de la primera cara (gt_mesh.ply en su tablero)")
     a = ap.parse_args()
     t0 = time.time()
@@ -454,6 +465,18 @@ def main():
     rep = {"pasadas": [p.d.name for p in pasadas], "rutas_pasadas": [str(p.d) for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000}
     print(f"[refinado] {len(pasadas)} pasadas: {rep['pasadas']}", flush=True)
 
+    rep["color"] = {}
+    if not a.sin_correccion_color:
+        from color_cal import CorreccionColor
+        for p in pasadas:
+            if p.solo_forma:
+                continue
+            cc = CorreccionColor(p)
+            rep["color"][p.d.name] = cc.informe
+            if cc.mapa is not None:
+                p.mapa_color = cc.mapa
+                np.save(out / f"color_{p.d.name}.npy", cc.mapa.astype(np.float16))
+            print(f"[refinado] color {p.d.name}: {json.dumps(cc.informe, ensure_ascii=False)[:300]}", flush=True)
     rep["union"] = {}
     if len(pasadas) > 1:
         unir(pasadas, thick, pz["id_a"], rep["union"])

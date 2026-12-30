@@ -64,6 +64,27 @@ Dos correcciones hicieron falta:
    manchas del taco y de la pieza. La IoU pasó de 0,89 a 0,95.
 2. Se quitó el reinicio de opacidad al final del entrenamiento.
 
+## Color (`color_cal.py`, `inject_tint.py`)
+
+La D435i tiñe la imagen según la posición: centro cian (R/G 0,85) y bordes rosados. Medido por la portátil en 302 fotos reales.
+
+**Prueba.** Inyecté un tinte provisional parecido en las fotos sintéticas: R/G 0,85 en el centro y 1,49 en las esquinas. Las
+mismas pasadas se refinaron con y sin corrección. El color de la textura se comparó cara a cara (101 mil caras con área real)
+contra el refinado de las fotos sin tinte.
+
+| | ΔE76 mediana / p95 | Δab mediana / p95 | R/G mediano (ref. 1,00) |
+|---|---|---|---|
+| Con tinte, sin corrección | 7,1 / 11,3 | 6,4 / 10,1 | 0,90 |
+| Con tinte, corregido | 1,0 / 2,4 | 0,0 / 1,4 | 1,00 |
+
+- **Ajuste:** residuo del blanco 0,8 %; el tablero cubrió el 81 % de la imagen.
+- **Sin tinte:** el ajuste sale neutro (R/G 1,00 en el centro y en los bordes).
+- **Falta:** repetir la prueba con los coeficientes reales (`camara_real.json`, `inject_tint.py --coef`).
+- **Material:** `ior` 1,2 (reflejo de 0,8 % en vez de 4 %): la foto ya trae el reflejo.
+- **Isaac:** `check_usd_isaac.py` y `capture_isaac.py` usan la curva lineal (`/rtx/post/tonemap/op = 1`), como la celda.
+  `capture_isaac.py` reinicia DLSS 3 cuadros tras cada salto de cámara. En una captura de prueba de 12 vistas no se ve rastro
+  de la vista anterior.
+
 ## Falta
 
 - Quedan puntos oscuros leves en las empuñaduras.

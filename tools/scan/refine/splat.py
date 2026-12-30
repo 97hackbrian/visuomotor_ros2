@@ -70,6 +70,9 @@ def main():
     for r in rutas:
         p = Pasada(Path(r), Path(r).name in solo)
         p.T_A = np.array(marcos[f"T_tableroA_{p.d.name}"])
+        fc = R / f"color_{p.d.name}.npy"                                  # la corrección de color de refine.py
+        if fc.exists():
+            p.mapa_color = np.load(fc).astype(np.float32)
         pas.append(p)
     mesh = o3d.io.read_triangle_mesh(str(R / "malla.ply"))
     scene = o3d.t.geometry.RaycastingScene()

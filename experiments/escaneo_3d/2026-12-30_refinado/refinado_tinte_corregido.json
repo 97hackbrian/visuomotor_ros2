@@ -1,0 +1,157 @@
+{
+ "pasadas": [
+  "2026-12-30_040426_01_cara1",
+  "2026-12-30_040524_01_cara1"
+ ],
+ "rutas_pasadas": [
+  "/data/sesiones/tijera_taco_tinte/2026-12-30_040426_01_cara1",
+  "/data/sesiones/tijera_taco_tinte/2026-12-30_040524_01_cara1"
+ ],
+ "solo_forma": [],
+ "espesor_pieza_mm": 3.2,
+ "color": {
+  "2026-12-30_040426_01_cara1": {
+   "muestras": 332000,
+   "coeficientes_rgb": [
+    [
+     185.5763,
+     0.2992,
+     -1.5082,
+     118.2172,
+     123.2435,
+     -0.3733,
+     -49.2201
+    ],
+    [
+     218.6293,
+     0.3104,
+     -1.5804,
+     33.0048,
+     38.1226,
+     -0.3009,
+     -56.2789
+    ],
+    [
+     207.4096,
+     0.3261,
+     -1.6573,
+     100.2734,
+     105.6747,
+     -0.3731,
+     -55.4266
+    ]
+   ],
+   "residuo_relativo_mediano": [
+    0.0079,
+    0.0079,
+    0.008
+   ],
+   "fraccion_imagen_cubierta": 0.644,
+   "blanco_srgb_medio": [
+    222.3,
+    221.0,
+    236.0
+   ],
+   "R_G_centro_bordes": [
+    0.85,
+    1.067
+   ],
+   "aviso": "el tablero cubrió el 64 % de la imagen: fuera de esa zona la ganancia es la de la celda cubierta más cercana"
+  },
+  "2026-12-30_040524_01_cara1": {
+   "muestras": 384000,
+   "coeficientes_rgb": [
+    [
+     183.0046,
+     0.1415,
+     -3.1445,
+     127.5498,
+     134.2902,
+     -0.785,
+     -56.9688
+    ],
+    [
+     215.7561,
+     0.1638,
+     -3.3365,
+     43.4366,
+     50.5561,
+     -0.8213,
+     -64.9712
+    ],
+    [
+     204.604,
+     0.1608,
+     -3.3892,
+     110.3464,
+     117.6126,
+     -0.8661,
+     -63.6741
+    ]
+   ],
+   "residuo_relativo_mediano": [
+    0.0079,
+    0.0079,
+    0.008
+   ],
+   "fraccion_imagen_cubierta": 0.665,
+   "blanco_srgb_medio": [
+    222.5,
+    220.4,
+    236.0
+   ],
+   "R_G_centro_bordes": [
+    0.849,
+    1.075
+   ],
+   "aviso": "el tablero cubrió el 66 % de la imagen: fuera de esa zona la ganancia es la de la celda cubierta más cercana"
+  }
+ },
+ "union": {
+  "2026-12-30_040524_01_cara1": {
+   "marcador": 1,
+   "tomas_con_pieza": 85,
+   "dispersion_mm": 0.28
+  },
+  "2026-12-30_040426_01_cara1": {
+   "marcador": 0,
+   "tomas_con_pieza": 67,
+   "dispersion_mm": 0.32,
+   "referencia": true
+  }
+ },
+ "tomas": 179,
+ "talla": {
+  "vertices": 144473,
+  "libres": 45895,
+  "placa": 370
+ },
+ "cotas_mm": {
+  "largo": 211.55,
+  "ancho": 84.51,
+  "espesor": 17.98
+ },
+ "calibre_mm": {
+  "largo": 211.3,
+  "ancho": 84.0,
+  "espesor": 17.7
+ },
+ "punto_de_sujecion": null,
+ "textura": {
+  "px": 4096,
+  "caras": 114667,
+  "texeles_con_color": 0.9227
+ },
+ "fisica": {
+  "masa_kg": 0.245,
+  "centro_de_masa_m": [
+   0.006478561083229482,
+   0.00031072114251069234,
+   0.00903661288692782
+  ],
+  "metodo_centro": "vóxeles rellenos de 1 mm (malla abierta)",
+  "colision": "convexDecomposition sobre 3999 caras"
+ },
+ "minutos": 1.42,
+ "gpu_pico_gib": 0.71
+}

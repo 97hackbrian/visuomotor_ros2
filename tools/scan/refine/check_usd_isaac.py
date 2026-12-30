@@ -61,6 +61,9 @@ cam.CreateHorizontalApertureAttr(20.955)
 cam.CreateClippingRangeAttr(Gf.Vec2f(0.02, 10))
 look = Gf.Matrix4d().SetLookAt(Gf.Vec3d(0.16, -0.20, 0.20), Gf.Vec3d(0, 0, 0.01), Gf.Vec3d(0, 0, 1)).GetInverse()
 UsdGeom.Xformable(cam).AddTransformOp().Set(look)
+import carb  # noqa: E402
+
+carb.settings.get_settings().set("/rtx/post/tonemap/op", 1)          # lineal, como la celda: los colores se pueden comparar
 rp = rep_.create.render_product("/World/camara", (1280, 720))
 ann = rep_.AnnotatorRegistry.get_annotator("rgb")
 ann.attach([rp])
