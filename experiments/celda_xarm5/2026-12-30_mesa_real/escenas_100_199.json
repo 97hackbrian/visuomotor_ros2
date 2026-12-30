@@ -1,0 +1,2064 @@
+[
+{
+"semilla": 100,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "rosendal_plains_2",
+"media": 128.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.45,
+"visible": 0.988,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0047,
+-0.0471
+],
+"expo": 0.0225
+},
+{
+"semilla": 101,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "grasslands_sunset",
+"media": 124.0,
+"quemados_%": 0.0,
+"oscuros_%": 0.16,
+"visible": 0.996,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0388,
+-0.0503
+],
+"expo": 0.00695
+},
+{
+"semilla": 102,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 127.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.34,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0078,
+-0.0081
+],
+"expo": 0.03637
+},
+{
+"semilla": 103,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 127.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.35,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+-0.0045,
+-0.0082
+],
+"expo": 0.03272
+},
+{
+"semilla": 104,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "overcast_soil",
+"media": 131.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.21,
+"visible": 0.885,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0031,
+-0.0175
+],
+"expo": 0.0089
+},
+{
+"semilla": 105,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "je_gray_park",
+"media": 132.6,
+"quemados_%": 0.07,
+"oscuros_%": 0.0,
+"visible": 1.003,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0103,
+0.042
+],
+"expo": 0.04005
+},
+{
+"semilla": 106,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 123.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.46,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.001,
+-0.0112
+],
+"expo": 0.03025
+},
+{
+"semilla": 107,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 127.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.38,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0009,
+-0.0023
+],
+"expo": 0.0309
+},
+{
+"semilla": 108,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "rosendal_plains_2",
+"media": 123.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.953,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0207,
+-0.0179
+],
+"expo": 0.01548
+},
+{
+"semilla": 109,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "overcast_soil",
+"media": 127.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.994,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0424,
+0.0274
+],
+"expo": 0.0078
+},
+{
+"semilla": 110,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 128.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.37,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0065,
+-0.0074
+],
+"expo": 0.03239
+},
+{
+"semilla": 111,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 122.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.35,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0058,
+-0.0104
+],
+"expo": 0.0291
+},
+{
+"semilla": 112,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "grasslands_sunset",
+"media": 135.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.989,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.017,
+-0.0501
+],
+"expo": 0.01196
+},
+{
+"semilla": 113,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "noon_grass",
+"media": 123.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.8,
+"visible": 0.998,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.045,
+0.0054
+],
+"expo": 0.00898
+},
+{
+"semilla": 114,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 128.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.34,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.0044,
+-0.0034
+],
+"expo": 0.03211
+},
+{
+"semilla": 115,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 130.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.31,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0086,
+-0.0065
+],
+"expo": 0.03712
+},
+{
+"semilla": 116,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "grasslands_sunset",
+"media": 117.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.38,
+"visible": 0.998,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0181,
+0.0105
+],
+"expo": 0.00642
+},
+{
+"semilla": 117,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "grasslands_sunset",
+"media": 130.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.07,
+"visible": 0.956,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.043,
+-0.0227
+],
+"expo": 0.00997
+},
+{
+"semilla": 118,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 127.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.42,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0001,
+-0.0041
+],
+"expo": 0.03168
+},
+{
+"semilla": 119,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 130.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.32,
+"visible": 1.0,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0067,
+-0.0081
+],
+"expo": 0.03392
+},
+{
+"semilla": 120,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "je_gray_park",
+"media": 122.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.63,
+"visible": 0.995,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0474,
+0.007
+],
+"expo": 0.02727
+},
+{
+"semilla": 121,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "grasslands_sunset",
+"media": 130.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.95,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0349,
+0.0442
+],
+"expo": 0.00825
+},
+{
+"semilla": 122,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 130.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.33,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0061,
+-0.0132
+],
+"expo": 0.03427
+},
+{
+"semilla": 123,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "rosendal_plains_2",
+"media": 121.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.25,
+"visible": 0.914,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0586,
+0.0282
+],
+"expo": 0.02188
+},
+{
+"semilla": 124,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 122.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.39,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0059,
+-0.0156
+],
+"expo": 0.02952
+},
+{
+"semilla": 125,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "rosendal_plains_2",
+"media": 126.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.57,
+"visible": 0.997,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0007,
+0.0552
+],
+"expo": 0.01983
+},
+{
+"semilla": 126,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 121.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.4,
+"visible": 1.0,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0052,
+-0.006
+],
+"expo": 0.02607
+},
+{
+"semilla": 127,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 128.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.34,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+-0.0015,
+-0.0081
+],
+"expo": 0.03401
+},
+{
+"semilla": 128,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "noon_grass",
+"media": 119.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.47,
+"visible": 1.002,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0198,
+-0.0359
+],
+"expo": 0.01132
+},
+{
+"semilla": 129,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "overcast_soil",
+"media": 127.4,
+"quemados_%": 0.0,
+"oscuros_%": 0.08,
+"visible": 0.999,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.062,
+-0.0251
+],
+"expo": 0.01131
+},
+{
+"semilla": 130,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 124.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.39,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0045,
+-0.0057
+],
+"expo": 0.03029
+},
+{
+"semilla": 131,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 127.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.31,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0111,
+-0.0034
+],
+"expo": 0.033
+},
+{
+"semilla": 132,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "noon_grass",
+"media": 120.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.37,
+"visible": 0.979,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0261,
+-0.0306
+],
+"expo": 0.00864
+},
+{
+"semilla": 133,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "rosendal_plains_2",
+"media": 118.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.51,
+"visible": 0.924,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0422,
+-0.0346
+],
+"expo": 0.01863
+},
+{
+"semilla": 134,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 125.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.4,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0084,
+-0.0131
+],
+"expo": 0.03079
+},
+{
+"semilla": 135,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 130.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.28,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+-0.0024,
+-0.0006
+],
+"expo": 0.03345
+},
+{
+"semilla": 136,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "grasslands_sunset",
+"media": 129.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.18,
+"visible": 1.001,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0124,
+-0.0603
+],
+"expo": 0.00752
+},
+{
+"semilla": 137,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "grasslands_sunset",
+"media": 125.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.26,
+"visible": 0.884,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.043,
+0.038
+],
+"expo": 0.00644
+},
+{
+"semilla": 138,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 132.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.27,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0069,
+-0.0066
+],
+"expo": 0.04001
+},
+{
+"semilla": 139,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 125.0,
+"quemados_%": 0.0,
+"oscuros_%": 0.37,
+"visible": 1.0,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.0045,
+0.0014
+],
+"expo": 0.02794
+},
+{
+"semilla": 140,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "je_gray_park",
+"media": 124.6,
+"quemados_%": 0.02,
+"oscuros_%": 0.0,
+"visible": 1.002,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0449,
+0.0244
+],
+"expo": 0.06014
+},
+{
+"semilla": 141,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "grasslands_sunset",
+"media": 129.4,
+"quemados_%": 0.0,
+"oscuros_%": 0.17,
+"visible": 0.991,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.036,
+-0.0115
+],
+"expo": 0.00998
+},
+{
+"semilla": 142,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 124.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.33,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+-0.0006,
+0.0015
+],
+"expo": 0.03015
+},
+{
+"semilla": 143,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 125.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.4,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0053,
+-0.0044
+],
+"expo": 0.03146
+},
+{
+"semilla": 144,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "overcast_soil",
+"media": 138.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.995,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0285,
+-0.0009
+],
+"expo": 0.00978
+},
+{
+"semilla": 145,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "je_gray_park",
+"media": 123.0,
+"quemados_%": 0.0,
+"oscuros_%": 1.1,
+"visible": 1.002,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0348,
+0.0126
+],
+"expo": 0.02816
+},
+{
+"semilla": 146,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 133.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.34,
+"visible": 1.0,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.0011,
+-0.0088
+],
+"expo": 0.03473
+},
+{
+"semilla": 147,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 128.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.33,
+"visible": 1.0,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.0048,
+-0.0146
+],
+"expo": 0.03101
+},
+{
+"semilla": 148,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "rosendal_plains_2",
+"media": 138.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.993,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0609,
+-0.0212
+],
+"expo": 0.03371
+},
+{
+"semilla": 149,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "overcast_soil",
+"media": 129.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 1.004,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0016,
+-0.064
+],
+"expo": 0.00949
+},
+{
+"semilla": 150,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 126.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.31,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0012,
+0.0006
+],
+"expo": 0.03148
+},
+{
+"semilla": 151,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 130.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.23,
+"visible": 1.0,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0105,
+-0.0083
+],
+"expo": 0.03481
+},
+{
+"semilla": 152,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "grasslands_sunset",
+"media": 130.4,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 1.002,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0487,
+-0.0491
+],
+"expo": 0.008
+},
+{
+"semilla": 153,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "noon_grass",
+"media": 130.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.21,
+"visible": 0.921,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0544,
+0.0122
+],
+"expo": 0.01738
+},
+{
+"semilla": 154,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 125.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.38,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0069,
+0.0016
+],
+"expo": 0.03463
+},
+{
+"semilla": 155,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 127.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.3,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0018,
+-0.0131
+],
+"expo": 0.0311
+},
+{
+"semilla": 156,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "grasslands_sunset",
+"media": 137.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 1.002,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0305,
+0.0605
+],
+"expo": 0.00674
+},
+{
+"semilla": 157,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "noon_grass",
+"media": 126.4,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0085,
+-0.0668
+],
+"expo": 0.01399
+},
+{
+"semilla": 158,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 122.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.45,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0039,
+-0.0081
+],
+"expo": 0.02989
+},
+{
+"semilla": 159,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 131.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.31,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.004,
+-0.0053
+],
+"expo": 0.03881
+},
+{
+"semilla": 160,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "je_gray_park",
+"media": 122.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.983,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0462,
+0.0477
+],
+"expo": 0.02564
+},
+{
+"semilla": 161,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "grasslands_sunset",
+"media": 118.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.56,
+"visible": 0.996,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0023,
+0.0262
+],
+"expo": 0.00566
+},
+{
+"semilla": 162,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 132.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.29,
+"visible": 1.0,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0055,
+-0.0013
+],
+"expo": 0.03464
+},
+{
+"semilla": 163,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 126.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.4,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.003,
+-0.0
+],
+"expo": 0.02733
+},
+{
+"semilla": 164,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "overcast_soil",
+"media": 120.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.964,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0267,
+0.029
+],
+"expo": 0.00834
+},
+{
+"semilla": 165,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "je_gray_park",
+"media": 125.2,
+"quemados_%": 0.04,
+"oscuros_%": 0.6,
+"visible": 1.002,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+-0.0011,
+0.0024
+],
+"expo": 0.04779
+},
+{
+"semilla": 166,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 127.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.35,
+"visible": 1.0,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0072,
+-0.0127
+],
+"expo": 0.03169
+},
+{
+"semilla": 167,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 123.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.39,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+-0.0039,
+-0.0083
+],
+"expo": 0.02966
+},
+{
+"semilla": 168,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "rosendal_plains_2",
+"media": 130.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.3,
+"visible": 0.926,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0451,
+-0.0266
+],
+"expo": 0.0263
+},
+{
+"semilla": 169,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "overcast_soil",
+"media": 124.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.952,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0498,
+-0.0316
+],
+"expo": 0.00907
+},
+{
+"semilla": 170,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 132.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.29,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0081,
+-0.0013
+],
+"expo": 0.03426
+},
+{
+"semilla": 171,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 123.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.39,
+"visible": 1.0,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0029,
+-0.0106
+],
+"expo": 0.02934
+},
+{
+"semilla": 172,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "noon_grass",
+"media": 133.0,
+"quemados_%": 0.0,
+"oscuros_%": 0.45,
+"visible": 0.978,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+-0.0024,
+0.0112
+],
+"expo": 0.01229
+},
+{
+"semilla": 173,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "rosendal_plains_2",
+"media": 131.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 1.0,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0098,
+-0.0339
+],
+"expo": 0.02377
+},
+{
+"semilla": 174,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 128.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.38,
+"visible": 1.0,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.0001,
+-0.0144
+],
+"expo": 0.03237
+},
+{
+"semilla": 175,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 127.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.29,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0025,
+-0.005
+],
+"expo": 0.03243
+},
+{
+"semilla": 176,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "grasslands_sunset",
+"media": 124.0,
+"quemados_%": 0.0,
+"oscuros_%": 0.22,
+"visible": 0.998,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.0034,
+-0.063
+],
+"expo": 0.00828
+},
+{
+"semilla": 177,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "grasslands_sunset",
+"media": 132.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.09,
+"visible": 0.962,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0315,
+-0.0084
+],
+"expo": 0.0103
+},
+{
+"semilla": 178,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 131.4,
+"quemados_%": 0.0,
+"oscuros_%": 0.36,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0052,
+-0.007
+],
+"expo": 0.03445
+},
+{
+"semilla": 179,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 125.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.37,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0001,
+-0.0006
+],
+"expo": 0.03028
+},
+{
+"semilla": 180,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "je_gray_park",
+"media": 124.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.997,
+"aruco": [
+"libre",
+"tapado"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.0524,
+0.036
+],
+"expo": 0.03252
+},
+{
+"semilla": 181,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "grasslands_sunset",
+"media": 118.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.13,
+"visible": 0.995,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0441,
+0.0527
+],
+"expo": 0.00922
+},
+{
+"semilla": 182,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 126.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.37,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+-0.003,
+-0.0044
+],
+"expo": 0.03108
+},
+{
+"semilla": 183,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 128.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.35,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+-0.0018,
+-0.0095
+],
+"expo": 0.02961
+},
+{
+"semilla": 184,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "overcast_soil",
+"media": 116.4,
+"quemados_%": 0.0,
+"oscuros_%": 0.21,
+"visible": 0.991,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0265,
+-0.0342
+],
+"expo": 0.00801
+},
+{
+"semilla": 185,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "rosendal_plains_2",
+"media": 128.4,
+"quemados_%": 0.0,
+"oscuros_%": 0.6,
+"visible": 0.905,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.036,
+-0.004
+],
+"expo": 0.01572
+},
+{
+"semilla": 186,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 125.8,
+"quemados_%": 0.0,
+"oscuros_%": 0.34,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.007,
+-0.0094
+],
+"expo": 0.02928
+},
+{
+"semilla": 187,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 129.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.35,
+"visible": 1.0,
+"aruco": [
+"libre",
+"parcial"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.0013,
+-0.0109
+],
+"expo": 0.03308
+},
+{
+"semilla": 188,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "noon_grass",
+"media": 132.0,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 0.977,
+"aruco": [
+"tapado",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0122,
+0.049
+],
+"expo": 0.00782
+},
+{
+"semilla": 189,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "overcast_soil",
+"media": 117.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.23,
+"visible": 1.002,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0186,
+-0.0256
+],
+"expo": 0.0074
+},
+{
+"semilla": 190,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 130.2,
+"quemados_%": 0.0,
+"oscuros_%": 0.33,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0024,
+0.0003
+],
+"expo": 0.03119
+},
+{
+"semilla": 191,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 129.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.3,
+"visible": 1.0,
+"aruco": [
+"tapado",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0037,
+-0.012
+],
+"expo": 0.0323
+},
+{
+"semilla": 192,
+"escenario": "exterior",
+"nivel": 2,
+"cielo": "grasslands_sunset",
+"media": 135.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.0,
+"visible": 1.001,
+"aruco": [
+"tapado",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0381,
+0.0245
+],
+"expo": 0.00889
+},
+{
+"semilla": 193,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "noon_grass",
+"media": 125.3,
+"quemados_%": 0.0,
+"oscuros_%": 0.3,
+"visible": 0.992,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0305,
+-0.0024
+],
+"expo": 0.0137
+},
+{
+"semilla": 194,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 125.9,
+"quemados_%": 0.0,
+"oscuros_%": 0.36,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+0.004,
+-0.0096
+],
+"expo": 0.03171
+},
+{
+"semilla": 195,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 131.1,
+"quemados_%": 0.0,
+"oscuros_%": 0.37,
+"visible": 1.0,
+"aruco": [
+"libre",
+"libre"
+],
+"leidos": [
+12
+],
+"mesa": [
+-0.001,
+-0.0098
+],
+"expo": 0.03659
+},
+{
+"semilla": 196,
+"escenario": "exterior",
+"nivel": 3,
+"cielo": "grasslands_sunset",
+"media": 124.6,
+"quemados_%": 0.0,
+"oscuros_%": 0.16,
+"visible": 0.909,
+"aruco": [
+"parcial",
+"tapado"
+],
+"leidos": [],
+"mesa": [
+0.0483,
+0.0057
+],
+"expo": 0.01012
+},
+{
+"semilla": 197,
+"escenario": "exterior",
+"nivel": 1,
+"cielo": "grasslands_sunset",
+"media": 116.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.48,
+"visible": 1.001,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0139,
+0.0208
+],
+"expo": 0.00567
+},
+{
+"semilla": 198,
+"escenario": "mesa_real",
+"nivel": 0,
+"cielo": null,
+"media": 127.7,
+"quemados_%": 0.0,
+"oscuros_%": 0.33,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"parcial"
+],
+"leidos": [],
+"mesa": [
+0.0068,
+-0.0067
+],
+"expo": 0.03307
+},
+{
+"semilla": 199,
+"escenario": "mesa_real",
+"nivel": 1,
+"cielo": null,
+"media": 123.5,
+"quemados_%": 0.0,
+"oscuros_%": 0.37,
+"visible": 1.0,
+"aruco": [
+"parcial",
+"libre"
+],
+"leidos": [],
+"mesa": [
+0.0079,
+-0.0036
+],
+"expo": 0.03116
+}
+]

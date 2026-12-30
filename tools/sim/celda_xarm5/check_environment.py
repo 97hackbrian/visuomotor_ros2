@@ -126,6 +126,32 @@ for s in seeds:
         cv2.imwrite(f"{a.out}/s{s:03d}_ext.png", np.asarray(ext.get_data())[:, :, 2::-1])
 json.dump(rows, open(f"{a.out}/resumen.json", "w"), indent=1, ensure_ascii=False)
 if not a.video:
+    # Sorteo de 1000 demostraciones, sin dibujarlas
+    q = [G["_episodio"](s, "auto", None) for s in range(1000)]
+    real = [e for e in q if e.real]
+    r = lambda v, k=1000: np.round(k * np.percentile(v, [0, 50, 100]), 1).tolist()
+    print("MEZCLA de 1000: mesa_real", len(real), "| corrimiento de la mesa mm min/med/max: mesa_real", r([np.hypot(*e.mesa) for e in real]), "exterior", r([np.hypot(*e.mesa) for e in q if not e.real]),
+          "| con algún ArUco tapado", sum(e.aruco != ["libre", "libre"] for e in q), flush=True)
+
+    # Rastro: la misma escena (los dos ArUco libres) viniendo de la referencia y viniendo de otra con un trapo sobre el ArUco. Debe dar lo mismo que
+    # repetirla. Sin el reinicio del DLSS en environment_node.py da "MAL".
+    def mean(seed, scenario):
+        ask(seed, scenario, 0)
+        w = []
+        for _ in range(6):
+            app.update()
+            w.append(G["_CAM"].color.astype(np.float32).mean(-1))
+        return cv2.GaussianBlur(np.mean(w, 0), (0, 0), 1.0)[130:260, 410:560]      # alrededor del ArUco de la derecha, lejos de la herramienta
+
+    q = [G["_episodio"](s, "mesa_real", 0) for s in range(200)]
+    clean = next(e.semilla for e in q if e.aruco == ["libre", "libre"])
+    dirty = next(e.semilla for e in q if e.aruco[0] == "parcial" and e.u["aruco_tipo_0"] >= 0.55)
+    w = []
+    for before in ((0, "referencia"), (0, "referencia"), (dirty, "mesa_real")):
+        mean(*before)
+        w.append(mean(clean, "mesa_real"))
+    d = [np.abs(w[0] - v - np.median(w[0] - v)).mean() for v in w[1:]]
+    print("RASTRO de la escena anterior (niveles):", round(float(d[1]), 2), "| al repetir la misma:", round(float(d[0]), 2), "|", "bien" if d[1] < d[0] + 0.5 else "MAL", flush=True)
     x, y = ask(i0, a.escenario, a.nivel).astype(int), None
     ask(i0 + 1, a.escenario, a.nivel)
     y = ask(i0, a.escenario, a.nivel).astype(int)
@@ -134,7 +160,7 @@ if a.tiempo:
     seg.detach()
     if ext is not None:
         ext.detach()
-    for tag, args in (("referencia", (0, "referencia", 0)), ("laboratorio 1", (3, "laboratorio", 1)), ("exterior 1", (3, "exterior", 1)), ("exterior 3", (3, "exterior", 3)), ("exterior 3 b", (5, "exterior", 3))):
+    for tag, args in (("referencia", (0, "referencia", 0)), ("mesa real 1", (3, "mesa_real", 1)), ("exterior 1", (3, "exterior", 1)), ("exterior 3", (3, "exterior", 3)), ("exterior 3 b", (5, "exterior", 3))):
         ask(*args)
         t = time.perf_counter()
         for _ in range(90):

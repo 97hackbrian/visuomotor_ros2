@@ -1,6 +1,6 @@
 """Ambiente de la celda (guion del Script Node "ambiente"): cielo, sol, nubes, follaje, viento, oclusiones, posición de la mesa y mantel.
 
-Cada demostración pide un ambiente por ``/sim/ambiente/comando`` (JSON: {"semilla": 12, "escenario": "auto|exterior|laboratorio|
+Cada demostración pide un ambiente por ``/sim/ambiente/comando`` (JSON: {"semilla": 12, "escenario": "auto|exterior|mesa_real|
 referencia", "nivel": 0..3}) y lee lo aplicado en ``/sim/ambiente/estado``. La misma semilla da siempre el mismo ambiente. Nada de esto
 cambia el estado del robot. No se edita aquí: lo escribe build_cell.py (tools/sim/celda_xarm5/environment_node.py).
 """
@@ -9,6 +9,7 @@ import math
 import sys
 import types
 
+import carb
 import numpy as np
 import omni.usd
 from pxr import Gf, Sdf, Usd, Vt
@@ -78,32 +79,40 @@ def _hojas(ruta, pos, giro, escala=None, tipo=None):
 
 
 # ------------------------------------------------------------------------------------------------ una demostración
-def _episodio(semilla, escenario, nivel):
-    p, u = _AMB.p, _sorteo(semilla)
+def _episodio(semilla, escenario, nivel, herramienta=None, xy=None, giro=None):
+    p, u, todas = _AMB.p, _sorteo(semilla), _AMB.c["herramientas"]
+    ruta = next((r for r in todas if r.split("/")[-1] == herramienta), None) if herramienta else next(iter(todas), None)
+    if herramienta and ruta is None:
+        raise ValueError(f"no hay una herramienta {herramienta}: {[r.split('/')[-1] for r in todas]}")
     rng = np.random.default_rng([int(semilla), 77])
     if escenario == "auto":
-        escenario = "laboratorio" if u["escenario"] < p["mezcla"]["laboratorio"] else "exterior"
+        escenario = "mesa_real" if u["escenario"] < p["mezcla"]["mesa_real"] else "exterior"
     if nivel is None:
-        w = p["mezcla"]["niveles_" + ("laboratorio" if escenario == "laboratorio" else "exterior")]
+        w = p["mezcla"]["niveles_" + ("mesa_real" if escenario == "mesa_real" else "exterior")]
         nivel = int(_elige({i: x + 1e-9 for i, x in enumerate(w)}, u["nivel"]))
     ref = escenario == "referencia"
     s = 0.0 if ref else p["fuerza"][nivel]
-    e = types.SimpleNamespace(semilla=int(semilla), escenario=escenario, nivel=0 if ref else nivel, s=s, ref=ref, u=u, rng=rng, fuera=escenario == "exterior")
-    m = p["mesa"]
+    e = types.SimpleNamespace(semilla=int(semilla), escenario=escenario, nivel=0 if ref else nivel, s=s, ref=ref, u=u, rng=rng, fuera=escenario == "exterior", real=escenario == "mesa_real",
+                              herramienta=ruta, sujecion=None, pose_xy=[float(v) for v in xy] if xy is not None else (todas[ruta]["pos"][:2] if ruta else None),
+                              pose_giro=float(giro) if giro is not None else (todas[ruta]["giro"] if ruta else 0.0))
+    m = {**p["mesa"], "radio_max_m": p["mesa_real"]["radio_max_m"] if e.real else p["mesa"]["radio_max_m"]}
+    cx, cy = p["mesa_real"]["centro_m"] if e.real else (0.0, 0.0)
+    e.giro_mesa = p["mesa_real"]["giro_deg"] + p["mesa_real"]["giro_max_deg"] * (2 * u["giro"] - 1) if e.real else 0.0
+    e.rojo = _entre(p["mesa_real"]["rojo"], u["calidez"] ** 2) if e.real else 1.0
     r, a = m["radio_max_m"] * math.sqrt(u["mesa_r"]), 2 * math.pi * u["mesa_a"]
-    dx, dy = r * math.cos(a), r * math.sin(a)
+    dx, dy = cx + r * math.cos(a), cy + r * math.sin(a)
     e.mesa = (0.0, 0.0) if ref else (round(abs(dx) if dx < -m["hacia_el_robot_max_m"] else dx, 4), round(dy, 4))
     estado = lambda x: "libre" if x < p["aruco"]["libre"] else ("parcial" if x < p["aruco"]["libre"] + p["aruco"]["parcial"] else "tapado")
     e.aruco = ["libre", "libre"] if ref else [estado(u["aruco_0"]), estado(u["aruco_1"])]
     e.viento = 0.0 if not e.fuera else s * (0.25 + 0.75 * u["viento"])
     e.viento_az = 2 * math.pi * u["viento_az"]
     e.follaje = e.fuera and s > 0 and u["follaje"] < p["follaje"]["probabilidad"]
-    e.oclusion = 0 if (ref or s == 0 or u["oclusion"] > p["oclusion"]["probabilidad"]) else 1 + int(u["oclusion_n"] * (p["oclusion"]["hojas_max"] - 1) * s + 0.5)
+    e.oclusion = 0 if (not e.fuera or s == 0 or u["oclusion"] > p["oclusion"]["probabilidad"]) else 1 + int(u["oclusion_n"] * (p["oclusion"]["hojas_max"] - 1) * s + 0.5)
     e.delante = e.fuera and s > 0 and u["delante"] < p["oclusion"]["delante"] * s
     con_polvo = e.fuera and s > 0 and u["polvo"] < p["polvo"]["probabilidad"]
     e.bruma = p["polvo"]["bruma_a_08m"] * s * (0.3 + 0.7 * u["bruma"]) if con_polvo else 0.0
     e.motas = int(round(p["polvo"]["motas"] * s * u["motas"])) if con_polvo else 0
-    e.objetivo = 1.0 if (ref or not e.fuera and s == 0) else _entre(p["camara"]["objetivo"], u["objetivo"])
+    e.objetivo = 1.0 if ref else _entre(p["mesa_real" if e.real else "camara"]["objetivo"], u["objetivo"])
     return e
 
 
@@ -114,8 +123,8 @@ def _luz(e):
         _ver(f"/World/Luces/techo_{i}", not e.fuera)
     e.sol_I, e.nubes, e.sol_dir = 0.0, [], None
     if not e.fuera:
-        k = 1 + p["laboratorio"]["luz"] * e.s * (2 * u["luz_lab"] - 1)
-        kt = p["laboratorio"]["temperatura_k"] * e.s * (2 * u["temp_lab"] - 1)
+        k = 1 + p["mesa_real"]["luz"] * e.s * (2 * u["luz_lab"] - 1)
+        kt = p["mesa_real"]["temperatura_k"] * e.s * (2 * u["temp_lab"] - 1)
         _pon(domo, "inputs:texture:file", Sdf.AssetPath(""))
         _pon(domo, "inputs:enableColorTemperature", True)
         _pon(domo, "inputs:intensity", float(c["domo_lab"] * k))
@@ -158,22 +167,50 @@ def _objetos(e):
     p, c, rng = _AMB.p, _AMB.c, e.rng
     dx, dy = e.mesa
     top = c["mesa_z"]
+    g = math.radians(e.giro_mesa)
+    c0, R = np.array(c["mesa_centro"]), np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]])
+    lleva = lambda q: R @ (np.asarray(q, float) - c0) + c0 + [dx, dy]                              # de la mesa nominal a la de esta demostración
+    t = c0 + [dx, dy] - R @ c0
     for ruta in ("/World/Mesa", "/World/Marcadores"):
-        _pon(ruta, "xformOp:translate", Gf.Vec3d(dx, dy, 0))
+        _pon(ruta, "xformOp:translate", Gf.Vec3d(float(t[0]), float(t[1]), 0))
+        _pon(ruta, "xformOp:rotateZ", float(e.giro_mesa))
     if not e.ref or _AMB.ep is not None:              # al abrir el mundo la herramienta ya está en su lugar
         for ruta, base in c["herramientas"].items():
-            _mover_herramienta(ruta, base, dx, dy)
+            if ruta == e.herramienta:
+                _mover_herramienta(ruta, [*lleva(e.pose_xy), base["pos"][2] + 0.002], e.pose_giro + e.giro_mesa)
+            else:
+                _mover_herramienta(ruta, base["espera"], 0.0)
+            _ver(ruta, ruta == e.herramienta)
     # Mantel: relieve, tono y suciedad
     k = "/World/Materiales/mantel/Shader"
     v = lambda n: 0.5 if e.ref else e.u[n]
-    _pon(k, "inputs:normalmap_texture", Sdf.AssetPath(c["mantel_normales"][0 if e.ref else int(e.u["mantel"] * len(c["mantel_normales"]))]))
-    _pon(k, "inputs:bump_factor", float(c["mantel_relieve"] if e.ref else _entre(p["mantel"]["relieve"], e.u["relieve"])))
-    tono = 1.0 if e.ref else _entre(p["mantel"]["tono"], e.u["tono"])
-    cal = p["mantel"]["calidez"] * (2 * v("calidez") - 1)
+    e.mantel = None if e.ref else int(e.u["mantel"] * len(c["mantel_fotos" if e.real else "mantel_normales"]))
+    _pon(k, "inputs:diffuse_texture", Sdf.AssetPath(c["mantel_fotos"][e.mantel] if e.real else ""))
+    _pon(k, "inputs:normalmap_texture", Sdf.AssetPath(c["mantel_normales"][0 if not e.fuera else e.mantel]))
+    _pon(k, "inputs:bump_factor", float(c["mantel_relieve"] if e.ref else (p["mesa_real"]["relieve"] if e.real else _entre(p["mantel"]["relieve"], e.u["relieve"]))))
+    for t, rgb in (p["mesa_real"]["tapas_rgb"] if e.real else c["tapas_rgb"]).items():
+        _pon(f"/World/Materiales/{t}/Shader", "inputs:diffuse_color_constant", Gf.Vec3f(*map(float, rgb)))
+    tono = 1.0 if not e.fuera else _entre(p["mantel"]["tono"], e.u["tono"])
+    cal = p["mantel"]["calidez"] * (2 * v("calidez") - 1) if e.fuera else 0.0
     _pon(k, "inputs:diffuse_color_constant", Gf.Vec3f(*(np.array(c["mantel_color"]) * tono * [1 + cal, 1, 1 - cal]).clip(0, 0.95).tolist()))
-    # ArUco: libre, tapado en parte o del todo, con papel, trapo u hojas
+    # Punto de sujeción de la herramienta elegida
+    agarre, largo = [], []
+    if e.herramienta:
+        b = c["herramientas"][e.herramienta]
+        a = math.radians(e.pose_giro)
+        gx, gy, gz = b["agarre"]
+        q = lleva([e.pose_xy[0] + gx * math.cos(a) - gy * math.sin(a), e.pose_xy[1] + gx * math.sin(a) + gy * math.cos(a)])
+        agarre, largo = [q], [b["radio_m"]]
+        # En link_base: punto, hacia dónde cierran los dedos (da igual sumar 180) y ancho de lo que se aprieta
+        e.sujecion = {"xyz_m": [round(float(v), 4) for v in (*q, b["pos"][2] + gz - c["base_z"])], "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2),
+                      "ancho_m": round(b["ancho_m"], 4)}
+    # ArUco: libre, tapado en parte o del todo, con papel, trapo u hojas. El montón de hojas, nunca sobre el punto de sujeción
     for i, (xy, est) in enumerate(zip(c["aruco_xy"], e.aruco)):
-        tipo = "papel" if e.u[f"aruco_tipo_{i}"] < 0.4 else ("trapo" if e.u[f"aruco_tipo_{i}"] < 0.7 else "hojas")
+        x = e.u[f"aruco_tipo_{i}"]
+        tipo = ("papel" if x < 0.55 else "trapo") if e.real else ("papel" if x < 0.4 else ("trapo" if x < 0.7 else "hojas"))
+        xy = lleva(xy) - [dx, dy]
+        if tipo == "hojas" and any(np.linalg.norm(xy + [dx, dy] - g) < p["aruco"]["hojas_lejos_del_agarre_m"] for g in agarre):
+            tipo = "papel"
         for t in ("papel", "trapo", "hojas"):
             _ver(f"{A}/tapa_{i}/{t}", est != "libre" and t == tipo)
         lejos = 0.0 if est == "tapado" else rng.uniform(0.045, 0.06)
@@ -181,8 +218,6 @@ def _objetos(e):
         _pon(f"{A}/tapa_{i}", "xformOp:translate", Gf.Vec3d(xy[0] + dx + lejos * math.cos(a), xy[1] + dy + lejos * math.sin(a), top))
         _pon(f"{A}/tapa_{i}", "xformOp:rotateZ", float(rng.uniform(0, 360)))
     # Hojas sobre la herramienta y la mesa; nunca encima del punto de sujeción
-    agarre = [np.array(b["agarre_xy"]) + [dx, dy] for b in c["herramientas"].values()]
-    largo = [b["radio_m"] for b in c["herramientas"].values()]
     n, pos = c["n_sueltas"], []
     for i in range(n):
         for _ in range(60):
@@ -195,7 +230,7 @@ def _objetos(e):
             if all(np.linalg.norm(q - g) > p["oclusion"]["radio_libre_m"] + 0.03 for g in agarre):
                 break
         pos.append([*q, top + (0.024 if i < e.oclusion else 0.006)])
-    ver = (e.fuera and e.s > 0) or e.oclusion > 0
+    ver = e.fuera and e.s > 0
     esc = rng.uniform(0.045, 0.075, n) * (np.arange(n) < (e.oclusion + (4 + int(8 * e.s) if e.fuera else 0)))
     e.sueltas = np.array(pos)
     e.sueltas_giro = np.c_[rng.uniform(-14, 14, n), rng.uniform(-14, 14, n), rng.uniform(0, 360, n)]
@@ -233,10 +268,10 @@ def _objetos(e):
     e.vuelos = [] if e.viento < 0.15 else list(np.cumsum(rng.exponential(p["viento"]["hoja_volando_cada_s"] / e.viento, 12)))
 
 
-def _mover_herramienta(ruta, base, dx, dy):
-    """La herramienta va con la mesa. Con la física corriendo se mueve el cuerpo rígido; si no, su transformación."""
-    pos = [base["pos"][0] + dx, base["pos"][1] + dy, base["pos"][2] + 0.002]
-    giro = [math.cos(math.radians(base["giro"]) / 2), 0.0, 0.0, math.sin(math.radians(base["giro"]) / 2)]
+def _mover_herramienta(ruta, pos, giro_deg):
+    """Con la física corriendo se mueve el cuerpo rígido; si no, su transformación."""
+    pos, h = [float(v) for v in pos], math.radians(giro_deg) / 2
+    giro = [math.cos(h), 0.0, 0.0, math.sin(h)]
     try:
         from isaacsim.core.experimental.prims import RigidPrim
         c = _AMB.cuerpos.setdefault(ruta, RigidPrim(ruta))
@@ -252,15 +287,15 @@ def _sesion():
     return Usd.EditContext(st, st.GetSessionLayer())
 
 
-def aplicar(semilla, escenario="auto", nivel=None):
-    e = _episodio(semilla, escenario, nivel)
+def aplicar(semilla, escenario="auto", nivel=None, **herramienta):
+    e = _episodio(semilla, escenario, nivel, **herramienta)
     with _sesion():
         _luz(e)
         _objetos(e)
     _AMB.ep, _AMB.t, _AMB.cuadro = e, 0.0, 0
     im = _compartido()
     im.imagen = {"automatica": not e.ref, "objetivo": e.objetivo, "bruma": e.bruma, "motas": e.motas, "viento": e.viento, "semilla": e.semilla, "reinicio": True,
-                 "blancos": 0.0 if e.ref else _AMB.p["camara"]["fuerza_blancos"]}
+                 "blancos": 0.0 if e.ref else (1.0 if e.real else _AMB.p["camara"]["fuerza_blancos"]), "real": not e.ref, "rojo": e.rojo}
     with _sesion():
         _continuo(e, 0.0)
     return e
@@ -314,14 +349,36 @@ def _continuo(e, t):
         e._vibro = True
 
 
+def _publicar_sujecion(e):
+    """Dónde está AHORA el punto de sujeción (la herramienta puede moverse), en link_base. El eje x apunta hacia donde cierran los dedos."""
+    c = _AMB.cuerpos.get(e.herramienta)
+    if c is None:
+        from isaacsim.core.experimental.prims import RigidPrim
+        c = _AMB.cuerpos.setdefault(e.herramienta, RigidPrim(e.herramienta))
+    p, q = (np.asarray(v.numpy() if hasattr(v, "numpy") else v, float)[0] for v in c.get_world_poses())
+    b = _AMB.c["herramientas"][e.herramienta]
+    h = math.radians(b["cierre_deg"]) / 2
+    r = Gf.Rotation(Gf.Quatd(*q.tolist()))
+    p = Gf.Vec3d(*p.tolist()) + r.TransformDir(Gf.Vec3d(*b["agarre"]))
+    o = Gf.Quatd(*q.tolist()) * Gf.Quatd(math.cos(h), 0, 0, math.sin(h))
+    m = _AMB.Pose()
+    from isaacsim.core.simulation_manager import SimulationManager
+    ns = int(round(SimulationManager._simulation_manager_interface.get_simulation_time_monotonic() * 1e9))
+    m.header.stamp.sec, m.header.stamp.nanosec, m.header.frame_id = ns // 10**9, ns % 10**9, "link_base"
+    m.pose.position.x, m.pose.position.y, m.pose.position.z = p[0], p[1], p[2] - _AMB.c["base_z"]
+    m.pose.orientation.w, (m.pose.orientation.x, m.pose.orientation.y, m.pose.orientation.z) = o.GetReal(), o.GetImaginary()
+    _AMB.pub_sujecion.publish(m)
+
+
 def _publicar(e, listo):
     if _AMB.nodo is None:
         return
     from std_msgs.msg import String
-    d = {"semilla": e.semilla, "escenario": e.escenario, "nivel": e.nivel, "listo": listo, "mesa_dx_dy_m": list(e.mesa), "aruco": e.aruco, "cielo": e.cielo,
+    d = {"semilla": e.semilla, "escenario": e.escenario, "nivel": e.nivel, "listo": listo, "mesa_dx_dy_m": list(e.mesa), "mesa_giro_deg": round(e.giro_mesa, 2),
+         "herramienta": e.herramienta and e.herramienta.split("/")[-1], "sujecion": e.sujecion, "aruco": e.aruco, "cielo": e.cielo,
          "sol": None if not e.fuera or not e.sol_I else {"altura_deg": round(e.altura, 1), "azimut_deg": round(math.degrees(math.atan2(e.sol_dir[1], e.sol_dir[0])) % 360, 1), "relacion": round(e.relacion, 2)},
          "nubes": len(e.nubes), "follaje": bool(e.follaje), "hojas_sobre_herramienta": e.oclusion, "ramita": bool(e.delante), "persona": e.persona is not None,
-         "viento": round(e.viento, 2), "bruma": round(e.bruma, 3), "motas": e.motas, "mantel": None if e.ref else int(e.u["mantel"] * len(_AMB.c["mantel_normales"])),
+         "viento": round(e.viento, 2), "bruma": round(e.bruma, 3), "motas": e.motas, "mantel": e.mantel,
          "sorteo": {k: round(v, 4) for k, v in e.u.items()}}
     _AMB.pub.publish(String(data=json.dumps(d)))
 
@@ -332,7 +389,8 @@ def setup(db):
     raiz = omni.usd.get_context().get_stage().GetRootLayer()
     for q in _AMB.c["cielos"].values():
         q["archivo"] = raiz.ComputeAbsolutePath(q["archivo"])
-    _AMB.c["mantel_normales"] = [raiz.ComputeAbsolutePath(x) for x in _AMB.c["mantel_normales"]]
+    for k in ("mantel_normales", "mantel_fotos"):
+        _AMB.c[k] = [raiz.ComputeAbsolutePath(x) for x in _AMB.c[k]]
     _AMB.cam0 = Gf.Matrix4d(_attr(_AMB.c["camara"], "xformOp:transform").Get())
     try:
         import rclpy
@@ -342,6 +400,8 @@ def setup(db):
             rclpy.init()
         _AMB.nodo = rclpy.create_node("ambiente_celda")
         _AMB.pub = _AMB.nodo.create_publisher(String, _AMB.p["topicos"]["estado"], QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        from geometry_msgs.msg import PoseStamped
+        _AMB.pub_sujecion, _AMB.Pose = _AMB.nodo.create_publisher(PoseStamped, _AMB.p["topicos"]["sujecion"], 10), PoseStamped
         _AMB.nodo.create_subscription(String, _AMB.p["topicos"]["comando"], lambda m: setattr(_AMB, "pedido", m.data), 5)
     except Exception as x:  # noqa: BLE001 - sin ROS el ambiente funciona igual
         print("[ambiente] sin ROS:", x, flush=True)
@@ -357,7 +417,7 @@ def compute(db):
             texto, _AMB.pedido = _AMB.pedido, None
             try:
                 q = json.loads(texto)
-                aplicar(int(q.get("semilla", 0)), q.get("escenario", "auto"), q.get("nivel"))
+                aplicar(int(q.get("semilla", 0)), q.get("escenario", "auto"), q.get("nivel"), **{k: q[k] for k in ("herramienta", "xy", "giro") if k in q})
                 _publicar(_AMB.ep, False)
             except (ValueError, KeyError, TypeError) as x:
                 print("[ambiente] pedido inválido:", texto[:120], x, flush=True)
@@ -366,6 +426,16 @@ def compute(db):
     _AMB.t += db.inputs.dt
     with _sesion():
         _continuo(e, _AMB.t)
+    if _AMB.nodo is not None and e.herramienta and _AMB.cuadro > 1:
+        try:
+            _publicar_sujecion(e)
+        except Exception as x:  # noqa: BLE001 - en los primeros cuadros la física todavía no entrega poses
+            if _AMB.cuadro == int(db.inputs.cuadros_listo):
+                print("[ambiente] sin pose de la herramienta:", x, flush=True)
+    # DLSS guarda los cuadros anteriores: sin este reinicio queda un rastro de la escena previa (lo tapado, la herramienta movida) por cientos
+    # de cuadros. Dos veces: al cambiar los objetos y cuando ya cargaron las texturas.
+    if _AMB.cuadro in (2, 5, 13, 16):
+        carb.settings.get_settings().set("/rtx-transient/post/dlss/forceParamReset", _AMB.cuadro in (2, 13))
     if _AMB.cuadro == int(db.inputs.cuadros_listo):          # la textura del cielo y la exposición ya se asentaron
         _publicar(e, True)
     return True

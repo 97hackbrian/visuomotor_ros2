@@ -130,7 +130,7 @@ if args.semilla >= 0:                                                # la mesa s
     done = bool(e and e["semilla"] == args.semilla and e["listo"])
     report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
     if done:
-        GRASP_XY = GRASP_XY + np.array(e["mesa_dx_dy_m"])
+        GRASP_XY = np.array(e["sujecion"]["xyz_m"][:2])
 good, msg = call("go_home1", 20)
 report("HOME1 bloqueada con el gripper", not good, msg[:80])
 good, msg = call("go_home3")

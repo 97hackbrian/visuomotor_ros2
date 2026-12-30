@@ -3,22 +3,37 @@
 **Pedido del usuario:** el fondo de aire libre del mundo anterior y, al grabar demostraciones, cambios de iluminación, oclusiones, viento
 y un poco de polvo. Lo principal es la **iluminación**: el mundo anterior tenía una sola luz fija que hacía de sol.
 
-**Estado (2026-12-30): hecho A1–A6 en la portátil.** Probado: 16 ambientes sin imágenes quemadas, herramienta visible ≥ 81 %, misma
-semilla = misma imagen (2–3 niveles de diferencia, por hojas y nubes en movimiento), y la tarea completa con el robot en nivel 3 con la
-mesa corrida 7 cm (`check_ros_flow.py --semilla 7`: 8/8, 0,25 mm, 1,05 veces el tiempo real). Falta A7: 100 semillas, paquete y escritorio.
+**Estado (2026-12-30): hecho A1–A7 en la portátil**, más el modo `mesa_real` (§0). Prueba completa con el robot (`check_ros_flow.py`): 8/8 en `mesa_real`
+(semilla 4) y en `exterior` (semilla 7). En `exterior` con la semilla 101 dio 7/8: llegó con 0,36 mm de error, pero el gripper se cerró sin sujetar.
+Se estudia con el banco de expertos. Falta llevar el mundo al escritorio.
 
 **Decisiones del usuario (2026-12-30):**
 
 - Cielos nuevos: sí. Son 4 de Poly Haven (CC0): mediodía, campo con nubes, mañana y nublado.
 - **La cámara no se mueve.** En cambio, **la mesa se corre hasta 7 cm**, una vez por demostración. Hacia el robot casi no puede (0,5 cm):
   tocaría la caja del frente de la base.
-- Mantel variable: sí. 25 % con luz de laboratorio: sí.
+- Mantel variable: sí.
+- **La mitad de las demostraciones, lo más fieles posible a la mesa real** (posición y luz), con el suelo verde. Reemplaza el 25 % de
+  laboratorio que se había propuesto.
 - **Los ArUco se tapan al azar en cada demostración** (libre, a medias o del todo), también con luz de laboratorio.
 - El fondo debe coincidir con la luz de la escena. Se saca de cada cielo la dirección, el color y la fuerza de su sol
   (`prepare_sky.py`) y con eso se alumbra: por eso ya no sale un fondo oscuro con la mesa a pleno sol.
 - No grabar demostraciones hasta tener las herramientas escaneadas.
 
 Uso: `/sim/ambiente/comando` con `{"semilla": 12, "escenario": "auto"}`; valores en `tools/sim/celda_xarm5/ambiente_params.yaml`.
+
+## 0. Modo `mesa_real` (la mitad de las demostraciones)
+
+Se midió en las grabaciones reales en vez de ajustarlo a ojo: 302 primeros cuadros (v8 y v9) y 29 demostraciones de Free-Drive, donde la
+pose de la cámara sale de los encoders. Programas en `tools/sim/celda_xarm5/real/`; números en
+`experiments/celda_xarm5/2026-12-30_mesa_real/README.md`.
+
+- **Posición:** la mesa está girada −1,35° respecto de los ArUco y centrada en y = −0,020 m. Entre demostraciones se mueve ~1 cm y medio grado:
+  eso es lo que varía en este modo, no los 7 cm.
+- **Mantel:** 10 texturas sacadas de las fotos, con las arrugas reales.
+- **Cámara:** la D435i ve el centro cian y los bordes rosados. Se midió y se aplica igual, más su afilado, su nivel de negro y su ruido.
+- **Curva de tono lineal** en todo el mundo: la del simulador (ACES) oscurecía hasta 3 veces los tonos oscuros.
+- **Rastro del DLSS:** al cambiar de demostración quedaba una marca de la escena anterior por cientos de cuadros. Se borra en cada cambio.
 
 ## 1. Qué había y qué se probó
 
@@ -75,8 +90,8 @@ a ± 3 mm y ± 1° de su posición. Son otra tarea y otro robot: orienta la prio
 - **Parámetros** en `tools/sim/celda_xarm5/ambiente_params.yaml`; nada fijo en el código.
 - La imagen pasa por un paso de cámara en la GPU (exposición, blancos, polvo) antes de publicarse en el mismo tópico.
 
-**Mezcla propuesta para los datos:** un ambiente nuevo en **cada** demostración; 25 % laboratorio (nivel 0–1), porque el robot real está
-ahí, y 75 % exterior (niveles 1, 2 y 3 en partes 40/40/20). En la simulación de ese estudio, pasar de 5 a 100 ambientes de entrenamiento
+**Mezcla para los datos:** un ambiente nuevo en **cada** demostración; 50 % `mesa_real` (nivel 0–1), porque el robot real está ahí, y 50 %
+exterior (niveles 1, 2 y 3 en partes 40/40/20). En la simulación de ese estudio, pasar de 5 a 100 ambientes de entrenamiento
 bajó la brecha de 0,4 a menos de 0,1.
 
 ## 4. Fases
@@ -102,7 +117,7 @@ conserva el ruido de la profundidad y el IMU (tarea 6).
 1. **Cielos:** solo el del mundo anterior, o sumar 3 o 4 más (mediodía, nublado) de una biblioteca libre. Recomendado: sumarlos; se
    revisa la licencia de cada uno antes de usarlo.
 2. **Mesa y cámara (A6):** recomendado incluirlas.
-3. **Parte de laboratorio:** 25 % propuesto.
+3. **Parte de laboratorio:** 25 % propuesto; el usuario eligió 50 % (§0).
 4. **Otras herramientas en la mesa como distracción:** no está pedido. En los ensayos reales el modelo se confundió con un objeto
    naranja; se puede agregar cuando estén las cinco escaneadas.
 

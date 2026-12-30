@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from pxr import Gf, Sdf, Usd
@@ -90,13 +91,14 @@ def add_camera_topics(stage, camera_path, cam, amb):
             ("profundidad_info", "ROS2CameraInfoHelper", 1, [("topicName", T.String, cam["topico_profundidad_info"])]))):
         node(stage, g, name, f"isaacsim.ros2.bridge.{kind}", version, values=common + extra, wires=base, pos=(820, 180 * i - 120))
     a = amb["camara"]
+    real = {**amb["camara_real"], "coef": json.loads((HERE / "camara_real.json").read_text())["ganancia_coef_rgb"]}
     node(stage, g, "camara_d435i", "omni.graph.scriptnode.ScriptNode", 2,             # color y profundidad como la cámara real
          values=[("script", T.String, (HERE / "camera_node.py").read_text()), ("usePath", T.Bool, False), ("camara", T.String, camera_path),
                  ("topico_color", T.String, cam["topico_color"]), ("topico_profundidad", T.String, cam["topico_profundidad"]),
                  ("marco", T.String, cam["marco"]), ("rango_m", T.Double2, Gf.Vec2d(*cam["profundidad_rango_m"])),
                  ("color_polvo", T.Double3, Gf.Vec3d(*amb["polvo"]["color_lineal"])), ("exposicion_base", T.Double, float(a["exposicion_base"])),
                  ("objetivo_base", T.Double, float(a["objetivo_base"])), ("tau_exposicion_s", T.Double, float(a["tau_exposicion_s"])),
-                 ("tau_blancos_s", T.Double, float(a["tau_blancos_s"]))],
+                 ("tau_blancos_s", T.Double, float(a["tau_blancos_s"])), ("real", T.String, json.dumps(real))],
          wires=[("execIn", "exec", "imagen.tick"), ("render", T.Token, "render.renderProductPath")], execs=["execOut"], pos=(820, 300))
 
 
