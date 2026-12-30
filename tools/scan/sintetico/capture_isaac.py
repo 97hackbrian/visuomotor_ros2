@@ -17,6 +17,8 @@ ap.add_argument("--pieza",action="store_true",help="placa de unión con un ArUco
 ap.add_argument("--volteada",action="store_true",help="segunda cara: el conjunto girado 180 grados sobre el eje largo de la tijera")
 ap.add_argument("--giro_z",type=float,default=20.0); ap.add_argument("--desplaz",type=float,nargs=2,default=(0.0,0.0))
 ap.add_argument("--seed",type=int,default=7)
+ap.add_argument("--taco",type=float,default=0.0,help="alto (m) de un taco mate de 35 x 35 mm bajo la herramienta (0 = apoyada en el tablero)")
+ap.add_argument("--taco_dx",type=float,default=0.03,help="corrimiento del taco a lo largo de la herramienta (m)")
 A=ap.parse_args(); OUT=A.out; N=A.n
 SHEARS="/workspace/robo_imitate/xarm_bringup/isaac/others/Pruning_shears/scene.usdc"
 for d in ("color","depth_gt"): os.makedirs(f"{OUT}/{d}",exist_ok=True)
@@ -81,7 +83,11 @@ if A.pieza:
 # pose del conjunto: centro del tablero (+ desplazamiento), giro en z y volteo sobre x; apoyado en z = 0
 op_rz.Set(float(A.giro_z)); op_rx.Set(180.0 if A.volteada else 0.0)
 zlow=tmax[2] if A.volteada else -tmin[2]                    # apoyada en el tablero
-op_t.Set(Gf.Vec3d(cx_w+A.desplaz[0],cy_w+A.desplaz[1],float(zlow)+0.0005))
+op_t.Set(Gf.Vec3d(cx_w+A.desplaz[0],cy_w+A.desplaz[1],float(zlow)+0.0005+A.taco))
+if A.taco>0:                                                     # taco: se ve en la toma, no es parte de la herramienta
+    tc=UsdGeom.Cube.Define(st,"/World/taco"); tc.CreateSizeAttr(1.0); xtc=UsdGeom.Xformable(tc)
+    a_=math.radians(A.giro_z); xtc.AddTranslateOp().Set(Gf.Vec3d(cx_w+A.desplaz[0]+A.taco_dx*math.cos(a_),cy_w+A.desplaz[1]+A.taco_dx*math.sin(a_),A.taco/2))
+    xtc.AddRotateZOp().Set(float(A.giro_z)); xtc.AddScaleOp().Set(Gf.Vec3f(0.035,0.035,float(A.taco))); tc.CreateDisplayColorAttr([Gf.Vec3f(0.45,0.42,0.38)])
 for _ in range(5): app.update()
 xcache=UsdGeom.XformCache(); T_w_cj=np.array(xcache.GetLocalToWorldTransform(cj.GetPrim())).T
 W2Bh=np.diag([1.0,-1.0,-1.0,1.0]); T_b_cj=W2Bh@T_w_cj

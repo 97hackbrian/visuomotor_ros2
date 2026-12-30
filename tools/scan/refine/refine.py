@@ -1,0 +1,567 @@
+#!/usr/bin/env python3
+"""Refinado de un escaneo real (escritorio, imagen visuomotor_scan:v2): de las pasadas de ``tools/scan/capture`` a la malla con
+textura y al USD de la herramienta en metros.
+
+    python3 tools/scan/refine/refine.py datasets/scans/rociador --out datasets/scans/rociador/refinado
+    # elegir pasadas (por defecto, todas las carpetas con frames.json); las de solo forma (talco) no dan color:
+    python3 tools/scan/refine/refine.py datasets/scans/hoz --pasadas <p1> <p2> <p3> --solo-forma <p3> --espesor-pieza-mm 3.4 --out ...
+    # sintético: además mide contra la malla exacta (marco del tablero de la primera pasada)
+    python3 tools/scan/refine/refine.py <dir> --out <o> --gt <captura_isaac_cara_a>
+
+Pasos:
+1. Une las pasadas con la pieza de dos lados (``join_faces``): todas al marco del tablero de la primera.
+2. En cada toma deja solo la profundidad que sobresale del tablero (> 1,5 mm), dentro del volumen de trabajo y fuera de la placa
+   de la pieza, con la escala de profundidad de su pasada.
+3. Funde todo en una TSDF de 0,6 mm (GPU).
+4. Talla: quita lo que otras tomas ven como espacio libre (el taco, que cambia de lugar respecto de la herramienta al darla vuelta,
+   y restos), la placa de la pieza y las islas sueltas.
+5. Marco de la herramienta: z hacia arriba (cara 1), x a lo largo, origen en el centro de la caja con la base en z = 0.
+6. Textura (UV de xatlas, 4096 px) proyectando las fotos con prueba de visibilidad; las pasadas de solo forma no aportan color.
+7. Escribe ``malla.ply`` (colores por vértice), ``visual.obj`` + ``textura.png``, ``modelo.usda`` (visual, colisión y
+   ``punto_de_sujecion``, sin cuerpo rígido: lo que referencia la celda) y ``herramienta.usda`` (modelo + cuerpo rígido, masa medida
+   y centro de masa), más ``refinado.json`` con las cotas frente al calibre.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+import open3d as o3d
+import torch
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "capture"))
+from join_faces import marker_poses, piece_T  # noqa: E402
+
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def K_of(k):
+    return np.array([[k["fx"], 0, k["cx"]], [0, k["fy"], k["cy"]], [0, 0, 1.0]])
+
+
+# ------------------------------------------------------------------------------------------------------------- pasadas
+
+
+class Pasada:
+    def __init__(self, d: Path, solo_forma: bool):
+        self.d, self.solo_forma = d, solo_forma
+        self.meta = json.loads((d / "meta.json").read_text())
+        ip = d / "intrinsics.json"
+        intr = json.loads(ip.read_text()) if ip.exists() else {"color": self.meta["intrinsecos_color"],
+                                                                "depth": self.meta["intrinsecos_profundidad"]}
+        self.Kc, self.Kd = intr["color"], intr["depth"]
+        self.units = float(intr.get("depth_units_m", self.meta.get("unidades_profundidad_m", 0.001)))
+        sc = self.meta.get("escala_profundidad", {})
+        self.a, self.b = float(sc.get("factor", 1.0)), float(sc.get("desplazamiento_m", 0.0))
+        self.frames = json.loads((d / "frames.json").read_text())
+        self.markers = marker_poses(d)
+        self.T_A = np.eye(4)                                     # tablero de esta pasada -> tablero de la primera
+
+    def depth(self, i):
+        u = cv2.imread(str(self.d / "depth" / f"{i:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * self.units
+        z = (u - self.b) / self.a
+        z[u <= 0] = 0
+        return z
+
+    def color(self, i):
+        return cv2.imread(str(self.d / "color" / f"{i:05d}.png"))
+
+
+def plate_box(T_board_marker, plate_mm, thick, margin):
+    """Caja de la placa en el marco del marcador: |x|,|y| <= lado/2 + margen, z en [-espesor - margen, margen]."""
+    h = plate_mm / 2000 + margin
+    return np.linalg.inv(T_board_marker), np.array([-h, -h, -thick - margin]), np.array([h, h, margin])
+
+
+def in_box(P, box):
+    Tinv, lo, hi = box
+    Q = P @ Tinv[:3, :3].T + Tinv[:3, 3]
+    return np.all((Q > lo) & (Q < hi), axis=-1)
+
+
+# ------------------------------------------------------------------------------------------------------------------ pasos
+
+
+def unir(pasadas, thick, id_a, log):
+    ref = pasadas[0]
+    ia = max(ref.markers, key=lambda k: ref.markers[k][1])
+    for p in pasadas[1:]:
+        if not p.markers or not ref.markers:
+            raise SystemExit(f"la pieza no se vio en {p.d.name if not p.markers else ref.d.name}: no se pueden unir")
+        ib = max(p.markers, key=lambda k: p.markers[k][1])
+        p.T_A = ref.markers[ia][0] @ piece_T(ia, ib, thick, id_a) @ np.linalg.inv(p.markers[ib][0])
+        log[p.d.name] = {"marcador": ib, "tomas_con_pieza": p.markers[ib][1], "dispersion_mm": round(p.markers[ib][2], 2)}
+    log[ref.d.name] = {"marcador": ia, "tomas_con_pieza": ref.markers[ia][1], "dispersion_mm": round(ref.markers[ia][2], 2),
+                       "referencia": True}
+
+
+def mask_depth(z, K, T_board_cam, roi, z_board_min, boxes):
+    h, w = z.shape
+    u, v = np.meshgrid(np.arange(w), np.arange(h))
+    Pc = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], -1)
+    P = Pc @ T_board_cam[:3, :3].T + T_board_cam[:3, 3]
+    ok = (z > 0) & np.all((P > roi[0]) & (P < roi[1]), -1) & (P[..., 2] < -z_board_min)
+    for b in boxes:
+        ok &= ~in_box(P, b)
+    out = z.copy()
+    out[~ok] = 0
+    return out
+
+
+def fundir(pasadas, views, a, boxes_by_pass):
+    dev = o3d.core.Device("CUDA:0" if o3d.core.cuda.is_available() else "CPU:0")
+    vbg = o3d.t.geometry.VoxelBlockGrid(("tsdf", "weight", "color"), (o3d.core.float32,) * 3, ((1), (1), (3)),
+                                        voxel_size=a.voxel, block_resolution=16, block_count=a.block_count, device=dev)
+    roi = (np.array(a.roi[:3]), np.array(a.roi[3:]))
+    for p, fr in views:
+        Kd = K_of(p.Kd)
+        T = np.array(fr["T_board_cam"])
+        z = mask_depth(p.depth(fr["i"]), Kd, T, roi, a.z_tablero_mm / 1000, boxes_by_pass[p.d.name])
+        c = cv2.cvtColor(cv2.resize(p.color(fr["i"]), (p.Kd["w"], p.Kd["h"]), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+        if p.solo_forma:
+            c[:] = 128
+        dt = o3d.t.geometry.Image(np.ascontiguousarray(z)).to(dev)
+        ct = o3d.t.geometry.Image(np.ascontiguousarray(c.astype(np.float32) / 255)).to(dev)
+        Kt = o3d.core.Tensor(Kd, o3d.core.float64)
+        ext = o3d.core.Tensor(np.linalg.inv(p.T_A @ T), o3d.core.float64)
+        blk = vbg.compute_unique_block_coordinates(dt, Kt, ext, 1.0, 0.8, 4.0)
+        vbg.integrate(blk, dt, ct, Kt, Kt, ext, 1.0, 0.8, 4.0)
+    return vbg.extract_triangle_mesh(a.peso_min).to_legacy()
+
+
+def tallar(mesh, pasadas, views, a):
+    """Votos de espacio libre: un vértice que muchas tomas ven ATRÁS (profundidad medida mucho mayor) no es de la herramienta."""
+    V = torch.tensor(np.asarray(mesh.vertices), dtype=torch.float32, device=DEV)
+    free = torch.zeros(len(V), device=DEV)
+    seen = torch.zeros(len(V), device=DEV)
+    for p, fr in views[:: max(1, len(views) // a.vistas_talla)]:
+        T = torch.tensor(np.linalg.inv(p.T_A @ np.array(fr["T_board_cam"])), dtype=torch.float32, device=DEV)
+        Pc = V @ T[:3, :3].T + T[:3, 3]
+        K = p.Kd
+        z = Pc[:, 2]
+        u = torch.round(Pc[:, 0] / z * K["fx"] + K["cx"]).long()
+        v = torch.round(Pc[:, 1] / z * K["fy"] + K["cy"]).long()
+        ok = (z > 0.05) & (u >= 0) & (u < K["w"]) & (v >= 0) & (v < K["h"])
+        d = torch.tensor(p.depth(fr["i"]), device=DEV)
+        dm = torch.zeros_like(z)
+        dm[ok] = d[v[ok], u[ok]]
+        ok &= dm > 0
+        tol = a.tol_talla_mm / 1000 + 0.01 * z
+        free += (ok & (dm > z + tol)).float()
+        seen += (ok & ((dm - z).abs() <= tol)).float()
+    bad = (free >= a.votos_libres) & (free > a.razon_libre * (free + seen))
+    return bad.cpu().numpy(), free.cpu().numpy(), seen.cpu().numpy()
+
+
+def limpiar(mesh, remove_v, min_area_frac=0.05):
+    mesh.remove_vertices_by_mask(remove_v)
+    tri, cnt, area = mesh.cluster_connected_triangles()
+    tri, area = np.asarray(tri), np.asarray(area)
+    if len(area):
+        mesh.remove_triangles_by_mask(~(area >= min_area_frac * area.max())[tri])
+    mesh.remove_unreferenced_vertices()
+    return mesh
+
+
+def marco_herramienta(P, up_hint):
+    """T_tool_A: z = eje de menor varianza (hacia ``up_hint``), x = de mayor; origen en el centro de la caja, base en z = 0."""
+    c = P.mean(0)
+    w, U = np.linalg.eigh(np.cov((P - c).T))
+    z = U[:, 0] * np.sign(U[:, 0] @ up_hint)
+    x = U[:, 2] - (U[:, 2] @ z) * z
+    x /= np.linalg.norm(x)
+    q = (P - c) @ x
+    if np.mean(q ** 3) < 0:                                      # signo de x estable: hacia la cola más larga
+        x = -x
+    y = np.cross(z, x)
+    R = np.stack([x, y, z])                                      # filas: ejes de la herramienta en A
+    Q = (P - c) @ R.T
+    lo, hi = Q.min(0), Q.max(0)
+    o = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    T = np.eye(4)
+    T[:3, :3] = R
+    T[:3, 3] = -R @ c - o
+    return T
+
+
+def cotas(P):
+    lo, hi = np.percentile(P, 0.05, 0), np.percentile(P, 99.95, 0)
+    return dict(zip(("largo", "ancho", "espesor"), np.round(1000 * (hi - lo), 2).tolist()))
+
+
+def centro_de_masa(mesh, pitch=0.001):
+    import trimesh
+    tm = trimesh.Trimesh(np.asarray(mesh.vertices), np.asarray(mesh.triangles), process=True)
+    if tm.is_watertight:
+        return tm.center_mass.tolist(), "malla cerrada"
+    try:
+        vx = tm.voxelized(pitch).fill()
+        if vx.filled_count > 0:
+            return vx.points.mean(0).tolist(), f"vóxeles rellenos de {pitch * 1000:.0f} mm (malla abierta)"
+    except Exception:
+        pass
+    return tm.convex_hull.center_mass.tolist(), "envolvente convexa (malla abierta)"
+
+
+# ---------------------------------------------------------------------------------------------------------------- textura
+
+
+def textura(mesh, views, T_tool_A, size, max_views):
+    import xatlas
+    V = np.asarray(mesh.vertices).astype(np.float32)
+    F = np.asarray(mesh.triangles).astype(np.uint32)
+    atlas = xatlas.Atlas()
+    atlas.add_mesh(V, F)
+    po = xatlas.PackOptions()
+    po.resolution, po.padding, po.bilinear = size, 4, True        # islas separadas 4 texeles: sin sangrado al filtrar
+    atlas.generate(pack_options=po)
+    vmap, F2, UV = atlas[0]
+    V2 = V[vmap]
+    # rasterizar el atlas en la GPU: cada texel cuyo centro cae en un triángulo (con un margen de medio texel, sin grietas)
+    uvp = UV.astype(np.float64) * size - 0.5                      # centro del texel (x, y) en píxeles, y hacia arriba
+    tri = torch.tensor(uvp[F2.astype(np.int64)], dtype=torch.float64, device=DEV)      # (T, 3, 2)
+    mn = torch.floor(tri.min(1).values).long()
+    ext = (torch.ceil(tri.max(1).values).long() - mn + 1).clamp(min=1)
+    tid_img = torch.zeros(size * size, dtype=torch.long, device=DEV)
+    area = 0.5 * ((tri[:, 1, 0] - tri[:, 0, 0]) * (tri[:, 2, 1] - tri[:, 0, 1])
+                  - (tri[:, 2, 0] - tri[:, 0, 0]) * (tri[:, 1, 1] - tri[:, 0, 1])).abs()
+    order = torch.nonzero(area > 0.05).ravel()                   # las astillas sin área en UV no pintan texeles
+    order = order[torch.argsort(ext[order].max(1).values)]
+    for ch in torch.split(order, 20000):
+        G = int(ext[ch].max())
+        gy, gx = torch.meshgrid(torch.arange(G, device=DEV), torch.arange(G, device=DEV), indexing="ij")
+        px_ = mn[ch, 0, None, None] + gx                         # (c, G, G)
+        py_ = mn[ch, 1, None, None] + gy
+        a_, b_, c_ = tri[ch, 0], tri[ch, 1], tri[ch, 2]
+        v0, v1 = b_ - a_, c_ - a_
+        den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]
+        den = torch.where(den.abs() < 1e-12, torch.full_like(den, 1e-12), den)
+        qx, qy = px_ - a_[:, 0, None, None], py_ - a_[:, 1, None, None]
+        l1 = (qx * v1[:, 1, None, None] - v1[:, 0, None, None] * qy) / den[:, None, None]
+        l2 = (v0[:, 0, None, None] * qy - qx * v0[:, 1, None, None]) / den[:, None, None]
+        el = 0.5 / (torch.linalg.norm(torch.stack([v0, v1], 1), dim=-1).max(1).values + 1e-9)   # ~medio texel
+        e = el[:, None, None]
+        ins = (l1 >= -e) & (l2 >= -e) & (l1 + l2 <= 1 + 2 * e) & (px_ >= 0) & (px_ < size) & (py_ >= 0) & (py_ < size)
+        tids = (ch[:, None, None] + 1).expand_as(px_)
+        tid_img[(py_ * size + px_)[ins]] = tids[ins]
+    small = torch.nonzero(area <= 0.05).ravel()                  # astillas: al menos los texeles de sus vértices y su centro
+    if len(small):
+        pts = torch.cat([tri[small], tri[small].mean(1, keepdim=True)], 1)              # (s, 4, 2)
+        q = torch.round(pts).long().clamp(0, size - 1)
+        idx = (q[..., 1] * size + q[..., 0]).ravel()
+        val = (small[:, None] + 1).expand(-1, 4).ravel()
+        free_ = tid_img[idx] == 0
+        tid_img[idx[free_]] = val[free_]
+    tid_img = tid_img.cpu().numpy()
+    k = np.nonzero(tid_img)[0]
+    tyu, tx = k // size, k % size                                # tyu: fila con y hacia arriba
+    ty = size - 1 - tyu                                          # fila de la imagen
+    t = tid_img[k] - 1
+    a_, b_, c_ = (uvp[F2[t, j]] for j in range(3))
+    p = np.stack([tx, tyu], -1).astype(np.float64)
+    v0, v1, v2 = b_ - a_, c_ - a_, p - a_
+    den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]
+    den[np.abs(den) < 1e-12] = 1e-12
+    l1 = (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / den
+    l2 = (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / den
+    l1, l2 = np.clip(l1, 0, 1), np.clip(l2, 0, 1)
+    s = np.maximum(l1 + l2, 1.0)
+    l1, l2 = l1 / s, l2 / s
+    X = (1 - l1 - l2)[:, None] * V2[F2[t, 0]] + l1[:, None] * V2[F2[t, 1]] + l2[:, None] * V2[F2[t, 2]]
+    n = np.cross(V2[F2[t, 1]] - V2[F2[t, 0]], V2[F2[t, 2]] - V2[F2[t, 0]])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    # proyectar las fotos (marco de la herramienta -> A -> cámara), con visibilidad por trazado de rayos sobre la malla
+    scene = o3d.t.geometry.RaycastingScene()
+    scene.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(mesh))
+    Xg = torch.tensor(X, dtype=torch.float32, device=DEV)
+    Ng = torch.tensor(n, dtype=torch.float32, device=DEV)
+    acc = torch.zeros(len(X), 3, device=DEV)
+    wsum = torch.zeros(len(X), device=DEV)
+    cvw = [(p, fr) for p, fr in views if not p.solo_forma]
+    for p, fr in cvw[:: max(1, len(cvw) // max_views)]:
+        T_cam_tool = np.linalg.inv(T_tool_A @ p.T_A @ np.array(fr["T_board_cam"]))
+        Kd = K_of(p.Kd)
+        rays = o3d.t.geometry.RaycastingScene.create_rays_pinhole(o3d.core.Tensor(Kd), o3d.core.Tensor(T_cam_tool),
+                                                                   p.Kd["w"], p.Kd["h"])
+        th = scene.cast_rays(rays)["t_hit"].numpy()
+        r = rays.numpy()
+        hit = r[..., :3] + th[..., None] * r[..., 3:]              # punto tocado (marco de la herramienta)
+        zc = hit @ T_cam_tool[2, :3] + T_cam_tool[2, 3]             # su profundidad en la cámara
+        zf = np.where(np.isfinite(th), zc, 10.0).astype(np.float32)
+        k5 = np.ones((5, 5), np.uint8)                            # bordes de la silueta y saltos de profundidad: fuera
+        edge = (cv2.dilate(zf, k5) - cv2.erode(zf, k5)) > 0.002   # (una pose 0,3 mm corrida toma ahí el fondo)
+        zbuf = torch.tensor(np.where(np.isfinite(th) & ~edge, zc, np.inf), dtype=torch.float32, device=DEV)
+        T = torch.tensor(T_cam_tool, dtype=torch.float32, device=DEV)
+        Pc = Xg @ T[:3, :3].T + T[:3, 3]
+        z = Pc[:, 2]
+        Kc = p.Kc
+        uc, vc = Pc[:, 0] / z * Kc["fx"] + Kc["cx"], Pc[:, 1] / z * Kc["fy"] + Kc["cy"]
+        sx, sy = p.Kd["w"] / Kc["w"], p.Kd["h"] / Kc["h"]
+        ud, vd = torch.round((uc + 0.5) * sx - 0.5).long(), torch.round((vc + 0.5) * sy - 0.5).long()
+        ok = (z > 0.05) & (ud >= 0) & (ud < p.Kd["w"]) & (vd >= 0) & (vd < p.Kd["h"])
+        zb = torch.full_like(z, float("inf"))
+        zb[ok] = zbuf[vd[ok], ud[ok]]
+        ok &= (z - zb).abs() < 0.0015
+        view = -Pc / Pc.norm(dim=1, keepdim=True)
+        cosang = ((Ng @ T[:3, :3].T) * view).sum(1).abs()
+        ok &= cosang > 0.3
+        img = torch.tensor(cv2.cvtColor(p.color(fr["i"]), cv2.COLOR_BGR2RGB), dtype=torch.float32, device=DEV).permute(2, 0, 1)[None] / 255
+        grid = torch.stack([uc / (Kc["w"] - 1) * 2 - 1, vc / (Kc["h"] - 1) * 2 - 1], -1)[None, None]
+        col = torch.nn.functional.grid_sample(img, grid, align_corners=True)[0, :, 0].T
+        w = torch.where(ok, cosang ** 4 / z ** 2, torch.zeros_like(z))
+        acc += w[:, None] * col
+        wsum += w
+    tex = np.zeros((size, size, 3), np.float32)
+    have = (wsum > 0).cpu().numpy()
+    tex[ty[have], tx[have]] = (acc[wsum > 0] / wsum[wsum > 0, None]).cpu().numpy()
+    filled = np.zeros((size, size), np.float32)
+    filled[ty[have], tx[have]] = 1
+    for _ in range(12):            # texeles sin foto buena y margen de las islas: promedio de los vecinos pintados
+        num = cv2.boxFilter(tex * filled[..., None], -1, (3, 3), normalize=False)
+        den = cv2.boxFilter(filled, -1, (3, 3), normalize=False)
+        grow = (den > 0) & (filled == 0)
+        tex[grow] = num[grow] / den[grow, None]
+        filled[grow] = 1
+    left = filled[ty, tx] == 0                                     # lo que quede lejos de todo: color de la TSDF
+    if left.any() and mesh.has_vertex_colors():
+        Cv = np.asarray(mesh.vertex_colors)[vmap]
+        bc = np.stack([1 - l1 - l2, l1, l2], 1)[left]
+        tex[ty[left], tx[left]] = (bc[:, :, None] * Cv[F2[t[left]]]).sum(1)
+    tex8 = (np.clip(tex, 0, 1) * 255).astype(np.uint8)
+    have = (wsum > 0).cpu().numpy()
+    cobertura = float(have.mean())
+    return V2, F2, UV, tex8, cobertura
+
+
+# ---------------------------------------------------------------------------------------------------------------- salida
+
+
+def escribir_usd(out, Vv, Fv, UV, Nv, Vc, Fc, grasp, masa_kg, com, nombre):
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
+    st = Usd.Stage.CreateNew(str(out / "modelo.usda"))
+    UsdGeom.SetStageMetersPerUnit(st, 1.0)
+    UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.z)
+    root = UsdGeom.Xform.Define(st, f"/{nombre}")
+    st.SetDefaultPrim(root.GetPrim())
+    m = UsdGeom.Mesh.Define(st, f"/{nombre}/visual")
+    m.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(Vv.astype(np.float32)))
+    m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(Fv), 3, np.int32)))
+    m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(Fv.astype(np.int32).ravel()))
+    m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(Nv.astype(np.float32)))
+    m.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+    m.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    UsdGeom.PrimvarsAPI(m).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(
+        Vt.Vec2fArray.FromNumpy(UV.astype(np.float32)))
+    mat = UsdShade.Material.Define(st, f"/{nombre}/materiales/escaneo")
+    sh = UsdShade.Shader.Define(st, f"/{nombre}/materiales/escaneo/superficie")
+    sh.CreateIdAttr("UsdPreviewSurface")
+    sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.6)
+    sh.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+    tx = UsdShade.Shader.Define(st, f"/{nombre}/materiales/escaneo/textura")
+    tx.CreateIdAttr("UsdUVTexture")
+    tx.CreateInput("file", Sdf.ValueTypeNames.Asset).Set("./textura.png")
+    tx.CreateInput("sourceColorSpace", Sdf.ValueTypeNames.Token).Set("sRGB")
+    rd = UsdShade.Shader.Define(st, f"/{nombre}/materiales/escaneo/uv")
+    rd.CreateIdAttr("UsdPrimvarReader_float2")
+    rd.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
+    tx.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(rd.ConnectableAPI(), "result")
+    tx.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)
+    sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(tx.ConnectableAPI(), "rgb")
+    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+    UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(mat)
+    c = UsdGeom.Mesh.Define(st, f"/{nombre}/colision")
+    c.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(Vc.astype(np.float32)))
+    c.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(Fc), 3, np.int32)))
+    c.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(Fc.astype(np.int32).ravel()))
+    c.CreatePurposeAttr(UsdGeom.Tokens.guide)
+    UsdPhysics.CollisionAPI.Apply(c.GetPrim())
+    UsdPhysics.MeshCollisionAPI.Apply(c.GetPrim()).CreateApproximationAttr("convexDecomposition")
+    if grasp is not None:
+        g = UsdGeom.Xform.Define(st, f"/{nombre}/punto_de_sujecion")
+        g.AddTranslateOp().Set(Gf.Vec3d(*map(float, grasp["centro"])))
+        q = grasp["quat_wxyz"]
+        g.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(q[0], Gf.Vec3d(*q[1:])))
+        g.GetPrim().SetCustomDataByKey("ancho_m", float(grasp["ancho_m"]))
+        g.GetPrim().SetCustomDataByKey("ejes", "x = cierre de los dedos, z = arriba de la herramienta")
+    st.GetRootLayer().Save()
+    # herramienta.usda: el modelo como cuerpo rígido con la masa medida
+    s2 = Usd.Stage.CreateNew(str(out / "herramienta.usda"))
+    UsdGeom.SetStageMetersPerUnit(s2, 1.0)
+    UsdGeom.SetStageUpAxis(s2, UsdGeom.Tokens.z)
+    r2 = UsdGeom.Xform.Define(s2, f"/{nombre}")
+    s2.SetDefaultPrim(r2.GetPrim())
+    r2.GetPrim().GetReferences().AddReference("./modelo.usda")
+    UsdPhysics.RigidBodyAPI.Apply(r2.GetPrim())
+    ma = UsdPhysics.MassAPI.Apply(r2.GetPrim())
+    if masa_kg:
+        ma.CreateMassAttr(float(masa_kg))
+    ma.CreateCenterOfMassAttr(Gf.Vec3f(*map(float, com)))
+    s2.GetRootLayer().Save()
+
+
+def quat_wxyz(R):
+    from scipy.spatial.transform import Rotation
+    x, y, z, w = Rotation.from_matrix(R).as_quat()
+    return [w, x, y, z]
+
+
+# ------------------------------------------------------------------------------------------------------------------ main
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("tool_dir")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--pasadas", nargs="*", default=None, help="carpetas de pasada (por defecto, todas las de tool_dir)")
+    ap.add_argument("--solo-forma", nargs="*", default=[], help="pasadas que no dan color (p. ej. con talco)")
+    ap.add_argument("--espesor-pieza-mm", type=float, default=None, help="calibre de la pieza (por defecto, el de meta.json)")
+    ap.add_argument("--margen-pieza-mm", type=float, default=4.0, help="margen alrededor de la placa (masilla, cinta)")
+    ap.add_argument("--voxel", type=float, default=0.0006)
+    ap.add_argument("--block-count", type=int, default=80000)
+    ap.add_argument("--peso-min", type=float, default=3.0, help="peso mínimo de la TSDF para la superficie")
+    ap.add_argument("--roi", type=float, nargs=6, default=(-0.06, -0.06, -0.25, 0.40, 0.32, 0.0),
+                    help="volumen de trabajo en el marco de cada tablero (m)")
+    ap.add_argument("--z-tablero-mm", type=float, default=1.5)
+    ap.add_argument("--vistas-talla", type=int, default=150)
+    ap.add_argument("--tol-talla-mm", type=float, default=4.0)
+    ap.add_argument("--votos-libres", type=int, default=3)
+    ap.add_argument("--razon-libre", type=float, default=0.5)
+    ap.add_argument("--caras-visual", type=int, default=200000)
+    ap.add_argument("--caras-colision", type=int, default=4000)
+    ap.add_argument("--textura", type=int, default=4096)
+    ap.add_argument("--suavizado", type=int, default=10, help="iteraciones de Taubin en la malla visual (0 = ninguna)")
+    ap.add_argument("--vistas-textura", type=int, default=120)
+    ap.add_argument("--nombre", default=None, help="nombre del prim raíz (por defecto, el de la herramienta)")
+    ap.add_argument("--gt", default="", help="sintético: captura de Isaac de la primera cara (gt_mesh.ply en su tablero)")
+    a = ap.parse_args()
+    t0 = time.time()
+    tool = Path(a.tool_dir)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=False)
+    dirs = [Path(p) for p in a.pasadas] if a.pasadas else sorted(p.parent for p in tool.glob("*/frames.json"))
+    solo = {Path(p).name for p in a.solo_forma}
+    pasadas = [Pasada(d, d.name in solo) for d in dirs]
+    meta0 = pasadas[0].meta
+    pz = meta0["pieza_union"]
+    thick = a.espesor_pieza_mm / 1000 if a.espesor_pieza_mm is not None else pz["thickness"]
+    rep = {"pasadas": [p.d.name for p in pasadas], "rutas_pasadas": [str(p.d) for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000}
+    print(f"[refinado] {len(pasadas)} pasadas: {rep['pasadas']}", flush=True)
+
+    rep["union"] = {}
+    if len(pasadas) > 1:
+        unir(pasadas, thick, pz["id_a"], rep["union"])
+    margin = a.margen_pieza_mm / 1000
+    boxes = {p.d.name: [plate_box(T, pz.get("size", 0.03) * 1000 + 10, thick, margin) for T, _, _ in p.markers.values()]
+             for p in pasadas}
+    views = [(p, fr) for p in pasadas for fr in p.frames]
+    rep["tomas"] = len(views)
+
+    mesh = fundir(pasadas, views, a, boxes)
+    n0 = len(mesh.vertices)
+    print(f"[refinado] TSDF: {n0} vértices ({time.time() - t0:.0f} s)", flush=True)
+    bad, free, seen = tallar(mesh, pasadas, views, a)
+    V = np.asarray(mesh.vertices)
+    in_plate = np.zeros(len(V), bool)
+    for p in pasadas:                                              # placa, en el marco A
+        for T, _, _ in p.markers.values():
+            in_plate |= in_box(V, plate_box(p.T_A @ T, pz.get("size", 0.03) * 1000 + 10, thick, margin))
+    rep["talla"] = {"vertices": n0, "libres": int(bad.sum()), "placa": int(in_plate.sum())}
+    mesh = limpiar(mesh, bad | in_plate)
+    mesh.compute_vertex_normals()
+    print(f"[refinado] tallada: quedan {len(mesh.vertices)} vértices ({time.time() - t0:.0f} s)", flush=True)
+
+    up = -pasadas[0].T_A[:3, 2]                                    # arriba de la primera pasada = -z de su tablero
+    T_tool_A = marco_herramienta(np.asarray(mesh.vertices), up)
+    if a.gt:
+        rep["contra_malla_exacta"] = evaluar(mesh, a.gt)
+    mesh.transform(T_tool_A)
+    P = np.asarray(mesh.vertices)
+    rep["cotas_mm"] = cotas(P)
+    rep["calibre_mm"] = meta0.get("cotas_mm", {})
+    o3d.io.write_triangle_mesh(str(out / "malla.ply"), mesh)
+    json.dump({"T_herramienta_tableroA": T_tool_A.tolist(), **{f"T_tableroA_{p.d.name}": p.T_A.tolist() for p in pasadas}},
+              open(out / "marcos.json", "w"), indent=1)
+
+    # punto de sujeción (el primero que se marcó), al marco de la herramienta
+    grasp = None
+    for p in pasadas:
+        for g in p.meta.get("puntos_sujecion", []):
+            M = T_tool_A @ p.T_A
+            c = M[:3, :3] @ np.array(g["centro_m"]) + M[:3, 3]
+            x = M[:3, :3] @ np.array(g["eje_cierre"])
+            z = np.array([0, 0, 1.0]) - x[2] * x
+            z = z / np.linalg.norm(z) if np.linalg.norm(z) > 1e-6 else np.array([0, 0, 1.0])
+            x = x - (x @ z) * z
+            x /= np.linalg.norm(x)
+            R = np.stack([x, np.cross(z, x), z], 1)
+            grasp = {"centro": c.tolist(), "quat_wxyz": quat_wxyz(R), "ancho_m": g["ancho_m"], "pasada": p.d.name,
+                     "supera_apertura": g["supera_apertura"]}
+            break
+        if grasp:
+            break
+    rep["punto_de_sujecion"] = grasp
+
+    # malla visual: la de cubos marchantes trae astillas (caras de área ~0 a lo largo de la rejilla) que xatlas pone en islas
+    # propias y salen como puntos en la textura; fundir vértices a < 0,15 mm y diezmar al 70 % las elimina
+    vis = o3d.geometry.TriangleMesh(mesh)
+    vis.merge_close_vertices(0.00015)
+    vis.remove_degenerate_triangles()
+    vis = vis.simplify_quadric_decimation(min(a.caras_visual, int(0.7 * len(vis.triangles))))
+    vis.remove_degenerate_triangles()
+    if a.suavizado > 0:                                            # Taubin: quita los poros del ruido sin encoger
+        vis = vis.filter_smooth_taubin(number_of_iterations=a.suavizado)
+    vis.remove_duplicated_vertices()
+    vis.remove_unreferenced_vertices()
+    col = mesh.simplify_quadric_decimation(a.caras_colision)
+    col.remove_unreferenced_vertices()
+    print(f"[refinado] textura de {a.textura} px sobre {len(vis.triangles)} caras…", flush=True)
+    V2, F2, UV, tex, cob = textura(vis, views, T_tool_A, a.textura, a.vistas_textura)
+    cv2.imwrite(str(out / "textura.png"), cv2.cvtColor(tex, cv2.COLOR_RGB2BGR))
+    vis2 = o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(V2), o3d.utility.Vector3iVector(F2.astype(np.int32)))
+    vis2.compute_vertex_normals()
+    N2 = np.asarray(vis2.vertex_normals)
+    with open(out / "visual.obj", "w") as f:
+        f.write("mtllib visual.mtl\nusemtl escaneo\n")
+        np.savetxt(f, V2, fmt="v %.6f %.6f %.6f")
+        np.savetxt(f, UV, fmt="vt %.6f %.6f")
+        np.savetxt(f, N2, fmt="vn %.5f %.5f %.5f")
+        np.savetxt(f, np.repeat(F2 + 1, 3, axis=1), fmt="f %d/%d/%d %d/%d/%d %d/%d/%d")
+    (out / "visual.mtl").write_text("newmtl escaneo\nKd 1 1 1\nmap_Kd textura.png\n")
+    rep["textura"] = {"px": a.textura, "caras": len(F2), "texeles_con_color": round(cob, 4)}
+
+    com, com_metodo = centro_de_masa(mesh)
+    masa = meta0.get("peso_g")
+    rep["fisica"] = {"masa_kg": masa / 1000 if masa else None, "centro_de_masa_m": com, "metodo_centro": com_metodo,
+                     "colision": f"convexDecomposition sobre {len(col.triangles)} caras"}
+    if not masa:
+        print("[refinado] AVISO: sin peso en meta.json (--peso-g al capturar): el USD queda sin masa", flush=True)
+    nombre = a.nombre or meta0.get("herramienta", "herramienta")
+    escribir_usd(out, V2, F2, UV, N2, np.asarray(col.vertices), np.asarray(col.triangles), grasp,
+                 masa / 1000 if masa else None, com, nombre)
+    rep["minutos"] = round((time.time() - t0) / 60, 2)
+    rep["gpu_pico_gib"] = round(torch.cuda.max_memory_allocated() / 2 ** 30, 2) if DEV == "cuda" else None
+    (out / "refinado.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
+    print("REFINADO " + json.dumps(rep, ensure_ascii=False), flush=True)
+
+
+def evaluar(mesh_A, gt_dir):
+    sys.path.insert(0, str(HERE.parent / "sintetico"))
+    from common import cotas as cotas_gt, crop_mesh, roi_from_gt, surface_metrics
+    G = o3d.io.read_triangle_mesh(str(Path(gt_dir) / "gt_mesh.ply"))
+    G.compute_vertex_normals()
+    lo, hi = roi_from_gt(G)
+    hi = hi.copy()
+    hi[2] = 0.05                                                   # la herramienta entera (la base puede estar sobre un taco)
+    rec = crop_mesh(o3d.geometry.TriangleMesh(mesh_A), lo, hi)
+    return {"superficie": surface_metrics(rec, G, lo, hi), "cotas": cotas_gt(rec, G, lo, hi)}
+
+
+if __name__ == "__main__":
+    main()

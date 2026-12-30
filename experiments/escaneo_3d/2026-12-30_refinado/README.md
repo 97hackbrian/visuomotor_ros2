@@ -1,0 +1,70 @@
+# Refinado del escaneo desde las sesiones del programa de captura (2026-12-30, practicas-Disc)
+
+Herramienta: `tools/scan/refine/refine.py` (guía en `docs/escaneo_3d/README.md`, sección 4). Imagen `visuomotor_scan:v2`,
+que agrega usd-core a la de F5. Corre en la RTX 4090.
+
+## Datos
+
+Tijera sintética de 211 × 84 × 17,7 mm con la pieza de unión. Cada cara son 160 vistas de Isaac con ruido de D435i
+(profundidad en pasos de 1 mm), escaneadas con `scan_capture.py --replay`.
+
+- **Sin taco:** la cara 2 va volteada, girada de 20° a −35° y corrida 1 cm (`refinado_sin_taco.json`).
+- **Con taco:** lo mismo, más un taco de 35 × 35 × 40 mm bajo la herramienta, corrido 3 cm en la cara 1 y −4 cm en la cara 2
+  (`refinado_taco.json`, `capture_isaac.py --taco 0.04`).
+
+Las imágenes no van a git: la licencia del modelo de la tijera no está confirmada.
+
+## Resultados contra la malla exacta (marco del tablero de la cara 1)
+
+| | Sin taco | Con taco |
+|---|---|---|
+| Precisión, mediana / p95 | 0,104 / 0,66 mm | 0,095 / 0,48 mm |
+| Completitud, mediana / p95 | 0,137 / 3,26 mm | 0,140 / 3,09 mm |
+| Malla exacta a < 1 mm | 84,8 % | 85,2 % |
+| Cotas (largo / ancho / espesor) | −0,36 / −0,06 / −0,15 mm | −0,13 / −0,21 / −0,21 mm |
+| Vértices tallados (aire) / placa | 2 438 / 274 | 45 895 / 370 |
+| Tiempo, GPU | 0,7 min, 0,9 GiB | 0,9 min, 0,7 GiB |
+
+**Lectura:**
+- Con una sola cara, la completitud era del 76,6 %. Con las dos, el 85 % de la malla exacta queda a menos de 1 mm. Lo que falta
+  son las superficies internas del resorte y las caras ocultas entre las hojas.
+- La talla quita el taco entero: la p95 de la precisión no sube con él.
+- La malla visual pasa por un Taubin de 10 iteraciones; contra la malla exacta queda igual (0,093 / 0,48 mm).
+
+## En Isaac Sim 6.0 (`check_usd_isaac.py`)
+
+`herramienta.usda` se soltó desde 5 cm sobre un piso:
+- Cuerpo rígido con 0,245 kg.
+- Colisión `convexDecomposition`.
+- Se apoya con la base en z = 0,0000 m y queda quieta (0,0 mm en el último segundo).
+- `punto_de_sujecion` presente, con un agarre de prueba de dos dedos de 28,1 mm. Los dedos caen a 1,0–1,7 mm de la malla.
+- Con RTX se ve con su textura.
+
+## Fallas encontradas y corregidas
+
+1. **Rasterizado del atlas:** `fillConvexPoly` dejaba grietas entre triángulos; ahora se rasteriza en la GPU con medio texel
+   de margen.
+2. **Islas pegadas:** xatlas las empacaba sin separación y el color de una sangraba en otra. Ahora van con 4 texeles de margen.
+3. **Astillas de cubos marchantes:** xatlas les daba islas propias de área nula, que salían como puntos en la textura. Se
+   corrigió fundiendo los vértices a menos de 0,15 mm y diezmando al 70 %.
+4. **Bordes de silueta:** con la pose 0,3 mm corrida, el borde toma el fondo. Ahora se excluyen los píxeles con un salto de
+   profundidad mayor de 2 mm en una ventana de 5 × 5.
+5. **Texeles sin foto buena:** se rellenan con el promedio de sus vecinos pintados, y solo si no queda otra con el color de la TSDF.
+
+## Splat (`splat.py`, `splat_taco.json`)
+
+En las 18 tomas de prueba (1 de cada 10, fuera del entrenamiento):
+- IoU de la silueta 0,95 (mín. 0,91).
+- PSNR dentro de la silueta 20,7 dB.
+- Opacidad mediana 0,9999, también en los píxeles oscuros de la herramienta (18 de 18 tomas): no quedan zonas negras huecas.
+- 113 mil gaussianas, 1,7 min, 3,7 GiB de GPU.
+
+Dos correcciones hicieron falta:
+1. Se ignoran los píxeles donde algo tapa la herramienta (el taco) y la placa de la pieza proyectada. Si no, el splat pintaba
+   manchas del taco y de la pieza. La IoU pasó de 0,89 a 0,95.
+2. Se quitó el reinicio de opacidad al final del entrenamiento.
+
+## Falta
+
+- Quedan puntos oscuros leves en las empuñaduras.
+- La cámara real.

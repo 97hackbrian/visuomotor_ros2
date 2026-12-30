@@ -57,12 +57,36 @@ translúcido y hojas finas falla, y ahí la forma sale de las fotos.
 
 ## 4. Qué hace el escritorio después
 
-1. Descarta tomas borrosas y separa la herramienta del fondo.
-2. Afina la posición de cada toma y une las dos caras.
-3. Entrena el splat con color y profundidad, y saca la malla.
-4. Proyecta las fotos sobre la malla (textura 4K) y separa los materiales: metal, plástico, goma y madera.
-5. Agrega masa medida, centro de masa y colisión, y exporta el USD en metros.
-6. Devuelve una lámina que compara foto y modelo.
+```bash
+tools/scan/refine/run_refine.sh build                                        # una vez (imagen visuomotor_scan:v2)
+tools/scan/refine/run_refine.sh datasets/scans/rociador --out datasets/scans/rociador/refinado --espesor-pieza-mm <calibre>
+```
+
+`refine.py` toma todas las pasadas de la carpeta (o `--pasadas ...`; `--solo-forma <pasada>` para las de talco) y:
+
+1. Une las caras con la pieza de dos lados, todas al marco del tablero de la primera.
+2. Deja en cada toma solo lo que sobresale del tablero, fuera de la placa, con la escala de profundidad de su pasada, y lo
+   funde en una TSDF de 0,6 mm.
+3. Talla con votos de espacio libre: quita el taco (al dar vuelta la herramienta queda donde otras tomas ven aire), la placa
+   y las islas.
+4. Marco de la herramienta: z arriba (cara 1), x a lo largo, base en z = 0.
+5. Textura de 4096 px (UV de xatlas con 4 texeles de margen), proyectando las fotos con prueba de visibilidad y sin los
+   bordes de la silueta.
+6. Escribe `malla.ply`, `visual.obj` + `textura.png`, `modelo.usda` (visual, colisión `convexDecomposition` como guía y
+   `punto_de_sujecion`: x = cierre de los dedos, z = arriba, `customData.ancho_m`) y `herramienta.usda` (el modelo como
+   cuerpo rígido con la masa pesada y el centro de masa), más `refinado.json` con las cotas frente al calibre.
+
+**Medido con datos sintéticos** (tijera sobre un taco de 4 cm, volteada entre caras): 0,095 mm de mediana (p95 0,48) contra la
+malla exacta, el 85 % a menos de 1 mm. Cotas a ≤ 0,21 mm y un minuto en la RTX 4090. En Isaac
+(`tools/scan/refine/check_usd_isaac.py`) cae, se apoya quieta y se ve con su textura. Detalle:
+`experiments/escaneo_3d/2026-12-30_refinado/README.md`.
+
+Después, el splat (2DGS, gsplat) en el mismo marco: `docker run ... python tools/scan/refine/splat.py <carpeta> --refinado
+<carpeta>/refinado` (unos 2 min). Aprende solo la herramienta, con la máscara de `malla.ply`. Se entrena sobre un fondo de
+color al azar, así lo oscuro tiene que quedar opaco: con el fondo negro de F5 las zonas negras salían huecas. No usa los
+píxeles tapados por el taco ni por la pieza. Escribe `splat_herramienta.ply`, `splat.json` y `revision_splat.jpg`.
+
+Falta: los materiales por zona.
 
 **Se acepta si** las cotas difieren ≤ 1 mm del calibre, la silueta coincide en tomas no usadas (IoU ≥ 0,97) y el usuario lo aprueba.
 

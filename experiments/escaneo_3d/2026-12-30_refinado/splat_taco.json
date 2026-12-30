@@ -1,0 +1,97 @@
+{
+ "tomas_entrenamiento": 161,
+ "tomas_prueba": 18,
+ "gaussianas": 113423,
+ "iou_silueta": {
+  "mediana": 0.9515,
+  "min": 0.9071
+ },
+ "psnr_en_silueta_dB": {
+  "mediana": 20.72,
+  "min": 12.71
+ },
+ "opacidad_en_silueta_mediana": 0.9999,
+ "opacidad_en_pixeles_oscuros_mediana": 0.9999,
+ "tomas_con_zonas_oscuras": 18,
+ "minutos": 1.67,
+ "gpu_pico_gib": 3.69,
+ "args": {
+  "tool_dir": "/data/sesiones/tijera_taco",
+  "refinado": "/data/refinado_taco_5",
+  "iters": 7000,
+  "lambda_depth": 20.0,
+  "lambda_normal": 0.05,
+  "lambda_dist": 100.0,
+  "lambda_alpha": 0.5,
+  "reg_start": 1500,
+  "max_scale": 0.004,
+  "max_init": 300000,
+  "seed": 0
+ },
+ "log": [
+  {
+   "paso": 0,
+   "gaussianas": 96817,
+   "l_rgb": 0.0042,
+   "l_alfa": 0.0041,
+   "l_prof_mm": 1.397,
+   "min": 0.2
+  },
+  {
+   "paso": 1000,
+   "gaussianas": 97348,
+   "l_rgb": 0.002,
+   "l_alfa": 0.0008,
+   "l_prof_mm": 0.455,
+   "min": 0.42
+  },
+  {
+   "paso": 2000,
+   "gaussianas": 107215,
+   "l_rgb": 0.0044,
+   "l_alfa": 0.0039,
+   "l_prof_mm": 0.456,
+   "min": 0.6
+  },
+  {
+   "paso": 3000,
+   "gaussianas": 110616,
+   "l_rgb": 0.002,
+   "l_alfa": 0.0008,
+   "l_prof_mm": 0.894,
+   "min": 0.86
+  },
+  {
+   "paso": 4000,
+   "gaussianas": 113230,
+   "l_rgb": 0.0024,
+   "l_alfa": 0.0028,
+   "l_prof_mm": 0.574,
+   "min": 1.1
+  },
+  {
+   "paso": 5000,
+   "gaussianas": 113423,
+   "l_rgb": 0.003,
+   "l_alfa": 0.0026,
+   "l_prof_mm": 0.52,
+   "min": 1.36
+  },
+  {
+   "paso": 6000,
+   "gaussianas": 113423,
+   "l_rgb": 0.0051,
+   "l_alfa": 0.0047,
+   "l_prof_mm": 0.773,
+   "min": 1.49
+  },
+  {
+   "paso": 6999,
+   "gaussianas": 113423,
+   "l_rgb": 0.0058,
+   "l_alfa": 0.0025,
+   "l_prof_mm": 0.767,
+   "min": 1.67
+  }
+ ]
+}

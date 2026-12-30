@@ -1,0 +1,82 @@
+{
+ "pasadas": [
+  "2026-12-30_030622_01_cara1",
+  "2026-12-30_030655_01_cara1"
+ ],
+ "solo_forma": [],
+ "espesor_pieza_mm": 3.2,
+ "union": {
+  "2026-12-30_030655_01_cara1": {
+   "marcador": 1,
+   "tomas_con_pieza": 81,
+   "dispersion_mm": 0.28
+  },
+  "2026-12-30_030622_01_cara1": {
+   "marcador": 0,
+   "tomas_con_pieza": 78,
+   "dispersion_mm": 0.31,
+   "referencia": true
+  }
+ },
+ "tomas": 179,
+ "talla": {
+  "vertices": 97692,
+  "libres": 2438,
+  "placa": 274
+ },
+ "contra_malla_exacta": {
+  "superficie": {
+   "precision_rec_a_gt_mm": {
+    "mediana": 0.104,
+    "p95": 0.661
+   },
+   "completitud_gt_a_rec_mm": {
+    "mediana": 0.137,
+    "p95": 3.287
+   },
+   "chamfer_sim_mediana_mm": 0.12,
+   "frac_gt_a_menos_de_1mm": 0.8482
+  },
+  "cotas": {
+   "largo": {
+    "exacta_mm": 211.05,
+    "reconstruida_mm": 210.93,
+    "error_mm": -0.12
+   },
+   "ancho": {
+    "exacta_mm": 83.96,
+    "reconstruida_mm": 83.92,
+    "error_mm": -0.04
+   },
+   "espesor": {
+    "exacta_mm": 18.37,
+    "reconstruida_mm": 18.22,
+    "error_mm": -0.15
+   }
+  }
+ },
+ "cotas_mm": {
+  "largo": 211.27,
+  "ancho": 83.46,
+  "espesor": 18.05
+ },
+ "calibre_mm": {},
+ "punto_de_sujecion": null,
+ "textura": {
+  "px": 4096,
+  "caras": 112860,
+  "texeles_con_color": 0.9996
+ },
+ "fisica": {
+  "masa_kg": null,
+  "centro_de_masa_m": [
+   0.00804775726484188,
+   -4.1277127138953795e-05,
+   0.009162273448310778
+  ],
+  "metodo_centro": "vóxeles rellenos de 1 mm (malla abierta)",
+  "colision": "convexDecomposition sobre 4000 caras"
+ },
+ "minutos": 0.89,
+ "gpu_pico_gib": 2.42
+}
