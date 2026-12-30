@@ -382,11 +382,13 @@ def add_tool(stage, isaac_dir, t, top):
     for p in solid:
         UsdShade.MaterialBindingAPI.Apply(p).Bind(grip, UsdShade.Tokens.weakerThanDescendants, "physics")
     local = UsdGeom.Xformable(grasp).GetLocalTransformation()
-    c, x = local.ExtractTranslation(), local.TransformDir(Gf.Vec3d(1, 0, 0))                 # x del marco = hacia donde cierran los dedos
+    c, x, y = local.ExtractTranslation(), local.TransformDir(Gf.Vec3d(1, 0, 0)), local.TransformDir(Gf.Vec3d(0, 1, 0))    # x = hacia donde cierran los dedos; y = eje de la parte
+    q = local.ExtractRotationQuat()
     box = UsdGeom.BBoxCache(0, ["default", "render"]).ComputeRelativeBound(g.GetPrim(), g.GetPrim()).ComputeAlignedRange()
     reach = max(math.hypot(a - c[0], b - c[1]) for a in (box.GetMin()[0], box.GetMax()[0]) for b in (box.GetMin()[1], box.GetMax()[1]))
     return path, {"pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
-                  "cierre_deg": math.degrees(math.atan2(x[1], x[0])), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
+                  "cierre_deg": math.degrees(math.atan2(x[1], x[0])), "eje": [float(v) for v in y], "cuat": [float(q.GetReal()), *map(float, q.GetImaginary())],
+                  "giro_robot_deg": t.get("giro_robot_deg"), "x_min_m": t.get("x_min_m"), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
 
 
 def build_lights(stage, c):

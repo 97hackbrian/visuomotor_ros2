@@ -4,7 +4,7 @@
     tools/scan/capture/run_capture.sh agarre datasets/scans/tijera_poda/refinado_v5 [otra_carpeta …]
 
 Un clic por dedo: a un lado y al otro de la parte que se quiere tomar. La ventana dibuja la garra abierta, dónde tocaría cada dedo al cerrar y el ancho que queda, y avisa
-si algo no entra. [R] repite, [ENTER] guarda y pasa a la siguiente, [S] la salta, [ESC] termina. Deja ``sujecion_marcada.json`` en cada carpeta; ``run_capture.sh agarre``
+si algo no entra. La flecha muestra hacia dónde quedan las hojas, que el robot deja siempre adelante (arriba en la cámara): [F] la da vuelta. [R] repite, [ENTER] guarda y pasa a la siguiente, [S] la salta, [ESC] termina. Deja ``sujecion_marcada.json`` en cada carpeta; ``run_capture.sh agarre``
 la pasa después a los USD con ``poner_sujecion.py``. También la deja en ``<herramienta>/sujecion.json``, en el tablero de la primera pasada, para que refine.py la use
 si se rehace el modelo.
 """
@@ -22,13 +22,14 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "capture")]
 from vista_previa import Model  # noqa: E402
 
-OPEN_M, PAD_M, THICK_M, DEEP_M = 0.089, 0.020, 0.012, 0.025                 # garra AG1011: apertura, ancho y grosor de la yema; lo que baja en una herramienta alta
+OPEN_M, PAD_M, THICK_M, TIP_M = 0.089, 0.020, 0.012, 0.010                  # garra AG1011: apertura, ancho y grosor de la yema; cuánto más arriba queda la punta abierta
+DEEP_M = 0.025                                                              # lo que baja en una herramienta alta
 VW, VH, TOP = 1250, 860, 96                                                 # ventana y franja de texto
 
 
 class Marker:
     def __init__(self, folder: Path, title: str):
-        self.folder, self.title, self.clicks, self.mouse = folder, title, [], None
+        self.folder, self.title, self.clicks, self.mouse, self.flip = folder, title, [], None, False
         m = Model(folder / "visual.obj", 0, folder / "textura.png")
         lo, hi = m.P.min(0), m.P.max(0)
         self.c, self.s = (lo + hi) / 2, max((hi[0] - lo[0] + 0.06) / VW, (hi[1] - lo[1] + 0.06) / VH)      # m por píxel, con 3 cm de aire
@@ -77,10 +78,12 @@ class Marker:
         if x1 - x0 > OPEN_M - 0.005:
             warn.append("no entra en la garra (84 mm)")
         c2 = c + d * (x0 + x1) / 2                                           # la garra se centra sola en lo que toca
-        x2 = (P - (c2 - c)) @ d
-        if (band & (np.abs(x2) > OPEN_M / 2 - 0.001) & (np.abs(x2) < OPEN_M / 2 + THICK_M)).sum() > 15:
+        zc = max((zt + zb) / 2, zt - DEEP_M)
+        x2, tip = (P - (c2 - c)) @ d, zc + TIP_M - 0.002                     # abierta, la punta de los dedos queda más arriba que cerrada
+        if (band & (np.abs(x2) > OPEN_M / 2 - 0.001) & (np.abs(x2) < OPEN_M / 2 + THICK_M) & (self.top[v, u] > tip)).sum() > 15:
             warn.append("un dedo abierto cae encima de la herramienta")
-        return {"centro": [float(c2[0]), float(c2[1]), max((zt + zb) / 2, zt - DEEP_M)], "cierre_deg": math.degrees(math.atan2(d[1], d[0])), "ancho_m": x1 - x0, "avisos": warn}
+        front = 1 if (y.max() >= -y.min()) != self.flip else -1               # el eje y del agarre va hacia las hojas: por defecto, el lado más largo
+        return {"centro": [float(c2[0]), float(c2[1]), zc], "cierre_deg": math.degrees(math.atan2(front * d[1], front * d[0])), "ancho_m": x1 - x0, "avisos": warn}
 
     def draw_gripper(self, im, c, deg, width, color, opened=True):
         d = np.array([math.cos(math.radians(deg)), math.sin(math.radians(deg))])
@@ -91,6 +94,7 @@ class Marker:
                 cv2.polylines(im, [np.array([self.px(p) for p in box], np.int32)], True, col, t, cv2.LINE_AA)
         cv2.line(im, self.px(c - d * width / 2), self.px(c + d * width / 2), color, 1, cv2.LINE_AA)
         cv2.drawMarker(im, self.px(c), color, cv2.MARKER_CROSS, 16, 2, cv2.LINE_AA)
+        cv2.arrowedLine(im, self.px(c + 0.014 * e), self.px(c + 0.060 * e), color, 3, cv2.LINE_AA, tipLength=0.25)
 
     def view(self):
         im, g = self.img.copy(), None
@@ -111,7 +115,7 @@ class Marker:
         if len(self.clicks) == 1:
             msg += "   |   ahora clic en el otro lado"
         elif len(self.clicks) == 2:
-            msg += "   |   ENTER = guardar,  R = repetir"
+            msg += "   |   ENTER = guardar,  R = repetir,  F = dar vuelta la flecha (hojas)"
         bar = np.full((TOP, VW, 3), 255, np.uint8)
         cv2.putText(bar, self.title, (16, 38), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (40, 40, 40), 2, cv2.LINE_AA)
         cv2.putText(bar, "S = saltar   ESC = salir", (VW - 330, 36), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (120, 120, 120), 1, cv2.LINE_AA)
@@ -157,7 +161,9 @@ def main():
             cv2.imshow("agarre", im)
             k = cv2.waitKey(30) & 0xFF
             if k in (ord("r"), ord("R")):
-                m.clicks = []
+                m.clicks, m.flip = [], False
+            elif k in (ord("f"), ord("F")):
+                m.flip = not m.flip
             elif k in (13, 10) and len(m.clicks) == 2 and g:
                 save(f, g)
                 cv2.imwrite(str(f / "sujecion.jpg"), im)

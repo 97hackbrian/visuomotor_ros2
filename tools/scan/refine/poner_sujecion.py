@@ -3,7 +3,7 @@
     bash usd_python.sh poner_sujecion.py CARPETA --centro 0.014 0.0015 0.009 --cierre-deg 90 --ancho-m 0.063
 
 ``CARPETA`` es la salida de refine.py (``modelo.usda``, ``herramienta.usda``). Coordenadas en el marco de la herramienta (m); ``--cierre-deg``: hacia dónde
-cierran los dedos, alrededor de z (90 = a lo largo de y). Sin ``--centro`` solo muestra el punto actual. Comprueba la medida contra la malla: qué ancho hay ahí.
+cierran los dedos, alrededor de z (90 = a lo largo de y); las hojas quedan 90 grados más allá, y el robot las deja siempre adelante. ``--eje``: si la parte que se toma está parada, para que la garra llegue perpendicular a ella. Sin ``--centro`` solo muestra el punto actual. Comprueba la medida contra la malla: qué ancho hay ahí.
 """
 import argparse
 import json
@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
 ap.add_argument("carpeta", type=Path)
 ap.add_argument("--centro", type=float, nargs=3)
 ap.add_argument("--cierre-deg", type=float, default=90.0)
+ap.add_argument("--eje", type=float, nargs=3, help="eje de la parte que se toma, si está parada (tubo del mango del rociador): la garra llega perpendicular a él y no desde arriba")
 ap.add_argument("--ancho-m", type=float, help="sin darlo, el medido en la malla")
 a = ap.parse_args()
 
@@ -45,9 +46,17 @@ if st.GetPrimAtPath(path):
 g = UsdGeom.Xform.Define(st, path)
 g.AddTranslateOp().Set(Gf.Vec3d(*map(float, c)))
 q = (math.cos(h / 2), 0.0, 0.0, math.sin(h / 2))
+if a.eje:                                                                  # x = cierre, y = eje de la parte (hacia arriba), z = hacia donde se retira la garra
+    y_ = np.array(a.eje) / np.linalg.norm(a.eje) * math.copysign(1, a.eje[2])
+    x_ = np.array([math.cos(h), math.sin(h), 0.0])
+    x_ = x_ - (x_ @ y_) * y_
+    x_ /= np.linalg.norm(x_)
+    m = Gf.Matrix3d(*x_.tolist(), *y_.tolist(), *np.cross(x_, y_).tolist())                              # Gf guarda los ejes por filas
+    r_ = m.ExtractRotation().GetQuat()
+    q = (r_.GetReal(), *r_.GetImaginary())
 g.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(q[0], Gf.Vec3d(*q[1:])))
 g.GetPrim().SetCustomDataByKey("ancho_m", float(width))
-g.GetPrim().SetCustomDataByKey("ejes", "x = cierre de los dedos, z = arriba de la herramienta")
+g.GetPrim().SetCustomDataByKey("ejes", "x = cierre de los dedos, y = eje de la parte que se toma, z = hacia donde se retira la garra")
 st.GetRootLayer().Save()
 f = a.carpeta / "refinado.json"
 if f.exists():

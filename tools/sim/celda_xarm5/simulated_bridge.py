@@ -46,7 +46,7 @@ class Bridge:
     def reachable(self, goal):
         """¿El puente deja llegar a ``goal`` sin recortarlo?"""
         real, _, valid = self.clamp(goal[:3], quat_of(goal))
-        return bool(valid and np.linalg.norm(real - goal[:3]) < 5e-4)
+        return bool(valid and self.pitch[0] < -goal[3] < self.pitch[1] and np.linalg.norm(real - goal[:3]) < 5e-4)
 
     def arm(self):
         c = self.box

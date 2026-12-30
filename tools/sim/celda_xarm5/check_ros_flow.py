@@ -25,10 +25,11 @@ from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 from xarm_msgs.msg import RobotMsg
 
+import experts
 from visuomotor_bringup.xarm5_interface import arm_azimuth, arm_plane_quat
 
 HOME, TILT = np.array([0.1493, 0.0, 0.6689]), -0.7792                 # HOME3 de la muñeca nueva (xarm5_wrist_v2_params.yaml)
-GRASP_XY, HOVER_Z, GRASP_Z, YAW = np.array([0.595, 0.094]), 0.32, 0.205, 0.0     # punto de sujeción de la tijera provisoria; z de la brida
+GOAL = None                                                          # pose de la brida para cerrar en el punto de sujeción (experts.make_goal)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--semilla", type=int, default=-1, help="pide ese ambiente antes de empezar (sin esto, el mundo queda como esté)")
@@ -137,30 +138,39 @@ if args.semilla >= 0:                                                # la mesa s
     done = bool(e and e["semilla"] == args.semilla and e["listo"])
     report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
     if done:
-        GRASP_XY, GRASP_Z = np.array(e["sujecion"]["xyz_m"][:2]), max(e["sujecion"]["xyz_m"][2] + 0.1745, GRASP_Z)
-        HOVER_Z = GRASP_Z + 0.115
-        YAW = math.radians(e["sujecion"]["cierre_deg"] % 180 - 90)              # los dedos cierran hacia cierre_deg; media vuelta da lo mismo
+        s = e["sujecion"]                                            # vertical, o perpendicular a la parte que se toma si está parada (mango del rociador)
+        GOAL = experts.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s.get("eje"))
+if GOAL is None:                                                     # sin --semilla: la herramienta que está en la mesa, donde esté
+    seen = []
+    n.create_subscription(PoseStamped, "/sim/herramienta/sujecion", seen.append, 10)
+    spin(1.0)
+    if not seen:
+        sys.exit("el mundo no publica /sim/herramienta/sujecion: no se mueve nada")
+    p, o = seen[-1].pose.position, seen[-1].pose.orientation
+    GOAL = experts.make_goal([p.x, p.y, p.z], math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z)),
+                             axis=[2 * (o.x * o.y - o.w * o.z), 1 - 2 * (o.x * o.x + o.z * o.z), 2 * (o.y * o.z + o.w * o.x)])
 good, msg = call("go_home1", 20)
 report("HOME1 bloqueada con el gripper", not good, msg[:80])
 good, msg = call("go_home3")
 report("HOME3", good, msg[:80])
 good, msg = call("arm")
 report("armar", good, msg[:80])
-hover, grasp = np.array([*GRASP_XY, HOVER_Z]), np.array([*GRASP_XY, GRASP_Z])
+grasp, PITCH, YAW = GOAL[:3], -GOAL[3], GOAL[4]
+hover = grasp + (0.115 if abs(PITCH) < 0.17 else 0.07) * experts.retreat(GOAL)
 state.clear()
-travel(HOME, hover, TILT, 0.0, 9.0, 0.0, YAW)
-travel(hover, grasp, 0.0, 0.0, 3.0, YAW, YAW)
-spin(1.0, lambda: send(grasp, 0.0, False, YAW))
+travel(HOME, hover, TILT, PITCH, 9.0, 0.0, YAW)
+travel(hover, grasp, PITCH, PITCH, 3.0, YAW, YAW)
+spin(1.0, lambda: send(grasp, PITCH, False, YAW))
 m = state[-1][1]
 err = math.dist(grasp * 1000, m.pose[:3])
 t = np.array([s[0] for s in state])[::10]
 v = np.linalg.norm(np.diff(np.array([s[1].pose[:3] for s in state])[::10], axis=0), axis=1) / 1000 / np.maximum(np.diff(t), 1e-6)
 report("llega al punto de sujeción", err < 2.0 and m.err == 0, f"error {err:.2f} mm, velocidad máxima {v.max():.3f} m/s")
-spin(3.0, lambda: send(grasp, 0.0, True, YAW))
+spin(3.0, lambda: send(grasp, PITCH, True, YAW))
 g = grip[0]
 report("cierra sobre la herramienta", g is not None and -0.0085 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
-spin(1.0, lambda: send(grasp, 0.0, False, YAW))
-travel(grasp, hover, 0.0, 0.0, 2.0, YAW, YAW)                        # deja la herramienta suelta y el brazo arriba
+spin(1.0, lambda: send(grasp, PITCH, False, YAW))
+travel(grasp, hover, PITCH, PITCH, 2.0, YAW, YAW)                        # deja la herramienta suelta y el brazo arriba
 good, msg = call("disarm")
 report("desarmar", good, msg[:80])
 print(f"RESUMEN: {sum(ok)}/{len(ok)}", flush=True)

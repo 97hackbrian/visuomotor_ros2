@@ -67,8 +67,8 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 
 ## Poner una herramienta escaneada
 
-1. Copiar la carpeta que deja `tools/scan/refine` a `celda_xarm5/herramientas/<nombre>/` (junto al mundo, no en git).
-2. Agregar en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la colisión y el punto de sujeción vienen en el archivo.
+1. Copiarla junto al mundo: `tools/sim/celda_xarm5/agregar_herramienta.sh rociador=datasets/scans/rociador/refinado`. Pasa la textura a 2048 px.
+2. Agregarla en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la colisión y el punto de sujeción vienen en el archivo.
 3. Rehacer el mundo (abajo).
 4. Ensayar el experto sin abrir Isaac, con la altura del punto de sujeción sobre `link_base` (mesa baja y elevada). Tarda segundos y avisa si el brazo
    pasaría sus límites (C23, C24) o no llegaría:
@@ -79,11 +79,14 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo
 
 5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta rociador --giro 150` (con `run_cell.sh` abierto). Debe dar 8/8.
 
-**Si el punto de sujeción falta o quedó mal,** no hace falta repetir el escaneo: `bash usd_python.sh poner_sujecion.py <carpeta> --centro x y z --cierre-deg 90`
-(`tools/scan/refine/`), en el marco de la herramienta. Mide el ancho en la malla y avisa si no entra en la garra.
+**El punto de sujeción** se marca con dos clics sobre el modelo: `tools/scan/capture/run_capture.sh agarre <carpeta>`. También se puede escribir con
+`tools/scan/refine/poner_sujecion.py <carpeta> --centro x y z --cierre-deg 90`. Su marco tiene x = cierre de los dedos, y = hacia las hojas, z = hacia donde se retira la garra.
 
-**Dónde conviene:** en una parte rígida, de menos de 5 cm y cerca del centro de masa. En el ensayo, la tijera tomada por los mangos (65 mm) se soltó en 9 de
-37 cierres; junto al eje (49 mm), en 0 de 18 (`experiments/celda_xarm5/2026-12-30_ensayo_herramientas_refinadas/`).
+- **Las hojas quedan siempre adelante** (arriba en la imagen de la muñeca), como en las demostraciones reales, aunque la muñeca tenga que girar hasta 177°.
+- **Dónde conviene:** en una parte rígida, de menos de 5 cm y cerca del centro de masa. Las dos tijeras se toman por un solo mango: 9 de 9 cierres aguantaron, contra
+  1 de 23 cruzando los dos (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`).
+- **Una parte parada** (el tubo del mango del rociador): con `--eje x y z` la garra llega perpendicular a ella. El xArm5 solo se inclina en su propio plano, así que la
+  herramienta tiene que mirar al robot: `giro_robot_deg: [180, 35]` y `x_min_m` en `cell_params.yaml`. Se ensaya con `ensayo_numerico.py --alto 0.171 0.275 --inclinado 19.4`.
 
 **Para ensayar sin tocar el mundo oficial:** `build_cell.py --params <otro.yaml> --out celda_ensayo.usda`, y después `MUNDO=celda_ensayo.usda grabar.sh …` o
 `CELL_WORLD=<ruta en el contenedor> run_cell.sh headless`.
@@ -104,7 +107,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
   herramienta 4 cm: si no sube con la garra, no se guarda. Las posiciones fuera del alcance del brazo se sortean de nuevo.
 - **Antes de grabar comprueba que la herramienta esté donde se pidió** (`herramienta_corrida_max_mm`): si se cayó, rodó o no se movió, no graba y repite.
 - **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
-- Se turnan todas las herramientas del mundo. Con las cinco escaneadas, 500 demostraciones son 100 de cada una.
+- Se turnan todas las herramientas del mundo: 500 demostraciones son 100 de cada una.
 - Si se corta, el mismo comando sigue donde quedó. Parámetros: `grabacion_params.yaml`.
 
 ## Qué se parece a lo real y qué no
@@ -116,7 +119,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
 | Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real. Al empujar la mesa con las puntas, la garra queda en su tope y cede el brazo, como en el real (`check_gripper_stop.py`). Para eso las seis juntas de la garra llevan armadura de 0,005 kg·m² (`GRIPPER_ARMATURE` en `build_robot.py`): sin ella, sus eslabones de 23–48 g no sostienen los topes y la garra se abría hasta 0,6 rad más allá de 0 |
 | Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |
 | Colores | Ajustados con fotos reales; acople negro. La curva de tono es lineal (la del simulador, ACES, oscurecía hasta 3 veces los tonos oscuros). Las patas de la mesa son aproximadas: la cámara no las ve |
-| Herramienta | La tijera del mundo anterior, provisoria. Se reemplaza por las cinco escaneadas |
+| Herramienta | Las cinco del laboratorio, escaneadas (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`). Rígidas: el resorte de las tijeras no cede. Masas estimadas |
 
 ## En otro PC
 

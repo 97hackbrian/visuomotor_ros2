@@ -66,7 +66,8 @@ def on_robot(m):
 
 def on_grasp(m):
     o = m.pose.orientation
-    S["grasp"] = (np.array([m.pose.position.x, m.pose.position.y, m.pose.position.z]), math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z)))
+    S["grasp"] = (np.array([m.pose.position.x, m.pose.position.y, m.pose.position.z]), math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z)),
+                  np.array([2 * (o.x * o.y - o.w * o.z), 1 - 2 * (o.x * o.x + o.z * o.z), 2 * (o.y * o.z + o.w * o.x)]))             # punto, cierre y eje de la parte
 
 
 latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -148,18 +149,18 @@ def trial(i, name):
     cmd, t0 = [S["robot"].copy()], now()
 
     def approach():
-        p, close = S["grasp"]
-        q, done = expert.step(cmd[0], E.make_goal(p, close, cmd[0][4]), p)
+        p, close, axis = S["grasp"]
+        q, done = expert.step(cmd[0], E.make_goal(p, close, cmd[0][4], axis), p)
         cmd[0] = q
         send(q, False, 0)
         return done or S["err"] != 0
 
     arrived = spin(22.0, approach) and S["err"] == 0
     spin(0.3, lambda: send(cmd[0], False, 0))
-    p, close = S["grasp"]
-    q, goal = S["robot"], E.make_goal(p, close, S["robot"][4])
+    p, close, axis = S["grasp"]
+    q, goal = S["robot"], E.make_goal(p, close, S["robot"][4], axis)
     r.update(duracion_s=round(now() - t0, 2), empuje_mm=round(1000 * float(np.linalg.norm(p - start[0])), 2), error_xy_mm=round(1000 * float(np.linalg.norm(q[:2] - goal[:2])), 2),
-             error_z_mm=round(1000 * float(q[2] - goal[2]), 2), error_giro_deg=round(math.degrees(q[4] - goal[4]), 2), ancho_mm=round(1000 * S["env"]["sujecion"]["ancho_m"], 1))
+             error_z_mm=round(1000 * float(q[2] - goal[2]), 2), error_giro_deg=round((math.degrees(q[4] - goal[4]) + 180) % 360 - 180, 2), ancho_mm=round(1000 * S["env"]["sujecion"]["ancho_m"], 1))
     if not arrived:
         call("disarm", 20)
         return {**r, "motivo": f"no llegó (error del controlador {S['err']})" if S["err"] else "no llegó"}

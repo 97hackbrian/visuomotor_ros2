@@ -1,6 +1,7 @@
 """Ensaya un experto en miles de posiciones sin abrir Isaac: experto a 20 Hz -> límites del puente a 30 Hz -> caja de control virtual a 120 Hz.
 
     docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo_numerico.py --alto 0.029 0.133 0.282 0.386 [--experto campo] [-n 200]
+    … --alto 0.171 0.275 --inclinado 19.4          # el rociador: garra perpendicular al tubo del mango
 
 ``--alto``: altura del punto de sujeción sobre link_base (m). Sin física: el brazo sigue perfecto y no hay contactos. Sirve para ver antes de grabar si una
 herramienta nueva (alta, lejana) hace saltar los límites: C23 (tope articular), C24 (velocidad articular) o tiempo agotado.
@@ -37,7 +38,7 @@ class Caja(B.VirtualControlBox):
 def prueba(arg):
     """Una aproximación. Devuelve el resultado, el tiempo, la velocidad articular más alta, la fracción del tiempo con la herramienta a la vista y el estado
     en que falló (t, x, y, z, inclinación, giro, distancia hombro-muñeca)."""
-    experto, p, cierre, semilla = arg
+    experto, p, cierre, semilla, eje = arg
     caja, n = Caja(), P["inicio"]
     puente = Bridge(PUENTE, P["limites"], caja)
     s = flange(puente.home) + np.random.default_rng(semilla).normal(0, [n["ruido_m"]] * 3 + [n["ruido_rad"]] * 2)
@@ -46,7 +47,7 @@ def prueba(arg):
     cmd, ex, vmax, vista, k = flange(caja.meas_q), E.EXPERTS[experto](), 0.0, [], 0
     estado = lambda t: (t, *np.round(flange(caja.meas_q), 3).tolist(), round(puente.reach.reach(flange(caja.meas_q)[:3], -flange(caja.meas_q)[3]), 3))
     for paso in range(int(P["aproximacion_max_s"] * FPS)):
-        cmd, listo = ex.step(cmd, E.make_goal(p, cierre, cmd[4]), p)
+        cmd, listo = ex.step(cmd, E.make_goal(p, cierre, cmd[4], eje), p)
         if listo:
             return "llegó", paso / FPS, vmax, float(np.mean(vista)), None
         puente.target = (cmd[:3].copy(), quat_of(cmd))
@@ -67,6 +68,9 @@ def main():
     ap.add_argument("--alto", type=float, nargs="+", default=[0.029, 0.133, 0.282, 0.386])
     ap.add_argument("--experto", default="campo", choices=list(E.EXPERTS))
     ap.add_argument("-n", type=int, default=200)
+    ap.add_argument("--inclinado", type=float, help="la parte que se toma está parada, a estos grados de la vertical y con la punta de arriba lejos del robot (mango del rociador: 19.4)")
+    ap.add_argument("--giro", type=float, default=35.0, help="con --inclinado: cuánto puede girar la herramienta a cada lado, desde que mira al robot (grados)")
+    ap.add_argument("--x", type=float, nargs=2, help="rango en x del punto de sujeción (m); por defecto, la zona del grabador y 5 cm más a cada lado")
     ap.add_argument("--procesos", type=int, default=8)
     ap.add_argument("--fallas", type=int, default=0, help="cuántas fallas mostrar por altura")
     a = ap.parse_args()
@@ -74,16 +78,20 @@ def main():
     for alto in a.alto:
         rng, args = np.random.default_rng(0), []
         while len(args) < a.n:
-            p = np.array([rng.uniform(z["x_m"][0] - 0.05, z["x_m"][1] + 0.05), rng.uniform(z["y_m"][0], z["y_m"][1]), alto])
-            c = rng.uniform(-math.pi / 2, math.pi / 2)
-            if puente.reachable(E.make_goal(p, c)):                                  # el mismo filtro del grabador
-                args.append((a.experto, p, c, len(args)))
+            p = np.array([rng.uniform(*(a.x or (z["x_m"][0] - 0.05, z["x_m"][1] + 0.05))), rng.uniform(z["y_m"][0], z["y_m"][1]), alto])
+            c = rng.uniform(-math.pi, math.pi)
+            eje = np.array([math.sin(c), -math.cos(c), 0.0])                         # las hojas, para cualquier lado
+            if a.inclinado:
+                g, b = math.atan2(p[1], p[0]) + math.radians(rng.uniform(-a.giro, a.giro)), math.radians(a.inclinado)
+                eje = np.array([math.sin(b) * math.cos(g), math.sin(b) * math.sin(g), math.cos(b)])
+            if puente.reachable(E.make_goal(p, c, axis=eje)):                        # el mismo filtro del grabador
+                args.append((a.experto, p, c, len(args), eje))
         with ProcessPoolExecutor(a.procesos) as ex:
             r = list(ex.map(prueba, args, chunksize=4))
         ok = [x for x in r if x[0] == "llegó"]
         q = lambda i: np.percentile([x[i] for x in ok], [50, 90, 100]).round(2).tolist() if ok else None
         print(f"alto {alto:.3f} m: {dict(Counter(x[0] for x in r))} | de las que llegan, mediana/p90/máx: {q(1)} s, {q(2)} rad/s (límite 3,14) | a la vista {np.mean([x[3] for x in r]):.2f}", flush=True)
-        for (_, p, c, _), x in [y for y in zip(args, r) if y[1][0] != "llegó"][:a.fallas]:
+        for (_, p, c, *_), x in [y for y in zip(args, r) if y[1][0] != "llegó"][:a.fallas]:
             print("   ", x[0], "punto", p.round(3).tolist(), f"cierre {math.degrees(c):.0f}°, en t, x, y, z, incl, giro, alcance:", x[4])
 
 

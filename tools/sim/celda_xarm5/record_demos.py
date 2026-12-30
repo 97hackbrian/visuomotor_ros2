@@ -128,9 +128,10 @@ def flange():
 
 
 def grasp():
+    """Punto de sujeción ahora: posición, hacia dónde cierran los dedos, cuaternión y eje de la parte que se toma."""
     p, o = G["_sujecion_ahora"](AMB.ep)
     w, (x, y, z) = o.GetReal(), o.GetImaginary()
-    return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w)
+    return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w), np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)])
 
 
 def order(q, close):
@@ -139,7 +140,7 @@ def order(q, close):
     bridge.grip(close)
     if S["rec"]:
         orders.append((sim_time(), *q[:3], *quat_of(q), -0.01 if close else 0.0))
-        p, _, o = grasp()
+        p, _, o, _ = grasp()
         grasps.append((sim_time(), *p, *o))
     frame()
 
@@ -177,10 +178,18 @@ def pick(i, attempt=0):
             xy, turn = [0.48 + 0.18 * u[0], -0.22 + 0.44 * u[1]], 60.0 * (2 * u[2] - 1)
         else:
             xy, turn = [z["x_m"][0] + (z["x_m"][1] - z["x_m"][0]) * u[0], z["y_m"][0] + (z["y_m"][1] - z["y_m"][0]) * u[1]], z["giro_deg"] * (2 * u[2] - 1)
-        q = {"semilla": seed, "escenario": a.escenario, "nivel": None if a.nivel < 0 else a.nivel, "herramienta": TOOLS[i % len(TOOLS)],
+        tool = TOOLS[i % len(TOOLS)]
+        info = next(v for k, v in AMB.c["herramientas"].items() if k.split("/")[-1] == tool)
+        only, near = info.get("giro_robot_deg"), info.get("x_min_m")
+        if near:
+            xy[0] = max(z["x_m"][0], near) + (z["x_m"][1] - max(z["x_m"][0], near)) * u[0]
+        if only:                                                          # solo se puede tomar de un lado: giro respecto de la línea que va del robot a la herramienta
+            turn = math.degrees(math.atan2(xy[1], xy[0])) + only[0] + only[1] * (2 * u[2] - 1)
+            turn = (turn + 180) % 360 - 180
+        q = {"semilla": seed, "escenario": a.escenario, "nivel": None if a.nivel < 0 else a.nivel, "herramienta": tool,
              "xy": [round(v, 4) for v in xy], "giro": round(turn, 2), "elevacion": 0.104 if halton(i + 1, 7) < a.elevada else 0.0}
         s = G["_prever_sujecion"](G["_episodio"](q["semilla"], q["escenario"], q["nivel"], herramienta=q["herramienta"], xy=q["xy"], giro=q["giro"], elevacion=q["elevacion"]))
-        if bridge.reachable(E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]))):
+        if bridge.reachable(E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"])):
             return q, k
         u = rng.uniform(size=3)
     raise RuntimeError(f"demostración {i}: 40 posiciones seguidas fuera del alcance")
@@ -218,16 +227,16 @@ def demo(i, attempt):
         order(cmd, False)
     t0, done = sim_time(), False
     while not done and sim_time() - t0 < P["aproximacion_max_s"] and not BOX.err:
-        p, close, _ = grasp()
-        cmd, done = expert.step(cmd, E.make_goal(p, close, cmd[4]), p)
+        p, close, _, axis = grasp()
+        cmd, done = expert.step(cmd, E.make_goal(p, close, cmd[4], axis), p)
         order(cmd, False)
     r.update(aproximacion_s=round(sim_time() - t0, 2), empuje_mm=round(1000 * float(np.linalg.norm(grasp()[0] - p0)), 2), error_caja=BOX.err)
     if done:
         for _ in range(int(P["antes_de_cerrar_s"] * FPS)):
             order(cmd, False)
-        p, close, _ = grasp()
-        f, goal = flange(), E.make_goal(p, close, cmd[4])
-        r.update(error_xy_mm=round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), error_giro_deg=round(math.degrees(f[4] - goal[4]), 2))
+        p, close, _, axis = grasp()
+        f, goal = flange(), E.make_goal(p, close, cmd[4], axis)
+        r.update(error_xy_mm=round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), inclinacion_deg=round(math.degrees(goal[3]), 1), error_giro_deg=round((math.degrees(f[4] - goal[4]) + 180) % 360 - 180, 2))
         t_close = sim_time()
         for _ in range(int((P["cierre_s"] + P["quieto_final_s"]) * FPS)):
             order(cmd, True)

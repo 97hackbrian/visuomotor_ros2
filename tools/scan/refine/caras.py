@@ -277,6 +277,32 @@ def add_blades(F, za, zb, lo, voxel, thickness, trunc=0.003):
     return np.minimum(F, np.clip(sheet, -1, 1)), t, R
 
 
+def even_outline(F, G, thickness, sigma_mm=1.6, slim_mm=3.5):
+    """Contorno parejo, como el de la hoz: la cámara mezcla la herramienta con el fondo en los bordes y los deja dentados, 1 mm para cada lado cada 3–5 mm.
+
+    El borde en planta es el del sólido (las dos caras juntas), suavizado; lo angosto (puntas, a menos de ``slim_mm`` del borde) queda como está, porque
+    se acortaría. Lo que sobra se corta y lo que falta se completa con una lámina en el plano medio."""
+    signed = lambda m: (cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5) - cv2.distanceTransform(1 - m.astype(np.uint8), cv2.DIST_L2, 5)) * G.v
+    plan = cv2.morphologyEx((F < 0).any(2).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    sd = signed(plan)
+    core = cv2.dilate((cv2.distanceTransform(plan, cv2.DIST_L2, 5) * G.v > slim_mm / 1000).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(0.009 / G.v) + 1,) * 2))
+    k = cv2.GaussianBlur(core.astype(np.float32), (0, 0), 0.002 / G.v)
+    even = k * cv2.GaussianBlur(sd.astype(np.float32), (0, 0), sigma_mm / 1000 / G.v) + (1 - k) * cv2.GaussianBlur(sd.astype(np.float32), (0, 0), 0.0006 / G.v)
+    z = G.lo[2] + np.arange(F.shape[2]) * G.v
+    inside = F < 0
+    top, bot = z[inside.argmax(2)], z[len(z) - 1 - inside[:, :, ::-1].argmax(2)]
+    val, w = np.where(plan > 0, (top + bot) / 2, 0).astype(np.float32), (plan > 0).astype(np.float32)
+    mid = cv2.GaussianBlur(val, (0, 0), 0.0015 / G.v) / np.maximum(cv2.GaussianBlur(w, (0, 0), 0.0015 / G.v), 1e-6)
+    t = np.where(plan > 0, bot - top, 0).astype(np.float32)
+    t = np.clip(0.8 * cv2.GaussianBlur(t, (0, 0), 0.0015 / G.v) / np.maximum(cv2.GaussianBlur(w, (0, 0), 0.0015 / G.v), 1e-6), thickness if np.isscalar(thickness) else thickness, None)
+    half = np.clip(0.0004 + 0.7 * even, 0, t / 2)
+    sheet = np.maximum(np.abs(z[None, None] - mid[..., None]) - half[..., None], -even[..., None]) / 0.003
+    miss = ((even > 0) & (sd < 0.0008))[..., None]                           # solo junto al borde
+    F = np.where(miss, np.minimum(F, np.clip(sheet, -1, 1)), F)
+    print(f"contorno: se corta {1e6 * G.v ** 2 * ((sd > 0) & (even < 0)).sum():.0f} mm² y se completan {1e6 * G.v ** 2 * ((sd < 0) & (even > 0)).sum():.0f}, de {1e6 * G.v ** 2 * plan.sum():.0f}", flush=True)
+    return np.maximum(F, np.clip(-even[..., None] / 0.003, -1, 1)).astype(np.float32)
+
+
 def load_views(d, T_A, max_px=0.9, max_adv=0.8, sunk=(0.0, 0.0), col=None):
     """Tomas de una pasada corregida para ``fuse_face``: pose de la cámara de profundidad en la grilla, profundidad con su escala, y la placa de la pieza tapada.
 
@@ -340,6 +366,7 @@ def main():
     ap.add_argument("--hoja-mm", type=float, nargs="+", help="espesor de lo delgado, con calibre: uno solo, o el de lo oscuro y el del metal claro; 0 = no tocarlo. "
                     "Por defecto, hoja_mm de herramientas.yaml")
     ap.add_argument("--piso-mm", type=float, default=4.0, help="herramienta parada: alto sobre el tablero que se da por base (la hoja y su ruido)")
+    ap.add_argument("--borde-crudo", action="store_true", help="no emparejar el contorno")
     ap.add_argument("--hundido-mm", type=float, nargs=2, help="lo que la profundidad hunde el color parejo y el resto; por defecto, hundido_mm de herramientas.yaml")
     ap.add_argument("--margen", type=float, default=0.012, help="m que se dejan alrededor de la herramienta")
     ap.add_argument("--out", type=Path, help="malla PLY en el marco de la primera pasada; por defecto, <herramienta>/malla_caras.ply")
@@ -401,6 +428,8 @@ def main():
             t_mm = hoja[0] + (hoja[1] - hoja[0]) * cv2.GaussianBlur(k, (0, 0), 0.0008 / a.voxel)
             print(f"metal claro en el {100 * k.sum() / np.isfinite(np.fmax(za, zb)).sum():.0f} % de la planta, con {hoja[1]:g} mm; lo oscuro, con {hoja[0]:g}", flush=True)
         F, th, R = add_blades(F, za, zb, G.lo, a.voxel, t_mm / 1000, a.trunc)
+        if not a.borde_crudo:
+            F = even_outline(biggest(F), G, t_mm / 1000)
         F[[0, -1]], F[:, [0, -1]], F[:, :, [0, -1]] = 1, 1, 1
     V, T = surface_nets(biggest(F), G.lo, a.voxel)
     out = a.out or a.tool / "malla_caras.ply"

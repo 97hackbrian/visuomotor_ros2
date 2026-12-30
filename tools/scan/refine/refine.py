@@ -74,6 +74,7 @@ class Pasada:
         if (c / "extrinseca.json").exists():
             self.T_cd = np.array(json.loads((c / "extrinseca.json").read_text())["T_color_profundidad"])
         self.contorno = None                                     # herramienta de un solo color (contorno.huecos): solo esos píxeles pintan
+        self.contorno_pieza = None                               # donde estuvo pegada la pieza de unión, solo pinta el color de la parte a la que iba pegada
         self.frames = json.loads(((c if self.corregida else d) / "frames.json").read_text())
         self.markers = marker_poses(d)
         self.T_A = np.eye(4)                                     # tablero de esta pasada -> tablero de la primera
@@ -99,13 +100,13 @@ class Pasada:
         return np.clip(rgb[..., ::-1] + 0.5, 0, 255).astype(np.uint8)
 
 
-    def color_valido(self, i):
-        """1 donde la foto puede pintar la herramienta."""
+    def color_valido(self, i, pieza=False):
+        """1 donde la foto puede pintar la herramienta (con ``pieza``, donde estuvo pegada la pieza de unión)."""
         c = self.color_crudo(i)
-        if not self.contorno:
+        if not (self.contorno or pieza):
             return np.ones(c.shape[:2], np.float32)
         paper = np.array(self.meta["camara"].get("papel_bgr", [200] * 3), float)
-        return cv2.erode(color_mask(c, paper, self.contorno), np.ones((3, 3), np.uint8)).astype(np.float32)
+        return cv2.erode(color_mask(c, paper, self.contorno_pieza if pieza else self.contorno), np.ones((3, 3), np.uint8)).astype(np.float32)
 
 
 def plate_box(T_board_marker, plate_mm, thick, margin):
@@ -446,6 +447,11 @@ def textura(mesh, views, T_tool_A, size, max_views):
     acc = torch.zeros(len(X), 3, device=DEV)
     wsum = torch.zeros(len(X), device=DEV)
     cvw = [(p, fr) for p, fr in views if not p.solo_forma]
+    zona = np.zeros(len(X), bool)                                 # a menos de 14 mm de la placa de la pieza de unión: ahí hay cinta, masilla o su marca
+    for p in {id(p): p for p, _ in cvw}.values():
+        for T, _, _ in p.markers.values() if p.contorno_pieza else ():
+            zona |= in_box(X, plate_box(T_tool_A @ p.T_A @ T, 47.0, 0.004, 0.014))
+    zona_t = torch.tensor(zona, device=DEV)
     for p, fr in cvw[:: max(1, len(cvw) // max_views)]:
         T_cam_tool = np.linalg.inv(T_tool_A @ p.T_A @ np.array(fr["T_board_cam"]))
         Kd = K_of(p.Kd)
@@ -474,10 +480,11 @@ def textura(mesh, views, T_tool_A, size, max_views):
         cosang = ((Ng @ T[:3, :3].T) * view).sum(1).abs()
         ok &= cosang > 0.3
         rgb = cv2.cvtColor(p.color(fr["i"]), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
-        img = torch.tensor(np.dstack([rgb, p.color_valido(fr["i"])]), device=DEV).permute(2, 0, 1)[None]
+        v2 = p.color_valido(fr["i"], pieza=True) if zona.any() else np.ones(rgb.shape[:2], np.float32)
+        img = torch.tensor(np.dstack([rgb, p.color_valido(fr["i"]), v2]), device=DEV).permute(2, 0, 1)[None]
         grid = torch.stack([uc / (Kc["w"] - 1) * 2 - 1, vc / (Kc["h"] - 1) * 2 - 1], -1)[None, None]
         col = torch.nn.functional.grid_sample(img, grid, align_corners=True)[0, :, 0].T
-        ok &= col[:, 3] > 0.99
+        ok &= (col[:, 3] > 0.99) & (~zona_t | (col[:, 4] > 0.99))
         col = col[:, :3]
         w = torch.where(ok, cosang ** 4 / z ** 2, torch.zeros_like(z))
         acc += w[:, None] * col
@@ -503,6 +510,12 @@ def textura(mesh, views, T_tool_A, size, max_views):
         src = np.nonzero(have)[0][:: max(1, int(have.sum()) // 400000)]
         near = src[cKDTree(X[src]).query(X[left], workers=6)[1]]
         tex[ty[left], tx[left]] = tex[ty[near], tx[near]]
+    # todo lo demás, con el color pintado más cercano: visto de lejos, el simulador promedia texeles vecinos y el fondo negro dejaba líneas oscuras entre parches
+    filled[ty, tx] = 1
+    lab = cv2.distanceTransformWithLabels((filled == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[1]
+    fuente = np.zeros((lab.max() + 1, 3), np.float32)
+    fuente[lab[filled > 0]] = tex[filled > 0]
+    tex = np.where(filled[..., None] > 0, tex, fuente[lab])
     tex8 = (np.clip(tex, 0, 1) * 255).astype(np.uint8)
     have = (wsum > 0).cpu().numpy()
     cobertura = float(have.mean())
@@ -559,7 +572,7 @@ def escribir_usd(out, Vv, Fv, UV, Nv, Vc, Fc, grasp, masa_kg, com, nombre):
         q = grasp["quat_wxyz"]
         g.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(q[0], Gf.Vec3d(*q[1:])))
         g.GetPrim().SetCustomDataByKey("ancho_m", float(grasp["ancho_m"]))
-        g.GetPrim().SetCustomDataByKey("ejes", "x = cierre de los dedos, z = arriba de la herramienta")
+        g.GetPrim().SetCustomDataByKey("ejes", "x = cierre de los dedos, y = eje de la parte que se toma, z = hacia donde se retira la garra")
     st.GetRootLayer().Save()
     # herramienta.usda: el modelo como cuerpo rígido con la masa medida
     s2 = Usd.Stage.CreateNew(str(out / "herramienta.usda"))
@@ -643,9 +656,9 @@ def main():
     recorte = a.z_tablero_mm / 1000 if pasadas[0].corregida and ajustes.get("sin_taco") else None
     if recorte:
         a.roi = (*a.roi[:5], 0.02)
-    if ajustes.get("contorno", {}).get("huecos"):
-        for p in pasadas:
-            p.contorno = ajustes["contorno"]
+    for p in pasadas:
+        p.contorno = ajustes["contorno"] if ajustes.get("contorno", {}).get("huecos") else None
+        p.contorno_pieza = ajustes.get("contorno")
     rep = {"pasadas": [p.d.name for p in pasadas], "rutas_pasadas": [str(p.d) for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000,
            "volumen_trabajo_m": [round(float(v), 3) for v in a.roi], "z_tablero_mm": a.z_tablero_mm}
     print(f"[refinado] {len(pasadas)} pasadas: {rep['pasadas']}", flush=True)
@@ -726,6 +739,10 @@ def main():
         x = M[:3, :3] @ np.array(g["eje_cierre"])
         z = np.array([0, 0, 1.0]) - x[2] * x
         z = z / np.linalg.norm(z) if np.linalg.norm(z) > 1e-6 else np.array([0, 0, 1.0])
+        if g.get("eje_parte"):                                   # la parte está parada: z = hacia donde se retira la garra, perpendicular a ella
+            y = M[:3, :3] @ np.array(g["eje_parte"])
+            z = np.cross(x, y * math.copysign(1, y[2]))
+            z /= np.linalg.norm(z)
         x = x - (x @ z) * z
         x /= np.linalg.norm(x)
         grasp = {"centro": c.tolist(), "quat_wxyz": quat_wxyz(np.stack([x, np.cross(z, x), z], 1)), "ancho_m": g["ancho_m"], "pasada": origen,

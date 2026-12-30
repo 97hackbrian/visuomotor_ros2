@@ -173,15 +173,17 @@ def _lleva(e):
 
 
 def _prever_sujecion(e):
-    """Dónde quedará el punto de sujeción, sin mover nada: en link_base, hacia dónde cierran los dedos (da igual sumar 180) y ancho."""
+    """Dónde quedará el punto de sujeción, sin mover nada: en link_base, hacia dónde cierran los dedos (da igual sumar 180), eje de la parte que se toma y ancho."""
     if not e.herramienta:
         return None
     b = _AMB.c["herramientas"][e.herramienta]
     a = math.radians(e.pose_giro)
     gx, gy, gz = b["agarre"]
     q = _lleva(e)([e.pose_xy[0] + gx * math.cos(a) - gy * math.sin(a), e.pose_xy[1] + gx * math.sin(a) + gy * math.cos(a)])
+    g, (ex, ey, ez) = a + math.radians(e.giro_mesa), b["eje"]
     return {"xyz_m": [round(float(v), 4) for v in (*q, b["pos"][2] + gz + e.elevacion - _AMB.c["base_z"])],
-            "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2), "ancho_m": round(b["ancho_m"], 4)}
+            "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2), "ancho_m": round(b["ancho_m"], 4),
+            "eje": [round(v, 4) for v in (ex * math.cos(g) - ey * math.sin(g), ex * math.sin(g) + ey * math.cos(g), ez)]}
 
 
 def _objetos(e):
@@ -371,14 +373,13 @@ def _continuo(e, t):
 
 
 def _sujecion_ahora(e):
-    """Dónde está AHORA el punto de sujeción (la herramienta puede moverse): posición en link_base y cuaternión. x = hacia donde cierran los dedos."""
+    """Dónde está AHORA el punto de sujeción (la herramienta puede moverse): posición en link_base y cuaternión. x = hacia donde cierran los dedos; y = eje de la parte."""
     c = _cuerpos()[e.herramienta]
     p, q = (np.asarray(v.numpy() if hasattr(v, "numpy") else v, float)[0] for v in c.get_world_poses())
     b = _AMB.c["herramientas"][e.herramienta]
-    h = math.radians(b["cierre_deg"]) / 2
     r = Gf.Rotation(Gf.Quatd(*q.tolist()))
     p = Gf.Vec3d(*p.tolist()) + r.TransformDir(Gf.Vec3d(*b["agarre"]))
-    o = Gf.Quatd(*q.tolist()) * Gf.Quatd(math.cos(h), 0, 0, math.sin(h))
+    o = Gf.Quatd(*q.tolist()) * Gf.Quatd(*b["cuat"])
     return (p[0], p[1], p[2] - _AMB.c["base_z"]), o
 
 
