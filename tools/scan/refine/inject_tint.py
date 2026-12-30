@@ -22,6 +22,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("src")
 ap.add_argument("dst")
 ap.add_argument("--coef", default="")
+ap.add_argument("--rojo", type=float, default=0.955, help="tinte fijo del rojo sobre la ganancia (R/G del mantel)")
 a = ap.parse_args()
 src, dst = Path(a.src), Path(a.dst)
 dst.mkdir(parents=True, exist_ok=False)
@@ -33,9 +34,10 @@ for d in sorted(p.parent for p in src.glob("*/frames.json")):
     xs, ys = np.meshgrid((np.arange(k["w"]) - k["cx"]) / k["fx"], (np.arange(k["h"]) - k["cy"]) / k["fy"])
     u, v = uv_of(xs, ys)
     if a.coef:
-        C = np.array(json.loads(Path(a.coef).read_text())["coef_rgb"])
-        g = base(u, v) @ C.T
-        g = g / g.reshape(-1, 3).mean(0).mean()
+        J = json.loads(Path(a.coef).read_text())
+        C = np.array(J.get("ganancia_coef_rgb", J.get("coef_rgb")))
+        g = base(np.clip(u, -0.8, 0.8), np.clip(v, -0.6, 0.6)) @ C.T     # válido solo en la imagen de 640 x 480: sin extrapolar
+        g[..., 0] *= a.rojo
     else:
         r2 = u * u + v * v
         g = np.stack([0.85 + 0.35 * r2, 1.0 - 0.05 * r2, 0.95 + 0.25 * r2], -1)

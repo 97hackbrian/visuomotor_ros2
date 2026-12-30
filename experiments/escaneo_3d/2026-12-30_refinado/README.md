@@ -79,7 +79,16 @@ contra el refinado de las fotos sin tinte.
 
 - **Ajuste:** residuo del blanco 0,8 %; el tablero cubrió el 81 % de la imagen.
 - **Sin tinte:** el ajuste sale neutro (R/G 1,00 en el centro y en los bordes).
-- **Falta:** repetir la prueba con los coeficientes reales (`camara_real.json`, `inject_tint.py --coef`).
+
+**Con los coeficientes reales de la D435i** (302 fotos de la portátil, `inject_tint.py --coef camara_real.json`):
+- La ganancia se evalúa solo dentro de |u| ≤ 0,8 y |v| ≤ 0,6. Por encima va el tinte fijo del rojo de 0,955.
+- R/G inyectado: 0,884 en el centro y 1,03 en las esquinas.
+- El ajuste lo recupera: 0,883 en el centro y 1,015 en los bordes, con residuo 0,9 %.
+
+| | ΔE76 mediana / p95 | Δab mediana / p95 | R/G mediano (ref. 1,00) |
+|---|---|---|---|
+| Tinte real, sin corrección | 4,3 / 8,6 | 4,1 / 7,6 | 0,94 |
+| Tinte real, corregido | 0,0 / 2,4 | 0,0 / 1,4 | 1,00 |
 - **Material:** `ior` 1,2 (reflejo de 0,8 % en vez de 4 %): la foto ya trae el reflejo.
 - **Isaac:** `check_usd_isaac.py` y `capture_isaac.py` usan la curva lineal (`/rtx/post/tonemap/op = 1`), como la celda.
   `capture_isaac.py` reinicia DLSS 3 cuadros tras cada salto de cámara. En una captura de prueba de 12 vistas no se ve rastro
