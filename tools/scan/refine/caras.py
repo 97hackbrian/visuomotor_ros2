@@ -178,17 +178,44 @@ def without_block(M, cell):
     return np.where((circle > 0) & (np.nan_to_num(M) > top - 0.0025), np.nan, M)
 
 
-def median_height(passes, G):
+def clean_map(d, cell, tacos=None):
+    """Mapa de alturas de una pasada sin los tacos. En la hoz la altura no alcanza (la hoja mide 2 mm y apoya en un rollo blanco; el mango, en uno negro más bajo): dentro del
+    círculo del rollo blanco queda lo que no es blanco y sobresale 0,7 mm; dentro del negro, lo que sobresale 3,5 mm. ``tacos``: "blanco y negro" o None (un rollo, por altura)."""
+    from depth_color import top_color, top_map
+    M, cell = top_map(d, cell=cell)
+    if not tacos:
+        return without_block(M, cell), cell
+    c, h = np.nan_to_num(top_color(d, M, cell, 40), nan=128), -np.nan_to_num(M)
+
+    def disc(mask):
+        n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
+        big = np.isin(lab, [k for k in range(1, n) if st[k, 4] * cell ** 2 > 1.5e-4])
+        if not big.any():
+            return np.zeros(M.shape, bool), 0.0
+        (x, y), r = cv2.minEnclosingCircle(np.argwhere(big)[:, ::-1].astype(np.float32))
+        print(f"  rollo de {1000 * np.median(h[big]):.1f} mm de alto, radio {1000 * r * cell:.1f} mm", flush=True)
+        return cv2.circle(np.zeros(M.shape, np.uint8), (int(round(x)), int(round(y))), int(np.ceil(r + 0.0015 / cell)), 1, -1) > 0, float(np.median(h[big]))
+    seen = np.isfinite(M)
+    W, hw = disc(seen & (c[..., 2] > 185) & (c[..., 1] < 60) & (h < 0.027))
+    B, hb = disc(seen & (c[..., 2] < 75) & (h < 0.0235))
+    keep = seen & ~(W & ((c[..., 2] > 185) | (h < hw + 0.0007))) & ~(B & (h < hb + 0.0035))
+    keep = cv2.morphologyEx(keep.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(keep)
+    keep = np.isin(lab, [k for k in range(1, n) if st[k, 4] * cell ** 2 > 3e-5]).astype(np.uint8)          # sin migajas del borde del rollo
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(keep, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)))
+    return np.where((lab == 1 + st[1:, 4].argmax()) & (keep > 0), M, np.nan), cell
+
+
+def median_height(passes, G, tacos=None):
     """Altura de una cara en cada columna de la grilla, con la mediana de las tomas de arriba (depth_color.top_map) en vez del promedio de la TSDF: en una hoja de 6 mm
     unas pocas tomas ven el tablero por el borde y el promedio la borra; la mediana no. ``passes``: [(carpeta, pose en la grilla)]."""
     import sys
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "capture"))
-    from depth_color import AREA, top_map
+    from depth_color import AREA
     P = []
     for d, T in passes:
-        M, cell = top_map(d, cell=G.v)
-        M = without_block(M, cell)
+        M, cell = clean_map(d, G.v, tacos)
         i, j = np.nonzero(np.isfinite(M))
         P.append(np.c_[AREA[0][0] + (i + 0.5) * cell, AREA[0][1] + (j + 0.5) * cell, M[i, j]] @ T[:3, :3].T + T[:3, 3])
     P = (np.concatenate(P) - G.lo) / G.v
@@ -353,7 +380,7 @@ def main():
     # tamaño: donde las dos caras ven algo sobre el tablero, con una grilla gruesa
     G = Grid((-0.06, -0.06, -0.10), (0.40, 0.33, -0.008), 0.002)
     maps = [[(a.tool / n, np.array(u["T"][n])) for n, _ in g] for g in faces]
-    H = [median_height(m, G) for m in maps]
+    H = [median_height(m, G, conf.get("tacos")) for m in maps]
     th = H[1] - H[0]
     n, lab, st, _ = cv2.connectedComponentsWithStats((np.isfinite(th) & (np.nan_to_num(th) > -0.022)).astype(np.uint8))
     R = lab == 1 + st[1:, 4].argmax()                                        # generoso: el recorte fino lo hace la grilla fina
@@ -367,7 +394,7 @@ def main():
     F = solid(D, G)
     hoja = a.hoja_mm or conf.get("hoja_mm", [0.0])
     if hoja[0]:
-        za, zb = [median_height(m, G) for m in maps]
+        za, zb = [median_height(m, G, conf.get("tacos")) for m in maps]
         t_mm = hoja[0]
         if len(hoja) > 1 and hoja[1] != hoja[0]:                             # una hoja oscura delgada y un gancho claro grueso: cada uno con lo suyo
             k = light_metal(maps[0], G, np.where(np.isfinite(za), za, zb)).astype(np.float32)

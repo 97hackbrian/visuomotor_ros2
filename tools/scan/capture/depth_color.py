@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 CELL, NX, NY, FAR = 0.0008, 412, 337, 0.37                                  # celda y tamaño del mapa (m), distancia típica
-AREA = np.array([-0.06, -0.06]), np.array([0.40, 0.33])                     # zona de la mesa de los mapas de altura, en el tablero (m): una herramienta larga se sale de él
+AREA = np.array([-0.08, -0.10]), np.array([0.40, 0.35])                     # zona de la mesa de los mapas de altura, en el tablero (m): una herramienta larga se sale de él
 
 
 def color_mask(im, paper, c):
@@ -124,6 +124,27 @@ def top_map(d, cell=0.0006, el_min=38):
     M, ok = np.full(nx * ny, np.nan), m >= max(4, 0.12 * n)
     M[a[ok]] = P[o, 2][(i + m // 2)[ok]]
     return M.reshape(nx, ny), cell
+
+
+def top_color(d, M, cell, n=24):
+    """Color (HSV, papel neutro) de cada celda de un mapa de alturas: mediana en las ``n`` fotos más de arriba de la pasada."""
+    import json
+    c, (i, j) = d / "correccion", np.nonzero(np.isfinite(M))
+    l, paper = json.loads((c / "lente.json").read_text()), np.array(json.loads((d / "meta.json").read_text())["camara"].get("papel_bgr", [200] * 3), float)
+    P, S = np.c_[AREA[0][0] + (i + 0.5) * cell, AREA[0][1] + (j + 0.5) * cell, M[i, j]], []
+    fr = [f for f in json.loads((c / "frames.json").read_text()) if f["error_px"] < 0.8]
+    fr.sort(key=lambda f: np.linalg.norm(np.array(f["T_board_cam"])[:2, 3] - P[:, :2].mean(0)) / -f["T_board_cam"][2][3])
+    for f in fr[:n]:
+        T = np.linalg.inv(np.array(f["T_board_cam"]))
+        u = cv2.projectPoints(P.reshape(-1, 1, 3), cv2.Rodrigues(T[:3, :3])[0], T[:3, 3], np.array(l["K"]), np.array(l["D"]))[0].reshape(-1, 2)
+        im = cv2.cvtColor(np.clip(cv2.GaussianBlur(cv2.imread(str(d / "color" / f"{f['i']:05d}.png")), (3, 3), 0) * (200 / paper), 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV)
+        ok = ((u > 1) & (u < [im.shape[1] - 2, im.shape[0] - 2])).all(1)
+        u, s = np.round(np.where(ok[:, None], u, 1)).astype(int), np.full((len(P), 3), np.nan, np.float32)
+        s[ok] = im[u[ok, 1], u[ok, 0]]
+        S.append(s)
+    out = np.full((*M.shape, 3), np.nan, np.float32)
+    out[i, j] = np.nanmedian(np.stack(S), 0)
+    return out
 
 
 def block_top(M):
