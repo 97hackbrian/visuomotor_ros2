@@ -25,10 +25,10 @@
     `docs/escaneo_3d/README.md`. Probado solo con datos sintéticos: falta la cámara real.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
-  - **Siguiente:** escaneo → poner las 5 herramientas en la celda → `grabar.sh` (615 demostraciones por hora en la portátil, con la hora de la simulación;
-    `experiments/celda_xarm5/2026-12-30_grabador/`) → `build_sim_dataset.py`. Todavía no hay datos ni entrenamiento, solo ensayos con la tijera provisoria.
+  - **Siguiente:** escaneo → 5 herramientas en la celda → `grabar.sh` (por hora: ~615 en la portátil con 2 simuladores, ~640 en el escritorio con 3;
+    `experiments/celda_xarm5/2026-12-30_grabador/`) → `build_sim_dataset.py` → `build_geometry_targets.py`. Aún sin datos ni entrenamiento, solo ensayos.
   - **Puente (2026-12-30):** al armar con algo agarrado ignoraba la orden de abrir el gripper. Corregido; llevarlo a la Jetson.
-  - Reparto: la portátil lleva el mundo de la celda y el grabador; el escritorio, el refinado del escaneo. CAD, fotos y renders del acople en `misc/`
+  - Reparto: la portátil lleva el mundo de la celda, el grabador y los push a GitHub; el escritorio, el refinado del escaneo. CAD, fotos y renders en `misc/`
     (privado, nunca a git). Respaldo del mundo anterior: `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
@@ -116,7 +116,7 @@
 - **Agentes (2026-11-29):** el principal razona, decide, revisa, valida y hace git (Opus); delega la exploración en
   `lector` (Haiku) y la programación en `programador` (Sonnet, prueba en el contenedor y no hace git), definidos en
   `.claude/agents/`.
-- **Git:** commit y push directo a `main`; una rama solo para resolver merges. Git solo en el host, nunca en el contenedor.
+- **Git:** solo en el host. Commit y push a `main` desde la portátil, también de lo del escritorio, sin preguntar cada vez (2026-12-30); diapositivas, no.
 - **Sin atribución a IA (2026-11-29):** nada de `Co-Authored-By`, "Generated with…" ni nombres de modelos como autor
   en commits, PRs, documentación ni LaTeX/PDF; en Claude Code, `attribution` vacío en `.claude/settings.json`.
 - **Datos:** lo que no se usa o es de prueba se borra, pero dejando registro (informe, conocimiento y memoria); antes de
