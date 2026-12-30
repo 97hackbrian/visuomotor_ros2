@@ -665,10 +665,10 @@ def main():
     json.dump({"T_herramienta_tableroA": T_tool_A.tolist(), **{f"T_tableroA_{p.d.name}": p.T_A.tolist() for p in pasadas}},
               open(out / "marcos.json", "w"), indent=1)
 
-    # punto de sujeción (el primero que se marcó), al marco de la herramienta
+    # punto de sujeción (de la primera pasada que lo tenga, el último que se marcó: repetir [G] corrige), al marco de la herramienta
     grasp = None
     for p in pasadas:
-        for g in p.meta.get("puntos_sujecion", []):
+        for g in p.meta.get("puntos_sujecion", [])[-1:]:
             M = T_tool_A @ p.T_A
             c = M[:3, :3] @ np.array(g["centro_m"]) + M[:3, 3]
             x = M[:3, :3] @ np.array(g["eje_cierre"])

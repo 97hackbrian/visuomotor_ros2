@@ -21,17 +21,10 @@ import numpy as np
 import torch
 import yaml
 
+from depth_color import color_mask
+
 HERE = Path(__file__).resolve().parent
 S, NRAY, FAR = 0.5, 64, 30.0                                                 # escala de las siluetas, bordes por foto, "sin dato" (mm)
-
-
-def color_mask(im, paper, c):
-    """Silueta de la parte de color ``c`` (tono de OpenCV 0–179; si el primero es mayor que el segundo, da la vuelta por 0), con el papel llevado a neutro."""
-    hsv = cv2.cvtColor(np.clip(im * (200.0 / paper), 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV)
-    h, (a, b) = hsv[..., 0], c["tono"]
-    m = ((h >= a) & (h <= b) if a <= b else (h >= a) | (h <= b)) & (hsv[..., 1] >= c["saturacion"]) & (hsv[..., 2] >= c["valor"])
-    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
-    return cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
 
 
 def load_pass(d: Path, col, max_px=0.9):
@@ -56,14 +49,19 @@ def load_pass(d: Path, col, max_px=0.9):
         P = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], -1) @ (T @ X)[:3, :3].T + (T @ X)[:3, 3]
         above = ((z > 0) & (P[..., 2] < -0.012) & (P[..., 2] > -0.40) & (np.abs(P[..., 0] - 0.162) < 0.20) & (np.abs(P[..., 1] - 0.126) < 0.17)).astype(np.uint8)
         above = cv2.dilate(cv2.morphologyEx(above, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), np.ones((17, 17), np.uint8))                 # solo lo que sobresale del tablero
+        if col.get("huecos"):                                                # la profundidad no ve bien una jaula: vale todo el volumen sobre el tablero
+            lo, hi = col["alto_m"]
+            q = (np.array([[a, b, -h] for a in (-0.01, 0.335) for b in (-0.03, 0.285) for h in (lo, hi)]) - T[:3, 3]) @ T[:3, :3]
+            above = np.zeros((H, W), np.uint8)
+            cv2.fillConvexPoly(above, np.round(cv2.convexHull((q[:, :2] / q[:, 2:] * [K[0, 0], K[1, 1]] + [K[0, 2], K[1, 2]]).astype(np.float32))).astype(np.int32), 1)
         m = color_mask(im, paper, col) & above
         n, lab, st, _ = cv2.connectedComponentsWithStats(m)
         big = [j for j in range(1, n) if st[j, 4] > 600]
         if not big or any(st[j, 0] < 4 or st[j, 1] < 4 or st[j, 0] + st[j, 2] > W - 4 or st[j, 1] + st[j, 3] > H - 4 for j in big):
             continue                                                                                                              # se sale de la foto
-        cs, _ = cv2.findContours(np.isin(lab, big).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-        m = np.zeros((H, W), np.uint8)
-        cv2.drawContours(m, cs, -1, 1, -1)
+        solid = np.isin(lab, big).astype(np.uint8)
+        cs, _ = cv2.findContours(solid, cv2.RETR_CCOMP if col.get("huecos") else cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        m = solid if col.get("huecos") else cv2.drawContours(np.zeros((H, W), np.uint8), cs, -1, 1, -1)
         Ti = np.linalg.inv(T)
         hide = np.zeros((H, W), np.uint8)                                                                                         # la placa tapa: ahí no se sabe
         for M in plates:
@@ -78,7 +76,7 @@ def load_pass(d: Path, col, max_px=0.9):
         out_n = cv2.dilate(m, np.ones((9, 9), np.uint8)) - m
         far = (z > 0) & (P[..., 2] > -0.010)
         good = cv2.dilate((out_n & far).astype(np.uint8), np.ones((7, 7), np.uint8))
-        e = e[(good[e[:, 1], e[:, 0]] > 0) & (hide[e[:, 1], e[:, 0]] == 0)]
+        e = e[((good[e[:, 1], e[:, 0]] > 0) | bool(col.get("huecos"))) & (hide[e[:, 1], e[:, 0]] == 0)]
         if len(e) < NRAY:
             continue
         w = T[:3, 3] - [0.162, 0.126, -0.05]
@@ -118,15 +116,15 @@ def rough(A, B):
 
 
 class Solver:
-    def __init__(self, passes, K, size, mid_z, dev="cuda"):
-        self.dev, (self.W, self.H), self.mid = dev, size, mid_z
+    def __init__(self, passes, K, size, mid_z, half_z=0.030, dev="cuda"):
+        self.dev, (self.W, self.H), self.mid, self.half, self.nt = dev, size, mid_z, half_z, max(48, int(half_z / 0.0006))
         t = lambda x: torch.tensor(np.asarray(x), dtype=torch.float32, device=dev)
         V = [(k, v) for k, p in enumerate(passes) for v in p]
         self.P = torch.tensor([k for k, _ in V], device=dev)
         self.own, self.sd, self.dep, self.c, self.K = t([v["T"] for _, v in V]), t([v["sd"] for _, v in V])[:, None], t([v["dep"] for _, v in V])[:, None], t([v["c"] for _, v in V]), t(K)
 
     @torch.no_grad()
-    def coherence(self, T, use, nt=48, blame=False, rays=None):
+    def coherence(self, T, use, blame=False, rays=None):
         """``T``: pose de cada pasada en el marco común. Para cada borde de las fotos ``rays`` (por defecto, ``use``), contra las siluetas de ``use``: lo más adentro (mm) que puede estar un punto de su rayo en todas las
         siluetas a la vez (se toleran las 2 peores fotos, o el 3 %). 0 = calza; negativo = no cabe. ``blame``: además, cuánto contradice cada foto a las demás."""
         dev, K, W, H = self.dev, self.K, self.W, self.H
@@ -137,7 +135,7 @@ class Solver:
         O = self.own[idx]
         rz = (r @ O[:, 2, :3, None])[..., 0]
         mid = self.mid[self.P[idx].cpu()].to(dev)[:, None]
-        tc, half = ((mid - O[:, 2, 3, None]) / rz).reshape(-1), (0.030 / rz.abs()).clamp(max=0.09).reshape(-1)
+        tc, half = ((mid - O[:, 2, 3, None]) / rz).reshape(-1), (self.half / rz.abs()).clamp(max=3 * self.half).reshape(-1)
         R = torch.einsum("vij,vkj->vki", own[idx][:, :3, :3], r).reshape(-1, 3)
         o = own[idx][:, None, :3, 3].expand(n, NRAY, 3).reshape(-1, 3)
         who, kk = idx[:, None].expand(n, NRAY).reshape(-1), max(3, round(0.03 * nv))
@@ -145,8 +143,9 @@ class Solver:
         def ev(t, full=False):
             m, low, every = t.shape[1], [], []
             X, w = (o[:, None] + R[:, None] * t[..., None]).reshape(-1, 3), who.repeat_interleave(t.shape[1])
-            for a in range(0, nv, 24):
-                V = test[a:a + 24]
+            step = 24 if len(X) < 700_000 else 10
+            for a in range(0, nv, step):
+                V = test[a:a + step]
                 q = torch.einsum("vij,nj->vni", inv[V][:, :3, :3], X) + inv[V][:, None, :3, 3]
                 z = q[..., 2]
                 u, v = q[..., 0] / z * K[0, 0] + K[0, 2], q[..., 1] / z * K[1, 1] + K[1, 2]
@@ -161,9 +160,9 @@ class Solver:
                 return torch.cat(every)
             return torch.kthvalue(torch.cat(low), kk, dim=0)[0].reshape(-1, m)
 
-        t = tc[:, None] + half[:, None] * torch.linspace(-1, 1, nt, device=dev)
+        t = tc[:, None] + half[:, None] * torch.linspace(-1, 1, self.nt, device=dev)
         b, j = ev(t).max(1)
-        fine = t.gather(1, j[:, None]) + (2 * half / (nt - 1))[:, None] * torch.linspace(-1, 1, 7, device=dev)
+        fine = t.gather(1, j[:, None]) + (2 * half / (self.nt - 1))[:, None] * torch.linspace(-1, 1, 7, device=dev)
         b2, j2 = ev(fine).max(1)
         r = torch.maximum(b, b2).cpu().numpy()
         if not blame:
@@ -223,8 +222,9 @@ def main():
         room = max(12, a.fotos - len(low))
         passes.append(low[:a.fotos] + [high[i] for i in np.unique(np.linspace(0, len(high) - 1, min(room, len(high))).astype(int))] if high else low)
         print(f"{d.name}: {len(v)} siluetas útiles, uso {len(passes[-1])} ({len(low)} bajas) | {time.time() - t0:.0f} s", flush=True)
-    mid = torch.tensor([-(conf[a.tool.name]["punto_de_mira_m"] - 0.018) if "contorno_z_m" not in conf[a.tool.name] else -conf[a.tool.name]["contorno_z_m"]] * len(ds), dtype=torch.float32)
-    s = Solver(passes, K, size, mid)
+    lo, hi = col.get("alto_m", (conf[a.tool.name]["punto_de_mira_m"] - 0.048, conf[a.tool.name]["punto_de_mira_m"] + 0.012))
+    mid = torch.tensor([-(lo + hi) / 2] * len(ds), dtype=torch.float32)
+    s = Solver(passes, K, size, mid, (hi - lo) / 2)
     # fuera las fotos cuya silueta no concuerda con las de su propia pasada (reflejos, color mal separado)
     eye, good = [np.eye(4)] * len(ds), torch.ones(len(s.P), dtype=torch.bool, device=s.dev)
     for k in range(len(ds)):

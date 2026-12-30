@@ -13,6 +13,17 @@ import numpy as np
 CELL, NX, NY, FAR = 0.0008, 412, 337, 0.37                                  # celda y tamaño del mapa (m), distancia típica
 
 
+def color_mask(im, paper, c):
+    """Silueta de la parte de color ``c`` (tono de OpenCV 0–179; si el primero es mayor que el segundo, da la vuelta por 0), con el papel llevado a neutro."""
+    hsv = cv2.cvtColor(np.clip(im * (200.0 / paper), 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV)
+    h, (a, b) = hsv[..., 0], c["tono"]
+    m = ((h >= a) & (h <= b) if a <= b else (h >= a) | (h <= b)) & (hsv[..., 1] >= c["saturacion"]) & (hsv[..., 2] >= c["valor"])
+    if c.get("huecos"):                                                      # jaula: los huecos son parte de la forma
+        return cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    return cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+
+
 def sample(depth_m, Kd, T, rng, n=6000, a=1.0, b=0.0):
     """Rayos y profundidades de lo que sobresale del tablero y de la hoja, lejos de los saltos. -> (T, rayos n x 3, z n)."""
     h, w = depth_m.shape

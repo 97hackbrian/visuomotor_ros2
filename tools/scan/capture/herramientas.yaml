@@ -10,5 +10,6 @@ otra:         {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.04, altura_max_m: 0
 tijera_poda:  {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.05, altura_max_m: 0.20, contorno: {nombre: mangos rojos, tono: [168, 8], saturacion: 120, valor: 45}}
 tijera_fruta: {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.05, altura_max_m: 0.20, contorno: {nombre: mangos naranjas, tono: [4, 17], saturacion: 130, valor: 60}}
 hoz:          {distancia_m: [0.30, 0.45], punto_de_mira_m: 0.05, altura_max_m: 0.20}
-recolector:   {distancia_m: [0.36, 0.52], punto_de_mira_m: 0.10, altura_max_m: 0.25}
+recolector:   {distancia_m: [0.36, 0.52], punto_de_mira_m: 0.10, altura_max_m: 0.25,
+               contorno: {nombre: todo el recolector, tono: [10, 27], saturacion: 120, valor: 60, huecos: true, alto_m: [0.02, 0.17], apoyo_m: 0.032}}
 rociador:     {distancia_m: [0.42, 0.60], punto_de_mira_m: 0.13, altura_max_m: 0.36, sin_taco: true}      # parado sobre su base, sin taco (la segunda cara, si hace falta, acostado y sin taco)
