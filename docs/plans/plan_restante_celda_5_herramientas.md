@@ -1,0 +1,44 @@
+# Lo que falta para el paper: de la celda con las cinco herramientas al robot real
+
+Estado al 2026-12-30, 20:15. La celda simulada tiene las cinco herramientas reales y el grabador está ensayado (10 de 10 en el mundo definitivo; `check_ros_flow.py` 8/8 con las
+cinco). **Decisión del usuario: las tijeras se toman por un solo mango.** **El usuario todavía no autoriza grabar demostraciones expertas, ni de prueba, ni entrenar.**
+
+## A. Ahora, en la PC de escritorio (la portátil se apaga)
+
+Ninguna de estas tareas graba demostraciones ni entrena. Orden sugerido:
+
+1. **Instalar el mundo nuevo y comprobarlo.** `git pull`, desempaquetar `celda_xarm5_2026-12-30.tar.gz` (`sha256sum -c SHA256SUMS`), sha256 del mundo `6d1a0200162f0145…`.
+   `check_ros_flow.py` con cada herramienta (8/8) y `ensayo_numerico.py` (acostadas `--alto 0.0285 0.0622 0.1373`; rociador `--alto 0.171 0.275 --inclinado 19.4 --x 0.44 0.62`).
+2. **Evaluador de políticas en la celda** (`tools/sim/celda_xarm5/evaluar_politica.py`): es la pieza que falta entre entrenar y el paper. Dentro de Isaac, sin ROS, como
+   `record_demos.py`, y con sus mismas funciones (puente simulado, caja de control, cámara, ambiente):
+   - la política corre en otro proceso (`visuomotor_core`, con los pasos DDIM, la ejecución de 3 acciones y el auto-stop de la Jetson) y recibe imagen 256 × 256 y estado 8D;
+   - posiciones fijas y registradas de antemano por herramienta, ambiente y altura de mesa, distintas de las de entrenamiento;
+   - por intento: llegó o no, error en el punto de sujeción (mm y grados), si cerró en el lugar, si la herramienta sube 4 cm, choques (C31), tiempo y señal de término; CSV e imagen final;
+   - para comprobar el evaluador antes de tener un modelo: el experto como «política perfecta» (tiene que dar ~100 %) y una política quieta (0 %). No se guardan episodios.
+3. **Diseño de la evaluación simulada** (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`): cuántos intentos por herramienta para la precisión que pide el paper (intervalo de
+   Wilson), semillas, criterio de éxito único y análisis fijado antes de ver resultados. Reusar lo del robot real (`plan_evaluacion_robot_real.md`).
+4. **Revisar el entrenamiento para la tarea nueva.** Es la primera vez que la garra se cierra: comprobar en `zarr_dataset.py`, `train.py` y la normalización que `action[7]` (cerrar) y
+   `action[8]` (término) se aprenden como dos cosas distintas, con el orden acercarse → cerrar → terminar. Pruebas con datos sintéticos. Dejar escrito el comando de entrenamiento y su
+   duración estimada en la RTX 4090.
+5. Si sobra tiempo: **recolector por simetría** (cada mitad completa a la otra) para limpiar el interior de la jaula; hacen falta sus fotos (`recolector_crudo.tar`).
+
+Los commits quedan locales y vuelven a la portátil por `git bundle`: los push salen solo de la portátil.
+
+## B. Cuando el usuario lo autorice: grabar
+
+- 500 demostraciones, 100 por herramienta, con el experto de campo; mitad mesa real y mitad exterior; 30 % con la mesa elevada.
+- Repartidas: `DESDE=0 grabar.sh demonstrations_sim_v1 250 --elevada 0.3` en la portátil y `DESDE=250 INSTANCIAS=3 grabar.sh demonstrations_sim_v1 250 --elevada 0.3` en el escritorio:
+  unos 25–30 minutos. Los números de episodio no se pisan; las carpetas se juntan por croc.
+- Antes del lote completo, una demostración de cada herramienta a la vista del usuario.
+- Estudio secundario: 100 con el PID clásico (`--experto pid`), mismas semillas.
+- Después: `build_sim_dataset.py --forward`, `build_geometry_targets.py` y copia congelada.
+
+## C. Cuando el usuario lo pida: entrenar (escritorio, RTX 4090)
+
+Un entrenamiento a la vez y con el CPU limitado (equipo inestable). La época se elige con el evaluador de A2, no con la pérdida.
+
+## D. Robot real
+
+1. Imprimir y montar el acople de 18° y la garra; calibrar cámara y brida (lo aprendido del lente y de la profundidad: `experiments/escaneo_3d/2026-12-30_cinco_herramientas/`).
+2. Llevar a la Jetson el puente nuevo (abrir la garra al armar), `xarm5_wrist_v2_params.yaml` y el modelo.
+3. Ensayos con el protocolo de `plan_evaluacion_robot_real.md`, ahora con las cinco herramientas y cierre de la garra.

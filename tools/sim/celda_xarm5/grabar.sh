@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Graba demostraciones en simulación con varios simuladores a la vez y las deja verificadas en datasets/raw_sim/<nombre>/ (fuera de git).
 #   tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500                         # 2 simuladores (portátil); las 5 herramientas se turnan
-#   INSTANCIAS=3 tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500 --elevada 0.3 --herramientas rociador,tijera
+#   INSTANCIAS=3 tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500 --elevada 0.3 --herramientas rociador,hoz
+#   DESDE=250 tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 250              # la segunda mitad de un lote de 500, en otro equipo
 # Si se corta, el mismo comando sigue donde quedó: los episodios completos no se repiten. Opciones: las de record_demos.py. Nada de ROS hace falta.
 # RAM: cada simulador usa unos 6 GB. En la portátil (31 GB), 2 como máximo; el script no arranca si no hay lugar.
 set -euo pipefail
@@ -9,6 +10,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 NAME="${1:?nombre del crudo}"; TOTAL="${2:?cantidad}"; shift 2
 N="${INSTANCIAS:-2}"
+FROM="${DESDE:-0}"                            # primer número de demostración: para repartir un lote entre dos equipos
+[[ "$FROM" =~ ^[0-9]+$ ]] || { echo "DESDE inválido: $FROM"; exit 1; }
 WORLD="${MUNDO:-celda_xarm5.usda}"            # otro mundo de la misma carpeta, para ensayos
 C="${ISAAC_CONTAINER:-$(docker ps -a --format '{{.Names}}' | grep '^isaac-sim-6.0' | head -1)}"
 HOST_ISAAC="$(cd "${ROBO_IMITATE_DIR:-$REPO/../robo_imitate}/xarm_bringup/isaac" && pwd)"
@@ -63,7 +66,7 @@ pids=()
 for k in $(seq 0 $((N - 1))); do
   docker exec "$C" bash -c "cd /isaac-sim && export OMNI_KIT_ACCEPT_EULA=YES ROS_DISTRO=jazzy RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$((80 + k)) VISUOMOTOR_GIT_COMMIT=$COMMIT \
     LD_LIBRARY_PATH=/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}; exec ./python.sh /tmp/celda/record_demos.py $BOX_ISAAC/$WORLD $BOX_ISAAC/demos_sim/$NAME \
-    --demos 0:$TOTAL --turnos --instancia $k $* > /tmp/celda/grabar_$k.log 2>&1" &
+    --demos $FROM:$((FROM + TOTAL)) --turnos --instancia $k $* > /tmp/celda/grabar_$k.log 2>&1" &
   pids+=($!)
   sleep 10
 done
