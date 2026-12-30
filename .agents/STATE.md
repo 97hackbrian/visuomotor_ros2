@@ -22,11 +22,11 @@
     reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta, pose y altura de la mesa (baja o +10,4 cm).
   - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil: `tools/scan/capture/` (hojas, `run_capture.sh pdf`; tras cada herramienta,
     `check`) y refinado en `tools/scan/refine/`. Guía: `docs/escaneo_3d/guia/`. Ensayado en simulación con las hojas reales; falta la cámara real (primero, la
-    tijera roja). Refinado de punta a punta en simulación: tijera, rociador y recolector (≤ 0,13 mm de mediana).
+    tijera roja). De punta a punta en simulación hasta el dataset: tijera, rociador y recolector. Correcciones: `experiments/celda_xarm5/2026-12-30_ensayo_herramientas_refinadas/`.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **Siguiente:** escaneo → 5 herramientas en la celda → `grabar.sh` (por hora: ~615 en la portátil con 2 simuladores, 530–640 en el escritorio con 3;
-    `experiments/celda_xarm5/2026-12-30_grabador/`) → `build_sim_dataset.py` → `build_geometry_targets.py`. Aún sin datos ni entrenamiento, solo ensayos.
+    `experiments/celda_xarm5/2026-12-30_grabador/`) → `build_sim_dataset.py` → `build_geometry_targets.py`. Rehacer el mundo oficial (trae el nodo de ambiente viejo). Sin datos aún.
   - **Puente (2026-12-30):** al armar con algo agarrado ignoraba la orden de abrir el gripper. Corregido; llevarlo a la Jetson.
   - Reparto: la portátil lleva el mundo de la celda, el grabador y los push a GitHub; el escritorio, el refinado del escaneo. CAD, fotos y renders en `misc/`
     (privado, nunca a git). Respaldo del mundo anterior: `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.

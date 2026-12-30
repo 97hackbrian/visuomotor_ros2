@@ -6,7 +6,7 @@ Con la celda corriendo (run_cell.sh) y, en el contenedor de ROS y el mismo ROS_D
         max_linear_speed_m_s:=0.15 max_angular_speed_rad_s:=1.0 \
         extra_params_file:=/ros/visuomotor_bringup/config/xarm5/xarm5_wrist_v2_params.yaml
     python3 tools/sim/celda_xarm5/check_ros_flow.py
-Hace la tarea nueva con la herramienta provisoria: HOME3, aproximación al punto de sujeción y cierre del gripper. Tiempos en segundos
+Hace la tarea nueva con la primera herramienta del mundo, o la de ``--herramienta`` (con ``--semilla``): HOME3, aproximación al punto de sujeción y cierre del gripper. Tiempos en segundos
 simulados. Solo acepta la caja virtual: si el reloj de la simulación no está, no mueve nada. Salida 0 = todo bien.
 """
 import argparse
@@ -28,13 +28,16 @@ from xarm_msgs.msg import RobotMsg
 from visuomotor_bringup.xarm5_interface import arm_azimuth, arm_plane_quat
 
 HOME, TILT = np.array([0.1493, 0.0, 0.6689]), -0.7792                 # HOME3 de la muñeca nueva (xarm5_wrist_v2_params.yaml)
-GRASP_XY, HOVER_Z, GRASP_Z = np.array([0.595, 0.094]), 0.32, 0.205     # punto de sujeción de la tijera provisoria; z de la brida
+GRASP_XY, HOVER_Z, GRASP_Z, YAW = np.array([0.595, 0.094]), 0.32, 0.205, 0.0     # punto de sujeción de la tijera provisoria; z de la brida
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--semilla", type=int, default=-1, help="pide ese ambiente antes de empezar (sin esto, el mundo queda como esté)")
 ap.add_argument("--escenario", default="exterior")
 ap.add_argument("--nivel", type=int, default=3)
 ap.add_argument("--elevacion", type=float, default=0.0, help="metros que sube la mesa")
+ap.add_argument("--herramienta", default="", help="con --semilla: cuál se usa (vacío = la primera del mundo)")
+ap.add_argument("--xy", type=float, nargs=2, default=[0.55, 0.0], help="con --semilla: dónde se apoya, en link_base, antes de correr la mesa")
+ap.add_argument("--giro", type=float, default=0.0, help="con --semilla: giro de la herramienta (grados)")
 args = ap.parse_args()
 rclpy.init()
 n = rclpy.create_node("check_ros_flow", parameter_overrides=[Parameter("use_sim_time", value=True)])
@@ -88,8 +91,8 @@ def call(name, timeout=60):
     return (f.result().success, f.result().message) if f.done() else (False, "sin respuesta")
 
 
-def send(xyz, pitch, close):
-    p, o = PoseStamped(), arm_plane_quat(arm_azimuth(xyz), pitch, 0.0)
+def send(xyz, pitch, close, yaw=0.0):
+    p, o = PoseStamped(), arm_plane_quat(arm_azimuth(xyz), pitch, yaw)
     p.header.frame_id, p.header.stamp = "link_base", n.get_clock().now().to_msg()
     p.pose.position.x, p.pose.position.y, p.pose.position.z = map(float, xyz)
     q = p.pose.orientation
@@ -100,13 +103,13 @@ def send(xyz, pitch, close):
     pub_grip.publish(g)
 
 
-def travel(a, b, pa, pb, seconds):
+def travel(a, b, pa, pb, seconds, ya=0.0, yb=0.0):
     t0 = now()
 
     def step():
         u = min(1.0, (now() - t0) / seconds)
         u = u * u * (3 - 2 * u)
-        send(a + (b - a) * u, pa + (pb - pa) * u, False)
+        send(a + (b - a) * u, pa + (pb - pa) * u, False, ya + (yb - ya) * u)
     spin(seconds, step)
 
 
@@ -127,7 +130,8 @@ if args.semilla >= 0:                                                # la mesa s
     call("disarm", 20)
     call("go_home3")                                                 # con el brazo abajo, la herramienta caería sobre el gripper
     spin(1.0)
-    pub_env.publish(String(data=json.dumps({"semilla": args.semilla, "escenario": args.escenario, "nivel": args.nivel, "elevacion": args.elevacion})))
+    pub_env.publish(String(data=json.dumps({"semilla": args.semilla, "escenario": args.escenario, "nivel": args.nivel, "elevacion": args.elevacion, "xy": args.xy, "giro": args.giro,
+                                          **({"herramienta": args.herramienta} if args.herramienta else {})})))
     spin(4.0)
     e = env[0]
     done = bool(e and e["semilla"] == args.semilla and e["listo"])
@@ -135,6 +139,7 @@ if args.semilla >= 0:                                                # la mesa s
     if done:
         GRASP_XY, GRASP_Z = np.array(e["sujecion"]["xyz_m"][:2]), max(e["sujecion"]["xyz_m"][2] + 0.1745, GRASP_Z)
         HOVER_Z = GRASP_Z + 0.115
+        YAW = math.radians(e["sujecion"]["cierre_deg"] % 180 - 90)              # los dedos cierran hacia cierre_deg; media vuelta da lo mismo
 good, msg = call("go_home1", 20)
 report("HOME1 bloqueada con el gripper", not good, msg[:80])
 good, msg = call("go_home3")
@@ -143,19 +148,19 @@ good, msg = call("arm")
 report("armar", good, msg[:80])
 hover, grasp = np.array([*GRASP_XY, HOVER_Z]), np.array([*GRASP_XY, GRASP_Z])
 state.clear()
-travel(HOME, hover, TILT, 0.0, 9.0)
-travel(hover, grasp, 0.0, 0.0, 3.0)
-spin(1.0, lambda: send(grasp, 0.0, False))
+travel(HOME, hover, TILT, 0.0, 9.0, 0.0, YAW)
+travel(hover, grasp, 0.0, 0.0, 3.0, YAW, YAW)
+spin(1.0, lambda: send(grasp, 0.0, False, YAW))
 m = state[-1][1]
 err = math.dist(grasp * 1000, m.pose[:3])
 t = np.array([s[0] for s in state])[::10]
 v = np.linalg.norm(np.diff(np.array([s[1].pose[:3] for s in state])[::10], axis=0), axis=1) / 1000 / np.maximum(np.diff(t), 1e-6)
 report("llega al punto de sujeción", err < 2.0 and m.err == 0, f"error {err:.2f} mm, velocidad máxima {v.max():.3f} m/s")
-spin(3.0, lambda: send(grasp, 0.0, True))
+spin(3.0, lambda: send(grasp, 0.0, True, YAW))
 g = grip[0]
 report("cierra sobre la herramienta", g is not None and -0.0085 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
-spin(1.0, lambda: send(grasp, 0.0, False))
-travel(grasp, hover, 0.0, 0.0, 2.0)                                  # deja la herramienta suelta y el brazo arriba
+spin(1.0, lambda: send(grasp, 0.0, False, YAW))
+travel(grasp, hover, 0.0, 0.0, 2.0, YAW, YAW)                        # deja la herramienta suelta y el brazo arriba
 good, msg = call("disarm")
 report("desarmar", good, msg[:80])
 print(f"RESUMEN: {sum(ok)}/{len(ok)}", flush=True)

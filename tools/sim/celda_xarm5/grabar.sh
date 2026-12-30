@@ -9,10 +9,12 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 NAME="${1:?nombre del crudo}"; TOTAL="${2:?cantidad}"; shift 2
 N="${INSTANCIAS:-2}"
+WORLD="${MUNDO:-celda_xarm5.usda}"            # otro mundo de la misma carpeta, para ensayos
 C="${ISAAC_CONTAINER:-$(docker ps -a --format '{{.Names}}' | grep '^isaac-sim-6.0' | head -1)}"
 HOST_ISAAC="$(cd "${ROBO_IMITATE_DIR:-$REPO/../robo_imitate}/xarm_bringup/isaac" && pwd)"
 BOX_ISAAC=/workspace/robo_imitate/xarm_bringup/isaac
 [[ "$NAME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "nombre inválido: $NAME"; exit 1; }
+[ -f "$HOST_ISAAC/$WORLD" ] || { echo "no existe $HOST_ISAAC/$WORLD"; exit 1; }
 [ -n "$C" ] || { echo "no hay contenedor isaac-sim-6.0*"; exit 1; }
 FREE=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)
 [ "$FREE" -ge $((N * 6 + 3)) ] || { echo "hay $FREE GB de RAM libres y $N simuladores piden $((N * 6 + 3)): bajar INSTANCIAS"; exit 1; }
@@ -28,7 +30,7 @@ if ! docker exec "$C" nvidia-smi -L >/dev/null 2>&1; then
   docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "sigue sin ver la GPU: revisar nvidia-smi en el equipo"; exit 1; }
 fi
 docker exec "$C" mkdir -p /tmp/celda
-for f in "$HERE"/{record_demos,demo_writer,experts,virtual_control_box}.py "$HERE"/grabacion_params.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py \
+for f in "$HERE"/{record_demos,demo_writer,experts,simulated_bridge,virtual_control_box}.py "$HERE"/grabacion_params.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py \
          "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
 docker exec -u 0 "$C" chown -R 1234:1234 /tmp/celda
 docker exec -u 0 "$C" bash -c "mkdir -p $BOX_ISAAC/demos_sim/$NAME && chmod 777 $BOX_ISAAC/demos_sim $BOX_ISAAC/demos_sim/$NAME && chown 1234:1234 $BOX_ISAAC/demos_sim/$NAME"
@@ -60,7 +62,7 @@ trap 'exit 130' INT TERM
 pids=()
 for k in $(seq 0 $((N - 1))); do
   docker exec "$C" bash -c "cd /isaac-sim && export OMNI_KIT_ACCEPT_EULA=YES ROS_DISTRO=jazzy RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$((80 + k)) VISUOMOTOR_GIT_COMMIT=$COMMIT \
-    LD_LIBRARY_PATH=/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}; exec ./python.sh /tmp/celda/record_demos.py $BOX_ISAAC/celda_xarm5.usda $BOX_ISAAC/demos_sim/$NAME \
+    LD_LIBRARY_PATH=/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}; exec ./python.sh /tmp/celda/record_demos.py $BOX_ISAAC/$WORLD $BOX_ISAAC/demos_sim/$NAME \
     --demos 0:$TOTAL --turnos --instancia $k $* > /tmp/celda/grabar_$k.log 2>&1" &
   pids+=($!)
   sleep 10

@@ -1,0 +1,10 @@
+== tope de extensión (m): 0.52
+alto 0.029 m: {'llegó': 300} | de las que llegan, mediana/p90/máx: [6.9, 7.6, 7.8] s, [1.71, 2.35, 2.92] rad/s (límite 3,14) | a la vista 1.00
+alto 0.133 m: {'llegó': 300} | de las que llegan, mediana/p90/máx: [6.4, 7.05, 7.4] s, [1.81, 2.35, 2.77] rad/s (límite 3,14) | a la vista 1.00
+alto 0.282 m: {'llegó': 300} | de las que llegan, mediana/p90/máx: [5.65, 6.1, 6.25] s, [2.07, 2.34, 2.92] rad/s (límite 3,14) | a la vista 1.00
+alto 0.386 m: {'llegó': 300} | de las que llegan, mediana/p90/máx: [5.0, 5.35, 5.5] s, [2.23, 2.42, 2.88] rad/s (límite 3,14) | a la vista 1.00
+== tope de extensión (m): 9 (sin tope)
+alto 0.029 m: {'llegó': 300} | de las que llegan, mediana/p90/máx: [6.9, 7.55, 7.8] s, [1.71, 2.35, 2.92] rad/s (límite 3,14) | a la vista 1.00
+alto 0.133 m: {'llegó': 300} | de las que llegan, mediana/p90/máx: [6.4, 7.05, 7.45] s, [1.81, 2.44, 2.77] rad/s (límite 3,14) | a la vista 1.00
+alto 0.282 m: {'C24': 79, 'llegó': 221} | de las que llegan, mediana/p90/máx: [5.5, 5.9, 6.15] s, [2.12, 2.78, 3.12] rad/s (límite 3,14) | a la vista 1.00
+alto 0.386 m: {'llegó': 176, 'C24': 124} | de las que llegan, mediana/p90/máx: [4.9, 5.15, 5.35] s, [2.45, 2.93, 3.14] rad/s (límite 3,14) | a la vista 1.00

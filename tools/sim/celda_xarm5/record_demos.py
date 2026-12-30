@@ -15,7 +15,6 @@ import hashlib
 import json
 import math
 import os
-import struct
 import subprocess
 import sys
 import tempfile
@@ -62,6 +61,8 @@ sys.path.insert(0, str(HERE))
 import experts as E  # noqa: E402
 import virtual_control_box as B  # noqa: E402
 import xarm5_interface as I  # noqa: E402  (visuomotor_bringup: las mismas funciones que usa el puente)
+from simulated_bridge import Bridge, quat_of  # noqa: E402
+from simulated_bridge import flange as flange_of  # noqa: E402
 
 P = yaml.safe_load(open(a.params))
 for ext in ("isaacsim.core.nodes", "omni.graph.scriptnode", "isaacsim.ros2.bridge"):
@@ -97,58 +98,7 @@ sim_time = lambda: SimulationManager._simulation_manager_interface.get_simulatio
 PHYS_HZ = round(1.0 / SimulationManager.get_physics_dt())
 
 
-class Bridge:
-    """Lo que hace xarm5_bridge con cada objetivo: caja y alcance, tope de velocidad y orientación en el plano del brazo."""
-
-    def __init__(self, files):
-        g = {}
-        for f in files:
-            g.update(yaml.safe_load(open(f))["xarm5_bridge"]["ros__parameters"])
-        self.box = I.WorkspaceLimits(*(g[f"workspace_{k}"] for k in ("x_min", "x_max", "y_min", "y_max", "z_min", "z_max", "min_radius_xy", "max_radius_xy")))
-        self.reach = I.ReachLimit(g["workspace_shoulder_xyz_m"], g["workspace_wrist_offset_m"], g["workspace_max_reach_m"], g["workspace_min_reach_m"])
-        self.pitch, self.yaw = (g["arm_plane_pitch_min"], g["arm_plane_pitch_max"]), (g["yaw_min"], g["yaw_max"])
-        self.hz, self.far, self.home = g["control_rate_hz"], g["max_target_distance_m"], g["home3_joints_rad"]
-        self.closed = g["xarm_gripper_joint_closed"]
-        self.rpm, self.target, self.on = g["xarm_gripper_speed"], None, False
-
-    def clamp(self, xyz, quat):
-        near = self.box.clamp(xyz)[0]
-        return I.clamp_to_workspace(xyz, I.project_arm_plane(quat, I.arm_azimuth(near), *self.pitch)[0], self.box, self.reach)
-
-    def arm(self):
-        with BOX.lock:
-            BOX.err = BOX.warn = 0
-            BOX.mt_able = BOX.mt_brake = 0x1F
-            BOX.mode, BOX.state, BOX.servo_goal = B.MODE_SERVO, 0, None
-            BOX.grip_on, BOX.grip_rpm = True, float(self.rpm)
-            m = B.forward(BOX.meas_q)
-        self.xyz, self.rpy, self.target, self.on = np.array(m[:3]), list(m[3:]), None, True
-
-    def grip(self, close):
-        with BOX.lock:
-            BOX.grip_goal = B.G_OPEN - 1000.0 * (self.closed if close else 0.0)
-
-    def tick(self):
-        if not self.on or self.target is None:
-            return
-        xyz, quat = self.target
-        goal, _, valid = self.clamp(xyz, quat)
-        if not valid or np.linalg.norm(goal - np.array(B.forward(BOX.meas_q)[:3])) > self.far:
-            return
-        new, w = I.limit_step(self.xyz, goal, P["limites"]["lineal_m_s"] / self.hz), P["limites"]["angular_rad_s"] / self.hz
-        gp, gy, _ = I.project_arm_plane(quat, I.arm_azimuth(goal), *self.pitch)
-        cp, cy = I.arm_plane_params(I.rpy_to_quat(*self.rpy), I.arm_azimuth(self.xyz))
-        gy = I.clamp_yaw_near(gy, cy, *self.yaw)
-        q = I.arm_plane_quat(I.arm_azimuth(new), I.limit_angle_step(cp, gp, w, wrap=False), I.limit_angle_step(cy, gy, w, wrap=False))
-        rpy = list(I.continuous_rpy(I.quat_to_rpy(q), self.rpy))
-        with BOX.lock:
-            BOX._command(B.MOVE_SERVO_CART, struct.pack("<9f", *map(float, I.to_servo_pose(new, rpy)), 0.0, 0.0, 0.0))
-            ok = not BOX.err
-        if ok:
-            self.xyz, self.rpy = new, rpy
-
-
-bridge = Bridge(a.puente)
+bridge = Bridge(a.puente, P["limites"], BOX)
 S = {"k": 0, "rec": False, "q": npa(art.get_dof_positions())[0]}
 robot, images, orders, grasps = [], [], [], []
 
@@ -174,19 +124,13 @@ def frame():
 
 
 def flange():
-    m = B.forward(S["q"][arm].tolist())
-    pitch, yaw = I.arm_plane_params(I.rpy_to_quat(*m[3:]), I.arm_azimuth(m[:3]))
-    return np.array([*m[:3], -pitch, yaw])
+    return flange_of(S["q"][arm].tolist())
 
 
 def grasp():
     p, o = G["_sujecion_ahora"](AMB.ep)
     w, (x, y, z) = o.GetReal(), o.GetImaginary()
     return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w)
-
-
-def quat_of(q):
-    return I.arm_plane_quat(I.arm_azimuth(q[:3]), -q[3], q[4])
 
 
 def order(q, close):
@@ -236,9 +180,7 @@ def pick(i, attempt=0):
         q = {"semilla": seed, "escenario": a.escenario, "nivel": None if a.nivel < 0 else a.nivel, "herramienta": TOOLS[i % len(TOOLS)],
              "xy": [round(v, 4) for v in xy], "giro": round(turn, 2), "elevacion": 0.104 if halton(i + 1, 7) < a.elevada else 0.0}
         s = G["_prever_sujecion"](G["_episodio"](q["semilla"], q["escenario"], q["nivel"], herramienta=q["herramienta"], xy=q["xy"], giro=q["giro"], elevacion=q["elevacion"]))
-        goal = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]))
-        real, _, valid = bridge.clamp(goal[:3], quat_of(goal))
-        if valid and np.linalg.norm(real - goal[:3]) < 5e-4:
+        if bridge.reachable(E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]))):
             return q, k
         u = rng.uniform(size=3)
     raise RuntimeError(f"demostración {i}: 40 posiciones seguidas fuera del alcance")
@@ -263,7 +205,10 @@ def demo(i, attempt):
         last = p
         if AMB.cuadro >= 24 and calm >= 5:
             break
-    r = {"demo": i, "experto": a.experto, "pedido": q, "resorteos": redrawn}
+    off = 1000 * float(np.linalg.norm(grasp()[0] - AMB.ep.sujecion["xyz_m"]))
+    r = {"demo": i, "experto": a.experto, "pedido": q, "resorteos": redrawn, "corrida_mm": round(off, 1)}
+    if off > P["herramienta_corrida_max_mm"]:                              # se cayó, rodó o no se movió: lo que se grabaría no es lo pedido
+        return {**r, "motivo": f"la herramienta quedó a {off:.0f} mm de su lugar"}, [np.empty(0)] * 3 + [[]]
     for b in (robot, images, orders, grasps):
         b.clear()
     bridge.arm()

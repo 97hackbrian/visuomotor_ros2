@@ -13,6 +13,7 @@ import numpy as np
 DT, V, W = 0.05, 0.15, 1.0                                                 # 20 Hz y los límites del puente (m/s, rad/s)
 TOOL, Z_MIN, HOVER = 0.175, 0.205, 0.115                                    # brida a punto de sujeción, brida más baja, altura de espera del PID
 CAM, A = np.array([0.1106, 0.0, -0.0167]), math.radians(18.0)              # sensor de color en la brida (cell_params.yaml)
+SHOULDER_Z, WRIST, SOFT_REACH = 0.267, (-0.076, 0.097), 0.52               # hombro, muñeca vista desde la brida y extensión cómoda (codo recto: 0,64)
 FX, FY, CX, CY = 606.76, 606.48, 321.99, 254.72
 
 
@@ -40,6 +41,14 @@ def view(q, p):
 def visible(q, p):
     u, v, z = view(q, p)
     return (u > 16) & (u < 624) & (v > 12) & (v < 462) & (z > 0.05)
+
+
+def ceiling(q):
+    """Altura de la brida hasta la que el codo queda lejos de estirarse, con el radio y la inclinación de ``q``. Más arriba, avanzar pide a las juntas más
+    velocidad de la que tienen (C24): pasaba con las herramientas altas."""
+    c, s = math.cos(q[3]), math.sin(q[3])
+    r = math.hypot(q[0], q[1]) + WRIST[0] * c - WRIST[1] * s
+    return SHOULDER_Z - WRIST[0] * s - WRIST[1] * c + math.sqrt(max(SOFT_REACH ** 2 - r * r, 0.0))
 
 
 class Pid:
@@ -87,6 +96,7 @@ class Campo:
         e = goal[:2] - q[:2]
         side = np.linalg.norm(e)
         z_ref = goal[2] + max(side - 0.004, 0.0) / 0.6                      # embudo: baja a medida que se centra
+        z_ref = min(z_ref, max(ceiling(q), goal[2] + 0.03))
         d = np.r_[e, min(z_ref, q[2] + 0.02) - q[2]]
         n = np.linalg.norm(d)
         v = d / max(n, 1e-9) * V * np.tanh(self.k * n / V)

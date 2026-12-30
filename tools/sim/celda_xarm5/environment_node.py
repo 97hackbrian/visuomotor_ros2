@@ -194,6 +194,7 @@ def _objetos(e):
         _pon(ruta, "xformOp:translate", Gf.Vec3d(float(t[0]), float(t[1]), e.elevacion))
         _pon(ruta, "xformOp:rotateZ", float(e.giro_mesa))
     if not e.ref or _AMB.ep is not None:              # al abrir el mundo la herramienta ya está en su lugar
+        _cuerpos()
         for ruta, base in c["herramientas"].items():
             if ruta == e.herramienta:
                 _mover_herramienta(ruta, [*lleva(e.pose_xy), base["pos"][2] + e.elevacion + 0.002], e.pose_giro + e.giro_mesa)
@@ -279,13 +280,22 @@ def _objetos(e):
     e.vuelos = [] if e.viento < 0.15 else list(np.cumsum(rng.exponential(p["viento"]["hoja_volando_cada_s"] / e.viento, 12)))
 
 
+def _cuerpos():
+    """Los cuerpos rígidos de TODAS las herramientas, antes de mover ninguna: crear uno hace que PhysX relea la escena y devuelva las demás a la pose del
+    archivo. Con varias herramientas, la primera orden dejaba la suya sin mover (y la mesa, al subir, la atravesaba)."""
+    from isaacsim.core.experimental.prims import RigidPrim
+    for ruta in _AMB.c["herramientas"]:
+        if ruta not in _AMB.cuerpos:
+            _AMB.cuerpos[ruta] = RigidPrim(ruta)
+    return _AMB.cuerpos
+
+
 def _mover_herramienta(ruta, pos, giro_deg):
     """Con la física corriendo se mueve el cuerpo rígido; si no, su transformación."""
     pos, h = [float(v) for v in pos], math.radians(giro_deg) / 2
     giro = [math.cos(h), 0.0, 0.0, math.sin(h)]
     try:
-        from isaacsim.core.experimental.prims import RigidPrim
-        c = _AMB.cuerpos.setdefault(ruta, RigidPrim(ruta))
+        c = _cuerpos()[ruta]
         c.set_world_poses(np.array([pos], np.float32), np.array([giro], np.float32))
         c.set_velocities(np.zeros((1, 3), np.float32), np.zeros((1, 3), np.float32))
     except Exception:  # noqa: BLE001 - sin física lista
@@ -362,10 +372,7 @@ def _continuo(e, t):
 
 def _sujecion_ahora(e):
     """Dónde está AHORA el punto de sujeción (la herramienta puede moverse): posición en link_base y cuaternión. x = hacia donde cierran los dedos."""
-    c = _AMB.cuerpos.get(e.herramienta)
-    if c is None:
-        from isaacsim.core.experimental.prims import RigidPrim
-        c = _AMB.cuerpos.setdefault(e.herramienta, RigidPrim(e.herramienta))
+    c = _cuerpos()[e.herramienta]
     p, q = (np.asarray(v.numpy() if hasattr(v, "numpy") else v, float)[0] for v in c.get_world_poses())
     b = _AMB.c["herramientas"][e.herramienta]
     h = math.radians(b["cierre_deg"]) / 2

@@ -63,7 +63,10 @@ Confirma el ensayo en papel. Los dos cumplen la tarea; la diferencia está en lo
 ## 4. Propuesta
 
 1. **Experto principal: campo autónomo con visibilidad.** La inclinación se elige en cada instante para que el punto de sujeción quede en
-   la zona central; al final, un embudo vertical y cierre del gripper con pausa corta.
+   la zona central; al final, un embudo vertical y cierre del gripper con pausa corta. El embudo no sube más allá de una extensión cómoda del
+   brazo (hombro a muñeca de 0,52 m; con el codo recto son 0,64): sin ese tope, con un punto de sujeción alto (rociador parado, a 26 cm de la mesa) el brazo
+   subía por encima de HOME3 mientras avanzaba, el codo quedaba casi recto y la caja se detenía por velocidad articular (C24) en el 26–41 % de las posiciones
+   (`experiments/celda_xarm5/2026-12-30_ensayo_herramientas_refinadas/`).
 2. **Segundo experto: MPC con visibilidad, en lazo cerrado,** para la comparación de la tesis. Mismo objetivo, con choques y límites
    explícitos.
 3. **El PID se conserva como línea base,** con las mismas posiciones, ambientes y semillas.

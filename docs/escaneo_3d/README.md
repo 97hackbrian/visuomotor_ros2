@@ -125,6 +125,10 @@ la distancia de la herramienta, nítida y a más de 2 cm / 5° de las anteriores
 **Teclas:** [P] empezar, pausa y seguir (arranca en pausa), [N] siguiente cara (cierra la pasada, abre otra y queda en pausa mientras se da
 vuelta la herramienta), [G] punto de sujeción (congela la imagen; clic en el apoyo de cada dedo; avisa si pasa de 84 mm), [Q] guarda y sale.
 
+**Dónde marcar la sujeción:** una parte rígida, de menos de 5 cm de ancho y cerca del centro de masa. En las tijeras, junto al eje y no en los mangos: con
+65 mm la garra entra solo ~8 mm y el resorte cede. En el rociador parado, arriba en la cabeza, lo más cerca posible del eje de la botella: la garra baja en
+vertical. Se puede corregir después con `tools/scan/refine/poner_sujecion.py`, sin repetir el escaneo.
+
 **La pose sale de las esquinas del tablero y de los marcadores enteros** (mínimo 4). Las esquinas solas no alcanzaban: cada una pide libres sus dos
 marcadores vecinos, y con la herramienta encima, desde arriba, casi nunca quedaban las 12 que se exigían.
 

@@ -70,6 +70,23 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 1. Copiar la carpeta que deja `tools/scan/refine` a `celda_xarm5/herramientas/<nombre>/` (junto al mundo, no en git).
 2. Agregar en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la colisión y el punto de sujeción vienen en el archivo.
 3. Rehacer el mundo (abajo).
+4. Ensayar el experto sin abrir Isaac, con la altura del punto de sujeción sobre `link_base` (mesa baja y elevada). Tarda segundos y avisa si el brazo
+   pasaría sus límites (C23, C24) o no llegaría:
+
+```bash
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo_numerico.py --alto 0.282 0.386
+```
+
+5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta rociador --giro 150` (con `run_cell.sh` abierto). Debe dar 8/8.
+
+**Si el punto de sujeción falta o quedó mal,** no hace falta repetir el escaneo: `bash usd_python.sh poner_sujecion.py <carpeta> --centro x y z --cierre-deg 90`
+(`tools/scan/refine/`), en el marco de la herramienta. Mide el ancho en la malla y avisa si no entra en la garra.
+
+**Dónde conviene:** en una parte rígida, de menos de 5 cm y cerca del centro de masa. En el ensayo, la tijera tomada por los mangos (65 mm) se soltó en 9 de
+37 cierres; junto al eje (49 mm), en 0 de 18 (`experiments/celda_xarm5/2026-12-30_ensayo_herramientas_refinadas/`).
+
+**Para ensayar sin tocar el mundo oficial:** `build_cell.py --params <otro.yaml> --out celda_ensayo.usda`, y después `MUNDO=celda_ensayo.usda grabar.sh …` o
+`CELL_WORLD=<ruta en el contenedor> run_cell.sh headless`.
 
 ## Grabar demostraciones
 
@@ -85,6 +102,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
   Contra el driver y el puente reales, el brazo difiere 0,3 mm en la mediana y 3,8 mm en el peor instante (5 recorridos).
 - **Cada demostración:** HOME3 con una variación pequeña, ambiente y posición del sorteo, aproximación, cierre y 2 s quieto. Después, sin grabar, levanta la
   herramienta 4 cm: si no sube con la garra, no se guarda. Las posiciones fuera del alcance del brazo se sortean de nuevo.
+- **Antes de grabar comprueba que la herramienta esté donde se pidió** (`herramienta_corrida_max_mm`): si se cayó, rodó o no se movió, no graba y repite.
 - **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
 - Se turnan todas las herramientas del mundo. Con las cinco escaneadas, 500 demostraciones son 100 de cada una.
 - Si se corta, el mismo comando sigue donde quedó. Parámetros: `grabacion_params.yaml`.
@@ -135,8 +153,9 @@ bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup
 | `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py` | caja de control, cámara y ambiente; se copian dentro del USD |
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
 | `check_collision.py`, `check_gripper_stop.py` | choque C31 y tope de la garra |
-| `experts.py`, `run_experts.py` | demostradores expertos y su banco de pruebas (no graba demostraciones) |
+| `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
 | `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
+| `simulated_bridge.py` | lo que hace `xarm5_bridge`, sin ROS: lo comparten el grabador y el ensayo sin simulador |
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 

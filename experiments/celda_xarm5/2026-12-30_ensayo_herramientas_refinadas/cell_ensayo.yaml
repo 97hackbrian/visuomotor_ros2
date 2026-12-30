@@ -1,0 +1,199 @@
+camara_ros:
+  marco: camera_color_optical_frame
+  profundidad_rango_m:
+  - 0.17
+  - 10.0
+  tamano:
+  - 640
+  - 480
+  topico_color: /camera/camera/color/image_raw
+  topico_color_info: /camera/camera/color/camera_info
+  topico_profundidad: /camera/camera/aligned_depth_to_color/image_raw
+  topico_profundidad_info: /camera/camera/aligned_depth_to_color/camera_info
+celda:
+  base_husky:
+    alto_libre_m: 0.1
+    caja_frontal:
+      alto_m: 0.055
+      ancho_cerca_m: 0.185
+      ancho_lejos_m: 0.25
+      centro_y_m: -0.005
+      x_m:
+      - 0.33
+      - 0.392
+      z_superior_m: -0.004
+    centro_y_m: -0.015
+    chasis_ancho_m: 0.51
+    chasis_largo_m: 0.71
+    distancia_entre_ejes_m: 0.6
+    frente:
+      borde_inferior_z_m: -0.25
+      borde_superior_z_m: -0.098
+      inicio_pendiente_x_m: 0.225
+    frente_chasis_x_m: 0.38
+    placa_superior:
+      ancho_m: 0.54
+      color_rgb_lineal:
+      - 0.34
+      - 0.33
+      - 0.31
+      espesor_m: 0.006
+      radio_esquina_m: 0.055
+      x_m:
+      - -0.33
+      - 0.3
+      z_superior_m: -0.008
+    radio_rueda_m: 0.13
+    total_ancho_m: 0.75
+    total_largo_m: 0.86
+  herramientas:
+  - friccion: 0.9
+    giro_deg: 0.0
+    nombre: tijera_poda
+    posicion_xy_m: &id001
+    - 0.62
+    - 0.0
+    usd: celda_xarm5/herramientas_ensayo/tijera_poda/herramienta.usda
+  - friccion: 0.9
+    giro_deg: 0.0
+    nombre: tijera_eje
+    posicion_xy_m: *id001
+    usd: celda_xarm5/herramientas_ensayo/tijera_eje/herramienta.usda
+  - friccion: 0.9
+    giro_deg: 0.0
+    nombre: rociador
+    posicion_xy_m:
+    - 0.62
+    - 0.0
+    usd: celda_xarm5/herramientas_ensayo/rociador/herramienta.usda
+  - friccion: 0.9
+    giro_deg: 0.0
+    nombre: recolector
+    posicion_xy_m:
+    - 0.62
+    - 0.0
+    usd: celda_xarm5/herramientas_ensayo/recolector/herramienta.usda
+  luz:
+    ambiente_intensidad: 170
+    techo_intensidad: 4300
+    techo_z_m: 2.7
+    temperatura_k: 6900
+    tubos_xy_m:
+    - - 0.2
+      - 0.9
+    - - 0.2
+      - -0.9
+    - - 2.0
+      - 0.9
+    - - 2.0
+      - -0.9
+  marcadores: visuomotor_bringup/config/realsense/table_markers.yaml
+  mesa:
+    ancho_y_m: 0.747
+    aruco_papel_toner:
+    - 207
+    - 66
+    borde_cercano_x_m: 0.4
+    caida_mantel_m: 0.045
+    carton:
+      alto_m: 0.03
+      ancho_m: 0.09
+      color_rgb_lineal:
+      - 0.3
+      - 0.2
+      - 0.12
+    centro_y_m: -0.02
+    color_rgb_lineal:
+    - 0.7
+    - 0.72
+    - 0.72
+    elevacion_opcional_m: 0.104
+    giro_deg: -1.35
+    largo_x_m: 0.7
+    margen_papel_aruco_m: 0.0045
+    pata_m: 0.05
+    patas_adentro_m:
+    - 0.12
+    - 0.1
+    relieve_mantel: 1.0
+    z_superior_m: 0.02
+  suelo:
+    textura: la de plane_2.usdc del mundo anterior (World/surface), sobre un plano
+      sin relieve
+    z_m: -0.425
+  tiempo:
+    fisica_hz: 120
+    imagenes_hz: 30
+control:
+  firmware: v2.5.1
+  ms_min_por_paso: 2.0
+  puerto: 502
+  robot_ip_simulado: 127.0.0.5
+muneca:
+  acople_color_rgb_lineal:
+  - 0.02
+  - 0.02
+  - 0.02
+  acople_espesor_m: 0.005
+  cad_origen_brida_mm:
+  - 0.0
+  - 128.0
+  - -187.6836
+  cad_usd: celda_xarm5/piezas/acople_v2/XF1305_M.usd
+  camara_color:
+    inclinacion_hacia_garra_deg: 18.0
+    intrinsecos_640x480:
+      cx: 321.99
+      cy: 254.72
+      fx: 606.76
+      fy: 606.48
+    xyz_m:
+    - 0.1106
+    - 0.0
+    - -0.0167
+  centro_de_masa_m:
+  - 0.085
+  - 0.015
+  - -0.015
+  gripper:
+    colores:
+      almohadilla:
+        brillo: 0.3
+        rgb_lineal:
+        - 0.36
+        - 0.36
+        - 0.36
+        rugosidad: 0.7
+      cuerpo:
+        brillo: 0.5
+        rgb_lineal:
+        - 0.72
+        - 0.72
+        - 0.72
+        rugosidad: 0.15
+      metal:
+        brillo: 0.8
+        rgb_lineal:
+        - 0.4
+        - 0.39
+        - 0.37
+        rugosidad: 0.3
+      negro:
+        brillo: 0.5
+        rgb_lineal:
+        - 0.05
+        - 0.046
+        - 0.044
+        rugosidad: 0.5
+    fuerza_maxima_n: 30
+    modelo: xArm Gripper G1 (AG1011)
+    punta_abierto_z_m: 0.167
+    tcp_z_m: 0.177
+  masa_acople_y_camara_kg: 0.13
+robot:
+  pose_inicial_rad:
+  - 0.0
+  - -1.09808
+  - -1.0042
+  - 1.32313
+  - 0.0
