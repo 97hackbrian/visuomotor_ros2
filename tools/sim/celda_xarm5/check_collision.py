@@ -13,6 +13,10 @@ el contenedor de ROS y el mismo ROS_DOMAIN_ID:
 Resultado (2026-12-30, sensibilidad 3, mundo de la portátil del 2026-12-29 con la caja actual): sin C31 en movimiento libre a 0,5, 1, 2 y
 3 rad/s; la garra toca la mesa con la brida a 0,128 m; pedido 0,8 cm más abajo, sin C31; 1,3 cm y 2,8 cm, C31 en 1,8–2,0 s, sin
 movimiento después (≤ 0,11 mm) ni salto al borrar el error (≤ 0,05 mm).
+Repetido el mismo día con el mundo del 2026-12-30 y la garra rígida (armadura de build_robot.py): las puntas tocan la mesa con la brida a
+0,187 m; sin C31 en movimiento libre de 0,5 a 3 rad/s (3 de 3 a 3 rad/s) ni pedido 0,5 y 0,8 cm más abajo; 1,3 y 2,8 cm, C31 en 1,1–1,3 s,
+sin movimiento después ni salto al borrar el error (0,0 mm). Los umbrales no cambian. Ojo: justo después de run_experts.py (brazo en otra
+pose de partida y herramienta en la mesa) salió C31 a 3 rad/s en 3 de 3; con la celda recién arrancada, no.
 
 Solo acepta la caja virtual: si el reloj de la simulación no está, no mueve nada. Usa la sensibilidad que tenga la caja (3 al abrir;
 el driver no publica set_collision_sensitivity). Salida 0 = todo bien. Tiempos en segundos simulados.
