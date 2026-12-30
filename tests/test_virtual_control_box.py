@@ -150,6 +150,85 @@ class TestProtocol(unittest.TestCase):
         self.gripper(0x03, V.G_POS, 2)
         self.assertEqual(self.cmd(V.GET_ERROR)[1][0], V.ERR_TOOL_COMM)
 
+    def test_collision_c31_with_measured_joints(self):
+        """Isaac frena la junta (choque): pasado COLLISION_HOLD_S con un desvío mayor al umbral, C31 y referencia = medida."""
+        self.ready(0)
+        self.cmd(V.SET_COLLIS_SENS, bytes([3]))
+        self.cmd(V.SET_STATE, b"\0")
+        goal = (0.3, -0.73289, -1.61376, 1.91852, -0.00825)
+        self.cmd(V.MOVE_JOINT, struct.pack("<10f", *goal, 0, 0, 1.0, 10.0, 0))
+        stuck = list(HOME3)
+        for _ in range(200):                                   # la medida se queda en HOME3: brazo bloqueado
+            self.box.set_measured(stuck)
+            self.box.step(0.004)
+            if self.box.err:
+                break
+        self.assertEqual(self.cmd(V.GET_ERROR)[1][0], V.ERR_COLLISION)
+        self.assertEqual(self.box.q, stuck)
+        self.assertTrue(self.cmd(V.GET_STATE)[0] & V.ST_ERROR)
+
+    def test_no_collision_when_tracking_or_disabled(self):
+        self.ready(0)
+        goal = (0.3, -0.73289, -1.61376, 1.91852, -0.00825)
+        self.cmd(V.MOVE_JOINT, struct.pack("<10f", *goal, 0, 0, 1.0, 10.0, 0))
+        for _ in range(400):                                   # la medida sigue a la referencia con un paso de atraso
+            self.box.set_measured(self.box.joint_targets())
+            self.box.step(0.004)
+        self.assertEqual(self.box.err, 0)
+        self.cmd(V.SET_COLLIS_SENS, bytes([0]))                # sensibilidad 0 = sin detección
+        self.cmd(V.SET_STATE, b"\0")
+        self.cmd(V.MOVE_JOINT, struct.pack("<10f", *HOME3, 0, 0, 1.0, 10.0, 0))
+        for _ in range(200):
+            self.box.set_measured(goal)
+            self.box.step(0.004)
+        self.assertEqual(self.box.err, 0)
+
+    def boundary(self, lim_mm):
+        self.cmd(V.SET_LIMIT_XYZ, struct.pack(">6i", *lim_mm))
+
+    def test_fence_c35_rejects_targets_outside(self):
+        self.ready(1)
+        self.boundary((500, 100, 300, -300, 800, 200))
+        self.cmd(V.SET_FENCE_ON, b"\x01")
+        x = V.forward(self.box.q)
+        st, _ = self.cmd(V.MOVE_SERVO_CART, struct.pack("<9f", x[0] * 1e3, x[1] * 1e3, 150.0, *x[3:], 0, 0, 0))   # z < 200 mm
+        self.assertEqual(self.cmd(V.GET_ERROR)[1][0], V.ERR_BOUNDARY)
+        self.assertIsNone(self.box.servo_goal)
+
+    def test_fence_off_or_inside_moves(self):
+        self.ready(1)
+        self.boundary((500, 100, 300, -300, 800, 500))
+        x = V.forward(self.box.q)
+        self.cmd(V.MOVE_SERVO_CART, struct.pack("<9f", x[0] * 1e3, x[1] * 1e3, 400.0, *x[3:], 0, 0, 0))            # cerca apagada: z < 500 mm vale
+        self.assertEqual(self.box.err, 0)
+        self.cmd(V.SET_FENCE_ON, b"\x01")
+        self.ready(1)
+        for k in range(1, 41):                                  # rampa de 750 a 600 mm, dentro de la caja
+            z = x[2] * 1e3 + (600.0 - x[2] * 1e3) * k / 40
+            self.cmd(V.MOVE_SERVO_CART, struct.pack("<9f", x[0] * 1e3, x[1] * 1e3, z, *x[3:], 0, 0, 0))
+            self.run_for(0.05)
+        self.run_for(0.5)
+        self.assertEqual(self.box.err, 0)
+        self.assertAlmostEqual(V.forward(self.box.q)[2], 0.600, places=4)
+
+    def test_fence_stops_measured_tcp_outside(self):
+        """El TCP medido sale de la caja (Isaac lo empujó): C35 aunque nadie lo haya pedido."""
+        self.ready(1)
+        self.boundary((500, 100, 300, -300, 800, 200))
+        self.cmd(V.SET_FENCE_ON, b"\x01")
+        self.cmd(V.SET_STATE, b"\0")
+        self.box.set_measured((0.0, 0.0, 0.0, 0.0, 0.0))           # TCP a z = 112 mm
+        self.box.step(0.004)
+        self.assertEqual(self.box.err, V.ERR_BOUNDARY)
+
+    def test_reduced_states_format(self):
+        self.boundary((500, 100, 300, -300, 800, 200))
+        self.cmd(V.SET_FENCE_ON, b"\x01")
+        st, out = self.cmd(V.GET_REDUCED_STATE)
+        self.assertEqual(len(out), 79)
+        self.assertEqual(struct.unpack(">6h", out[1:13]), (500, 100, 300, -300, 800, 200))
+        self.assertEqual(out[77], 1)
+
     def test_report_sizes(self):
         for frame, size in ((self.box._report_dev(), 135), (self.box._report_normal(), 145), (self.box._report_rich(), 417)):
             self.assertEqual((len(frame), struct.unpack(">I", frame[:4])[0]), (size, size))

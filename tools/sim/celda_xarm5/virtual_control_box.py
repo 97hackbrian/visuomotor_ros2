@@ -22,7 +22,13 @@ movimiento sin motores, con error o en otro modo, C23 (límite articular) y C24 
 Gripper xArm (AG1011 = G1) por el RS485 de la herramienta (Modbus dentro del puerto 502): habilitar, modo, velocidad, posición
 (850 = abierto, 0 = cerrado) y lectura; sin gripper contesta C19, como la caja real. Al terminar un movimiento manda el
 aviso (unidad 0xFF) que espera el SDK con firmware >= 2.0.102.
-Falta: detección de colisión y rango cartesiano. Un comando no implementado se contesta "inválido" y queda en ``unknown``.
+Colisión (C31): con juntas medidas (Isaac), si una junta queda lejos de su referencia más de lo que permite la sensibilidad
+(``set_collision_sensitivity``, 0 = apagada) durante ``COLLISION_HOLD_S``, la caja se detiene con C31 y la referencia queda en la
+pose medida. Los umbrales son nuestros, no del fabricante: la caja real compara la corriente con su modelo dinámico.
+Rango cartesiano (C35, "Safety Boundary Limit"): ``set_reduced_tcp_boundary`` (registro 52, seis int32 en mm) y
+``set_fence_mode`` (59). Con la cerca encendida, un destino fuera de la caja se rechaza con C35 y el TCP medido fuera de ella
+también la detiene. ``get_reduced_states`` (53) lo devuelve en el formato de 79 bytes.
+Un comando no implementado se contesta "inválido" y queda en ``unknown``.
 """
 from __future__ import annotations
 
@@ -38,6 +44,7 @@ from collections import Counter, deque
 GET_VERSION, GET_ROBOT_SN, CHECK_VERIFY = 1, 2, 3
 MOTION_EN, SET_STATE, GET_STATE, GET_CMDNUM, GET_ERROR, CLEAN_ERR, CLEAN_WAR, SET_BRAKE, SET_MODE = 11, 12, 13, 14, 15, 16, 17, 18, 19
 MOVE_JOINT, MOVE_JOINTB, MOVE_SERVOJ, MOVE_SERVO_CART = 23, 24, 29, 30
+SET_REDUCED_MODE, GET_REDUCED_MODE, SET_LIMIT_XYZ, GET_REDUCED_STATE, SET_FENCE_ON = 50, 49, 52, 53, 59
 SET_TCP_OFFSET, SET_LOAD_PARAM, SET_COLLIS_SENS, SET_TEACH_SENS = 35, 36, 37, 38
 GET_TCP_POSE, GET_JOINT_POS, GET_JOINT_TAU, SERVO_DBMSG, GET_HD_TYPES = 41, 42, 55, 106, 141
 RS485_RTU, TGPIO_W16B, TGPIO_R16B = 124, 127, 128
@@ -50,7 +57,10 @@ G_OPEN, G_CLOSED = 850.0, 0.0
 
 ST_NOT_READY, ST_INVALID, ST_ERROR, ST_WARN = 0x10, 0x08, 0x40, 0x20
 MODE_POSITION, MODE_SERVO, MODE_TEACH = 0, 1, 2
-ERR_TOOL_COMM, ERR_JOINT_LIMIT, ERR_JOINT_SPEED = 19, 23, 24
+ERR_TOOL_COMM, ERR_JOINT_LIMIT, ERR_JOINT_SPEED, ERR_COLLISION, ERR_BOUNDARY = 19, 23, 24, 31, 35
+# Desvío articular (rad) que dispara C31 por sensibilidad 1..5. Elegidos por nosotros: sin medir en el brazo real.
+COLLISION_DEVIATION_RAD = {1: 0.20, 2: 0.15, 3: 0.10, 4: 0.07, 5: 0.05}
+COLLISION_HOLD_S = 0.10
 FB_MOTION_FINISH = 2
 
 # --- Cinemática nominal del XF1305 en el plano del brazo (r, z), en metros (URDF xarm5 de xarm_ros2) ---
@@ -144,6 +154,9 @@ class VirtualControlBox:
         self.mt_brake = self.mt_able = 0
         self.load, self.offset = [0.0] * 4, [0.0] * 6
         self.collis_sens, self.teach_sens = 3, 3
+        self.reduced_on, self.fence_on, self.collis_rebound = 0, 0, 0
+        self.xyz_limits = [999, -999, 999, -999, 999, -999]          # mm: x máx, x mín, y máx, y mín, z máx, z mín
+        self._collis_t = 0.0
         self.queue, self.active, self.servo_goal = deque(), None, None
         # Gripper: pulsos por segundo = rpm x gripper_pulses_per_rpm_s (sin medir en el gripper real; ajustar al tenerlo)
         self.gripper_present, self.grip_gain = gripper, gripper_pulses_per_rpm_s
@@ -299,6 +312,24 @@ class VirtualControlBox:
             self.collis_sens = p[0]
             self._stop(5)
             return 0, b""
+        if reg == SET_LIMIT_XYZ:
+            v = list(struct.unpack(">6i", p[:24]))
+            self.xyz_limits = [max(v[0], v[1]), min(v[0], v[1]), max(v[2], v[3]), min(v[2], v[3]), max(v[4], v[5]), min(v[4], v[5])]
+            return 0, b""
+        if reg == SET_FENCE_ON:
+            self.fence_on = 1 if p[0] else 0
+            return 0, b""
+        if reg == SET_REDUCED_MODE:
+            self.reduced_on = 1 if p[0] else 0
+            return 0, b""
+        if reg == GET_REDUCED_MODE:
+            return 0, bytes([self.reduced_on])
+        if reg == GET_REDUCED_STATE:
+            jr = []
+            for i in range(7):
+                jr += [JOINT_LOWER[i], JOINT_UPPER[i]] if i < 5 else [0.0, 0.0]
+            return 0, (bytes([self.reduced_on]) + struct.pack(">6h", *self.xyz_limits) + _f32([0.0, 0.0]) + _f32(jr)
+                       + bytes([self.fence_on, self.collis_rebound]))
         if reg == SET_FEEDBACK_TYPE:
             if link:
                 link[3]["type"] = p[0]
@@ -311,7 +342,8 @@ class VirtualControlBox:
             return 0, b""
         if reg in (MOVE_JOINT, MOVE_JOINTB, MOVE_SERVOJ):
             v = fl(10)
-            if not self._can_move(MODE_SERVO if reg == MOVE_SERVOJ else MODE_POSITION) or not self._within(v[:5]):
+            if (not self._can_move(MODE_SERVO if reg == MOVE_SERVOJ else MODE_POSITION) or not self._within(v[:5])
+                    or not self._inside_fence(forward(v[:5]))):
                 return ST_INVALID if not self.err else 0, b""
             if reg == MOVE_SERVOJ:
                 self.servo_goal = list(v[:5])
@@ -323,6 +355,8 @@ class VirtualControlBox:
             v = fl(9)
             if not self._can_move(MODE_SERVO):
                 return ST_INVALID if not self.err else 0, b""
+            if not self._inside_fence(tuple(x / 1000 for x in v[:3])):
+                return 0, b""
             goal = inverse((v[0] / 1000, v[1] / 1000, v[2] / 1000, v[3], v[4], v[5]), self.q)
             if goal is None:
                 self._fault(ERR_JOINT_LIMIT)
@@ -369,6 +403,31 @@ class VirtualControlBox:
         self._fault(ERR_JOINT_LIMIT)
         return False
 
+    def _inside_fence(self, xyz, fault=True):
+        """Con la cerca encendida, ``xyz`` (m) debe quedar dentro de la caja de ``set_reduced_tcp_boundary``; si no, C35."""
+        if not self.fence_on:
+            return True
+        lim = self.xyz_limits
+        mm = [c * 1000.0 for c in xyz[:3]]
+        if all(lim[2 * i + 1] <= mm[i] <= lim[2 * i] for i in range(3)):
+            return True
+        if fault:
+            self._fault(ERR_BOUNDARY)
+        return False
+
+    def _check_collision(self, dt):
+        """C31 si una junta medida se aleja de su referencia más que el umbral de la sensibilidad durante COLLISION_HOLD_S."""
+        th = COLLISION_DEVIATION_RAD.get(self.collis_sens)
+        if not self.external or th is None or self.err or self.state in (3, 4, 5):
+            self._collis_t = 0.0
+            return
+        dev = max(abs(a - b) for a, b in zip(self.q, self.meas_q))
+        self._collis_t = self._collis_t + dt if dev > th else 0.0
+        if self._collis_t >= COLLISION_HOLD_S:
+            self._collis_t = 0.0
+            self.q = list(self.meas_q)                 # al borrar el error, el brazo no salta a la referencia vieja
+            self._fault(ERR_COLLISION)
+
     def _stop(self, state):
         self.state, self.active, self.servo_goal = state, None, None
         self.queue.clear()
@@ -398,6 +457,10 @@ class VirtualControlBox:
             self.grip += max(-g, min(g, self.grip_goal - self.grip))
             if not self.external:
                 self.meas_q, self.meas_dq = list(self.q), dq
+            self._check_collision(dt)
+            if self.err == 0 and self.state not in (3, 4, 5) and not self._inside_fence(forward(self.meas_q), fault=False):
+                self.q = list(self.meas_q)
+                self._fault(ERR_BOUNDARY)
             if self.t >= self._next_dev:
                 self._next_dev = max(self._next_dev + 0.01, self.t)
                 self._send(30003, self._report_dev())
