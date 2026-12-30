@@ -60,7 +60,7 @@ def compute(db):
         time.sleep(falta)
     c.siguiente = time.perf_counter() + db.inputs.ms_min_por_paso * 1e-3
     q, dq = _np(c.art.get_dof_positions())[0], _np(c.art.get_dof_velocities())[0]
-    tau = _np(c.art.get_dof_projected_joint_forces())[0]
+    tau = _np(c.art.get_dof_projected_joint_forces())[0] if any(c.caja._clients.values()) else np.zeros(len(q))      # solo va en los reportes
     j, g = c.idx[:5], c.idx[5]
     c.caja.set_measured(q[j].tolist(), dq[j].tolist(), tau[j].tolist(), float(q[g]))
     c.caja.step(db.inputs.dt)

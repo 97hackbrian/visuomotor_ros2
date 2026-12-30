@@ -5,6 +5,7 @@ la luz: exposición y balance de blancos automáticos, con retardo. También com
 "ambiente" dice qué aplicar; sin él, o en modo referencia, la imagen sale tal cual. No se edita aquí: lo escribe build_cell.py.
 """
 import array
+import collections
 import json
 import math
 import sys
@@ -15,7 +16,7 @@ import carb
 import omni.usd
 import warp as wp
 
-_CAM = types.SimpleNamespace(listo=False, ultimo=None, expo=None, blancos=np.ones(3), t=0.0, motas=None, semilla=None)
+_CAM = types.SimpleNamespace(listo=False, publicar=True, grabar=None, cola=collections.deque(maxlen=60), ultimo=None, expo=None, blancos=np.ones(3), t=0.0, motas=None, semilla=None)
 
 
 @wp.func
@@ -75,6 +76,31 @@ def _defectos(ent: wp.array(dtype=wp.vec3, ndim=2), plano: wp.array(dtype=wp.vec
         sal[i, j, q] = wp.uint8(wp.clamp(s[q] + ruido * wp.randn(r) + 0.5, 0.0, 255.0))
 
 
+def _lector(rep, disp):
+    """Entrega cada imagen en una cola, en el orden en que se dibujó. Preguntar por «la última» pierde una cuando dos terminan en el mismo ciclo."""
+    class LectorCelda(rep.Writer):
+        def __init__(self):
+            self.version = "1.0.0"
+            self.annotators = [rep.AnnotatorRegistry.get_annotator("rgb", device=disp), rep.AnnotatorRegistry.get_annotator("distance_to_image_plane", device=disp),
+                               rep.AnnotatorRegistry.get_annotator("ReferenceTime")]
+
+        def write(self, data):
+            r, rgb, prof = data["ReferenceTime"], data["rgb"], data["distance_to_image_plane"]
+            rgb, prof = (x["data"] if isinstance(x, dict) else x for x in (rgb, prof))
+            if getattr(rgb, "ndim", 0) == 3 and getattr(prof, "ndim", 0) == 2:
+                copia = wp.clone if isinstance(rgb, wp.array) else np.array                       # el simulador reutiliza esa memoria en el cuadro siguiente
+                _CAM.cola.append(((int(r["referenceTimeNumerator"]), int(r["referenceTimeDenominator"])), copia(rgb), copia(prof)))
+
+    try:
+        rep.WriterRegistry.unregister("LectorCelda")
+    except Exception:  # noqa: BLE001 - la primera vez no está
+        pass
+    rep.WriterRegistry.register(LectorCelda)
+    w = rep.WriterRegistry.get("LectorCelda")
+    w.initialize()
+    return w
+
+
 def _iniciar(db):
     import omni.replicator.core as rep
     import rclpy
@@ -83,11 +109,9 @@ def _iniciar(db):
         rclpy.init()
     c = _CAM
     c.disp = "cuda:0" if wp.is_cuda_available() else "cpu"
-    c.rgb = rep.AnnotatorRegistry.get_annotator("rgb", device=c.disp)
-    c.prof = rep.AnnotatorRegistry.get_annotator("distance_to_image_plane", device=c.disp)
-    c.ref = rep.AnnotatorRegistry.get_annotator("ReferenceTime")
-    for a in (c.rgb, c.prof, c.ref):
-        a.attach(db.inputs.render)
+    c.cola.clear()
+    c.lector = _lector(rep, c.disp)
+    c.lector.attach([db.inputs.render])
     c.Image = Image
     c.nodo = rclpy.create_node("camera_celda")
     c.pub_color = c.nodo.create_publisher(Image, db.inputs.topico_color, 10)
@@ -149,11 +173,16 @@ def compute(db):
         c.arranque = 0
         _iniciar(db)
         return True
-    r = c.ref.get_data()
-    cuadro = (int(r["referenceTimeNumerator"]), int(r["referenceTimeDenominator"])) if r else None
-    rgb, prof = c.rgb.get_data(), c.prof.get_data()
-    if not cuadro or not cuadro[1] or cuadro == c.ultimo or rgb is None or getattr(rgb, "ndim", 0) != 3 or prof is None or prof.ndim != 2:
-        return True
+    while c.cola:
+        _procesar(db, *c.cola.popleft())
+    return True
+
+
+def _procesar(db, cuadro, rgb, prof):
+    """Una imagen del render -> lo que entregaría la D435i, publicada con su hora de simulación."""
+    c = _CAM
+    if not cuadro[1] or cuadro == c.ultimo:
+        return
     c.ultimo = cuadro
     from isaacsim.core.simulation_manager import SimulationManager
     t = SimulationManager._simulation_manager_interface.get_simulation_time_monotonic_at_time(cuadro)
@@ -204,15 +233,17 @@ def compute(db):
     ok = np.isfinite(d) & (d >= zmin) & (d <= zmax)
     mm = np.where(ok, np.rint(np.where(ok, d, 0.0) * 1000.0), 0).astype(np.uint16)
     ns = int(round(t * 1e9))
-    c.pub_color.publish(_mensaje(color, "rgb8", 3, db.inputs.marco, ns))
-    c.pub_prof.publish(_mensaje(mm, "16UC1", 2, db.inputs.marco, ns))
-    return True
+    c.mm = mm
+    if c.grabar is not None:
+        c.grabar.append((t, color, mm))
+    if c.publicar:                                               # el grabador rápido lee color, mm y t directo de aquí
+        c.pub_color.publish(_mensaje(color, "rgb8", 3, db.inputs.marco, ns))
+        c.pub_prof.publish(_mensaje(mm, "16UC1", 2, db.inputs.marco, ns))
 
 
 def cleanup(db):
     c = _CAM
     if c.listo:
-        for a in (c.rgb, c.prof, c.ref):
-            a.detach()
+        c.lector.detach()
         c.nodo.destroy_node()
     c.listo, c.ultimo = False, None

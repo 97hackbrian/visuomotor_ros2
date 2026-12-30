@@ -71,6 +71,24 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 2. Agregar en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la colisión y el punto de sujeción vienen en el archivo.
 3. Rehacer el mundo (abajo).
 
+## Grabar demostraciones
+
+```bash
+tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500 --elevada 0.3        # dos simuladores a la vez; sin ROS ni run_cell.sh
+docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_sim_dataset.py \
+    datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/demonstrations_sim_v1 --forward
+```
+
+- **Más rápido que el tiempo real, pero con la hora de la simulación.** Todo lleva el tiempo simulado: 20 imágenes por segundo exactas y el brazo a 120 Hz.
+  El archivo es el mismo si el equipo va rápido o lento.
+- **La cadena es la del robot** (experto a 20 Hz, límites del puente a 30 Hz, caja de control y física a 120 Hz), con las mismas funciones, pero sin red.
+  Contra el driver y el puente reales, el brazo difiere 0,3 mm en la mediana y 3,8 mm en el peor instante (5 recorridos).
+- **Cada demostración:** HOME3 con una variación pequeña, ambiente y posición del sorteo, aproximación, cierre y 2 s quieto. Después, sin grabar, levanta la
+  herramienta 4 cm: si no sube con la garra, no se guarda. Las posiciones fuera del alcance del brazo se sortean de nuevo.
+- **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
+- Se turnan todas las herramientas del mundo. Con las cinco escaneadas, 500 demostraciones son 100 de cada una.
+- Si se corta, el mismo comando sigue donde quedó. Parámetros: `grabacion_params.yaml`.
+
 ## Qué se parece a lo real y qué no
 
 | Parte | En la simulación |
@@ -118,6 +136,7 @@ bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
 | `check_collision.py`, `check_gripper_stop.py` | choque C31 y tope de la garra |
 | `experts.py`, `run_experts.py` | demostradores expertos y su banco de pruebas (no graba demostraciones) |
+| `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 

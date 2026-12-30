@@ -1,0 +1,11 @@
+# Grabación de demostraciones en simulación (record_demos.py). Todos los tiempos son de SIMULACIÓN: no dependen de la velocidad del equipo.
+imagenes_hz: 20                       # la del dataset real
+limites: {lineal_m_s: 0.15, angular_rad_s: 1.0}
+inicio: {quieto_s: 0.5, ruido_m: 0.008, ruido_rad: 0.02}      # desviación estándar alrededor de HOME3, como la variación natural de las demos reales
+aproximacion_max_s: 16.0
+antes_de_cerrar_s: 0.3
+cierre_s: 1.2
+quieto_final_s: 2.0                   # 40 imágenes con el gripper ya cerrado: la señal de término
+prueba_de_agarre: {sube_m: 0.04, segundos: 1.3, minimo_m: 0.03}      # después de grabar: si la herramienta no sube con la garra, la demo no se guarda
+zona: {x_m: [0.46, 0.66], y_m: [-0.24, 0.24], giro_deg: 180}         # origen de la herramienta en link_base, antes de correr la mesa
+imagen: {lado: 256, jpeg_calidad: 95}

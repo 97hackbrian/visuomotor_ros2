@@ -23,13 +23,13 @@
   - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil (previsto para el 2026-12-30): captura en
     `tools/scan/capture/` y refinado en `tools/scan/refine/` (malla con textura, USD con masa y punto de sujeción, splat). Guía:
     `docs/escaneo_3d/README.md`. Probado solo con datos sintéticos: falta la cámara real.
-  - **Todavía no se graban demostraciones ni se entrena** (usuario). Expertos para reemplazar o sumar al PID, sin decidir:
-    `docs/research/controladores_expertos.md`. En 80 intentos (`run_experts.py`) los dos sujetan siempre; el campo autónomo ve la herramienta el
-    100 % del camino (PID, 69 %) y es 33 veces más suave.
+  - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
+    autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
+  - **Siguiente:** escaneo → poner las 5 herramientas en la celda → `grabar.sh` (615 demostraciones por hora en la portátil, con la hora de la simulación;
+    `experiments/celda_xarm5/2026-12-30_grabador/`) → `build_sim_dataset.py`. Todavía no hay datos ni entrenamiento, solo ensayos con la tijera provisoria.
   - **Puente (2026-12-30):** al armar con algo agarrado ignoraba la orden de abrir el gripper. Corregido; llevarlo a la Jetson.
-  - Reparto: la portátil es dueña de `build_*.py`, `environment_node.py`, `camera_node.py` y los YAML de la celda; el escritorio, del
-    refinado y de C31. CAD, fotos y renders del acople en `misc/` (privado, nunca a git). Respaldo del mundo anterior:
-    `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
+  - Reparto: la portátil lleva el mundo de la celda y el grabador; el escritorio, el refinado del escaneo. CAD, fotos y renders del acople en `misc/`
+    (privado, nunca a git). Respaldo del mundo anterior: `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
   - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de
@@ -38,7 +38,6 @@
   - Opción B (DPPO desde la base en la escena reconstruida): aprobada el 2026-12-29 y puesta en pausa el mismo día.
   - Se borran con registro cuando el usuario lo pida: `smoke_dppo_v2_20261217`, `smoke2_dppo_v2_20261217`. **No borrar**
     `datasets/_tmp_v7_done_fixed_stride10.zarr`: tiene las acciones y estados completos de v7 (sirve sin el disco WD).
-- **Velocidad del mundo anterior:** ~0,30× (conocimiento 25 §7; `experiments/rl_sim_v2/speed_probe/2026-12-29/README.md`, a medias).
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
   Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
@@ -87,8 +86,8 @@
 
 ## 4. Pendientes, en orden
 
-- **Celda simulada:** escanear las 5 herramientas con el usuario, ponerlas en la celda, elegir y programar el experto y, cuando el usuario lo
-  pida, los datos nuevos (F6). Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
+- **Celda simulada:** escanear las 5 herramientas con el usuario, ponerlas en la celda y grabar (F6). Antes del robot real: plan §5 y llevar el puente
+  nuevo a la Jetson.
 - **Ciencia de Datos: ENTREGADO** (informe y presentación). Detalle: conocimiento 26 y `experiments/rl_sim_v2/`. Menores del mundo
   anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan

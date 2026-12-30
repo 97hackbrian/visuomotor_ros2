@@ -35,7 +35,8 @@ velocidad.
 
 - Una sola herramienta, provisoria y plana (1,8 cm). Con las cinco escaneadas hay que repetirlo.
 - Que un experto sea más suave y vea mejor no prueba que la política salga mejor: eso se decide entrenando con los mismos episodios de cada uno.
-- Giro de ±60°. El gripper es simétrico, pero la vista con la herramienta a 180° no se probó.
+- Giro de ±60° en la tabla. Aparte, con giro de ±180°: 10/10 y 9/9 con la mesa baja (`giro180.csv`), y 14/15 (campo) y 15/15 (PID) con la mesa elevada
+  (`mesa_elevada_giro180.csv`). La falla fue por alcance: a 69 cm, a los dos les faltó 1 cm para llegar.
 
 ## Repetir
 

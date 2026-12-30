@@ -165,14 +165,31 @@ def _luz(e):
         tn += a + b + z
 
 
+def _lleva(e):
+    """Función que pasa un punto (x, y) de la mesa nominal a la de esta demostración."""
+    g = math.radians(e.giro_mesa)
+    c0, R = np.array(_AMB.c["mesa_centro"]), np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]])
+    return lambda q: R @ (np.asarray(q, float) - c0) + c0 + e.mesa
+
+
+def _prever_sujecion(e):
+    """Dónde quedará el punto de sujeción, sin mover nada: en link_base, hacia dónde cierran los dedos (da igual sumar 180) y ancho."""
+    if not e.herramienta:
+        return None
+    b = _AMB.c["herramientas"][e.herramienta]
+    a = math.radians(e.pose_giro)
+    gx, gy, gz = b["agarre"]
+    q = _lleva(e)([e.pose_xy[0] + gx * math.cos(a) - gy * math.sin(a), e.pose_xy[1] + gx * math.sin(a) + gy * math.cos(a)])
+    return {"xyz_m": [round(float(v), 4) for v in (*q, b["pos"][2] + gz + e.elevacion - _AMB.c["base_z"])],
+            "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2), "ancho_m": round(b["ancho_m"], 4)}
+
+
 def _objetos(e):
     p, c, rng = _AMB.p, _AMB.c, e.rng
     dx, dy = e.mesa
     top = c["mesa_z"] + e.elevacion
-    g = math.radians(e.giro_mesa)
-    c0, R = np.array(c["mesa_centro"]), np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]])
-    lleva = lambda q: R @ (np.asarray(q, float) - c0) + c0 + [dx, dy]                              # de la mesa nominal a la de esta demostración
-    t = c0 + [dx, dy] - R @ c0
+    lleva = _lleva(e)
+    t = lleva([0.0, 0.0])
     for ruta in ("/World/Mesa", "/World/Marcadores"):
         _pon(ruta, "xformOp:translate", Gf.Vec3d(float(t[0]), float(t[1]), e.elevacion))
         _pon(ruta, "xformOp:rotateZ", float(e.giro_mesa))
@@ -195,17 +212,9 @@ def _objetos(e):
     tono = 1.0 if not e.fuera else _entre(p["mantel"]["tono"], e.u["tono"])
     cal = p["mantel"]["calidez"] * (2 * v("calidez") - 1) if e.fuera else 0.0
     _pon(k, "inputs:diffuse_color_constant", Gf.Vec3f(*(np.array(c["mantel_color"]) * tono * [1 + cal, 1, 1 - cal]).clip(0, 0.95).tolist()))
-    # Punto de sujeción de la herramienta elegida
-    agarre, largo = [], []
-    if e.herramienta:
-        b = c["herramientas"][e.herramienta]
-        a = math.radians(e.pose_giro)
-        gx, gy, gz = b["agarre"]
-        q = lleva([e.pose_xy[0] + gx * math.cos(a) - gy * math.sin(a), e.pose_xy[1] + gx * math.sin(a) + gy * math.cos(a)])
-        agarre, largo = [q], [b["radio_m"]]
-        # En link_base: punto, hacia dónde cierran los dedos (da igual sumar 180) y ancho de lo que se aprieta
-        e.sujecion = {"xyz_m": [round(float(v), 4) for v in (*q, b["pos"][2] + gz + e.elevacion - c["base_z"])], "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2),
-                      "ancho_m": round(b["ancho_m"], 4)}
+    e.sujecion = _prever_sujecion(e)
+    agarre = [np.array(e.sujecion["xyz_m"][:2])] if e.sujecion else []
+    largo = [c["herramientas"][e.herramienta]["radio_m"]] if e.sujecion else []
     # ArUco: libre, tapado en parte o del todo, con papel, trapo u hojas. El montón de hojas, nunca sobre el punto de sujeción
     for i, (xy, est) in enumerate(zip(c["aruco_xy"], e.aruco)):
         x = e.u[f"aruco_tipo_{i}"]
@@ -351,8 +360,8 @@ def _continuo(e, t):
         e._vibro = True
 
 
-def _publicar_sujecion(e):
-    """Dónde está AHORA el punto de sujeción (la herramienta puede moverse), en link_base. El eje x apunta hacia donde cierran los dedos."""
+def _sujecion_ahora(e):
+    """Dónde está AHORA el punto de sujeción (la herramienta puede moverse): posición en link_base y cuaternión. x = hacia donde cierran los dedos."""
     c = _AMB.cuerpos.get(e.herramienta)
     if c is None:
         from isaacsim.core.experimental.prims import RigidPrim
@@ -363,26 +372,34 @@ def _publicar_sujecion(e):
     r = Gf.Rotation(Gf.Quatd(*q.tolist()))
     p = Gf.Vec3d(*p.tolist()) + r.TransformDir(Gf.Vec3d(*b["agarre"]))
     o = Gf.Quatd(*q.tolist()) * Gf.Quatd(math.cos(h), 0, 0, math.sin(h))
+    return (p[0], p[1], p[2] - _AMB.c["base_z"]), o
+
+
+def _publicar_sujecion(e):
+    p, o = _sujecion_ahora(e)
     m = _AMB.Pose()
     from isaacsim.core.simulation_manager import SimulationManager
     ns = int(round(SimulationManager._simulation_manager_interface.get_simulation_time_monotonic() * 1e9))
     m.header.stamp.sec, m.header.stamp.nanosec, m.header.frame_id = ns // 10**9, ns % 10**9, "link_base"
-    m.pose.position.x, m.pose.position.y, m.pose.position.z = p[0], p[1], p[2] - _AMB.c["base_z"]
+    m.pose.position.x, m.pose.position.y, m.pose.position.z = p
     m.pose.orientation.w, (m.pose.orientation.x, m.pose.orientation.y, m.pose.orientation.z) = o.GetReal(), o.GetImaginary()
     _AMB.pub_sujecion.publish(m)
 
 
-def _publicar(e, listo):
-    if _AMB.nodo is None:
-        return
-    from std_msgs.msg import String
-    d = {"semilla": e.semilla, "escenario": e.escenario, "nivel": e.nivel, "listo": listo, "mesa_dx_dy_m": list(e.mesa), "mesa_giro_deg": round(e.giro_mesa, 2), "elevacion_m": e.elevacion,
+def _estado(e, listo):
+    """Todo lo sorteado y aplicado: va al tópico de estado y a cada demostración grabada."""
+    return {"semilla": e.semilla, "escenario": e.escenario, "nivel": e.nivel, "listo": listo, "mesa_dx_dy_m": list(e.mesa), "mesa_giro_deg": round(e.giro_mesa, 2), "elevacion_m": e.elevacion,
          "herramienta": e.herramienta and e.herramienta.split("/")[-1], "sujecion": e.sujecion, "aruco": e.aruco, "cielo": e.cielo,
          "sol": None if not e.fuera or not e.sol_I else {"altura_deg": round(e.altura, 1), "azimut_deg": round(math.degrees(math.atan2(e.sol_dir[1], e.sol_dir[0])) % 360, 1), "relacion": round(e.relacion, 2)},
          "nubes": len(e.nubes), "follaje": bool(e.follaje), "hojas_sobre_herramienta": e.oclusion, "ramita": bool(e.delante), "persona": e.persona is not None,
          "viento": round(e.viento, 2), "bruma": round(e.bruma, 3), "motas": e.motas, "mantel": e.mantel,
          "sorteo": {k: round(v, 4) for k, v in e.u.items()}}
-    _AMB.pub.publish(String(data=json.dumps(d)))
+
+
+def _publicar(e, listo):
+    if _AMB.nodo is not None:
+        from std_msgs.msg import String
+        _AMB.pub.publish(String(data=json.dumps(_estado(e, listo))))
 
 
 def setup(db):
