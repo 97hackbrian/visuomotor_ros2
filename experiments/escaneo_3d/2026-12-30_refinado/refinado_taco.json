@@ -1,0 +1,86 @@
+{
+ "pasadas": [
+  "2026-12-30_040426_01_cara1",
+  "2026-12-30_040524_01_cara1"
+ ],
+ "solo_forma": [],
+ "espesor_pieza_mm": 3.2,
+ "union": {
+  "2026-12-30_040524_01_cara1": {
+   "marcador": 1,
+   "tomas_con_pieza": 85,
+   "dispersion_mm": 0.28
+  },
+  "2026-12-30_040426_01_cara1": {
+   "marcador": 0,
+   "tomas_con_pieza": 67,
+   "dispersion_mm": 0.32,
+   "referencia": true
+  }
+ },
+ "tomas": 179,
+ "talla": {
+  "vertices": 144473,
+  "libres": 45895,
+  "placa": 370
+ },
+ "contra_malla_exacta": {
+  "superficie": {
+   "precision_rec_a_gt_mm": {
+    "mediana": 0.095,
+    "p95": 0.482
+   },
+   "completitud_gt_a_rec_mm": {
+    "mediana": 0.14,
+    "p95": 3.094
+   },
+   "chamfer_sim_mediana_mm": 0.118,
+   "frac_gt_a_menos_de_1mm": 0.8518
+  },
+  "cotas": {
+   "largo": {
+    "exacta_mm": 211.2,
+    "reconstruida_mm": 211.07,
+    "error_mm": -0.13
+   },
+   "ancho": {
+    "exacta_mm": 83.56,
+    "reconstruida_mm": 83.35,
+    "error_mm": -0.21
+   },
+   "espesor": {
+    "exacta_mm": 18.37,
+    "reconstruida_mm": 18.16,
+    "error_mm": -0.21
+   }
+  }
+ },
+ "cotas_mm": {
+  "largo": 211.55,
+  "ancho": 84.51,
+  "espesor": 17.98
+ },
+ "calibre_mm": {
+  "largo": 211.3,
+  "ancho": 84.0,
+  "espesor": 17.7
+ },
+ "punto_de_sujecion": null,
+ "textura": {
+  "px": 4096,
+  "caras": 114677,
+  "texeles_con_color": 0.9226
+ },
+ "fisica": {
+  "masa_kg": 0.245,
+  "centro_de_masa_m": [
+   0.006478561083229482,
+   0.00031072114251069234,
+   0.00903661288692782
+  ],
+  "metodo_centro": "vóxeles rellenos de 1 mm (malla abierta)",
+  "colision": "convexDecomposition sobre 3999 caras"
+ },
+ "minutos": 0.85,
+ "gpu_pico_gib": 0.71
+}
