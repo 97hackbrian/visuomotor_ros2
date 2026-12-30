@@ -129,8 +129,12 @@ de la herramienta en las dos caras, sin moverse; `join_faces.py` une las caras c
   17,67 exacto.
 - Detalle: `experiments/escaneo_3d/2026-12-30_captura/README.md`.
 
-**Falta:** el refinado (splat + malla) desde una sesión real y el recorte de la pieza y del taco; ver la cámara real (distorsión
-del color, pérdida de cuadros grandes por DDS: probar `--qos reliable`).
+**Paso de las imágenes grandes por DDS:** probado en la portátil con una cámara falsa que publica los tres flujos reales (color y profundidad
+alineada a 1920 × 1080, profundidad nativa a 1280 × 720, 15 Hz). Con la memoria por defecto el programa recibía 4,9 pares por segundo, con huecos de
+1,1 s; con `cyclonedds_scan.xml` (4 MB, sin permisos de administrador), 15,0 pares por segundo y 0,07 s. `run_capture.sh` ya lo usa. Si aun así
+faltan cuadros con la cámara real, probar `--qos reliable`.
+
+**Falta:** la cámara real y el refinado (§4) desde una sesión real.
 
 ## 6. Fuentes
 

@@ -15,7 +15,7 @@ REPO="$PWD"
 IMG=visuomotor_scan_capture:v1
 CAM_IMG=visuomotor_ros2_vo:jazzy
 DDS=(-e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" -e ROS_LOCALHOST_ONLY=1
-     -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)
+     -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e CYCLONEDDS_URI=file:///ros/tools/scan/capture/cyclonedds_scan.xml)
 X11=(-e DISPLAY="${DISPLAY:-:0}" -e QT_X11_NO_MITSHM=1 -v /tmp/.X11-unix:/tmp/.X11-unix:rw)
 [ -f "${XAUTHORITY:-$HOME/.Xauthority}" ] && X11+=(-v "${XAUTHORITY:-$HOME/.Xauthority}":/tmp/.Xauthority:ro -e XAUTHORITY=/tmp/.Xauthority)
 run() {  # contenedor desechable con GPU, red del host y el repo en /ros; archivos a nombre del usuario

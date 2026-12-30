@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Imágenes de 1920 x 1080 por la red local de esta máquina. Con la memoria por defecto se perdía el 11 % del color y casi toda la
+     profundidad; con 4 MB (lo máximo sin permisos de administrador aquí: net.core.rmem_max), nada. -->
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain id="any">
+    <Internal>
+      <SocketReceiveBufferSize min="4MB"/>
+      <SocketSendBufferSize min="4MB"/>
+    </Internal>
+  </Domain>
+</CycloneDDS>
