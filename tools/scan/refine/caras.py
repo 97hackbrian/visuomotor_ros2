@@ -131,25 +131,74 @@ def height(F, z, from_top):
     return np.where(ok, zz[i] + a / np.where(ok, a - b, 1) * (zz[1] - zz[0]), np.nan)
 
 
-def add_blades(F, fa, fb, lo, voxel, thickness, trunc=0.003, cross=0.007):
+def without_block(M, cell):
+    """Mapa de alturas de una pasada sin el taco: su cara de arriba es plana, ancha y redonda. Dentro de ese círculo queda solo lo que sobresale 2,5 mm o más."""
+    from depth_color import block_top
+    top = block_top(M)
+    if top > -0.0145:
+        return M                                                             # sin taco
+    near = np.isfinite(M) & (np.abs(np.nan_to_num(M) - top) < 0.003)
+    top = float(np.median(M[near]))
+    flat = (np.isfinite(M) & (np.abs(np.nan_to_num(M) - top) < 0.002)).astype(np.uint8)
+    r = int(round(0.005 / cell))
+    wide = cv2.morphologyEx(flat, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(wide)
+    wide = np.isin(lab, [k for k in range(1, n) if st[k, 4] * cell ** 2 > 1e-4])                                                # trozos de más de 1 cm2
+    if not wide.any():
+        return M
+    (cy, cx), rad = cv2.minEnclosingCircle(np.argwhere(wide)[:, ::-1].astype(np.float32))
+    circle = cv2.circle(np.zeros_like(flat), (int(round(cy)), int(round(cx))), int(np.ceil(rad + 0.003 / cell)), 1, -1)
+    return np.where((circle > 0) & (np.nan_to_num(M) > top - 0.0025), np.nan, M)
+
+
+def median_height(passes, G):
+    """Altura de una cara en cada columna de la grilla, con la mediana de las tomas de arriba (depth_color.top_map) en vez del promedio de la TSDF: en una hoja de 6 mm
+    unas pocas tomas ven el tablero por el borde y el promedio la borra; la mediana no. ``passes``: [(carpeta, pose en la grilla)]."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "capture"))
+    from depth_color import top_map
+    P = []
+    for d, T in passes:
+        M, cell = top_map(d, cell=G.v)
+        M = without_block(M, cell)
+        i, j = np.nonzero(np.isfinite(M))
+        P.append(np.c_[(i + 0.5) * cell, (j + 0.5) * cell, M[i, j]] @ T[:3, :3].T + T[:3, 3])
+    P = (np.concatenate(P) - G.lo) / G.v
+    i, j = np.round(P[:, 0]).astype(int), np.round(P[:, 1]).astype(int)
+    k = (i >= 0) & (j >= 0) & (i < G.n[0]) & (j < G.n[1])
+    s, w = np.zeros(G.n[:2], np.float32), np.zeros(G.n[:2], np.float32)
+    np.add.at(s, (i[k], j[k]), P[k, 2])
+    np.add.at(w, (i[k], j[k]), 1)
+    full = cv2.morphologyEx((w > 0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) > 0
+    s, w = cv2.GaussianBlur(s, (3, 3), 0.8), cv2.GaussianBlur(w, (3, 3), 0.8)
+    return np.where(full & (w > 1e-3), s / np.maximum(w, 1e-6), np.nan) * G.v + G.lo[2]
+
+
+def add_blades(F, za, zb, lo, voxel, thickness, trunc=0.003):
     """Agrega un espesor mínimo a lo delgado (hojas, resorte), alrededor del plano medio entre las dos caras.
 
     La D435i ve hundidas las piezas delgadas y oscuras: en la hoja negra de la tijera, 2–3 mm por lado, y las dos caras se cruzan. El corrimiento es parecido de los
-    dos lados, así que el plano medio queda en su lugar. ``thickness``: espesor medido con el calibre (m). ``cross``: cuánto se admite que se crucen; el taco se cruza
-    más de 15 mm y queda afuera."""
-    z = lo[2] + np.arange(F.shape[2]) * voxel
-    za, zb = height(fa, z, True), height(fb, z, False)
-    t = zb - za
-    R = (np.nan_to_num(t, nan=-1) > -cross).astype(np.uint8)
-    R = cv2.morphologyEx(R, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
-    n, lab, st, _ = cv2.connectedComponentsWithStats(R)
+    dos lados, así que el plano medio queda en su lugar. ``thickness``: espesor medido con el calibre (m)."""
+    z, t = lo[2] + np.arange(F.shape[2]) * voxel, zb - za
+    oval = lambda mm: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(mm / 1000 / voxel) | 1,) * 2)
+    both = cv2.morphologyEx((np.nan_to_num(t, nan=-1) > -0.020).astype(np.uint8), cv2.MORPH_OPEN, oval(2.5))
+    # puntas que ve una sola cara, lejos de lo grueso (ahí serían rebabas del borde)
+    thick = cv2.dilate((np.nan_to_num(t) > 0.006).astype(np.uint8), oval(9))
+    one = cv2.morphologyEx(((np.isfinite(za) | np.isfinite(zb)) & (thick == 0)).astype(np.uint8), cv2.MORPH_OPEN, oval(2.5))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(both | one)
+    both = both.astype(np.float32)
     R = (lab == 1 + st[1:, 4].argmax()).astype(np.uint8)
-    w = R.astype(np.float32)
-    mid = np.where(R > 0, (np.nan_to_num(za) + np.nan_to_num(zb)) / 2, 0).astype(np.float32)
-    blur = lambda x: cv2.GaussianBlur(x, (0, 0), 0.0012 / voxel)
-    mid = blur(mid) / np.maximum(blur(w), 1e-6)
+    val = np.where(both > 0, (np.nan_to_num(za) + np.nan_to_num(zb)) / 2, 0).astype(np.float32)
+    mid, w = np.zeros_like(val), np.zeros_like(val)
+    for s, k in ((0.0012, 1.0), (0.004, 1e-3), (0.012, 1e-6)):                # donde falta una cara, el plano sigue el de alrededor
+        mid += k * cv2.GaussianBlur(val, (0, 0), s / voxel)
+        w += k * cv2.GaussianBlur(both, (0, 0), s / voxel)
+    mid = mid / np.maximum(w, 1e-12)
+    R = cv2.morphologyEx(R, cv2.MORPH_CLOSE, oval(3.5))
     edge = (cv2.distanceTransform(R, cv2.DIST_L2, 5) - cv2.distanceTransform(1 - R, cv2.DIST_L2, 5)) * voxel                    # + adentro del contorno
-    sheet = np.maximum(np.abs(z[None, None] - mid[..., None]) - thickness / 2, -edge[..., None]) / trunc
+    half = np.clip(0.0004 + 0.7 * edge, 0, thickness / 2)                    # canto afinado, como el de una hoja
+    sheet = np.maximum(np.abs(z[None, None] - mid[..., None]) - half[..., None], -edge[..., None]) / trunc
     return np.minimum(F, np.clip(sheet, -1, 1)), t, R
 
 
@@ -204,15 +253,13 @@ def main():
     assert len(faces) == 2, "hacen falta las dos caras"
     # tamaño: donde las dos caras ven algo sobre el tablero, con una grilla gruesa
     G = Grid((0, 0, -0.10), (0.33, 0.27, -0.008), 0.002)
-    D = [fuse_face([v for _, vs in g for v in vs][::4], G, 0.006) for g in faces]
-    F = [x.reshape(*G.n).cpu().numpy() for x, _ in D]
-    z = G.lo[2] + np.arange(G.n[2]) * G.v
-    th = height(F[1], z, False) - height(F[0], z, True)
-    R = cv2.morphologyEx((np.nan_to_num(th, nan=-1) > -0.007).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    n, lab, st, _ = cv2.connectedComponentsWithStats(R)
-    R = lab == 1 + st[1:, 4].argmax()
+    maps = [[(a.tool / n, np.array(u["T"][n])) for n, _ in g] for g in faces]
+    H = [median_height(m, G) for m in maps]
+    th = H[1] - H[0]
+    n, lab, st, _ = cv2.connectedComponentsWithStats((np.isfinite(th) & (np.nan_to_num(th) > -0.022)).astype(np.uint8))
+    R = lab == 1 + st[1:, 4].argmax()                                        # generoso: el recorte fino lo hace la grilla fina
     i, j = np.nonzero(R)
-    zs = np.concatenate([height(F[0], z, True)[R], height(F[1], z, False)[R]])
+    zs = np.concatenate([H[0][R], H[1][R]])
     lo = np.array([i.min() * G.v, j.min() * G.v, np.nanpercentile(zs, 1)]) + [0, 0, 0] - a.margen
     hi = np.array([i.max() * G.v, j.max() * G.v, min(-0.008, np.nanpercentile(zs, 99) + a.margen)]) + [a.margen, a.margen, 0]
     G = Grid(lo, hi, a.voxel)
@@ -220,7 +267,7 @@ def main():
     D = [fuse_face([v for _, vs in g for v in vs], G, a.trunc) for g in faces]
     F = solid(D, G)
     if a.hoja_mm:
-        F, th, R = add_blades(F, *[x.reshape(*G.n).cpu().numpy() for x, _ in D], G.lo, a.voxel, a.hoja_mm / 1000, a.trunc)
+        F, th, R = add_blades(F, *[median_height(m, G) for m in maps], G.lo, a.voxel, a.hoja_mm / 1000, a.trunc)
         F[[0, -1]], F[:, [0, -1]], F[:, :, [0, -1]] = 1, 1, 1
     V, T = surface_nets(F, G.lo, a.voxel)
     out = a.out or a.tool / "malla_caras.ply"

@@ -129,6 +129,29 @@ def fit(views, P0, K0, height, L0=None, sP=(1e-4, 1e-4, 3e-3), sL=SL, sT=STW, it
             "aparte_px": [rms(r[t]) for r, t in zip(res, test)] if hold else None}
 
 
+def locate(view, P, K, D, height, sT=STW, iters=12):
+    """Una foto sola, con el mapa y el lente ya conocidos: pose en la fila central y avance durante la lectura. -> (rv, tv, avance, error px)."""
+    i, q = view
+    _, rv, tv = cv2.solvePnP(P[i], q, K, D)
+    x, tw, noise = np.r_[rv.ravel(), tv.ravel()], np.zeros(6), 1.5
+    for _ in range(iters):
+        p, J, row = project(P[i], x, tw, q[:, 1], height, K, D)
+        e = q - p
+        r = np.linalg.norm(e, axis=1)
+        w = np.repeat(np.minimum(1.0, 2.5 * noise / np.maximum(r, 1e-9)) * (r < 8 * noise + 0.5), 2) / noise ** 2
+        A = np.c_[J, J * row]
+        H, g = (A.T * w) @ A, (A.T * w) @ e.ravel()
+        H[range(6, 12), range(6, 12)] += 1 / sT ** 2
+        g[6:] -= tw / sT ** 2
+        s = 1 / np.sqrt(np.diag(H))
+        d = s * np.linalg.solve(H * s[:, None] * s, g * s)
+        x, tw, noise = x + d[:6], tw + d[6:], max(0.15, float(np.median(r)) / 1.18)
+        if np.abs(d).max() < 1e-7:
+            break
+    e = q - project(P[i], x, tw, q[:, 1], height, K, D)[0]
+    return x[:3], x[3:], tw, float(np.sqrt(np.mean(np.sum(e ** 2, 1))))
+
+
 def T_board_cam(rv, tv):
     T = np.eye(4)
     T[:3, :3], T[:3, 3] = cv2.Rodrigues(np.asarray(rv, float))[0], np.ravel(tv)
@@ -230,12 +253,18 @@ def collect(board, a):
 
 def load_views(folder: Path, board, min_markers=6):
     Kc = json.loads((folder / "intrinsics.json").read_text())["color"]
-    names, views = [], []
-    for f in sorted((folder / "color").glob("*.png")):
-        d = detect(board, cv2.imread(str(f), cv2.IMREAD_GRAYSCALE), min_markers)
-        if d is not None:
-            names.append(int(f.stem))
-            views.append(d)
+    from concurrent.futures import ThreadPoolExecutor
+    names, views, files, local = [], [], sorted((folder / "color").glob("*.png")), __import__("threading").local()
+
+    def look(f):
+        if not hasattr(local, "board"):                                    # el detector no se comparte entre hilos
+            local.board = Board(board.squares_x, board.squares_y, board.square, board.marker, board.dictionary)
+        return detect(local.board, cv2.imread(str(f), cv2.IMREAD_GRAYSCALE), min_markers)
+    with ThreadPoolExecutor(8) as pool:
+        for f, d in zip(files, pool.map(look, files)):
+            if d is not None:
+                names.append(int(f.stem))
+                views.append(d)
     return Kc, names, views
 
 
@@ -325,10 +354,13 @@ def correct_pass(d: Path, board, calib: Path | None = None):
     c = json.loads((calib or d / "calibracion.json").read_text())
     Pc, P0 = np.array(c["puntos_m"]), nominal(board)
     # con la herramienta encima, la hoja puede asentarse distinto: se deja mover en altura; el lente casi no
-    r = fit(views, Pc, K0, h, L0=c["lente"], sP=(3e-5, 3e-5, 1e-3), sL=np.array([1e-3, 1.0, 1.0, 0.005, 0.01, 2e-4, 2e-4]), hold=0.15)
-    held = float(np.median(r["aparte_px"]))
-    r = fit(views, Pc, K0, h, L0=c["lente"], sP=(3e-5, 3e-5, 1e-3), sL=np.array([1e-3, 1.0, 1.0, 0.005, 0.01, 2e-4, 2e-4]))
+    some = [views[i] for i in np.unique(np.linspace(0, len(views) - 1, min(110, len(views))).astype(int))]      # alcanzan para el mapa y el lente
+    prior = dict(L0=c["lente"], sP=(3e-5, 3e-5, 1e-3), sL=np.array([1e-3, 1.0, 1.0, 0.005, 0.01, 2e-4, 2e-4]))
+    held = float(np.median(fit(some, Pc, K0, h, hold=0.15, **prior)["aparte_px"]))
+    r = fit(some, Pc, K0, h, **prior)
     K, D = lens_KD(K0, r["L"])
+    each = [locate(v, r["P"], K, D, h) for v in views]
+    r.update(poses=[(a, b) for a, b, _, _ in each], avance=np.array([t for _, _, t, _ in each]), error_px=[e for *_, e in each])
     ok = {n: k for k, n in enumerate(names) if r["error_px"][k] < 1.5}
     piece, seen = FacePiece(), {}
     for n, k in ok.items():

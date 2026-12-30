@@ -85,6 +85,8 @@ def top_map(d, cell=0.0006, el_min=38):
     e, X = json.loads((c / "informe.json").read_text())["escala_profundidad"], np.array(json.loads((c / "extrinseca.json").read_text())["T_color_profundidad"])
     K, nx, ny, P, n = I["depth"], int(0.33 / cell), int(0.27 / cell), [], 0
     u, v = np.meshgrid(np.arange(K["w"]), np.arange(K["h"]))
+    h, plates = 0.0245, [np.array(p["T"]) for p in json.loads((c / "pieza.json").read_text()).values()]        # la pieza de unión no es de la herramienta
+    box = np.array([[a, b, q] for a in (-h, h) for b in (-h, h) for q in (0.003, -0.007)])
     for f in json.loads((c / "frames.json").read_text()):
         T = np.array(f["T_board_cam"])
         w = T[:3, 3] - [0.162, 0.126, -0.05]
@@ -93,7 +95,13 @@ def top_map(d, cell=0.0006, el_min=38):
         z = cv2.imread(str(d / "depth" / f"{f['i']:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * I["depth_units_m"]
         near, far = cv2.erode(z, np.ones((5, 5), np.uint8)), cv2.dilate(z, np.ones((5, 5), np.uint8))
         k = (near > 0) & (far - near < 0.006)                                # lejos de los saltos
-        z, T = (z[k] - e["desplazamiento_m"]) / e["factor"], T @ X
+        T = T @ X
+        for M in plates:
+            q = (box @ M[:3, :3].T + M[:3, 3] - T[:3, 3]) @ T[:3, :3]
+            hide = np.zeros(z.shape, np.uint8)
+            cv2.fillConvexPoly(hide, np.round(cv2.convexHull((q[:, :2] / q[:, 2:] * [K["fx"], K["fy"]] + [K["cx"], K["cy"]]).astype(np.float32))).astype(np.int32), 1)
+            k &= hide == 0
+        z = (z[k] - e["desplazamiento_m"]) / e["factor"]
         q = np.stack([(u[k] - K["cx"]) / K["fx"] * z, (v[k] - K["cy"]) / K["fy"] * z, z], 1) @ T[:3, :3].T + T[:3, 3]
         P.append(q[(q[:, 2] < -0.012) & (q[:, 2] > -0.12) & (q[:, 0] > 0) & (q[:, 0] < 0.33) & (q[:, 1] > 0) & (q[:, 1] < 0.27)])
         n += 1
@@ -110,7 +118,9 @@ def block_top(M):
     """Altura del taco (z, hacia abajo): su cara plana es el primer pico, desde abajo, del histograma de alturas. Sin taco, el piso de lo que se mira."""
     h, e = np.histogram(-M[np.isfinite(M)], np.arange(0.014, 0.080, 0.002))
     for i in range(1, len(h) - 1):
-        if h[i] > 2 * h[i - 1] and h[i] >= h[i + 1] and h[i] > 0.04 * h.sum():
+        if h[i] > 2 * h[i - 1] and h[i] > 0.04 * h.sum():
+            while i + 1 < len(h) and h[i + 1] > h[i]:                        # el pico puede caer entre dos franjas
+                i += 1
             return -float(e[i + 1])
     return -0.014
 
