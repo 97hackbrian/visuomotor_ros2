@@ -6,6 +6,7 @@ import math
 import random
 import socket
 import struct
+from collections import deque
 import sys
 import unittest
 from pathlib import Path
@@ -173,6 +174,17 @@ class TestProtocol(unittest.TestCase):
         self.cmd(V.MOVE_JOINT, struct.pack("<10f", *goal, 0, 0, 1.0, 10.0, 0))
         for _ in range(400):                                   # la medida sigue a la referencia con un paso de atraso
             self.box.set_measured(self.box.joint_targets())
+            self.box.step(0.004)
+        self.assertEqual(self.box.err, 0)
+        self.cmd(V.SET_COLLIS_SENS, bytes([5]))                # la más sensible: el atraso de Isaac (11 ms) a la velocidad máxima no la dispara
+        self.cmd(V.SET_STATE, b"\0")
+        self.cmd(V.MOVE_JOINT, struct.pack("<10f", *HOME3, 0, 0, V.MAX_JOINT_SPEED * 0.99, 30.0, 0))
+        hist = deque()
+        for _ in range(600):
+            hist.append(list(self.box.joint_targets()))
+            self.box.set_measured(hist[0] if len(hist) > 3 else hist[-1])   # 3 pasos de 4 ms = 12 ms de atraso
+            if len(hist) > 3:
+                hist.popleft()
             self.box.step(0.004)
         self.assertEqual(self.box.err, 0)
         self.cmd(V.SET_COLLIS_SENS, bytes([0]))                # sensibilidad 0 = sin detección
