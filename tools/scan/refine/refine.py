@@ -179,12 +179,25 @@ def limpiar(mesh, remove_v, min_area_frac=0.05):
     return mesh
 
 
-def marco_herramienta(P, up_hint):
-    """T_tool_A: z = eje de menor varianza (hacia ``up_hint``), x = de mayor; origen en el centro de la caja, base en z = 0."""
+def marco_herramienta(P, up_hint, max_desvio_deg=25.0):
+    """T_tool_A: z = eje de menor varianza (hacia ``up_hint``), x = de mayor; origen en el centro de la caja, base en z = 0.
+
+    Si el eje de menor varianza se aparta más de ``max_desvio_deg`` de la vertical de la primera cara, la herramienta estaba PARADA
+    (el rociador): z es esa vertical, y x el eje de mayor varianza de los puntos proyectados en el plano horizontal. Lo mismo si los dos
+    ejes menores tienen varianzas parecidas (sección casi cuadrada o redonda). Devuelve también qué caso se usó."""
     c = P.mean(0)
     w, U = np.linalg.eigh(np.cov((P - c).T))
-    z = U[:, 0] * np.sign(U[:, 0] @ up_hint)
-    x = U[:, 2] - (U[:, 2] @ z) * z
+    up = up_hint / np.linalg.norm(up_hint)
+    parada = abs(U[:, 0] @ up) < math.cos(math.radians(max_desvio_deg))
+    seccion_pareja = w[1] < 1.5 * w[0]                             # dos ejes menores parecidos (el recolector, 12 x 12 cm): el de menor
+    if parada or seccion_pareja:                                   # varianza queda girado al azar alrededor del largo; vale la vertical
+        z = up
+        Q = (P - c) - np.outer((P - c) @ z, z)
+        w2, U2 = np.linalg.eigh(np.cov(Q.T))
+        x = U2[:, 2] - (U2[:, 2] @ z) * z
+    else:
+        z = U[:, 0] * np.sign(U[:, 0] @ up)
+        x = U[:, 2] - (U[:, 2] @ z) * z
     x /= np.linalg.norm(x)
     q = (P - c) @ x
     if np.mean(q ** 3) < 0:                                      # signo de x estable: hacia la cola más larga
@@ -197,7 +210,93 @@ def marco_herramienta(P, up_hint):
     T = np.eye(4)
     T[:3, :3] = R
     T[:3, 3] = -R @ c - o
-    return T
+    return T, ("parada: z = vertical de la primera cara" if parada else
+               "sección pareja: z = vertical de la primera cara" if seccion_pareja else "acostada: z = eje de menor varianza")
+
+
+def _orejas(P2):
+    """Triangula un polígono simple (n x 2, sin repetir el primero) cortando orejas. Índices en P2."""
+    idx = list(range(len(P2)))
+    if np.sum(P2[:, 0] * np.roll(P2[:, 1], -1) - np.roll(P2[:, 0], -1) * P2[:, 1]) < 0:
+        idx.reverse()                                            # antihorario
+    tris, guard = [], 0
+    while len(idx) > 3 and guard < 4 * len(P2) ** 2:
+        n, hecho = len(idx), False
+        Q = P2[idx]
+        for k in range(n):
+            guard += 1
+            a, b, c = Q[k - 1], Q[k], Q[(k + 1) % n]
+            if (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 1e-14:
+                continue                                         # vértice reflejo (o degenerado)
+            R = np.delete(Q, [(k - 1) % n, k, (k + 1) % n], 0)
+            d1 = (b[0] - a[0]) * (R[:, 1] - a[1]) - (b[1] - a[1]) * (R[:, 0] - a[0])
+            d2 = (c[0] - b[0]) * (R[:, 1] - b[1]) - (c[1] - b[1]) * (R[:, 0] - b[0])
+            d3 = (a[0] - c[0]) * (R[:, 1] - c[1]) - (a[1] - c[1]) * (R[:, 0] - c[0])
+            if np.any((d1 >= 0) & (d2 >= 0) & (d3 >= 0)):
+                continue                                         # otro vértice adentro: no es oreja
+            tris.append([idx[k - 1], idx[k], idx[(k + 1) % n]])
+            del idx[k]
+            hecho = True
+            break
+        if not hecho:                                            # polígono que se cruza: se cierra en abanico lo que queda
+            for k in range(1, len(idx) - 1):
+                tris.append([idx[0], idx[k], idx[k + 1]])
+            return tris
+    if len(idx) == 3:
+        tris.append(idx)
+    return tris
+
+
+def cerrar_base(mesh, z_borde=0.006, paso=0.002, z_piso=0.0):
+    """Cierra la base con un plano en ``z_piso`` (marco de la herramienta): cada borde abierto que está entero por debajo de
+    ``z_borde`` baja en vertical hasta ese plano y se tapa. Para una sola cara, apoyada en el tablero: la base no se ve nunca."""
+    V, F = np.asarray(mesh.vertices).copy(), np.asarray(mesh.triangles)
+    H = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]          # medias aristas dirigidas; de borde = sin la opuesta
+    clave = H[:, 0].astype(np.int64) * len(V) + H[:, 1]
+    opuesta = H[:, 1].astype(np.int64) * len(V) + H[:, 0]
+    B = H[~np.isin(clave, opuesta)]
+    sale = {}
+    for a_, b_ in B:
+        sale.setdefault(int(a_), []).append(int(b_))
+    lazos = []
+    for v0 in list(sale):
+        while sale.get(v0):
+            lazo, v = [v0], sale[v0].pop()
+            while v != v0 and sale.get(v) and len(lazo) < len(B) + 1:
+                lazo.append(v)
+                v = sale[v].pop()
+            if v == v0 and len(lazo) >= 8 and V[lazo, 2].max() < z_piso + z_borde:
+                lazos.append(lazo)                               # mismo sentido que el borde: la pared nueva queda bien orientada
+    nuevos_V, nuevos_F, n0, info, cerrados = [], [], len(V), [], []
+    for lazo in lazos:
+        L = np.array(lazo)
+        largo = np.linalg.norm(np.diff(V[np.r_[L, L[:1]], :2], axis=0), axis=1)
+        if largo.sum() < 0.03:                                   # agujeritos: no son la base
+            continue
+        piso = V[L].copy()
+        piso[:, 2] = z_piso
+        base_i = n0 + sum(len(x) for x in nuevos_V)
+        nuevos_V.append(piso)
+        cerrados.append(L)
+        n = len(L)
+        for k in range(n):                                       # pared vertical del borde al piso
+            a, b = L[k], L[(k + 1) % n]
+            nuevos_F += [[a, base_i + (k + 1) % n, b], [a, base_i + k, base_i + (k + 1) % n]]
+        sel = np.unique(np.r_[0, np.searchsorted(np.cumsum(largo), np.arange(paso, largo.sum(), paso)), n - 1])
+        sel = sel[sel < n]
+        tapa = _orejas(piso[sel, :2])
+        nuevos_F += [[base_i + sel[t[0]], base_i + sel[t[2]], base_i + sel[t[1]]] for t in tapa]   # normal hacia abajo
+        info.append({"vertices_borde": n, "perimetro_mm": round(1000 * largo.sum(), 1), "z_borde_max_mm": round(1000 * V[L, 2].max(), 2)})
+    if nuevos_V:
+        V2 = np.vstack([V] + nuevos_V)
+        F2 = np.vstack([F, np.array(nuevos_F)])
+        C = np.asarray(mesh.vertex_colors).copy() if mesh.has_vertex_colors() else None   # reasignar los vértices borra los colores
+        mesh.vertices = o3d.utility.Vector3dVector(V2)
+        mesh.triangles = o3d.utility.Vector3iVector(F2.astype(np.int32))
+        if C is not None:
+            mesh.vertex_colors = o3d.utility.Vector3dVector(np.vstack([C] + [C[L] for L in cerrados]))
+        mesh.compute_vertex_normals()
+    return info
 
 
 def cotas(P):
@@ -243,7 +342,14 @@ def textura(mesh, views, T_tool_A, size, max_views):
                   - (tri[:, 2, 0] - tri[:, 0, 0]) * (tri[:, 1, 1] - tri[:, 0, 1])).abs()
     order = torch.nonzero(area > 0.05).ravel()                   # las astillas sin área en UV no pintan texeles
     order = order[torch.argsort(ext[order].max(1).values)]
-    for ch in torch.split(order, 20000):
+    lado = ext[order].max(1).values.cpu().numpy().astype(np.int64)          # ordenado de menor a mayor
+    trozos, i0 = [], 0                                           # trozos de a lo más ~2e7 texeles candidatos (cabe en la GPU
+    while i0 < len(order):                                       # también con triángulos grandes en UV; antes: 20000 fijos)
+        n = int(np.searchsorted(np.arange(1, len(order) - i0 + 1) * lado[i0:] ** 2, 20_000_000, side="right"))
+        n = max(1, min(n, 20000))
+        trozos.append(order[i0:i0 + n])
+        i0 += n
+    for ch in trozos:
         G = int(ext[ch].max())
         gy, gx = torch.meshgrid(torch.arange(G, device=DEV), torch.arange(G, device=DEV), indexing="ij")
         px_ = mn[ch, 0, None, None] + gx                         # (c, G, G)
@@ -438,8 +544,11 @@ def main():
     ap.add_argument("--voxel", type=float, default=0.0006)
     ap.add_argument("--block-count", type=int, default=80000)
     ap.add_argument("--peso-min", type=float, default=3.0, help="peso mínimo de la TSDF para la superficie")
-    ap.add_argument("--roi", type=float, nargs=6, default=(-0.06, -0.06, -0.25, 0.40, 0.32, 0.0),
-                    help="volumen de trabajo en el marco de cada tablero (m)")
+    ap.add_argument("--roi", type=float, nargs=6, default=None,
+                    help="volumen de trabajo en el marco de cada tablero (m); por defecto -0.06 -0.06 -h 0.40 0.32 0, con h la altura_max_m "
+                         "de la herramienta en tools/scan/capture/herramientas.yaml más 2 cm (mínimo 0.25)")
+    ap.add_argument("--cerrar-base", choices=("auto", "si", "no"), default="auto",
+                    help="tapar la base con un plano en z = 0; auto = cuando hay una sola pasada con color (parada, sin segunda cara)")
     ap.add_argument("--z-tablero-mm", type=float, default=1.5)
     ap.add_argument("--vistas-talla", type=int, default=150)
     ap.add_argument("--tol-talla-mm", type=float, default=4.0)
@@ -464,7 +573,13 @@ def main():
     meta0 = pasadas[0].meta
     pz = meta0["pieza_union"]
     thick = a.espesor_pieza_mm / 1000 if a.espesor_pieza_mm is not None else pz["thickness"]
-    rep = {"pasadas": [p.d.name for p in pasadas], "rutas_pasadas": [str(p.d) for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000}
+    if a.roi is None:
+        import yaml
+        presets = yaml.safe_load((HERE.parent / "capture" / "herramientas.yaml").read_text())
+        alto = presets.get(meta0.get("herramienta"), presets["otra"])["altura_max_m"]
+        a.roi = (-0.06, -0.06, -max(0.25, alto + 0.02), 0.40, 0.32, 0.0)
+    rep = {"pasadas": [p.d.name for p in pasadas], "rutas_pasadas": [str(p.d) for p in pasadas], "solo_forma": sorted(solo), "espesor_pieza_mm": thick * 1000,
+           "volumen_trabajo_m": [round(float(v), 3) for v in a.roi]}
     print(f"[refinado] {len(pasadas)} pasadas: {rep['pasadas']}", flush=True)
 
     rep["color"] = {}
@@ -503,10 +618,21 @@ def main():
     print(f"[refinado] tallada: quedan {len(mesh.vertices)} vértices ({time.time() - t0:.0f} s)", flush=True)
 
     up = -pasadas[0].T_A[:3, 2]                                    # arriba de la primera pasada = -z de su tablero
-    T_tool_A = marco_herramienta(np.asarray(mesh.vertices), up)
-    if a.gt:
-        rep["contra_malla_exacta"] = evaluar(mesh, a.gt)
+    T_tool_A, rep["marco"] = marco_herramienta(np.asarray(mesh.vertices), up)
     mesh.transform(T_tool_A)
+    cerrar = a.cerrar_base == "si" or (a.cerrar_base == "auto" and sum(not p.solo_forma for p in pasadas) == 1)
+    if cerrar:
+        # parada y sin taco, la base está en el tablero de la primera cara (z = 0 de A), un poco debajo del borde medido, que el
+        # recorte del tablero (--z-tablero-mm) deja más arriba; con taco o acostada, en el punto más bajo medido
+        z_tab = float(T_tool_A[2, 3]) if rep["marco"].startswith("parada") else 0.0
+        z_piso = z_tab if -0.006 < z_tab < 0.0 else 0.0
+        rep["base_cerrada"] = {"z_piso_mm": round(1000 * z_piso, 2), "bordes": cerrar_base(mesh, z_piso=z_piso)}
+        if z_piso:
+            mesh.translate((0, 0, -z_piso))
+            T_tool_A[2, 3] -= z_piso
+        print(f"[refinado] base cerrada: {rep['base_cerrada']}", flush=True)
+    if a.gt:
+        rep["contra_malla_exacta"] = evaluar(o3d.geometry.TriangleMesh(mesh).transform(np.linalg.inv(T_tool_A)), a.gt)
     P = np.asarray(mesh.vertices)
     rep["cotas_mm"] = cotas(P)
     rep["calibre_mm"] = meta0.get("cotas_mm", {})
