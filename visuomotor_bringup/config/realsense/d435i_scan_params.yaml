@@ -1,0 +1,20 @@
+# Perfil de ESCANEO de la D435i (tools/scan/capture): color a resolución completa y profundidad a la máxima, a 15 Hz.
+# La profundidad alineada al color llega a 1920x1080; el programa la reduce a 1280x720 con los intrínsecos escalados.
+# Exposición, ganancia y balance de blancos los fija el programa al empezar cada herramienta (color constante).
+# No se usa para las demostraciones (esas usan d435i_camera_params.yaml).
+/**:
+  ros__parameters:
+    camera_name: "camera"
+    enable_color: true
+    enable_depth: true
+    align_depth.enable: true
+    rgb_camera.color_profile: "1920x1080x15"
+    depth_module.depth_profile: "1280x720x15"
+    depth_module.emitter_enabled: 1
+    pointcloud.enable: false
+    clip_distance: -1.0
+    enable_infra1: false
+    enable_infra2: false
+    enable_accel: false
+    enable_gyro: false
+    enable_sync: true

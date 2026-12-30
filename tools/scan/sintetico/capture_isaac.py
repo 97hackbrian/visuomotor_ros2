@@ -11,7 +11,13 @@ carb.settings.get_settings().set("/rtx/dlss/frameGeneration", False)
 carb.settings.get_settings().set("/omni/replicator/captureOnPlay", False)
 import omni.usd
 from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf, Vt
-OUT=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 else 300
+import argparse
+ap=argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("n",type=int,nargs="?",default=300)
+ap.add_argument("--pieza",action="store_true",help="placa de unión con un ArUco por lado (DICT_6X6_50, ids 0 y 1), sujeta a la tijera")
+ap.add_argument("--volteada",action="store_true",help="segunda cara: el conjunto girado 180 grados sobre el eje largo de la tijera")
+ap.add_argument("--giro_z",type=float,default=20.0); ap.add_argument("--desplaz",type=float,nargs=2,default=(0.0,0.0))
+ap.add_argument("--seed",type=int,default=7)
+A=ap.parse_args(); OUT=A.out; N=A.n
 SHEARS="/workspace/robo_imitate/xarm_bringup/isaac/others/Pruning_shears/scene.usdc"
 for d in ("color","depth_gt"): os.makedirs(f"{OUT}/{d}",exist_ok=True)
 # --- tablero ChArUco A3 (charuco_board.yaml): DICT_5X5_100, 9x7, 36/27 mm; 10 px/mm
@@ -38,14 +44,49 @@ sh.CreateInput("roughness",Sdf.ValueTypeNames.Float).Set(0.9); m.CreateSurfaceOu
 UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(m)
 # --- tijera: misma escala que new_world_3 (0.0003 sobre cm -> 0.214 m), acostada; centro del tablero, giro 20 grados
 cx_w,cy_w=SX*SQ/2,-SY*SQ/2
-t=UsdGeom.Xform.Define(st,"/World/tijera"); xt=UsdGeom.Xformable(t)
-xt.AddTranslateOp().Set(Gf.Vec3d(cx_w,cy_w,0)); xt.AddRotateZOp().Set(20.0); xt.AddRotateXOp().Set(180.0); xt.AddScaleOp().Set(Gf.Vec3f(0.0003,0.0003,0.0003))
-st.DefinePrim("/World/tijera/modelo").GetReferences().AddReference(SHEARS)
+# conjunto = tijera (+ placa de unión). Marco del conjunto: centrado en la tijera, z hacia arriba, eje largo en x.
+cj=UsdGeom.Xform.Define(st,"/World/conjunto"); xc=UsdGeom.Xformable(cj)
+op_t=xc.AddTranslateOp(); op_rz=xc.AddRotateZOp(); op_rx=xc.AddRotateXOp()
+t=UsdGeom.Xform.Define(st,"/World/conjunto/tijera"); xt=UsdGeom.Xformable(t)
+op_tt=xt.AddTranslateOp(); xt.AddRotateXOp().Set(180.0); xt.AddScaleOp().Set(Gf.Vec3f(0.0003,0.0003,0.0003))
+st.DefinePrim("/World/conjunto/tijera/modelo").GetReferences().AddReference(SHEARS)
 for _ in range(10): app.update()
-# apoyar en z=0 (min z = 0)
-bc=UsdGeom.BBoxCache(Usd.TimeCode.Default(),["default","render"],useExtentsHint=False); r=bc.ComputeWorldBound(t.GetPrim()).ComputeAlignedRange()
-dz=-r.GetMin()[2]+0.0005; xt.GetOrderedXformOps()[0].Set(Gf.Vec3d(cx_w,cy_w,dz)); bc.Clear()
-r=bc.ComputeWorldBound(t.GetPrim()).ComputeAlignedRange(); print("TIJERA bbox mundo",[round(v,4) for v in r.GetMin()],[round(v,4) for v in r.GetMax()],flush=True)
+bc=UsdGeom.BBoxCache(Usd.TimeCode.Default(),["default","render"],useExtentsHint=False)
+r=bc.ComputeLocalBound(t.GetPrim()).ComputeAlignedRange(); c0=(r.GetMin()+r.GetMax())/2
+op_tt.Set(Gf.Vec3d(-c0[0],-c0[1],-c0[2])); bc.Clear()                 # tijera centrada en el origen del conjunto
+r=bc.ComputeLocalBound(t.GetPrim()).ComputeAlignedRange(); tmin,tmax=r.GetMin(),r.GetMax()
+print("TIJERA local",[round(v,4) for v in tmin],[round(v,4) for v in tmax],flush=True)
+PIEZA={}
+if A.pieza:
+    # placa de 40 x 40 x 3 mm que sale por el costado (+y) de la tijera, a media altura; marcador A arriba, B abajo
+    PT,PS,MS=0.003,0.040,0.030; pc_=np.array([0.0,tmax[1]+PS/2-0.008,0.0])
+    pl=UsdGeom.Cube.Define(st,"/World/conjunto/placa"); pl.CreateSizeAttr(1.0); xp=UsdGeom.Xformable(pl)
+    xp.AddTranslateOp().Set(Gf.Vec3d(*map(float,pc_))); xp.AddScaleOp().Set(Gf.Vec3f(PS,PS,PT)); pl.CreateDisplayColorAttr([Gf.Vec3f(0.95,0.95,0.95)])
+    adict=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_6X6_50); eps=0.0001
+    for mid,sign in ((0,1.0),(1,-1.0)):
+        im=cv2.aruco.generateImageMarker(adict,mid,600); cv2.imwrite(f"{OUT}/pieza_{mid}.png",im)
+        o=pc_+np.array([0,0,sign*(PT/2+eps)]); Rm=np.diag([1.0,sign,sign])     # A: ejes del conjunto; B: girado 180 sobre x
+        s_=MS/2; corners=[Rm@np.array(v)+o for v in ((-s_,s_,0),(s_,s_,0),(s_,-s_,0),(-s_,-s_,0))]
+        q=UsdGeom.Mesh.Define(st,f"/World/conjunto/marcador_{mid}"); q.CreatePointsAttr([Gf.Vec3f(*map(float,c)) for c in corners])
+        q.CreateFaceVertexCountsAttr([4]); q.CreateFaceVertexIndicesAttr([0,1,2,3] if sign>0 else [0,3,2,1])
+        pv=UsdGeom.PrimvarsAPI(q).CreatePrimvar("st",Sdf.ValueTypeNames.TexCoord2fArray,UsdGeom.Tokens.faceVarying)
+        pv.Set([Gf.Vec2f(0,1),Gf.Vec2f(1,1),Gf.Vec2f(1,0),Gf.Vec2f(0,0)] if sign>0 else [Gf.Vec2f(0,1),Gf.Vec2f(0,0),Gf.Vec2f(1,0),Gf.Vec2f(1,1)])
+        mm=UsdShade.Material.Define(st,f"/World/Mat/m{mid}"); sh2=UsdShade.Shader.Define(st,f"/World/Mat/m{mid}/S"); sh2.CreateIdAttr("UsdPreviewSurface")
+        tx2=UsdShade.Shader.Define(st,f"/World/Mat/m{mid}/T"); tx2.CreateIdAttr("UsdUVTexture"); tx2.CreateInput("file",Sdf.ValueTypeNames.Asset).Set(f"{OUT}/pieza_{mid}.png")
+        rd2=UsdShade.Shader.Define(st,f"/World/Mat/m{mid}/R"); rd2.CreateIdAttr("UsdPrimvarReader_float2"); rd2.CreateInput("varname",Sdf.ValueTypeNames.Token).Set("st")
+        tx2.CreateInput("st",Sdf.ValueTypeNames.Float2).ConnectToSource(rd2.ConnectableAPI(),"result"); tx2.CreateOutput("rgb",Sdf.ValueTypeNames.Float3)
+        sh2.CreateInput("diffuseColor",Sdf.ValueTypeNames.Color3f).ConnectToSource(tx2.ConnectableAPI(),"rgb"); sh2.CreateInput("roughness",Sdf.ValueTypeNames.Float).Set(0.9)
+        mm.CreateSurfaceOutput().ConnectToSource(sh2.ConnectableAPI(),"surface"); UsdShade.MaterialBindingAPI.Apply(q.GetPrim()).Bind(mm)
+        Tm=np.eye(4); Tm[:3,:3]=Rm; Tm[:3,3]=o; PIEZA[mid]=Tm                         # marcador -> conjunto (OpenCV: x der, y arriba, z hacia fuera)
+# pose del conjunto: centro del tablero (+ desplazamiento), giro en z y volteo sobre x; apoyado en z = 0
+op_rz.Set(float(A.giro_z)); op_rx.Set(180.0 if A.volteada else 0.0)
+zlow=tmax[2] if A.volteada else -tmin[2]                    # apoyada en el tablero
+op_t.Set(Gf.Vec3d(cx_w+A.desplaz[0],cy_w+A.desplaz[1],float(zlow)+0.0005))
+for _ in range(5): app.update()
+xcache=UsdGeom.XformCache(); T_w_cj=np.array(xcache.GetLocalToWorldTransform(cj.GetPrim())).T
+W2Bh=np.diag([1.0,-1.0,-1.0,1.0]); T_b_cj=W2Bh@T_w_cj
+json.dump({"T_board_conjunto":T_b_cj.tolist(),"T_conjunto_marcador":{str(k):v.tolist() for k,v in PIEZA.items()},"volteada":A.volteada},open(f"{OUT}/conjunto_gt.json","w"),indent=1)
+bc.Clear(); r=bc.ComputeWorldBound(t.GetPrim()).ComputeAlignedRange(); print("TIJERA bbox mundo",[round(v,4) for v in r.GetMin()],[round(v,4) for v in r.GetMax()],flush=True)
 # malla exacta en el marco del tablero (OpenCV): P_b = diag(1,-1,-1) P_w
 W2B=np.diag([1.0,-1.0,-1.0]); V=[];F=[];off=0; xc=UsdGeom.XformCache()
 for p in Usd.PrimRange(t.GetPrim()):
@@ -82,7 +123,7 @@ import omni.replicator.core as rep
 rp1=rep.create.render_product("/World/cam_color",(1920,1080)); a1=rep.AnnotatorRegistry.get_annotator("rgb"); a1.attach(rp1)
 rp2=rep.create.render_product("/World/cam_depth",(1280,720)); a2=rep.AnnotatorRegistry.get_annotator("distance_to_image_plane"); a2.attach(rp2)
 # trayectoria: 3 vueltas (baja 25, media 45, alta 70 grados), radio 0.28-0.40 m, mirada al centro con jitter
-rng=np.random.default_rng(7); poses=[]; tgt0=np.array([cx_w,cy_w,0.01])
+rng=np.random.default_rng(A.seed); poses=[]; tgt0=np.array([cx_w,cy_w,0.01])
 per=[N//3,N//3,N-2*(N//3)]
 for ring,(el,n) in enumerate(zip((25.0,45.0,70.0),per)):
     for k in range(n):

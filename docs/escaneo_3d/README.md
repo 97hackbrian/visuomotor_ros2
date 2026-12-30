@@ -1,7 +1,8 @@
 # Escaneo 3D de las herramientas con la RealSense D435i
 
-Estado (2026-12-29): flujo propuesto; las órdenes `tools/scan/*` todavía no existen. Se prueba primero con el rociador (la
-más fácil) y la hoz (la más difícil), y se ajusta antes de escanear las cinco.
+Estado (2026-12-30): el programa de captura existe (`tools/scan/capture/`, sección 6) y está probado con datos sintéticos;
+falta probarlo con la cámara. Se prueba primero con el rociador (la más fácil) y la hoz (la más difícil), y se ajusta antes de
+escanear las cinco. El refinado en el escritorio (sección 4) todavía se corre a mano.
 
 ## 1. Idea
 
@@ -41,7 +42,7 @@ translúcido y hojas finas falla, y ahí la forma sale de las fotos.
 3. Déjala quieta sobre el taco, en el centro del tablero. **Se mueve la cámara, no la herramienta**, para que los brillos no
    cambien de lugar.
 4. Escanea a 28–40 cm, despacio, en tres vueltas: baja, a 45° y desde arriba. Termina cuando la cobertura esté completa en pantalla.
-5. Dale la vuelta y repite.
+5. Dale la vuelta y repite, con la **pieza de unión** sujeta todo el tiempo (sección 5).
 6. En las difíciles, una pasada más con talco. Se usa solo para la forma; el color sale de las pasadas sin talco.
 
 | Herramienta | Dificultad | Qué cuidar |
@@ -65,7 +66,49 @@ translúcido y hojas finas falla, y ahí la forma sale de las fotos.
 
 **Se acepta si** las cotas difieren ≤ 1 mm del calibre, la silueta coincide en tomas no usadas (IoU ≥ 0,97) y el usuario lo aprueba.
 
-## 5. Fuentes
+## 5. Programa de captura (portátil)
+
+Todo desde la raíz del repo; nada se instala en el host. Guarda en `datasets/scans/<herramienta>/<fecha>_<pasada>/` (fuera de
+git): color PNG, profundidad uint16 en mm (alineada y nativa), `intrinsics.json`, `frames.json` (pose ChArUco por toma, desfase
+color/profundidad, pose de la pieza), `meta.json`, `preview_tsdf.ply` y `SHA256SUMS`. Nunca reescribe una carpeta.
+
+```bash
+tools/scan/capture/run_capture.sh build                    # una vez (~3 GB; Open3D con CUDA, OpenCV 4.10 con ventana)
+tools/scan/capture/run_capture.sh replay <carpeta_sintetica>   # prueba sin cámara (ventana; Q para salir)
+tools/scan/capture/run_capture.sh camera                   # terminal 1: D435i, color 1920x1080 y profundidad 1280x720 a 15 Hz
+tools/scan/capture/run_capture.sh scan --tool rociador --peso-g 412 --cotas "largo=231.5,ancho=88.0"   # terminal 2
+tools/scan/capture/run_capture.sh join datasets/scans/rociador/<pasada1> datasets/scans/rociador/<pasada2> \
+    --espesor-mm <calibre> --out datasets/scans/rociador/union
+```
+
+**En pantalla:** la cámara con el estado (verde = toma válida; si no, la razón: sin tablero, muy cerca, muy lejos, moviendo,
+borrosa, color y profundidad desfasados), la distancia, la velocidad, las tomas; a la derecha, el modelo (cada 2 s, una vista
+fija y una que gira) y la cobertura (acimut × elevación; verde = 2 tomas o más). Toma una vista solo con la cámara **casi
+quieta** (< 3 cm/s, < 8°/s), a 28–40 cm, nítida y a más de 2 cm / 5° de las anteriores.
+
+**Teclas:** [N] siguiente cara (cierra la pasada y abre otra), [P] pausa, [G] punto de sujeción (clic en el apoyo de cada
+dedo; avisa si pasa de 84 mm), [Q] guarda y sale.
+
+**Al empezar** fija la exposición, la ganancia y el balance de blancos en los valores automáticos del momento (obligatorio:
+el color tiene que ser constante). Las primeras 8 tomas ajustan la escala de la profundidad contra el plano del tablero
+(`z_medida = a·z + b`, en `meta.json`); se aplica en vivo y al refinar, sin tocar el crudo.
+
+**Pieza de unión de caras:** `run_capture.sh pdf` (o el PDF enviado) imprime, a escala 1:1, dos ArUco DICT_6X6_50 de 30 mm,
+ids 0 y 1, uno por lado de una placa rígida de 40 × 40 mm. Las instrucciones de montaje están en la hoja. Va sujeta a un costado
+de la herramienta en las dos caras, sin moverse; `join_faces.py` une las caras con ella (el ICP queda apagado: empeora).
+
+**Medido con datos sintéticos (tijera de 211 mm, D435i simulada, profundidad en pasos de 1 mm):**
+- TSDF en vivo de 1 mm en la GPU, sobre la malla exacta: 0,18 mm de mediana y cotas a ≤ 0,54 mm. La GPU llega a 3,6 GB,
+  también con 3 pasadas seguidas. El cuadro tarda 8–9 ms (p95 40–100) y la integración, 21–27 ms (RTX 4090).
+- Escala ×1/0,986 inyectada: estimada en 1,0134 (la real, 1,0142); el resultado no cambia.
+- Unión de dos caras (volteada y corrida entre pasadas): 0,17 mm de mediana (p95 0,23) y 0,10°. Espesor de 17,96 mm frente a
+  17,67 exacto.
+- Detalle: `experiments/escaneo_3d/2026-12-30_captura/README.md`.
+
+**Falta:** el refinado (splat + malla) desde una sesión real y el recorte de la pieza y del taco; ver la cámara real (distorsión
+del color, pérdida de cuadros grandes por DDS: probar `--qos reliable`).
+
+## 6. Fuentes
 
 - NuRec, cámara simple: https://docs.nvidia.com/nurec/reconstruct/generate-robotics-scenes-from-mono-camera-data
 - NuRec, estéreo: https://docs.nvidia.com/nurec/reconstruct/generate-robotics-scenes-from-stereo-camera-data

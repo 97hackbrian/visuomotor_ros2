@@ -25,7 +25,12 @@
   - **Caja de control virtual** (`tools/sim/celda_xarm5/virtual_control_box.py`): habla el protocolo de la caja real; el driver
     oficial y `xarm5_bridge` la manejan cambiando solo `robot_ip`.
   - `HOME1` bloqueada en el puente con herramienta montada (`homes_blocked_with_tool`).
-  - Escaneo de las 5 herramientas con la D435i: `docs/escaneo_3d/README.md` (flujo propuesto; faltan las órdenes `tools/scan/*`).
+  - Escaneo de las 5 herramientas con la D435i (el usuario escanea el 2026-12-30 en la portátil): programa `tools/scan/capture/`
+    (`run_capture.sh build|replay|camera|scan|join|pdf`; guía en `docs/escaneo_3d/README.md` §5), probado con datos sintéticos:
+    TSDF en vivo de 0,18 mm, 3,6 GB de GPU, escala de la profundidad corregida, unión de caras con la pieza de dos lados de 0,17 mm
+    (`experiments/escaneo_3d/2026-12-30_captura/`). Falta la cámara real y el refinado desde una sesión real.
+    La tarea 7 (mantel y luz) la tiene la portátil: no tocar `build_cell.py`, `build_graph.py` ni `cell_params.yaml` hasta su
+    aviso. La 4b (C31 en Isaac) espera por eso.
   - Mundo anterior: respaldo de solo lectura en `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
   - **Acople v2 a 18°** (decisión del usuario, 2026-12-29; se imprime de nuevo): CAD revisado y cargado en los parámetros.
   - **Mundo con robot listo** en los dos equipos: `celda_xarm5.usda` (`build_robot.py` + `build_cell.py`; física comprobada con
@@ -52,6 +57,9 @@
   RTF por instancia ~0,26 con N = 2–3 (gui/nativa ≈ fast/640×360: el render no es el cuello); N = 3 usa 14,9 GB.
   **Se reinició solo el 2026-12-17 20:48 bajo carga** (journal volátil: sin causa confirmada; CPU inestable, ver abajo).
   Topes a mano (se pierden al reiniciar; `tools/sim/host_power_caps.sh`): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
+  **Perfil de energía `power-saver` desde el 2026-12-17 20:32, deliberado** (inestabilidad; no cambiarlo): los núcleos van a
+  ~1 GHz bajo carga y la celda del xArm5 corre a RTF 0,46–0,57 (1,3 en la portátil). Puerto 502 para la caja virtual en
+  rootless: `/etc/sysctl.d/99-puerto-502.conf` (`ip_unprivileged_port_start=502`, puesto por el usuario el 2026-12-29).
   Git por `git bundle` + croc; latencia de la base con la GPU libre: p50 28,3 ms (`9080c04`).
 - **Familia T (offline, cerrada el 2026-12-14):** T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30, T7 e30 (la mejor en
   la ruta de la Jetson: fallas 8/7/9 de 48). `experiments/replay_v8v9fd_T*/README.md`; carpetas en `/mnt/wdc/backup_bc/train_dec_v1/`.
