@@ -42,6 +42,7 @@ def load_pass(d: Path, col, max_px=0.9):
     K = np.array([[K0[0, 0] * S, 0, K0[0, 2] * S + S / 2 - 0.5], [0, K0[1, 1] * S, K0[1, 2] * S + S / 2 - 0.5], [0, 0, 1]])
     remap = cv2.initUndistortRectifyMap(np.array(lens["K"]), np.array(lens["D"]), None, K0, (lens["w"], lens["h"]), cv2.CV_32FC1)
     paper = np.array(json.loads((d / "meta.json").read_text())["camara"].get("papel_bgr", [200, 200, 200]), float)
+    X = np.array(json.loads((c / "extrinseca.json").read_text())["T_color_profundidad"])
     plates = [np.array(v["T"]) for v in json.loads((c / "pieza.json").read_text()).values()]
     u, v = np.meshgrid(np.arange(W), np.arange(H))
     out = []
@@ -52,7 +53,7 @@ def load_pass(d: Path, col, max_px=0.9):
         z = cv2.imread(str(d / "depth" / f"{f['i']:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * intr["depth_units_m"]
         z = cv2.resize(np.where(z > 0, (z - esc["desplazamiento_m"]) / esc["factor"], 0).astype(np.float32), (W, H), interpolation=cv2.INTER_NEAREST)
         T = np.array(f["T_board_cam"])
-        P = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], -1) @ T[:3, :3].T + T[:3, 3]
+        P = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], -1) @ (T @ X)[:3, :3].T + (T @ X)[:3, 3]
         above = ((z > 0) & (P[..., 2] < -0.012) & (P[..., 2] > -0.40) & (np.abs(P[..., 0] - 0.162) < 0.20) & (np.abs(P[..., 1] - 0.126) < 0.17)).astype(np.uint8)
         above = cv2.dilate(cv2.morphologyEx(above, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), np.ones((17, 17), np.uint8))                 # solo lo que sobresale del tablero
         m = color_mask(im, paper, col) & above
@@ -171,16 +172,16 @@ class Solver:
         return r, (-d - 1.0).clamp(0, 10).mean(1).cpu().numpy()
 
     def solve(self, T, k, use, ctr, it=30, log="", share=3):
-        """Ajusta la pose de la pasada ``k`` con las demás fijas: todos los bordes de la ``k`` y uno de cada ``share`` de las otras."""
-        n = torch.arange(len(use), device=self.dev)
-        rays = use & ((self.P == k) | (n % share == 0))
+        """Ajusta la pose de la pasada ``k`` (o de un grupo que se mueve junto) con las demás fijas: todos los bordes de la ``k`` y uno de cada ``share`` de las otras."""
+        n, k = torch.arange(len(use), device=self.dev), [k] if np.isscalar(k) else list(k)
+        rays = use & (torch.isin(self.P, torch.tensor(k, device=self.dev)) | (n % share == 0))
         h = np.r_[[0.003] * 3, [0.0004] * 3]
 
         def moved(x):
             D = np.eye(4)
             D[:3, :3] = cv2.Rodrigues(np.asarray(x[:3], float))[0]
             D[:3, 3] = np.asarray(x[3:6]) + ctr - D[:3, :3] @ ctr
-            return [D @ t if i == k else t for i, t in enumerate(T)]
+            return [D @ t if i in k else t for i, t in enumerate(T)]
         for n in range(it):
             r = self.coherence(T, use, rays=rays)
             J = np.stack([(self.coherence(moved(e), use, rays=rays) - self.coherence(moved(-e), use, rays=rays)) / (2 * s) for s, e in zip(h, np.diag(h))], 1)
@@ -237,38 +238,39 @@ def main():
                 break
             good[torch.nonzero(use).ravel()[torch.tensor(np.argsort(-bad)[:max(1, min(4, int(out.sum())))].copy(), device=s.dev)]] = False
         print(f"  {ds[k].name} consigo misma: mediana {first:+.2f} mm con todas; {np.median(r):+.2f} sin las {int(((s.P == k) & ~good).sum())} que contradicen a las demás", flush=True)
+    from depth_color import align_maps, block_top, top_map
     mk, T, rep = [marker_poses(d) for d in ds], [np.eye(4)], {}
     ctr = np.array([0.162, 0.126, float(mid[0])])
+    corners = np.array([[x, y, ctr[2], 1] for x in (0.08, 0.24) for y in (0.05, 0.21)]).T
+    diff = lambda A, B: float(1000 * np.linalg.norm((np.linalg.inv(A) @ corners - np.linalg.inv(B) @ corners)[:3], axis=0).max())
+    maps, face = {0: top_map(ds[0])}, [0]
     for k in range(1, len(ds)):
-        starts = []
-        for j in range(k):                                                   # con la pieza, desde cada pasada ya unida
-            for ia in mk[j]:
-                for ib in mk[k]:
-                    starts.append(T[j] @ mk[j][ia][0] @ piece_T(ia, ib, a.espesor_pieza_mm / 1000, 0) @ np.linalg.inv(mk[k][ib][0]))
-        piece, starts = len(starts), starts[:1] + [T[0] @ x for x in rough(clouds[0], clouds[k])]        # la forma, igual y dada vuelta, contra la primera pasada
-        use = good & (s.P <= k)
-        rest = [np.eye(4)] * (len(ds) - k - 1)
-        quick = [s.solve(T + [x] + rest, k, use, ctr, it=6, share=1000) for x in starts]
-        order = np.argsort([-np.median(r) for _, r in quick])
-        best, found = None, []
-        for q in order[:2]:                                                  # las dos mejores partidas, hasta el final
-            Y, r = s.solve(quick[q][0], k, use, ctr)
-            print(f"  {ds[k].name}: desde {'la pieza' if piece and q == 0 else 'la forma'}: mediana {np.median(r):+.2f} mm, p10 {np.percentile(r, 10):+.2f}", flush=True)
-            if best is None or np.median(r) > np.median(best[1]):
-                best = (Y, r)
-            found.append((float(np.median(r)), Y[k]))
-        found = [x for m, x in found if m > np.median(best[1]) - 0.3]           # la que quedó al revés no cuenta
-        corners = np.array([[x, y, ctr[2]] for x in (0.08, 0.24) for y in (0.05, 0.21)])
-        diff = lambda A, B: float(1000 * np.linalg.norm((np.linalg.inv(A) @ np.c_[corners, np.ones(4)].T - np.linalg.inv(B) @ np.c_[corners, np.ones(4)].T)[:3], axis=0).max())
-        half = [s.solve(best[0], k, use & (torch.arange(len(use), device=s.dev) % 2 == q), ctr, it=10)[0][k] for q in (0, 1)]
-        T.append(best[0][k])
-        turn = np.degrees(np.linalg.norm(cv2.Rodrigues((T[k] @ np.linalg.inv(starts[0]))[:3, :3])[0]))
-        rep[ds[k].name] = {"mediana_mm": round(float(np.median(best[1])), 2), "entre_mitades_mm": round(diff(half[0], half[1]), 2), "error_mm": round(diff(half[0], half[1]) / 2, 2),
-                           "entre_partidas_mm": round(max(diff(best[0][k], x) for x in found), 2), "giro_de_la_pieza_deg": round(float(turn), 1) if piece else None}
-        print(f"{ds[k].name}: {json.dumps(rep[ds[k].name], ensure_ascii=False)} | {time.time() - t0:.0f} s", flush=True)
+        starts = [T[j] @ mk[j][ia][0] @ piece_T(ia, ib, a.espesor_pieza_mm / 1000, 0) @ np.linalg.inv(mk[k][ib][0]) for j in range(k) for ia in mk[j] for ib in mk[k]][:1]
+        starts += rough(clouds[0], clouds[k])                                # la forma, igual y dada vuelta, contra la primera pasada
+        use, rest = good & (s.P <= k), [np.eye(4)] * (len(ds) - k - 1)
+        quick = [s.solve(T + [x] + rest, k, use, ctr, it=8, share=1000) for x in starts]
+        Y = max(quick, key=lambda q: np.median(q[1]))[0][k]
+        face.append(int(Y[2, 2] < 0))                                        # la vertical dada vuelta: es la otra cara
+        twin = next((j for j in range(k) if face[j] == face[k]), None)
+        maps[k] = top_map(ds[k])
+        if twin is None:
+            T.append(Y)
+            print(f"{ds[k].name}: la otra cara, por el contorno | {time.time() - t0:.0f} s", flush=True)
+        else:                                                                # misma cara: la superficie completa ubica mucho mejor que el contorno
+            M, med, frac = align_maps(maps[twin][0], maps[k][0], maps[k][1], np.linalg.inv(T[twin]) @ Y)
+            T.append(T[twin] @ M)
+            rep[ds[k].name] = {"misma_cara_que": ds[twin].name, "distancia_mm": round(med, 2), "celdas": round(frac, 2), "taco_mm": round(-1000 * block_top(maps[k][0]), 1), "cambio_respecto_del_contorno_mm": round(diff(T[k], Y), 2)}
+            print(f"{ds[k].name}: {json.dumps(rep[ds[k].name], ensure_ascii=False)} | {time.time() - t0:.0f} s", flush=True)
+    back = [k for k in range(len(ds)) if face[k]]
+    if back:                                                                 # una cara contra la otra, como dos bloques, con todas las fotos
+        q = torch.arange(len(good), device=s.dev)
+        T, r = s.solve(T, back, good, ctr, share=1, log="caras")
+        half = [s.solve(T, back, good & (q % 2 == h), ctr, it=10, share=1)[0][back[0]] for h in (0, 1)]
+        rep["caras"] = {"mediana_mm": round(float(np.median(r)), 2), "entre_mitades_mm": round(diff(half[0], half[1]), 2)}
+        print(f"una cara con la otra: {json.dumps(rep['caras'])} | {time.time() - t0:.0f} s", flush=True)
     out = a.out or a.tool / "union.json"
-    out.write_text(json.dumps({"metodo": f"contorno de la herramienta ({col['nombre']}), coherencia de siluetas", "T": {d.name: x.tolist() for d, x in zip(ds, T)}, "pasadas": rep,
-                               "error_mm": max([v["error_mm"] for v in rep.values()], default=0.0)}, indent=1, ensure_ascii=False))
+    out.write_text(json.dumps({"metodo": f"misma cara: superficie completa; una cara con otra: contorno ({col['nombre']}), coherencia de siluetas", "T": {d.name: x.tolist() for d, x in zip(ds, T)}, "pasadas": rep,
+                               "caras": [[d.name for d, f in zip(ds, face) if f == c] for c in sorted(set(face))], "error_mm": rep.get("caras", {}).get("entre_mitades_mm", 0.0) / 2}, indent=1, ensure_ascii=False))
     print("escrito", out, flush=True)
 
 

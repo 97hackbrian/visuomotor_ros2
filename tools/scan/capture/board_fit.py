@@ -359,6 +359,18 @@ def correct_pass(d: Path, board, calib: Path | None = None):
         u = cv2.imread(str(d / "depth" / f"{fr['i']:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * units
         est.add(u, K_of(Kd), T, size, ((m, m), (size[0] - m, size[1] - m)))
     scale, dst = est.fit(), d / "correccion"
+    # la cámara de profundidad respecto de la de color, y la escala con la superficie de la herramienta (depth_color.py)
+    import depth_color
+    rng, good = np.random.default_rng(0), [x for x in out if x["error_px"] < 0.8 and x["avance_mm"] < 0.8]
+    good = [good[i] for i in np.unique(np.linspace(0, len(good) - 1, min(90, len(good))).astype(int))]
+    pts = [depth_color.sample(cv2.imread(str(d / "depth" / f"{x['i']:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * units, K_of(Kd), np.array(x["T_board_cam"]), rng,
+                              a=scale["factor"], b=scale["desplazamiento_m"]) for x in good]
+    X, sa, sb, n0, n1 = depth_color.fit(pts, scale["factor"], scale["desplazamiento_m"])
+    scale = {**scale, "factor": sa, "desplazamiento_m": sb}
+    extr = {"T_color_profundidad": X.tolist(), "giro_deg": np.degrees(cv2.Rodrigues(X[:3, :3])[0].ravel()).round(3).tolist(), "tomas": len(good),
+            "ruido_mm": [round(n0, 3), round(n1, 3)]}
+    (dst / "extrinseca.json").parent.mkdir(exist_ok=True)
+    (dst / "extrinseca.json").write_text(json.dumps(extr, indent=1))
     dst.mkdir(exist_ok=True)
     (dst / "frames.json").write_text(json.dumps(out, indent=1))
     (dst / "pieza.json").write_text(json.dumps(pieza, indent=1))
@@ -366,7 +378,7 @@ def correct_pass(d: Path, board, calib: Path | None = None):
     sag = 1000 * (r["P"] - Pc)[:, 2]
     info = {"tomas": len(frames), "usadas": len(out), "error_px": round(float(np.median(r["error_px"])), 3), "error_px_puntos_aparte": round(held, 3),
             "pose_corregida_mm_mediana": round(float(np.median([x["corregido_mm"] for x in out])), 2), "hoja_cambio_mm": round(float(sag.std()), 2),
-            "escala_profundidad": scale, "escala_en_vivo": meta.get("escala_profundidad"), "pieza": {k: {q: round(v[q], 3) for q in ("tomas", "error_px", "dispersion_mm", "corrimiento_mm", "lado_mm")} for k, v in pieza.items()}}
+            "profundidad_color": {k: extr[k] for k in ("giro_deg", "ruido_mm")}, "escala_profundidad": scale, "escala_en_vivo": meta.get("escala_profundidad"), "pieza": {k: {q: round(v[q], 3) for q in ("tomas", "error_px", "dispersion_mm", "corrimiento_mm", "lado_mm")} for k, v in pieza.items()}}
     (dst / "informe.json").write_text(json.dumps(info, indent=1, ensure_ascii=False))
     print(f"{d.name}: {json.dumps(info, ensure_ascii=False)}", flush=True)
     return info

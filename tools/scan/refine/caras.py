@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Fusión por caras: una TSDF por cara de la herramienta y el sólido es lo que queda entre las dos (el máximo de las dos distancias).
+
+Con una sola TSDF para todo, en una hoja de 2–3 mm las tomas de un lado cancelan a las del otro y la hoja desaparece (tijera real, 2026-12-30). Aquí cada cara
+promedia solo lo suyo; lo que una cara no ve por estar detrás de su superficie se da por lleno, y lo decide la otra. El taco se va solo: del otro lado hay aire.
+
+La grilla está en el marco de la primera pasada (z hacia abajo). Solo NumPy, OpenCV y PyTorch con GPU; la malla sale con *surface nets*, sin bibliotecas extra.
+"""
+import cv2
+import numpy as np
+import torch
+
+
+class Grid:
+    def __init__(self, lo, hi, voxel, dev="cuda"):
+        self.lo, self.v, self.dev = np.asarray(lo, float), float(voxel), dev
+        self.n = np.ceil((np.asarray(hi, float) - self.lo) / voxel).astype(int)
+        ax = [torch.arange(n, device=dev, dtype=torch.float32) * self.v + float(a) for n, a in zip(self.n, self.lo)]
+        self.X = torch.stack(torch.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+
+
+def prepare(z, K):
+    """Profundidad (m) -> (profundidad suavizada, coseno entre la superficie y el rayo, peso). Peso bajo cerca de los saltos: ahí la D435i mezcla los dos lados."""
+    near, far = cv2.erode(z, np.ones((3, 3), np.uint8)), cv2.dilate(z, np.ones((3, 3), np.uint8))
+    ok = (z > 0) & (near > 0)
+    edge = ok & (far - near > 0.006)
+    s = np.where(ok, cv2.bilateralFilter(z, 5, 0.004, 2.0), 0).astype(np.float32)
+    gy, gx = np.gradient(cv2.GaussianBlur(s, (5, 5), 1.2))
+    d = np.maximum(s, 1e-3)
+    zx, zy = gx * K[0, 0] / d, gy * K[1, 1] / d                              # pendiente respecto del plano de la imagen
+    cos = 1 / np.sqrt(1 + zx ** 2 + zy ** 2)
+    return s, np.where(edge, 0.5, np.clip(cos, 0.2, 1)).astype(np.float32), np.where(ok, np.where(edge, 0.08, np.clip(cos, 0.1, 1) ** 2), 0).astype(np.float32)
+
+
+@torch.no_grad()
+def fuse_face(views, grid, trunc=0.003):
+    """``views``: (T_cam_grilla, profundidad m, K, máscara de píxeles que no valen o None). -> (distancia media en unidades de ``trunc``, peso)."""
+    D = torch.zeros(len(grid.X), device=grid.dev)
+    W = torch.zeros_like(D)
+    for T, z, K, hide in views:
+        s, cos, w = prepare(z, K)
+        if hide is not None:
+            w = np.where(hide, 0, w).astype(np.float32)
+        im = torch.tensor(np.stack([s, cos, w]), device=grid.dev)
+        T = torch.tensor(T, dtype=torch.float32, device=grid.dev)
+        for a in range(0, len(grid.X), 6_000_000):
+            q = grid.X[a:a + 6_000_000] @ T[:3, :3].T + T[:3, 3]
+            u, v = torch.round(q[:, 0] / q[:, 2] * K[0, 0] + K[0, 2]).long(), torch.round(q[:, 1] / q[:, 2] * K[1, 1] + K[1, 2]).long()
+            ok = (u >= 0) & (v >= 0) & (u < s.shape[1]) & (v < s.shape[0])
+            i = torch.nonzero(ok).ravel()
+            m = im[:, v[i], u[i]]
+            d = (m[0] - q[i, 2]) * m[1] / trunc
+            k = (m[2] > 0) & (d > -1)
+            i, d, w = i[k] + a, d[k].clamp(max=1), m[2][k]
+            D[i] += d * w
+            W[i] += w
+    return torch.where(W > 0, D / W.clamp(min=1e-6), torch.full_like(D, -1)), W
+
+
+def solid(faces, grid, w_min=1.5, floor=None):
+    """Intersección de las caras. ``faces``: [(distancia, peso)]. Lo que nadie vio y lo que queda bajo ``floor`` (z de la grilla, hacia abajo) es aire."""
+    F = torch.full((len(grid.X),), -1.0, device=grid.dev)
+    seen = torch.zeros_like(F)
+    for d, w in faces:
+        F = torch.maximum(F, torch.where(w >= w_min, d, torch.full_like(d, -1)))
+        seen += (w >= w_min).float()
+    F = torch.where(seen == 0, torch.full_like(F, 1), F)
+    F = F.reshape(*grid.n)
+    F[[0, -1]] = 1
+    F[:, [0, -1]] = 1
+    F[:, :, [0, -1]] = 1
+    return F.cpu().numpy()
+
+
+def surface_nets(F, lo, voxel):
+    """Malla de F = 0 (negativo = adentro): un vértice por celda que cruza la superficie, en el promedio de sus cruces. -> (V, triángulos hacia afuera)."""
+    s = F < 0
+    c = np.zeros(tuple(np.array(F.shape) - 1), np.int8)
+    for i in (0, 1):
+        for j in (0, 1):
+            for k in (0, 1):
+                c += s[i:F.shape[0] - 1 + i, j:F.shape[1] - 1 + j, k:F.shape[2] - 1 + k]
+    cells = np.argwhere((c > 0) & (c < 8))
+    ids = np.full(c.shape, -1, np.int64)
+    ids[tuple(cells.T)] = np.arange(len(cells))
+    S, N = np.zeros((len(cells), 3)), np.zeros(len(cells))
+    corner = [np.array(x) for x in ((0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1), (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1))]
+    for a in corner:
+        for ax in range(3):
+            if a[ax]:
+                continue
+            b = a.copy()
+            b[ax] = 1
+            fa, fb = F[tuple((cells + a).T)], F[tuple((cells + b).T)]
+            k = (fa < 0) != (fb < 0)
+            t = np.where(k, fa / np.where(k, fa - fb, 1), 0)
+            S[k] += (a + t[:, None] * (b - a))[k]
+            N += k
+    V = (cells + S / N[:, None]) * voxel + lo
+    tris = []
+    for ax in range(3):                                                      # cada arista que cruza da un cuadrilátero con las 4 celdas que la rodean
+        o1, o2 = [i for i in range(3) if i != ax]
+        cut = [slice(1, -1)] * 3
+        cut[ax] = slice(0, -1)
+        nxt = list(cut)
+        nxt[ax] = slice(1, None)
+        A, B = s[tuple(cut)], s[tuple(nxt)]
+        e = np.argwhere(A != B)
+        base = e + np.array([0 if i == ax else 1 for i in range(3)])
+        inside = A[tuple(e.T)]
+        q = []
+        for d1, d2 in ((-1, -1), (0, -1), (0, 0), (-1, 0)):
+            p = base.copy()
+            p[:, o1] += d1
+            p[:, o2] += d2
+            q.append(ids[tuple(p.T)])
+        q = np.stack(q, 1)
+        flip = inside if ax != 1 else ~inside
+        q = np.where(flip[:, None], q, q[:, ::-1])
+        tris += [q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
+    return V, np.concatenate(tris)
+
+
+def height(F, z, from_top):
+    """Altura de la primera superficie de una cara en cada columna de la grilla (nan si no la hay). ``z``: coordenada de cada capa, hacia abajo."""
+    f, zz = (F, z) if from_top else (F[:, :, ::-1], z[::-1])
+    k = (f[:, :, :-1] > 0) & (f[:, :, 1:] <= 0) & (f[:, :, 1:] > -0.98)
+    i, ok = k.argmax(2), k.any(2)
+    I, J = np.indices(ok.shape)
+    a, b = f[I, J, i], f[I, J, np.minimum(i + 1, len(z) - 1)]
+    return np.where(ok, zz[i] + a / np.where(ok, a - b, 1) * (zz[1] - zz[0]), np.nan)
+
+
+def add_blades(F, fa, fb, lo, voxel, thickness, trunc=0.003, cross=0.007):
+    """Agrega un espesor mínimo a lo delgado (hojas, resorte), alrededor del plano medio entre las dos caras.
+
+    La D435i ve hundidas las piezas delgadas y oscuras: en la hoja negra de la tijera, 2–3 mm por lado, y las dos caras se cruzan. El corrimiento es parecido de los
+    dos lados, así que el plano medio queda en su lugar. ``thickness``: espesor medido con el calibre (m). ``cross``: cuánto se admite que se crucen; el taco se cruza
+    más de 15 mm y queda afuera."""
+    z = lo[2] + np.arange(F.shape[2]) * voxel
+    za, zb = height(fa, z, True), height(fb, z, False)
+    t = zb - za
+    R = (np.nan_to_num(t, nan=-1) > -cross).astype(np.uint8)
+    R = cv2.morphologyEx(R, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(R)
+    R = (lab == 1 + st[1:, 4].argmax()).astype(np.uint8)
+    w = R.astype(np.float32)
+    mid = np.where(R > 0, (np.nan_to_num(za) + np.nan_to_num(zb)) / 2, 0).astype(np.float32)
+    blur = lambda x: cv2.GaussianBlur(x, (0, 0), 0.0012 / voxel)
+    mid = blur(mid) / np.maximum(blur(w), 1e-6)
+    edge = (cv2.distanceTransform(R, cv2.DIST_L2, 5) - cv2.distanceTransform(1 - R, cv2.DIST_L2, 5)) * voxel                    # + adentro del contorno
+    sheet = np.maximum(np.abs(z[None, None] - mid[..., None]) - thickness / 2, -edge[..., None]) / trunc
+    return np.minimum(F, np.clip(sheet, -1, 1)), t, R
+
+
+def load_views(d, T_A, max_px=0.9, max_adv=0.8):
+    """Tomas de una pasada corregida para ``fuse_face``: pose de la cámara de profundidad en la grilla, profundidad con su escala, y la placa de la pieza tapada."""
+    import json
+    c, I = d / "correccion", json.loads((d / "intrinsics.json").read_text())
+    e, X = json.loads((c / "informe.json").read_text())["escala_profundidad"], np.array(json.loads((c / "extrinseca.json").read_text())["T_color_profundidad"])
+    k, plates = I["depth"], [np.array(v["T"]) for v in json.loads((c / "pieza.json").read_text()).values()]
+    K, out = np.array([[k["fx"], 0, k["cx"]], [0, k["fy"], k["cy"]], [0, 0, 1.0]]), []
+    h, z0, z1 = 0.0235, 0.002, -0.006
+    box = np.array([[a, b, q] for a in (-h, h) for b in (-h, h) for q in (z0, z1)])
+    for f in json.loads((c / "frames.json").read_text()):
+        if f["error_px"] > max_px or f["avance_mm"] > max_adv:
+            continue
+        z = cv2.imread(str(d / "depth" / f"{f['i']:05d}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) * I["depth_units_m"]
+        z, Tc = np.where(z > 0, (z - e["desplazamiento_m"]) / e["factor"], 0).astype(np.float32), np.array(f["T_board_cam"]) @ X
+        Ti, hide = np.linalg.inv(Tc), np.zeros(z.shape, np.uint8)
+        for M in plates:
+            q = (box @ M[:3, :3].T + M[:3, 3]) @ Ti[:3, :3].T + Ti[:3, 3]
+            cv2.fillConvexPoly(hide, np.round(cv2.convexHull((q[:, :2] / q[:, 2:] * [K[0, 0], K[1, 1]] + [K[0, 2], K[1, 2]]).astype(np.float32))).astype(np.int32), 1)
+        out.append((np.linalg.inv(T_A @ Tc), z, K, hide > 0 if plates else None))
+    return out
+
+
+def write_ply(path, V, T):
+    with open(path, "wb") as f:
+        f.write(f"ply\nformat binary_little_endian 1.0\nelement vertex {len(V)}\nproperty float x\nproperty float y\nproperty float z\nelement face {len(T)}\n"
+                "property list uchar int vertex_indices\nend_header\n".encode())
+        f.write(V.astype("<f4").tobytes())
+        r = np.empty(len(T), dtype=[("n", "u1"), ("i", "<i4", 3)])
+        r["n"], r["i"] = 3, T
+        f.write(r.tobytes())
+
+
+def main():
+    import argparse
+    import json
+    import time
+    from pathlib import Path
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("tool", type=Path)
+    ap.add_argument("--union", type=Path, help="por defecto, <herramienta>/union.json")
+    ap.add_argument("--voxel", type=float, default=0.0005)
+    ap.add_argument("--trunc", type=float, default=0.003)
+    ap.add_argument("--hoja-mm", type=float, default=0.0, help="espesor mínimo (el de la hoja, con calibre); 0 = no tocar lo delgado")
+    ap.add_argument("--margen", type=float, default=0.012, help="m que se dejan alrededor de la herramienta")
+    ap.add_argument("--out", type=Path, help="malla PLY en el marco de la primera pasada; por defecto, <herramienta>/malla_caras.ply")
+    a = ap.parse_args()
+    u, t = json.loads((a.union or a.tool / "union.json").read_text()), time.time()
+    faces = [[(n, load_views(a.tool / n, np.array(u["T"][n]))) for n in g] for g in u["caras"]]
+    assert len(faces) == 2, "hacen falta las dos caras"
+    # tamaño: donde las dos caras ven algo sobre el tablero, con una grilla gruesa
+    G = Grid((0, 0, -0.10), (0.33, 0.27, -0.008), 0.002)
+    D = [fuse_face([v for _, vs in g for v in vs][::4], G, 0.006) for g in faces]
+    F = [x.reshape(*G.n).cpu().numpy() for x, _ in D]
+    z = G.lo[2] + np.arange(G.n[2]) * G.v
+    th = height(F[1], z, False) - height(F[0], z, True)
+    R = cv2.morphologyEx((np.nan_to_num(th, nan=-1) > -0.007).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(R)
+    R = lab == 1 + st[1:, 4].argmax()
+    i, j = np.nonzero(R)
+    zs = np.concatenate([height(F[0], z, True)[R], height(F[1], z, False)[R]])
+    lo = np.array([i.min() * G.v, j.min() * G.v, np.nanpercentile(zs, 1)]) + [0, 0, 0] - a.margen
+    hi = np.array([i.max() * G.v, j.max() * G.v, min(-0.008, np.nanpercentile(zs, 99) + a.margen)]) + [a.margen, a.margen, 0]
+    G = Grid(lo, hi, a.voxel)
+    print(f"herramienta de {1000 * (i.max() - i.min()) * 0.002:.0f} x {1000 * (j.max() - j.min()) * 0.002:.0f} mm; grilla {G.n.tolist()} | {time.time() - t:.0f} s", flush=True)
+    D = [fuse_face([v for _, vs in g for v in vs], G, a.trunc) for g in faces]
+    F = solid(D, G)
+    if a.hoja_mm:
+        F, th, R = add_blades(F, *[x.reshape(*G.n).cpu().numpy() for x, _ in D], G.lo, a.voxel, a.hoja_mm / 1000, a.trunc)
+        F[[0, -1]], F[:, [0, -1]], F[:, :, [0, -1]] = 1, 1, 1
+    V, T = surface_nets(F, G.lo, a.voxel)
+    out = a.out or a.tool / "malla_caras.ply"
+    write_ply(out, V, T)
+    print(f"{sum(len(vs) for g in faces for _, vs in g)} tomas, {len(V)} vértices, {len(T)} triángulos | {time.time() - t:.0f} s\nescrito {out}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
