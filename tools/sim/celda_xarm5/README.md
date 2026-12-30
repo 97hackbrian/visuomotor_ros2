@@ -33,6 +33,25 @@ Con una IP `127.x`, el launch pasa todos los nodos al reloj de la simulación (`
 | Colores | Mantel, base y gripper, ajustados con fotos reales; acople negro. Las patas de la mesa son aproximadas: la cámara no las ve |
 | Herramienta | La tijera del mundo anterior, provisoria. Se reemplaza por las cinco escaneadas |
 
+## En otro PC
+
+Git trae los programas, las medidas y las recetas de Docker. El mundo en sí (USD, texturas, robot y acople) **no está en git**: va en un
+paquete aparte que se pasa por croc o USB, porque incluye el acople sacado del CAD.
+
+1. En el PC de origen: `tools/sim/celda_xarm5/pack_cell.sh` deja `celda_xarm5_<fecha>.tar.gz` en `~/Documents/isaac_respaldos/`.
+2. En el PC nuevo, con GPU NVIDIA, Docker y NVIDIA Container Toolkit:
+
+```bash
+git clone https://github.com/97hackbrian/visuomotor_ros2.git ~/Documents/gits/visuomotor_ros2
+W=~/Documents/gits/robo_imitate/xarm_bringup/isaac; mkdir -p $W
+tar xzf celda_xarm5_<fecha>.tar.gz -C $W && (cd $W && sha256sum -c SHA256SUMS)
+```
+
+3. Crear los dos contenedores, Isaac Sim (`docker/isaac/README.md`) y ROS 2 con el driver (`docker/README.md`), y compilar el repo.
+4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 7/7.
+
+Con eso se usa el mundo. Para **rehacerlo** con los programas hace falta además el mundo anterior (`new_world_3.usda` y lo que usa, 255 MB).
+
 ## Rehacer el mundo
 
 Las medidas están en `cell_params.yaml`, cada una con su fuente. Dentro del contenedor de Isaac (tardan un segundo cada uno y no tocan
