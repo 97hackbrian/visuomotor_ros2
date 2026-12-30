@@ -22,7 +22,8 @@ root = "/workspace/robo_imitate/xarm_bringup/isaac/"
 layers, assets, missing = UsdUtils.ComputeAllDependencies(root + "celda_xarm5.usda")
 files = {os.path.realpath(p) for p in [x.realPath for x in layers] + list(assets) if p}
 # El nodo de ambiente nombra cielos y manteles dentro de un texto: USD no los ve como dependencias
-for prim in Usd.Stage.Open(root + "celda_xarm5.usda").Traverse():
+stage = Usd.Stage.Open(root + "celda_xarm5.usda")
+for prim in stage.Traverse():
     for attr in prim.GetAttributes():
         text = attr.Get() if attr.GetTypeName() == "string" else None
         for f in re.findall(r"celda_xarm5/[\w./-]+\.(?:png|jpg|hdr|exr|usd[ac]?)", text or ""):
