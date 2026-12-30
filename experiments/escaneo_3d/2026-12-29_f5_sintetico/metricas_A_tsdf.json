@@ -1,0 +1,44 @@
+{
+ "metodo": "A: TSDF Open3D, poses ChArUco",
+ "voxel_mm": 0.6,
+ "tomas_usadas": 268,
+ "minutos": 0.75,
+ "superficie": {
+  "precision_rec_a_gt_mm": {
+   "mediana": 0.146,
+   "p95": 0.82
+  },
+  "completitud_gt_a_rec_mm": {
+   "mediana": 0.223,
+   "p95": 4.99
+  },
+  "chamfer_sim_mediana_mm": 0.185,
+  "frac_gt_a_menos_de_1mm": 0.7581
+ },
+ "cotas": {
+  "largo": {
+   "exacta_mm": 211.29,
+   "reconstruida_mm": 211.67,
+   "error_mm": 0.38
+  },
+  "ancho": {
+   "exacta_mm": 83.97,
+   "reconstruida_mm": 83.88,
+   "error_mm": -0.09
+  },
+  "espesor": {
+   "exacta_mm": 17.67,
+   "reconstruida_mm": 17.73,
+   "error_mm": 0.06
+  }
+ },
+ "iou_silueta_test": {
+  "mediana": 0.976,
+  "min": 0.9707,
+  "n": 30
+ },
+ "psnr_test_en_silueta_dB": {
+  "mediana": 18.78,
+  "min": 12.64
+ }
+}

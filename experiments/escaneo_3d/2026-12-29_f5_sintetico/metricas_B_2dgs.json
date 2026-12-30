@@ -1,0 +1,164 @@
+{
+ "metodo": "B: gsplat 2DGS + profundidad + normales + distorsion",
+ "args": {
+  "data": "/data/captura_tijera_v1",
+  "out": "/data/res_B_2dgs_v4",
+  "init": "/data/res_A_tsdf/escena_tsdf.ply",
+  "iters": 5000,
+  "lambda_depth": 20.0,
+  "lambda_normal": 0.05,
+  "lambda_dist": 100.0,
+  "pose_opt": 0,
+  "vox": 0.0005,
+  "seed": 0,
+  "depth_kind": "expected",
+  "reg_start": 1500,
+  "max_scale": 0.005,
+  "log_every": 1000,
+  "pose_lr": 1e-05
+ },
+ "tomas_usadas": 268,
+ "minutos_entrenamiento": 1.36,
+ "minutos_total": 1.77,
+ "vram_pico_GiB_torch": 5.52,
+ "gaussianas": 430455,
+ "poses": {
+  "charuco_mm(mediana,p95)": [
+   0.266,
+   0.462
+  ],
+  "afinadas_mm(mediana,p95)": [
+   0.266,
+   0.462
+  ]
+ },
+ "superficie": {
+  "precision_rec_a_gt_mm": {
+   "mediana": 0.17,
+   "p95": 0.954
+  },
+  "completitud_gt_a_rec_mm": {
+   "mediana": 0.273,
+   "p95": 5.973
+  },
+  "chamfer_sim_mediana_mm": 0.222,
+  "frac_gt_a_menos_de_1mm": 0.6867
+ },
+ "cotas": {
+  "largo": {
+   "exacta_mm": 211.27,
+   "reconstruida_mm": 211.8,
+   "error_mm": 0.54
+  },
+  "ancho": {
+   "exacta_mm": 83.83,
+   "reconstruida_mm": 83.62,
+   "error_mm": -0.2
+  },
+  "espesor": {
+   "exacta_mm": 17.67,
+   "reconstruida_mm": 17.72,
+   "error_mm": 0.04
+  }
+ },
+ "log": [
+  {
+   "step": 0,
+   "N": 400000,
+   "l_rgb": 0.0982,
+   "l_depth_mm": 1.162,
+   "l_n": 0.0,
+   "l_dist": 0.0,
+   "scale_max_mm": 1.36,
+   "scale_p99_mm": 0.606,
+   "opa_med": 0.488,
+   "lr_means": 4.7955810719254165e-05,
+   "pose_dt_mm": 0.0,
+   "min": 0.1
+  },
+  {
+   "step": 1000,
+   "N": 428480,
+   "l_rgb": 0.0151,
+   "l_depth_mm": 0.387,
+   "l_n": 0.0,
+   "l_dist": 0.0,
+   "scale_max_mm": 3.89,
+   "scale_p99_mm": 1.135,
+   "opa_med": 0.721,
+   "lr_means": 1.9091552117041482e-05,
+   "pose_dt_mm": 0.0,
+   "min": 0.29
+  },
+  {
+   "step": 2000,
+   "N": 393460,
+   "l_rgb": 0.0233,
+   "l_depth_mm": 0.933,
+   "l_n": 0.2394,
+   "l_dist": 0.000121,
+   "scale_max_mm": 4.68,
+   "scale_p99_mm": 1.231,
+   "opa_med": 0.896,
+   "lr_means": 7.600483794790062e-06,
+   "pose_dt_mm": 0.0,
+   "min": 0.56
+  },
+  {
+   "step": 3000,
+   "N": 430455,
+   "l_rgb": 0.0341,
+   "l_depth_mm": 0.461,
+   "l_n": 0.2083,
+   "l_dist": 0.000274,
+   "scale_max_mm": 5.0,
+   "scale_p99_mm": 1.423,
+   "opa_med": 0.966,
+   "lr_means": 3.025807098381589e-06,
+   "pose_dt_mm": 0.0,
+   "min": 0.83
+  },
+  {
+   "step": 4000,
+   "N": 430455,
+   "l_rgb": 0.0133,
+   "l_depth_mm": 0.579,
+   "l_n": 0.1394,
+   "l_dist": 0.000285,
+   "scale_max_mm": 5.0,
+   "scale_p99_mm": 1.5,
+   "opa_med": 0.987,
+   "lr_means": 1.2045955025773881e-06,
+   "pose_dt_mm": 0.0,
+   "min": 1.11
+  },
+  {
+   "step": 4999,
+   "N": 430455,
+   "l_rgb": 0.0166,
+   "l_depth_mm": 0.551,
+   "l_n": 0.149,
+   "l_dist": 9e-05,
+   "scale_max_mm": 5.0,
+   "scale_p99_mm": 1.572,
+   "opa_med": 0.994,
+   "lr_means": 4.80000000000013e-07,
+   "pose_dt_mm": 0.0,
+   "min": 1.36
+  }
+ ],
+ "iou_silueta_test_malla": {
+  "mediana": 0.9633,
+  "min": 0.9532,
+  "n": 30
+ },
+ "iou_silueta_test_splat": {
+  "mediana": 0.9682,
+  "min": 0.9608
+ },
+ "psnr_test_splat_en_silueta_dB": {
+  "mediana": 23.4,
+  "min": 13.32
+ },
+ "vram_pico_GiB_torch_final": 5.52
+}
