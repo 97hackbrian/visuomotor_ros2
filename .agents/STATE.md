@@ -22,7 +22,7 @@
     reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta, pose y altura de la mesa (baja o +10,4 cm).
   - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil: `tools/scan/capture/` (hojas, `run_capture.sh pdf`; tras cada herramienta,
     `check`) y refinado en `tools/scan/refine/`. Guía: `docs/escaneo_3d/guia/`. Ensayado en simulación con las hojas reales; falta la cámara real (primero, la
-    tijera roja). El escritorio refina ese ensayo y prueba un rociador y un recolector simplificados: al volver, pedirle su bundle.
+    tijera roja). Refinado de punta a punta en simulación: tijera, rociador y recolector (≤ 0,13 mm de mediana).
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **Siguiente:** escaneo → 5 herramientas en la celda → `grabar.sh` (por hora: ~615 en la portátil con 2 simuladores, 530–640 en el escritorio con 3;
