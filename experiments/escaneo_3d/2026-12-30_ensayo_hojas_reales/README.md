@@ -35,8 +35,9 @@ También cambió la ventana: arranca en pausa y vuelve a la pausa al dar vuelta 
 ## Rociador
 
 Acostado tapa el tablero: a 50 cm y mirando desde arriba, solo la mitad de las vistas conserva 4 marcadores enteros. Parado sobre su base, a 50–60 cm, los
-conserva en el 96–100 %. Medidas supuestas de la foto (botella de 13 cm, 28 cm de alto): comprobar con las reales.
+conserva en el 96–100 %. La pieza va en el costado de la botella, bajo el pico, como una aleta: se ve en 14 de 78 paradas parado y en 22 acostado sin taco
+(`rociador.py`; mínimo 10). Si siempre va a estar parado, no hacen falta ni la segunda cara ni la pieza. Medidas supuestas de la foto (botella de 13 cm, 28 cm de alto): comprobar con las reales.
 
 ## Falta
 
-La cámara real, y el refinado completo de este ensayo en el escritorio.
+La cámara real. En el escritorio (2026-12-30): el refinado completo de este ensayo y el mismo ensayo con un rociador y un recolector simplificados.
