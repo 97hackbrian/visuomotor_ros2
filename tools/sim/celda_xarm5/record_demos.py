@@ -37,6 +37,7 @@ ap.add_argument("--semilla", type=int, default=10000, help="semilla del ambiente
 ap.add_argument("--comparar", action="store_true", help="posiciones y semillas de run_experts.py, sin variación del inicio")
 ap.add_argument("--instancia", type=int, default=0, help="para correr varios a la vez: cada uno con su dirección local")
 ap.add_argument("--app", default="isaacsim.exp.base.zero_delay.kit", help="configuración de Isaac; esta entrega cada imagen en su propio ciclo")
+ap.add_argument("--turnos", action="store_true", help="varios simuladores con el mismo rango: cada uno toma la siguiente demostración libre (grabar.sh)")
 ap.add_argument("--kit", default="", help="argumentos extra para Kit, para experimentos")
 ap.add_argument("--perfil", action="store_true", help="imprime en qué funciones de Python se va el tiempo")
 ap.add_argument("--params", default=str(HERE / "grabacion_params.yaml"))
@@ -321,6 +322,9 @@ def wait_writer(most):
     assert not bad, bad[:3]
 
 
+assert CAM.t > 0, "la cámara no entrega imágenes: ¿el contenedor ve la GPU? (nvidia-smi)"
+
+
 def save(stem, r, data):
     global pending
     wait_writer(2)
@@ -353,6 +357,11 @@ for i in range(*map(int, a.demos.split(":"))):
     stem = f"episode_{i:05d}"
     if (out / f"{stem}.json").exists():
         continue
+    if a.turnos:                                                           # crear el archivo es atómico: solo uno se la queda
+        try:
+            os.close(os.open(out / f"{stem}.tomada", os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError:
+            continue
     for attempt in range(1 if a.comparar else 4):                          # si no quedó sujeta o falta alguna imagen, otra vez y en otra posición
         w, s = time.monotonic(), sim_time()
         r, data = demo(i, attempt)

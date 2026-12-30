@@ -19,6 +19,13 @@ case "$mode" in
 esac
 docker start "$C" >/dev/null
 running && { echo "la celda ya está corriendo ($0 stop para detenerla)"; exit 1; }
+# Un contenedor abierto pierde la GPU si systemd recarga sus servicios (NVML: Unknown Error) y el simulador dibujaría todo vacío: se arregla reiniciándolo
+if ! docker exec "$C" nvidia-smi -L >/dev/null 2>&1; then
+  echo "el contenedor perdió la GPU: lo reinicio"
+  docker restart -t 5 "$C" >/dev/null
+  sleep 2
+  docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "sigue sin ver la GPU: revisar nvidia-smi en el equipo"; exit 1; }
+fi
 docker exec "$C" mkdir -p /tmp/celda
 docker cp "$HERE/run_cell.py" "$C:/tmp/celda/run_cell.py" >/dev/null
 docker exec -d -u 0 "$C" bash -c "cd /isaac-sim && exec setpriv --reuid=1234 --regid=1234 --clear-groups --inh-caps=+net_bind_service --ambient-caps=+net_bind_service \

@@ -20,6 +20,13 @@ DISK=$(df -BG --output=avail "$REPO" | tail -1 | tr -dc 0-9)
 [ "$DISK" -ge $((TOTAL / 10 + 20)) ] || { echo "quedan $DISK GB de disco; $TOTAL demostraciones piden ~$((TOTAL / 13)) GB y otros tantos de paso"; exit 1; }
 docker start "$C" >/dev/null
 docker exec "$C" pgrep -f "[/]tmp/celda/(run_cell|record_demos).py" >/dev/null 2>&1 && { echo "ya hay una celda o un grabador corriendo en $C"; exit 1; }
+# Un contenedor abierto pierde la GPU si systemd recarga sus servicios (NVML: Unknown Error) y el simulador dibujaría todo vacío: se arregla reiniciándolo
+if ! docker exec "$C" nvidia-smi -L >/dev/null 2>&1; then
+  echo "el contenedor perdió la GPU: lo reinicio"
+  docker restart -t 5 "$C" >/dev/null
+  sleep 2
+  docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "sigue sin ver la GPU: revisar nvidia-smi en el equipo"; exit 1; }
+fi
 docker exec "$C" mkdir -p /tmp/celda
 for f in "$HERE"/{record_demos,demo_writer,experts,virtual_control_box}.py "$HERE"/grabacion_params.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py \
          "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
@@ -39,6 +46,7 @@ collect() {   # pasa al repo lo que ya está completo (el .json se escribe al fi
 }
 count() { find "$DST" -name 'episode_*.json' | wc -l; }
 collect
+find "$SRC" -maxdepth 1 -name 'episode_*.tomada' -delete      # turnos que dejó una corrida cortada
 finish() {   # termine como termine, no deja simuladores corriendo ni pierde lo grabado
   local code=$?
   trap - EXIT INT TERM
@@ -53,7 +61,7 @@ pids=()
 for k in $(seq 0 $((N - 1))); do
   docker exec "$C" bash -c "cd /isaac-sim && export OMNI_KIT_ACCEPT_EULA=YES ROS_DISTRO=jazzy RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=$((80 + k)) VISUOMOTOR_GIT_COMMIT=$COMMIT \
     LD_LIBRARY_PATH=/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}; exec ./python.sh /tmp/celda/record_demos.py $BOX_ISAAC/celda_xarm5.usda $BOX_ISAAC/demos_sim/$NAME \
-    --demos $((TOTAL * k / N)):$((TOTAL * (k + 1) / N)) --instancia $k $* > /tmp/celda/grabar_$k.log 2>&1" &
+    --demos 0:$TOTAL --turnos --instancia $k $* > /tmp/celda/grabar_$k.log 2>&1" &
   pids+=($!)
   sleep 10
 done
