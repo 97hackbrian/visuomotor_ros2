@@ -5,8 +5,10 @@
 Baja la brida, con la garra vertical y abierta, hasta pasar el contacto (brida a ~0,187 m). Las puntas deben quedar en la mesa y las juntas de la
 garra en su tope (0 rad): lo que cede es el brazo, y ahí salta C31.
 
-2026-12-30: FALLA. A 7 mm bajo el contacto la garra ya se abrió 0,18 rad más allá del tope, y a 6 cm, 1,18 rad; el brazo casi no se desvía. No lo
-arreglan: quitar los topes de los seguidores (peor, las puntas quedan disparejas), 50 N·m en drive_joint, ni 64 iteraciones del solver.
+2026-12-30: fallaba (a 7 mm bajo el contacto la garra se abría 0,18 rad más allá del tope, y a 6 cm, 1,18 rad). La causa es la poca inercia de los
+eslabones de la garra (23–48 g): PhysX no sostiene sus topes contra el brazo. Seguía igual con las juntas trabadas en [0, 0], sin mimic y con drives
+de 1e4 N·m, con PGS y sin autocolisiones. Lo arregla la armadura de build_robot.py (GRIPPER_ARMATURE): 1e-3 kg·m² basta y 1e-4 no. Con 0,005 la
+brida se detiene en 0,187 m con la garra en 0,000 rad.
 """
 import argparse
 import math

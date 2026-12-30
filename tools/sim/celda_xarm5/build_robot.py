@@ -23,6 +23,11 @@ from build_cell import HERE, matte, yaml
 IMPORTED = "import/xarm5_1305_g1_celda/xarm5_1305_g1_celda.usda"
 CAD_ROOT = "/XF1305_M/XF1305_M/tn__aaa0ab9"
 FOLLOWERS = ("left_finger_joint", "left_inner_knuckle_joint", "right_outer_knuckle_joint", "right_finger_joint", "right_inner_knuckle_joint")
+# Inercia reflejada (armadura, kg·m²) en las juntas del gripper. Los eslabones del URDF pesan 23-48 g, con 2e-6 a 2e-5 kg·m² en su eje:
+# frente al brazo, PhysX no alcanza a sostener los topes y, apoyada en la mesa, la garra se abría hasta 0,6 rad más allá de 0 aunque las
+# juntas estuvieran trabadas (límites [0, 0]), con mimic o sin él, con 64 iteraciones y con PGS. Con 0,001 el tope aguanta y con 0,0001 no
+# (check_gripper_stop.py, 2026-12-30). 0,005 deja cinco veces de margen; el motor y la reducción del AG1011 real tienen la suya (sin medir).
+GRIPPER_ARMATURE = 0.005
 KNUCKLE_ARM_M = 0.050          # brazo medio de la articulación al apretar: 0,042 m abierto y 0,054 m cerrado (URDF)
 
 
@@ -111,6 +116,10 @@ def add_gripper_physics(stage, m):
         set_attr(p, "physxMimicJoint:rotX:referenceJointAxis", Sdf.ValueTypeNames.Token, "rotX")
         set_attr(p, "physxMimicJoint:rotX:gearing", Sdf.ValueTypeNames.Float, -1.0)
         set_attr(p, "physxMimicJoint:rotX:offset", Sdf.ValueTypeNames.Float, 0.0)
+    for j in ("drive_joint",) + FOLLOWERS:                       # sin esto la garra cede al apoyarla (ver GRIPPER_ARMATURE)
+        p = stage.GetPrimAtPath(f"/xarm5_gripper/Physics/{j}")
+        p.AddAppliedSchema("PhysxJointAPI")
+        set_attr(p, "physxJoint:armature", Sdf.ValueTypeNames.Float, GRIPPER_ARMATURE)
     torque = 2 * float(m["gripper"]["fuerza_maxima_n"]) * KNUCKLE_ARM_M      # dos dedos movidos por un motor
     set_attr(stage.GetPrimAtPath("/xarm5_gripper/Physics/drive_joint"), "drive:angular:physics:maxForce", Sdf.ValueTypeNames.Float, torque)
     return torque
