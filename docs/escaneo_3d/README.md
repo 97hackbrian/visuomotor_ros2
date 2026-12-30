@@ -49,8 +49,10 @@ translúcido y hojas finas falla, y ahí la forma sale de las fotos.
 6. En las difíciles, dos caras más con talco. Se usan solo para la forma; el color sale de las pasadas sin talco.
 7. `run_capture.sh check datasets/scans/<herramienta>` antes de despegar la pieza.
 
-**El rociador se escanea parado sobre su base, sin taco** (y la segunda cara, acostado). Acostado tapa el tablero: a 50 cm, desde arriba, solo la
-mitad de las vistas conserva cuatro marcadores enteros.
+**El rociador se escanea parado sobre su base, sin taco.** Si en los ensayos siempre va a estar parado, basta esa cara, sin pieza de unión: la base nunca se
+ve (`check --una-cara`). Si va a estar acostado, se agrega una segunda cara, acostado y sin taco (`check --parcial <pasada>`). La pieza va en el costado
+de la botella, bajo el pico, como una aleta: con medidas supuestas se ve en 14 de 78 paradas parado y en 22 acostado (mínimo 10). Acostado sobre el taco
+tapaba el tablero.
 
 | Herramienta | Dificultad | Qué cuidar |
 |---|---|---|

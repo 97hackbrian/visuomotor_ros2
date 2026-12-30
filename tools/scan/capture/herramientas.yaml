@@ -9,4 +9,4 @@ tijera_poda:  {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.05, altura_max_m: 0
 tijera_fruta: {distancia_m: [0.28, 0.42], punto_de_mira_m: 0.05, altura_max_m: 0.20}
 hoz:          {distancia_m: [0.30, 0.45], punto_de_mira_m: 0.05, altura_max_m: 0.20}
 recolector:   {distancia_m: [0.36, 0.52], punto_de_mira_m: 0.10, altura_max_m: 0.25}
-rociador:     {distancia_m: [0.42, 0.60], punto_de_mira_m: 0.13, altura_max_m: 0.36}      # parado sobre su base, sin taco
+rociador:     {distancia_m: [0.42, 0.60], punto_de_mira_m: 0.13, altura_max_m: 0.36}      # parado sobre su base, sin taco (la segunda cara, si hace falta, acostado y sin taco)

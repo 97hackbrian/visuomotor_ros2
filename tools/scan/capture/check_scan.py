@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """¿Quedó bien el escaneo? Revisa las pasadas de una herramienta ANTES de despegar la pieza de unión (unos segundos, sin GPU).
 
-    python3 tools/scan/capture/check_scan.py datasets/scans/tijera_poda [--pasadas p1 p2] [--espesor-mm 3.2]
+    python3 tools/scan/capture/check_scan.py datasets/scans/tijera_poda [--pasadas p1 p2]
+    python3 tools/scan/capture/check_scan.py datasets/scans/rociador --una-cara        # parado siempre: sin segunda cara ni pieza
+    python3 tools/scan/capture/check_scan.py datasets/scans/rociador --parcial <pasada> # la segunda cara solo agrega la base
 
 Por pasada: tomas, cobertura, tomas donde se ve la pieza y cuánto varía su pose, escala de la profundidad y luz. Entre pasadas: que se puedan
 unir. Termina con código 1 si hay que repetir algo.
@@ -20,18 +22,20 @@ from join_faces import marker_poses  # noqa: E402
 MIN = dict(tomas=60, cobertura=0.80, pieza=10, dispersion_mm=1.0, residuo_mm=2.0, quemado=0.02)
 
 
-def check_pass(d: Path):
+def check_pass(d: Path, piece: bool, partial: bool):
     m, bad, warn = json.loads((d / "meta.json").read_text()), [], []
     n, cov, esc = m["tomas"], m["cobertura"], m["escala_profundidad"]
-    if n < MIN["tomas"]:
+    if n < MIN["tomas"] and not partial:
         bad.append(f"pocas tomas ({n}; mínimo {MIN['tomas']})")
-    if cov < MIN["cobertura"]:
+    if cov < MIN["cobertura"] and not partial:
         falta = [name for name, ring in zip(("vuelta baja", "vuelta en diagonal", "vuelta alta", "desde arriba"), m["cobertura_conteo"])
                  if np.mean([k >= 2 for k in ring]) < 0.75]                      # anillos: elevación 10-30, 30-50, 50-70 y 70-90 grados
         bad.append(f"cobertura {100 * cov:.0f} % (mínimo {100 * MIN['cobertura']:.0f}); falta: {', '.join(falta) or 'repartido'}")
     pz = marker_poses(d)
     seen = max(((k, v[1], v[2]) for k, v in pz.items()), key=lambda x: x[1], default=None)
-    if seen is None or seen[1] < MIN["pieza"]:
+    if not piece:
+        pass
+    elif seen is None or seen[1] < MIN["pieza"]:
         bad.append(f"la pieza de unión se ve en {0 if seen is None else seen[1]} tomas (mínimo {MIN['pieza']})")
     elif seen[2] > MIN["dispersion_mm"]:
         bad.append(f"la pose de la pieza varía {seen[2]:.2f} mm: ¿se movió o está arrugada?")
@@ -51,13 +55,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tool_dir")
     ap.add_argument("--pasadas", nargs="*", default=None)
+    ap.add_argument("--una-cara", action="store_true", help="no pide la segunda cara ni la pieza de unión")
+    ap.add_argument("--parcial", nargs="*", default=[], help="pasadas que solo agregan una zona: no se les pide cobertura")
     a = ap.parse_args()
     dirs = [Path(p) for p in a.pasadas] if a.pasadas else sorted(p.parent for p in Path(a.tool_dir).glob("*/frames.json"))
     if not dirs:
         raise SystemExit(f"no hay pasadas en {a.tool_dir}")
     fail, grasp = False, False
     for d in dirs:
-        m, line, bad, warn = check_pass(d)
+        m, line, bad, warn = check_pass(d, not a.una_cara, d.name in a.parcial)
         fail |= bool(bad)
         grasp |= bool(m.get("puntos_sujecion"))
         print(f"{'REPETIR' if bad else 'BIEN   '} {d.name}: {line}")
@@ -65,7 +71,7 @@ def main():
             print(f"        - {s}")
         for s in warn if not bad or len(warn) > 1 else ():
             print(f"        aviso: {s}")
-    if len(dirs) < 2:
+    if len(dirs) < 2 and not a.una_cara:
         fail = True
         print("FALTA la segunda cara")
     if not grasp:
