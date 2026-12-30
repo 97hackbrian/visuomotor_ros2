@@ -1,7 +1,7 @@
 # Demostradores expertos para la tarea nueva (2026-12-30)
 
 **Pregunta:** ¿qué controlador debería generar las demostraciones de «aproximarse y cerrar el gripper», para sustituir o acompañar al PID
-actual? Todavía no se graba nada: es la propuesta y un ensayo en números.
+actual? Todavía no se graba nada: es la propuesta, un ensayo en números y una prueba en el simulador.
 
 ## 1. Qué debe tener un buen experto para imitación
 
@@ -46,6 +46,19 @@ actual? Todavía no se graba nada: es la propuesta y un ensayo en números.
 
 **Límites:** es cinemática pura, sin simulador, imágenes ni política entrenada. El PID es una versión simplificada del recolector actual.
 «Acción no predecible» se mide con vecinos cercanos, y es un indicio, no el éxito de una política.
+
+### En lazo cerrado, en el simulador (2026-12-30)
+
+Con el driver y el puente reales, 80 intentos con las mismas posiciones y ambientes (`experiments/expertos/2026-12-30_lazo_cerrado/`):
+
+| | PID actual | Campo autónomo |
+|---|---|---|
+| Herramienta sujeta (se levanta 4 cm para comprobarlo) | 40/40 | 40/40 |
+| Tiempo con el punto de sujeción a la vista | 69–70 % | **100 %** |
+| Sacudida (m/s³) | 8,2–8,3 | **0,25** |
+| Duración (s) | 8,0–8,1 | **7,1–7,4** |
+
+Confirma el ensayo en papel. Los dos cumplen la tarea; la diferencia está en lo que vería y aprendería la política.
 
 ## 4. Propuesta
 
