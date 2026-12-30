@@ -23,7 +23,7 @@ Gripper xArm (AG1011 = G1) por el RS485 de la herramienta (Modbus dentro del pue
 (850 = abierto, 0 = cerrado) y lectura; sin gripper contesta C19, como la caja real. Al terminar un movimiento manda el
 aviso (unidad 0xFF) que espera el SDK con firmware >= 2.0.102.
 Colisión (C31): con juntas medidas (Isaac), si una junta queda lejos de su referencia más de lo que permite la sensibilidad
-(``set_collision_sensitivity``, 0 = apagada) durante ``COLLISION_HOLD_S``, la caja se detiene con C31 y la referencia queda en la
+(``set_collision_sensitivity``, 0 = apagada), descontado el atraso normal del seguimiento, durante ``COLLISION_HOLD_S``, la caja se detiene con C31 y la referencia queda en la
 pose medida. Los umbrales son nuestros, no del fabricante: la caja real compara la corriente con su modelo dinámico.
 Rango cartesiano (C35, "Safety Boundary Limit"): ``set_reduced_tcp_boundary`` (registro 52, seis int32 en mm) y
 ``set_fence_mode`` (59). Con la cerca encendida, un destino fuera de la caja se rechaza con C35 y el TCP medido fuera de ella
@@ -58,9 +58,16 @@ G_OPEN, G_CLOSED = 850.0, 0.0
 ST_NOT_READY, ST_INVALID, ST_ERROR, ST_WARN = 0x10, 0x08, 0x40, 0x20
 MODE_POSITION, MODE_SERVO, MODE_TEACH = 0, 1, 2
 ERR_TOOL_COMM, ERR_JOINT_LIMIT, ERR_JOINT_SPEED, ERR_COLLISION, ERR_BOUNDARY = 19, 23, 24, 31, 35
-# Desvío articular (rad) que dispara C31 por sensibilidad 1..5. Elegidos por nosotros: sin medir en el brazo real.
-COLLISION_DEVIATION_RAD = {1: 0.20, 2: 0.15, 3: 0.10, 4: 0.07, 5: 0.05}
+# Desvío articular (rad) que dispara C31 por sensibilidad 1..5, descontado el atraso normal del seguimiento. Medidos en Isaac
+# (2026-12-30, check_collision.py): sin choque, el desvío es atraso puro, COLLISION_LAG_S x velocidad de la referencia
+# (0,011 rad a 1 rad/s, 0,021 a 2 rad/s). Descontado ese atraso, el movimiento libre deja como máximo 0,0073 rad (a 3 rad/s); la
+# garra apoyada en la mesa con el pedido 0,8 cm más abajo, 0,0175 rad en J2, y 3 cm más abajo, 0,046. La sensibilidad 3 (la de
+# fábrica) salta con ~1 cm de recorrido bloqueado; la 5 deja 1,6 veces de margen sobre el movimiento libre.
+# El umbral es nuestro: la caja real compara la corriente con su modelo dinámico, y estos valores no están medidos en el brazo real.
+COLLISION_DEVIATION_RAD = {1: 0.040, 2: 0.030, 3: 0.020, 4: 0.015, 5: 0.012}
+COLLISION_LAG_S = 0.011
 COLLISION_HOLD_S = 0.10
+DEPURAR_DESVIO = False                          # True: imprime cada segundo el desvío articular máximo (para medir umbrales en Isaac)
 FB_MOTION_FINISH = 2
 
 # --- Cinemática nominal del XF1305 en el plano del brazo (r, z), en metros (URDF xarm5 de xarm_ros2) ---
@@ -415,13 +422,20 @@ class VirtualControlBox:
             self._fault(ERR_BOUNDARY)
         return False
 
-    def _check_collision(self, dt):
-        """C31 si una junta medida se aleja de su referencia más que el umbral de la sensibilidad durante COLLISION_HOLD_S."""
+    def _check_collision(self, dt, dq_ref):
+        """C31 si una junta medida se aleja de su referencia (descontado el atraso COLLISION_LAG_S x velocidad de la referencia)
+        más que el umbral de la sensibilidad durante COLLISION_HOLD_S."""
         th = COLLISION_DEVIATION_RAD.get(self.collis_sens)
         if not self.external or th is None or self.err or self.state in (3, 4, 5):
             self._collis_t = 0.0
             return
-        dev = max(abs(a - b) for a, b in zip(self.q, self.meas_q))
+        devs = [max(0.0, abs(a - b) - COLLISION_LAG_S * abs(v)) for a, b, v in zip(self.q, self.meas_q, dq_ref)]
+        dev = max(devs)
+        if DEPURAR_DESVIO:
+            self._dbg = [max(u, v) for u, v in zip(getattr(self, "_dbg", [0.0] * 5), devs)]
+            if self.t >= getattr(self, "_dbg_t", 0.0):
+                print("DESVIO t=%.2f max_rad=%s modo=%d estado=%d" % (self.t, [round(x, 4) for x in self._dbg], self.mode, self.state), flush=True)
+                self._dbg, self._dbg_t = [0.0] * 5, self.t + 1.0
         self._collis_t = self._collis_t + dt if dev > th else 0.0
         if self._collis_t >= COLLISION_HOLD_S:
             self._collis_t = 0.0
@@ -457,7 +471,7 @@ class VirtualControlBox:
             self.grip += max(-g, min(g, self.grip_goal - self.grip))
             if not self.external:
                 self.meas_q, self.meas_dq = list(self.q), dq
-            self._check_collision(dt)
+            self._check_collision(dt, dq)
             if self.err == 0 and self.state not in (3, 4, 5) and not self._inside_fence(forward(self.meas_q), fault=False):
                 self.q = list(self.meas_q)
                 self._fault(ERR_BOUNDARY)

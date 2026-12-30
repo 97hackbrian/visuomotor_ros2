@@ -75,7 +75,7 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 
 | Parte | En la simulación |
 |---|---|
-| Control | La caja virtual habla el protocolo de la real (puertos 502 y 30001–30003), con firmware v2.5.1. Colisión C31 por desvío articular (umbrales nuestros, sin validar en Isaac) y cerca cartesiana C35 (`set_reduced_tcp_boundary` + `set_fence_mode`); entran al USD al rehacer el Node Graph (`build_graph.py`) |
+| Control | La caja virtual habla el protocolo de la real (puertos 502 y 30001–30003), con firmware v2.5.1. Colisión C31 por desvío articular, descontado el atraso del seguimiento (umbrales nuestros, medidos en Isaac con `check_collision.py`: con la sensibilidad 3 salta con ~1 cm de recorrido bloqueado contra la mesa y no salta en movimiento libre hasta 3 rad/s; sin medir en el brazo real) y cerca cartesiana C35 (`set_reduced_tcp_boundary` + `set_fence_mode`); entran al USD al rehacer el Node Graph (`build_graph.py`) |
 | Cámara | Mismos tópicos, tamaño (640 × 480), 30 imágenes/s e intrínsecos que la D435i. Profundidad en milímetros, sin el ruido ni los huecos de la real. Falta el IMU |
 | Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real |
 | Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |

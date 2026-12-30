@@ -70,9 +70,12 @@ tools/scan/refine/run_refine.sh datasets/scans/rociador --out datasets/scans/roc
 3. Talla con votos de espacio libre: quita el taco (al dar vuelta la herramienta queda donde otras tomas ven aire), la placa
    y las islas.
 4. Marco de la herramienta: z arriba (cara 1), x a lo largo, base en z = 0.
-5. Textura de 4096 px (UV de xatlas con 4 texeles de margen), proyectando las fotos con prueba de visibilidad y sin los
+5. Corrige el tinte de la cámara en cada pasada (`color_cal.py`). Primero ajusta la ganancia por canal según la posición en la
+   imagen, con el papel blanco del tablero en todas las tomas. Después lleva el papel a sRGB 207 neutro. Fuera de la zona que
+   cubrió el tablero no extrapola y avisa en `refinado.json`. `--sin-correccion-color` la apaga.
+6. Textura de 4096 px (UV de xatlas con 4 texeles de margen), proyectando las fotos con prueba de visibilidad y sin los
    bordes de la silueta.
-6. Escribe `malla.ply`, `visual.obj` + `textura.png`, `modelo.usda` (visual, colisión `convexDecomposition` como guía y
+7. Escribe `malla.ply`, `visual.obj` + `textura.png`, `modelo.usda` (visual, colisión `convexDecomposition` como guía y
    `punto_de_sujecion`: x = cierre de los dedos, z = arriba, `customData.ancho_m`) y `herramienta.usda` (el modelo como
    cuerpo rígido con la masa pesada y el centro de masa), más `refinado.json` con las cotas frente al calibre.
 

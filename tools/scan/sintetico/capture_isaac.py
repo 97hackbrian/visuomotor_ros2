@@ -8,6 +8,13 @@ import sys, os, json, math
 sys.path += ["/isaac-sim/exts/omni.pip.compute/pip_prebundle"]
 import numpy as np, cv2, carb
 carb.settings.get_settings().set("/rtx/dlss/frameGeneration", False)
+carb.settings.get_settings().set("/rtx/post/tonemap/op", 1)   # curva lineal, como la celda (ACES oscurece los tonos oscuros hasta 3x)
+def reset_dlss(n=3):
+    """DLSS arrastra la vista anterior por cientos de cuadros tras un salto de cámara: se reinicia 3 cuadros."""
+    st = carb.settings.get_settings()
+    st.set("/rtx-transient/post/dlss/forceParamReset", True)
+    for _ in range(n): app.update()
+    st.set("/rtx-transient/post/dlss/forceParamReset", False)
 carb.settings.get_settings().set("/omni/replicator/captureOnPlay", False)
 import omni.usd
 from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf, Vt
@@ -143,6 +150,7 @@ for _ in range(30): app.update()
 out=[]
 for i,Mu in enumerate(poses):
     op1.Set(Mu); op2.Set(Mu)
+    reset_dlss()
     rep.orchestrator.step(rt_subframes=8,delta_time=0.0)
     rgb=np.asarray(a1.get_data())[...,:3]; dep=np.asarray(a2.get_data()).astype(np.float32)
     cv2.imwrite(f"{OUT}/color/{i:04d}.png",rgb[...,::-1]); np.save(f"{OUT}/depth_gt/{i:04d}.npy",dep)
