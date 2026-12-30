@@ -28,6 +28,9 @@ herramienta medida en la física; la cámara no interviene.
 - **El campo se mueve unas 33 veces más suave** y llega casi 1 s antes. Es mejor en los 40 pares de intentos.
 - El brazo va unos 14 mm detrás de la orden a velocidad máxima (unos 0,1 s), igual para los dos.
 
+`explicacion.png` muestra un mismo intento con los dos (lo dibuja `explicacion.py`): por dónde va la garra, dónde ve la cámara la herramienta y la
+velocidad.
+
 ## Límites
 
 - Una sola herramienta, provisoria y plana (1,8 cm). Con las cinco escaneadas hay que repetirlo.
