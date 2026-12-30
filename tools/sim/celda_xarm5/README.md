@@ -77,7 +77,7 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 |---|---|
 | Control | La caja virtual habla el protocolo de la real (puertos 502 y 30001–30003), con firmware v2.5.1. Colisión C31 por desvío articular, descontado el atraso del seguimiento (umbrales nuestros, medidos en Isaac con `check_collision.py`: con la sensibilidad 3 salta con ~1 cm de recorrido bloqueado contra la mesa y no salta en movimiento libre hasta 3 rad/s; sin medir en el brazo real) y cerca cartesiana C35 (`set_reduced_tcp_boundary` + `set_fence_mode`); entran al USD al rehacer el Node Graph (`build_graph.py`) |
 | Cámara | Mismos tópicos, tamaño (640 × 480), 30 imágenes/s e intrínsecos que la D435i. Profundidad en milímetros, sin el ruido ni los huecos de la real. Falta el IMU |
-| Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real |
+| Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real. **Falla conocida:** al empujar algo con las puntas, la garra se abre más allá de su tope en vez de quedar rígida (`check_gripper_stop.py`). El puente no deja bajar tanto (brida ≥ 0,205 m), pero cuenta al evaluar políticas |
 | Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |
 | Colores | Ajustados con fotos reales; acople negro. La curva de tono es lineal (la del simulador, ACES, oscurecía hasta 3 veces los tonos oscuros). Las patas de la mesa son aproximadas: la cámara no las ve |
 | Herramienta | La tijera del mundo anterior, provisoria. Se reemplaza por las cinco escaneadas |
@@ -116,6 +116,8 @@ bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup
 | `build_cell.py`, `build_robot.py`, `build_graph.py` | mundo, robot con la muñeca, y Node Graph |
 | `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py` | caja de control, cámara y ambiente; se copian dentro del USD |
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
+| `check_collision.py`, `check_gripper_stop.py` | choque C31 y tope de la garra |
+| `experts.py`, `run_experts.py` | demostradores expertos y su banco de pruebas (no graba demostraciones) |
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 
