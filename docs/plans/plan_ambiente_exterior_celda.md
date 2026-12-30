@@ -1,0 +1,99 @@
+# Plan: ambiente exterior y variación de la celda simulada (2026-12-30)
+
+**Pedido del usuario:** el fondo de aire libre del mundo anterior y, al grabar demostraciones, cambios de iluminación, oclusiones, viento
+y un poco de polvo. Lo principal es la **iluminación**: el mundo anterior tenía una sola luz fija que hacía de sol.
+
+**Estado:** plan, con una prueba de factibilidad hecha. Nada está integrado todavía en `celda_xarm5.usda`.
+
+## 1. Qué había y qué se probó
+
+Mundo anterior: `DomeLight` con `others/backgrounds/grasslands_sunset_4k.exr` (97 MB) y un `DistantLight` fijo.
+
+Prueba sobre la celda nueva, en la portátil (RTX 4060), sin guardar nada en el USD:
+
+| Qué | Resultado |
+|---|---|
+| Fondo anterior | Funciona. Va **sin rotación** (identidad): con la orientación del mundo anterior, el horizonte sale vertical |
+| Sol, nubes, sombra de hojas, hojas que tapan | Se ven bien en la cámara de la muñeca |
+| Costo por cuadro (hoy 17,0 ms) | sol moviéndose 17,6; 170 hojas quietas 16,9; **170 hojas con viento 22,2**; 900 partículas moviéndose 18,0 |
+| Niebla de RTX (`/rtx/fog`, `omni:rtx:fog`) | **No actúa** en el modo de render que usamos. El polvo se compone con la profundidad de la cámara |
+| Polvo compuesto, en CPU y sin optimizar | 204 ms por imagen: hay que pasarlo a la GPU (hay 33 ms por imagen) |
+| Mediodía y nublado con el cielo de atardecer | La mesa queda bien, pero el cielo no corresponde (oscuro o rosado) |
+
+La cámara de la muñeca mira hacia abajo y **casi nunca ve el horizonte**. El fondo actúa sobre todo como luz y reflejos.
+
+## 2. Qué varía y cuánto
+
+Rangos iniciales, para calibrar mirando las imágenes. «Episodio» = se sortea al empezar; «continuo» = cambia durante la demostración.
+
+| Factor | Qué cambia | Rango inicial |
+|---|---|---|
+| **Sol** (episodio) | altura, dirección, color, fuerza | 10–75°; 0–360°; 3500–6500 K; relación sol/cielo 0–8 |
+| **Nubes** (episodio y continuo) | sol directo o difuso; una nube que pasa | tamaño aparente 0,5–20°; baja la luz a 30–100 % en 1–4 s |
+| **Sombras** (continuo) | follaje sobre la mesa, alguien que pasa | 0–40 % de la mesa en sombra |
+| **Cámara** (continuo) | exposición y balance de blancos automáticos, con retardo, como la D435i | hasta 2 % de píxeles quemados |
+| **Fondo** (episodio) | giro del cielo | 0–360° |
+| **Oclusión** (episodio y continuo) | hojas sobre la herramienta y delante de la cámara | herramienta visible ≥ 70 % |
+| **Viento** (continuo) | mece el follaje y su sombra, arrastra hojas sueltas, vibra la cámara | ráfagas de 0,5–2 Hz; vibración ≤ 0,5 mm y 0,2° |
+| **Polvo** (episodio y continuo) | bruma leve, motas cerca del lente | transmisión 0,85–1 a 0,8 m; 0–15 motas |
+
+Reglas para que las demostraciones sigan siendo correctas:
+
+- Ninguna hoja a menos de 4 cm del punto de sujeción ni delante de él en los últimos 10 cm del descenso.
+- El viento **no mueve la herramienta**: pesa cientos de gramos.
+- La vibración va solo en la imagen. El estado del robot no la ve, igual que en la realidad.
+- El experto usa la pose exacta, así que ningún efecto cambia sus movimientos.
+
+**Recomendado además: superficie de la mesa y pose de la cámara.** En un estudio con robot real (Xie et al., *Decomposing the
+Generalization Gap in Imitation Learning for Visual Robotic Manipulation*), el éxito pasó de 91,7 % a 83,3 % con luz nueva, pero a
+52,8 % con otra superficie de mesa y a 45,8 % con otra pose de cámara. Propuesta: mantel con otras arrugas, manchas y tonos, y cámara
+a ± 3 mm y ± 1° de su posición. Son otra tarea y otro robot: orienta la prioridad, no predice nuestros números.
+
+## 3. Cómo se construye
+
+- **Nodo «ambiente»** en el Node Graph del USD (`/World/Control/ambiente`), como la caja de control: todo queda dentro del mundo.
+- **Una semilla por episodio.** Con la misma semilla sale el mismo ambiente. El sorteo usa la secuencia de Halton, como las posiciones
+  de la herramienta, para cubrir bien los rangos con pocos episodios.
+- **Por ROS:** `/sim/ambiente/comando` (semilla, nivel y factores activos) y `/sim/ambiente/estado` (valores aplicados). El recolector
+  guarda esos valores en cada episodio.
+- **Niveles:** 0 = laboratorio, idéntico al mundo actual; 1 = suave; 2 = medio; 3 = fuerte. Cada factor se enciende por separado.
+- **Parámetros** en `tools/sim/celda_xarm5/ambiente_params.yaml`; nada fijo en el código.
+- La imagen pasa por un paso de cámara en la GPU (exposición, blancos, polvo) antes de publicarse en el mismo tópico.
+
+**Mezcla propuesta para los datos:** un ambiente nuevo en **cada** demostración; 25 % laboratorio (nivel 0–1), porque el robot real está
+ahí, y 75 % exterior (niveles 1, 2 y 3 en partes 40/40/20). En la simulación de ese estudio, pasar de 5 a 100 ambientes de entrenamiento
+bajó la brecha de 0,4 a menos de 0,1.
+
+## 4. Fases
+
+| Fase | Trabajo | Listo cuando |
+|---|---|---|
+| A1. Fondo | Cielo del mundo anterior, suelo hasta el horizonte, nodo «ambiente» con semilla y niveles | El nivel 0 no cambia la imagen actual (≤ 1 nivel de color) |
+| A2. Luz | Sol, nubes, exposición y blancos automáticos | 100 semillas: ninguna imagen negra ni con más de 2 % de píxeles quemados; ArUco detectados en ≥ 95 % sin oclusión |
+| A3. Sombras y oclusión | Follaje, hojas sueltas, límite de visibilidad medido con la máscara de la herramienta | Herramienta visible ≥ 70 % en las 100 semillas |
+| A4. Viento | Movimiento del follaje, hojas arrastradas, vibración de la imagen | Video revisado por el usuario |
+| A5. Polvo | Bruma y motas en la GPU | ≤ 3 ms por imagen |
+| A6. Mesa y cámara (si se aprueba) | Manteles y pose de la cámara | Los valores quedan guardados por episodio |
+| A7. Cierre | Prueba completa, video, documentación y paquete (sube de 31 a ~130 MB por el cielo) | `check_ros_flow.py` 7/7 en los 4 niveles; misma semilla = misma imagen (≤ 2 niveles de color); ≥ 1,0 veces el tiempo real en la portátil |
+
+**Para medir después el modelo:** 5 condiciones fijas (laboratorio, sol fuerte, sombra de hojas, oclusión, polvo) con las mismas
+posiciones y semillas, para saber cuál falla y no solo el promedio. Entra con los datos (F6), cuando el usuario lo pida.
+
+**Reparto:** esto se hace en la portátil. El escritorio sigue con el escaneo. De su lista, el mantel y la luz (tarea 7) pasan a A2 y A6;
+conserva el ruido de la profundidad y el IMU (tarea 6).
+
+## 5. Decide el usuario
+
+1. **Cielos:** solo el del mundo anterior, o sumar 3 o 4 más (mediodía, nublado) de una biblioteca libre. Recomendado: sumarlos; se
+   revisa la licencia de cada uno antes de usarlo.
+2. **Mesa y cámara (A6):** recomendado incluirlas.
+3. **Parte de laboratorio:** 25 % propuesto.
+4. **Otras herramientas en la mesa como distracción:** no está pedido. En los ensayos reales el modelo se confundió con un objeto
+   naranja; se puede agregar cuando estén las cinco escaneadas.
+
+## 6. Riesgos
+
+- **Demasiada variación** puede empeorar el aprendizaje: por eso los niveles y los factores por separado.
+- **Exterior simulado no es exterior real:** no hay fotos reales de la celda al aire libre. Una docena de imágenes con la D435i en el
+  patio serviría para calibrar los rangos.
+- **Velocidad en el escritorio:** está en ahorro de energía y hoy va a 0,5 veces el tiempo real; las hojas con viento son lo más caro.
