@@ -30,7 +30,7 @@ Con una IP `127.x`, el launch pasa todos los nodos al reloj de la simulación (`
 | Cámara | Mismos tópicos, tamaño (640 × 480), 30 imágenes/s e intrínsecos que la D435i. Profundidad en milímetros, sin el ruido ni los huecos de la real. Falta el IMU |
 | Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real |
 | Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |
-| Colores | Mantel, base y gripper, ajustados con fotos reales. El color del acople es supuesto |
+| Colores | Mantel, base y gripper, ajustados con fotos reales; acople negro. Las patas de la mesa son aproximadas: la cámara no las ve |
 | Herramienta | La tijera del mundo anterior, provisoria. Se reemplaza por las cinco escaneadas |
 
 ## Rehacer el mundo
