@@ -10,8 +10,8 @@ aruco: {libre: 0.34, parcial: 0.33, hojas_lejos_del_agarre_m: 0.16}             
 mantel: {texturas: 6, relieve: [0.5, 1.5], tono: [0.82, 1.05], calidez: 0.06}
 # Mesa real: medido en 302 demostraciones (primeros cuadros) y 29 con la cámara por encoders. Nada de hojas, viento ni polvo.
 mesa_real:
-  centro_m: [-0.002, -0.007]    # dónde quedó la mesa en la última sesión, medida con los encoders del brazo (20 demostraciones)
-  giro_deg: 0.4
+  baja: {centro_m: [-0.002, -0.007], giro_deg: 0.4}       # dónde quedó la mesa en la última sesión, medida con los encoders del brazo (20 demostraciones)
+  elevada: {centro_m: [0.009, 0.023], giro_deg: -0.5}     # y con la mesa 10,4 cm más alta (9 demostraciones)
   radio_max_m: 0.010            # y cuánto se movió entre demostraciones: ~1 cm y medio grado
   giro_max_deg: 0.7
   luz: 0.30                     # cambio de los tubos con fuerza 1; la exposición automática compensa casi todo

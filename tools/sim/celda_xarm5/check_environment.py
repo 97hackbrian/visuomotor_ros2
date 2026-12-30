@@ -16,6 +16,7 @@ ap.add_argument("out")
 ap.add_argument("--semillas", default="0:12", help="rango a:b o lista a,b,c")
 ap.add_argument("--escenario", default="auto")
 ap.add_argument("--nivel", type=int, default=-1)
+ap.add_argument("--elevacion", type=float, default=0.0, help="metros que sube la mesa")
 ap.add_argument("--externa", action="store_true")
 ap.add_argument("--tiempo", action="store_true")
 ap.add_argument("--video", type=float, default=0.0, help="segundos por semilla: guarda la muñeca y la vista de afuera a 15 cuadros/s y no mide")
@@ -69,7 +70,7 @@ D = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4
 
 
 def ask(seed, scenario, level, n=42):
-    G["_AMB"].pedido = json.dumps({"semilla": seed, "escenario": scenario, "nivel": None if level < 0 else level})
+    G["_AMB"].pedido = json.dumps({"semilla": seed, "escenario": scenario, "nivel": None if level < 0 else level, "elevacion": a.elevacion})
     for _ in range(n):
         app.update()
     return G["_CAM"].color.copy()

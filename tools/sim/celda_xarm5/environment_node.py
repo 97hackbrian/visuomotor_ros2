@@ -79,7 +79,7 @@ def _hojas(ruta, pos, giro, escala=None, tipo=None):
 
 
 # ------------------------------------------------------------------------------------------------ una demostración
-def _episodio(semilla, escenario, nivel, herramienta=None, xy=None, giro=None):
+def _episodio(semilla, escenario, nivel, herramienta=None, xy=None, giro=None, elevacion=0.0):
     p, u, todas = _AMB.p, _sorteo(semilla), _AMB.c["herramientas"]
     ruta = next((r for r in todas if r.split("/")[-1] == herramienta), None) if herramienta else next(iter(todas), None)
     if herramienta and ruta is None:
@@ -96,8 +96,10 @@ def _episodio(semilla, escenario, nivel, herramienta=None, xy=None, giro=None):
                               herramienta=ruta, sujecion=None, pose_xy=[float(v) for v in xy] if xy is not None else (todas[ruta]["pos"][:2] if ruta else None),
                               pose_giro=float(giro) if giro is not None else (todas[ruta]["giro"] if ruta else 0.0))
     m = {**p["mesa"], "radio_max_m": p["mesa_real"]["radio_max_m"] if e.real else p["mesa"]["radio_max_m"]}
-    cx, cy = p["mesa_real"]["centro_m"] if e.real else (0.0, 0.0)
-    e.giro_mesa = p["mesa_real"]["giro_deg"] + p["mesa_real"]["giro_max_deg"] * (2 * u["giro"] - 1) if e.real else 0.0
+    e.elevacion = min(max(float(elevacion or 0.0), 0.0), _AMB.c["elevacion_max_m"])
+    donde = p["mesa_real"]["elevada" if e.elevacion > 0.05 else "baja"]                           # la real quedó en otro lugar al elevarla
+    cx, cy = donde["centro_m"] if e.real else (0.0, 0.0)
+    e.giro_mesa = donde["giro_deg"] + p["mesa_real"]["giro_max_deg"] * (2 * u["giro"] - 1) if e.real else 0.0
     e.rojo = _entre(p["mesa_real"]["rojo"], u["calidez"] ** 2) if e.real else 1.0
     r, a = m["radio_max_m"] * math.sqrt(u["mesa_r"]), 2 * math.pi * u["mesa_a"]
     dx, dy = cx + r * math.cos(a), cy + r * math.sin(a)
@@ -166,18 +168,18 @@ def _luz(e):
 def _objetos(e):
     p, c, rng = _AMB.p, _AMB.c, e.rng
     dx, dy = e.mesa
-    top = c["mesa_z"]
+    top = c["mesa_z"] + e.elevacion
     g = math.radians(e.giro_mesa)
     c0, R = np.array(c["mesa_centro"]), np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]])
     lleva = lambda q: R @ (np.asarray(q, float) - c0) + c0 + [dx, dy]                              # de la mesa nominal a la de esta demostración
     t = c0 + [dx, dy] - R @ c0
     for ruta in ("/World/Mesa", "/World/Marcadores"):
-        _pon(ruta, "xformOp:translate", Gf.Vec3d(float(t[0]), float(t[1]), 0))
+        _pon(ruta, "xformOp:translate", Gf.Vec3d(float(t[0]), float(t[1]), e.elevacion))
         _pon(ruta, "xformOp:rotateZ", float(e.giro_mesa))
     if not e.ref or _AMB.ep is not None:              # al abrir el mundo la herramienta ya está en su lugar
         for ruta, base in c["herramientas"].items():
             if ruta == e.herramienta:
-                _mover_herramienta(ruta, [*lleva(e.pose_xy), base["pos"][2] + 0.002], e.pose_giro + e.giro_mesa)
+                _mover_herramienta(ruta, [*lleva(e.pose_xy), base["pos"][2] + e.elevacion + 0.002], e.pose_giro + e.giro_mesa)
             else:
                 _mover_herramienta(ruta, base["espera"], 0.0)
             _ver(ruta, ruta == e.herramienta)
@@ -202,7 +204,7 @@ def _objetos(e):
         q = lleva([e.pose_xy[0] + gx * math.cos(a) - gy * math.sin(a), e.pose_xy[1] + gx * math.sin(a) + gy * math.cos(a)])
         agarre, largo = [q], [b["radio_m"]]
         # En link_base: punto, hacia dónde cierran los dedos (da igual sumar 180) y ancho de lo que se aprieta
-        e.sujecion = {"xyz_m": [round(float(v), 4) for v in (*q, b["pos"][2] + gz - c["base_z"])], "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2),
+        e.sujecion = {"xyz_m": [round(float(v), 4) for v in (*q, b["pos"][2] + gz + e.elevacion - c["base_z"])], "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2),
                       "ancho_m": round(b["ancho_m"], 4)}
     # ArUco: libre, tapado en parte o del todo, con papel, trapo u hojas. El montón de hojas, nunca sobre el punto de sujeción
     for i, (xy, est) in enumerate(zip(c["aruco_xy"], e.aruco)):
@@ -374,7 +376,7 @@ def _publicar(e, listo):
     if _AMB.nodo is None:
         return
     from std_msgs.msg import String
-    d = {"semilla": e.semilla, "escenario": e.escenario, "nivel": e.nivel, "listo": listo, "mesa_dx_dy_m": list(e.mesa), "mesa_giro_deg": round(e.giro_mesa, 2),
+    d = {"semilla": e.semilla, "escenario": e.escenario, "nivel": e.nivel, "listo": listo, "mesa_dx_dy_m": list(e.mesa), "mesa_giro_deg": round(e.giro_mesa, 2), "elevacion_m": e.elevacion,
          "herramienta": e.herramienta and e.herramienta.split("/")[-1], "sujecion": e.sujecion, "aruco": e.aruco, "cielo": e.cielo,
          "sol": None if not e.fuera or not e.sol_I else {"altura_deg": round(e.altura, 1), "azimut_deg": round(math.degrees(math.atan2(e.sol_dir[1], e.sol_dir[0])) % 360, 1), "relacion": round(e.relacion, 2)},
          "nubes": len(e.nubes), "follaje": bool(e.follaje), "hojas_sobre_herramienta": e.oclusion, "ramita": bool(e.delante), "persona": e.persona is not None,
@@ -417,7 +419,7 @@ def compute(db):
             texto, _AMB.pedido = _AMB.pedido, None
             try:
                 q = json.loads(texto)
-                aplicar(int(q.get("semilla", 0)), q.get("escenario", "auto"), q.get("nivel"), **{k: q[k] for k in ("herramienta", "xy", "giro") if k in q})
+                aplicar(int(q.get("semilla", 0)), q.get("escenario", "auto"), q.get("nivel"), **{k: q[k] for k in ("herramienta", "xy", "giro", "elevacion") if k in q})
                 _publicar(_AMB.ep, False)
             except (ValueError, KeyError, TypeError) as x:
                 print("[ambiente] pedido inválido:", texto[:120], x, flush=True)

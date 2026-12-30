@@ -12,7 +12,7 @@ celda:
     borde_cercano_x_m: 0.400    # fuente: ortofoto de 24 demos de Free-Drive (0,399-0,406 en 7 cortes)
     centro_y_m: -0.020          # fuente: bordes del mantel en 100 fotos del brazo (pose por encoders), respecto de los ArUco; residuo 1-2 mm
     giro_deg: -1.35             # misma fuente: borde cercano -1,05, izquierdo -1,68 y derecho -1,43
-    elevacion_opcional_m: 0.104 # v9 y parte de Free-Drive se grabaron con la mesa elevada
+    elevacion_opcional_m: 0.104 # cuánto se puede subir por demostración ("elevacion" en el comando). v9 y parte de Free-Drive se grabaron así
     color_rgb_lineal: [0.70, 0.72, 0.72]   # mantel blanco; se ajusta comparando con la foto real de HOME3
     relieve_mantel: 1.0         # fuerza del relieve de la tela
     caida_mantel_m: 0.045       # foto de HOME3: el mantel cae ~4,5 cm por delante

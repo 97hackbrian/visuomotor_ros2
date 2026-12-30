@@ -125,7 +125,7 @@ def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, 
     n_tex = int(amb["mantel"]["texturas"])
     normals = [f"./celda_xarm5/texturas/mantel_normal{'' if i == 0 else '_' + str(i)}.png" for i in range(n_tex)]
     info = {"cielos": skies, "tubos": len(c["luz"]["tubos_xy_m"]), "domo_lab": c["luz"]["ambiente_intensidad"], "techo_lab": c["luz"]["techo_intensidad"],
-            "temp_lab": c["luz"]["temperatura_k"], "mesa_z": top, "base_z": -float(c["suelo"]["z_m"]), "aruco_xy": [list(map(float, m)) for m in markers], "n_sueltas": MAX_LOOSE,
+            "temp_lab": c["luz"]["temperatura_k"], "mesa_z": top, "base_z": -float(c["suelo"]["z_m"]), "elevacion_max_m": c["mesa"]["elevacion_opcional_m"] + 0.02, "aruco_xy": [list(map(float, m)) for m in markers], "n_sueltas": MAX_LOOSE,
             "mantel_normales": normals, "mantel_fotos": [f"./celda_xarm5/texturas/{f.name}" for f in photos],
             "mesa_centro": [m["borde_cercano_x_m"] + m["largo_x_m"] / 2, m["centro_y_m"]], "mantel_relieve": c["mesa"]["relieve_mantel"], "tapas_rgb": covers, "mantel_color": c["mesa"]["color_rgb_lineal"], "camara": robot_camera, "herramientas": tools}
     g = make_graph(stage, "/World/Control/ambiente", "pipelineStageSimulation")

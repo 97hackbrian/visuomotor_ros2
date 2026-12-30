@@ -27,7 +27,8 @@ tiempos (5/7, error de 66 mm). No cambiar `xarm5_real_params.yaml`.
 
 ## Ambiente por demostración
 
-Al abrir, el mundo está en modo **referencia** (luz de laboratorio, sin variación). Para pedir un ambiente:
+Al abrir, el mundo está en modo **referencia** (luz de laboratorio, sin variación). Para pedir un ambiente, **con el brazo en HOME3** (si está
+abajo, la herramienta cae sobre el gripper y sale empujada):
 
 ```bash
 ros2 topic pub --once /sim/ambiente/comando std_msgs/msg/String '{data: "{\"semilla\": 12, \"escenario\": \"auto\"}"}'
@@ -39,11 +40,16 @@ ros2 topic pub --once /sim/ambiente/comando std_msgs/msg/String '{data: "{\"semi
 | `escenario` | `auto` (50 % `mesa_real`, 50 % `exterior`), `mesa_real`, `exterior` o `referencia` |
 | `nivel` | 0 a 3, opcional: cuánta variación |
 | `herramienta`, `xy`, `giro` | Opcionales: cuál se usa y dónde (link_base, grados), antes de correr la mesa. Las demás esperan escondidas |
+| `elevacion` | Opcional: metros que sube la mesa. `0.104` es la elevada de v9; sin este campo, la baja (44,5 cm del suelo) |
 
 - **`mesa_real`**: la mesa del laboratorio como la ve la D435i real. Mantel sacado de las fotos, posición y giro medidos con el brazo, y los
   defectos de color de la cámara. La mesa se mueve ~1 cm, como en la realidad. El suelo es el verde del mundo anterior (pedido del usuario).
 - **`exterior`**: otros cielos y soles, sombras de hojas, viento, polvo y la mesa corrida hasta 7 cm.
 - Los ArUco se tapan al azar en los dos.
+
+Todo está en un solo archivo, `celda_xarm5.usda`: los modos son del nodo `/World/Control/ambiente`, no mundos distintos.
+
+**En el robot real, si se eleva la mesa,** hay que subir también el piso del puente (`workspace_z_min`, 0.205 para la mesa baja): 0.309 con 10,4 cm.
 
 Lo aplicado se lee en `/sim/ambiente/estado`: corrimiento de la mesa y `sujecion` (punto en link_base, dirección de cierre y ancho de la
 herramienta elegida). `/sim/herramienta/sujecion` publica dónde está ese punto **ahora**, medido en la física: es a donde debe ir el experto.

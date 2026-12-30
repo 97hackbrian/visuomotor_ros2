@@ -295,9 +295,10 @@ def build_table(stage, c, z0, tex_dir, isaac_dir):
     for i, sgn in enumerate((-1, 1)):
         add_box(stage, f"{root}/carton_{i}", (*turn(x0 + 0.012, cy + sgn * (ly / 2 - cw / 2 - 0.004)), top - over - ch / 2), (0.006, cw, ch), card, yaw=t["giro_deg"])
     leg, (inx, iny) = t["pata_m"], t["patas_adentro_m"]
+    buried = t["elevacion_opcional_m"] + 0.02                                             # siguen bajo el suelo: así no flotan al elevar la mesa
     xa, xb, ya, yb = x0 + inx + leg / 2, x0 + lx - inx - leg / 2, cy - ly / 2 + iny + leg / 2, cy + ly / 2 - iny - leg / 2
     for i, (a, b_) in enumerate(((xa, ya), (xa, yb), (xb, ya), (xb, yb))):
-        add_box(stage, f"{root}/pata_{i}", (*turn(a, b_), (top - over) / 2), (leg, leg, top - over), wood, True, yaw=t["giro_deg"])
+        add_box(stage, f"{root}/pata_{i}", (*turn(a, b_), (top - over - buried) / 2), (leg, leg, top - over + buried), wood, True, yaw=t["giro_deg"])
     zr = top - over - 0.03
     for i, (center, size) in enumerate((((xa, cy, zr), (0.02, yb - ya, 0.06)), ((xb, cy, zr), (0.02, yb - ya, 0.06)),
                                         (((xa + xb) / 2, ya, zr), (xb - xa, 0.02, 0.06)), (((xa + xb) / 2, yb, zr), (xb - xa, 0.02, 0.06)))):

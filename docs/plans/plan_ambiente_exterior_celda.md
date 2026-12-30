@@ -3,9 +3,13 @@
 **Pedido del usuario:** el fondo de aire libre del mundo anterior y, al grabar demostraciones, cambios de iluminación, oclusiones, viento
 y un poco de polvo. Lo principal es la **iluminación**: el mundo anterior tenía una sola luz fija que hacía de sol.
 
-**Estado (2026-12-30): hecho A1–A7 en la portátil**, más el modo `mesa_real` (§0). Prueba completa con el robot (`check_ros_flow.py`): 8/8 en `mesa_real`
-(semilla 4) y en `exterior` (semilla 7). En `exterior` con la semilla 101 dio 7/8: llegó con 0,36 mm de error, pero el gripper se cerró sin sujetar.
-Se estudia con el banco de expertos. Falta llevar el mundo al escritorio.
+**Estado (2026-12-30): hecho A1–A7 en la portátil**, más el modo `mesa_real` (§0). Prueba completa con el robot (`check_ros_flow.py`): 8/8 en `mesa_real` y en
+`exterior`, con la mesa baja y con la elevada (0,24–0,26 mm). A veces el gripper cerraba sin sujetar, por dos causas ya corregidas:
+
+1. **El puente:** al armar con algo agarrado creía que la garra estaba abierta e ignoraba la orden de abrir (`xarm5_bridge.py`). **También le habría
+   pasado al robot real.**
+2. **La prueba:** cambiaba la escena con el brazo abajo y la herramienta caía sobre el gripper (24 mm fuera de lugar). Hay que pedir el ambiente
+   con el brazo en HOME3.
 
 **Decisiones del usuario (2026-12-30):**
 
@@ -30,6 +34,8 @@ pose de la cámara sale de los encoders. Programas en `tools/sim/celda_xarm5/rea
 
 - **Posición:** la mesa está girada −1,35° respecto de los ArUco y centrada en y = −0,020 m. Entre demostraciones se mueve ~1 cm y medio grado:
   eso es lo que varía en este modo, no los 7 cm.
+- **Altura:** cada demostración puede subir la mesa (`elevacion`, hasta 12 cm). Con 10,4 cm queda donde estuvo la mesa elevada de v9 y Free-Drive.
+  Pedido del usuario (2026-12-30); cuántas demostraciones van con cada altura se decide al grabar.
 - **Mantel:** 10 texturas sacadas de las fotos, con las arrugas reales.
 - **Cámara:** la D435i ve el centro cian y los bordes rosados. Se midió y se aplica igual, más su afilado, su nivel de negro y su ruido.
 - **Curva de tono lineal** en todo el mundo: la del simulador (ACES) oscurecía hasta 3 veces los tonos oscuros.

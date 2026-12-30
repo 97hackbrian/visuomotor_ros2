@@ -16,16 +16,17 @@
 
 - **EN CURSO: la celda real clonada en Isaac Sim** (`docs/plans/plan_gemelo_digital_celda_xarm5.md`; uso: `tools/sim/celda_xarm5/README.md`).
   xArm5 + gripper AG1011 + D435i en el acople v2 de 18° + base Husky + mesa blanca, con el driver oficial (`robot_ip:=127.0.0.5`, caja de
-  control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil. `check_ros_flow.py` 8/8, salvo un caso en exterior donde el
-  gripper cerró sin sujetar (en estudio con `run_experts.py`).
+  control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,5 en el escritorio. `check_ros_flow.py` 8/8 en los dos.
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
   - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): `/sim/ambiente/comando`. 50 % `mesa_real` (fiel a las fotos
-    reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta y pose.
+    reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta, pose y altura de la mesa (baja o +10,4 cm).
   - **Escaneo de las 5 herramientas** con la D435i, con el usuario, en la portátil (previsto para el 2026-12-30): captura en
     `tools/scan/capture/` y refinado en `tools/scan/refine/` (malla con textura, USD con masa y punto de sujeción, splat). Guía:
     `docs/escaneo_3d/README.md`. Probado solo con datos sintéticos: falta la cámara real.
-  - **Todavía no se graban demostraciones ni se entrena** (usuario). Propuesta de expertos para reemplazar o sumar al PID:
-    `docs/research/controladores_expertos.md`, sin decidir.
+  - **Todavía no se graban demostraciones ni se entrena** (usuario). Expertos para reemplazar o sumar al PID, sin decidir:
+    `docs/research/controladores_expertos.md`. En 80 intentos (`run_experts.py`) los dos sujetan siempre; el campo autónomo ve la herramienta el
+    100 % del camino (PID, 69 %) y es 33 veces más suave.
+  - **Puente (2026-12-30):** al armar con algo agarrado ignoraba la orden de abrir el gripper. Corregido; llevarlo a la Jetson.
   - Reparto: la portátil es dueña de `build_*.py`, `environment_node.py`, `camera_node.py` y los YAML de la celda; el escritorio, del
     refinado y de C31. CAD, fotos y renders del acople en `misc/` (privado, nunca a git). Respaldo del mundo anterior:
     `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.

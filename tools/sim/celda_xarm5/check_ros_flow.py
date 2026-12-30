@@ -34,6 +34,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--semilla", type=int, default=-1, help="pide ese ambiente antes de empezar (sin esto, el mundo queda como esté)")
 ap.add_argument("--escenario", default="exterior")
 ap.add_argument("--nivel", type=int, default=3)
+ap.add_argument("--elevacion", type=float, default=0.0, help="metros que sube la mesa")
 args = ap.parse_args()
 rclpy.init()
 n = rclpy.create_node("check_ros_flow", parameter_overrides=[Parameter("use_sim_time", value=True)])
@@ -123,14 +124,17 @@ report("estado del driver", 90 < hz < 110, f"{hz:.0f} Hz simulados; la simulaci�
 if args.semilla >= 0:                                                # la mesa se corre en cada ambiente: el punto de sujeción, también
     env, pub_env = [None], n.create_publisher(String, "/sim/ambiente/comando", 5)
     n.create_subscription(String, "/sim/ambiente/estado", lambda m: env.__setitem__(0, json.loads(m.data)), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+    call("disarm", 20)
+    call("go_home3")                                                 # con el brazo abajo, la herramienta caería sobre el gripper
     spin(1.0)
-    pub_env.publish(String(data=json.dumps({"semilla": args.semilla, "escenario": args.escenario, "nivel": args.nivel})))
+    pub_env.publish(String(data=json.dumps({"semilla": args.semilla, "escenario": args.escenario, "nivel": args.nivel, "elevacion": args.elevacion})))
     spin(4.0)
     e = env[0]
     done = bool(e and e["semilla"] == args.semilla and e["listo"])
     report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
     if done:
-        GRASP_XY = np.array(e["sujecion"]["xyz_m"][:2])
+        GRASP_XY, GRASP_Z = np.array(e["sujecion"]["xyz_m"][:2]), max(e["sujecion"]["xyz_m"][2] + 0.1745, GRASP_Z)
+        HOVER_Z = GRASP_Z + 0.115
 good, msg = call("go_home1", 20)
 report("HOME1 bloqueada con el gripper", not good, msg[:80])
 good, msg = call("go_home3")
@@ -150,6 +154,8 @@ report("llega al punto de sujeción", err < 2.0 and m.err == 0, f"error {err:.2f
 spin(3.0, lambda: send(grasp, 0.0, True))
 g = grip[0]
 report("cierra sobre la herramienta", g is not None and -0.0085 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
+spin(1.0, lambda: send(grasp, 0.0, False))
+travel(grasp, hover, 0.0, 0.0, 2.0)                                  # deja la herramienta suelta y el brazo arriba
 good, msg = call("disarm")
 report("desarmar", good, msg[:80])
 print(f"RESUMEN: {sum(ok)}/{len(ok)}", flush=True)
