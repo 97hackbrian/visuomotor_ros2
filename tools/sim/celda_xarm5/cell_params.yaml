@@ -14,7 +14,10 @@ celda:
     elevacion_opcional_m: 0.104 # v9 y parte de Free-Drive se grabaron con la mesa elevada
     color_rgb_lineal: [0.70, 0.72, 0.72]   # mantel blanco; se ajusta comparando con la foto real de HOME3
     caida_mantel_m: 0.045       # foto de HOME3: el mantel cae ~4,5 cm por delante
-    pata_m: 0.05
+    pata_m: 0.05                # supuesto
+    # Del borde de la mesa a las patas [adelante y atrás, lados]. Están más adentro que el borde (usuario). En las fotos de HOME3 se ve
+    # el suelo hasta 10 cm detrás del borde delantero y no aparece ninguna pata. Falta la medida exacta.
+    patas_adentro_m: [0.12, 0.10]
     margen_papel_aruco_m: 0.0045  # borde blanco del papel alrededor del marcador (foto)
   marcadores: visuomotor_bringup/config/realsense/table_markers.yaml     # ArUco 12 y 14, DICT_4X4_50, ~51 mm
   base_husky:

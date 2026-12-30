@@ -220,6 +220,9 @@ def build_base(stage, old, c, z0):
     x0, x1, yc, zt_box = f["x_m"][0], f["x_m"][1], f["centro_y_m"], z0 + f["z_superior_m"]
     out = [(x0, yc - f["ancho_cerca_m"] / 2), (x1, yc - f["ancho_lejos_m"] / 2), (x1, yc + f["ancho_lejos_m"] / 2), (x0, yc + f["ancho_cerca_m"] / 2)]
     add_mesh(stage, f"{root}/caja_frontal", *prism(out, zt_box - f["alto_m"], zt_box), dark)
+    zb = zt_box - f["alto_m"]                         # pie de la caja: baja hasta entrar en la pendiente del chasis
+    zs = z0 + float(np.interp((x0 + x1) / 2, [b["frente"]["inicio_pendiente_x_m"], b["frente_chasis_x_m"]], [pl["z_superior_m"], b["frente"]["borde_superior_z_m"]])) - 0.02
+    add_box(stage, f"{root}/pie_caja_frontal", ((x0 + x1) / 2, yc, (zb + zs) / 2), (0.045, 0.09, zb - zs), dark)
     # Colisión del cuerpo: una caja
     zc0, zc1 = b["alto_libre_m"], zt_plate - pl["espesor_m"]
     body = add_box(stage, f"{root}/cuerpo_colision", (cx, cy, (zc0 + zc1) / 2), (b["chasis_largo_m"], b["chasis_ancho_m"], zc1 - zc0), yellow, True)
@@ -274,10 +277,15 @@ def build_table(stage, c, z0, tex_dir, isaac_dir):
     cover = add_mesh(stage, f"{root}/mantel", pts, counts, idx, cloth, uvs)
     UsdPhysics.CollisionAPI.Apply(cover.GetPrim())
     UsdPhysics.MeshCollisionAPI.Apply(cover.GetPrim()).CreateApproximationAttr("convexHull")
-    leg = t["pata_m"]
-    for i, (a, b_) in enumerate(((x0 + leg, cy - ly / 2 + leg), (x0 + leg, cy + ly / 2 - leg), (x0 + lx - leg, cy - ly / 2 + leg), (x0 + lx - leg, cy + ly / 2 - leg))):
+    # Patas metidas hacia adentro, unidas por un marco bajo el tablero: el borde vuela sobre ellas y las ruedas de la base caben debajo
+    leg, (inx, iny) = t["pata_m"], t["patas_adentro_m"]
+    xa, xb, ya, yb = x0 + inx + leg / 2, x0 + lx - inx - leg / 2, cy - ly / 2 + iny + leg / 2, cy + ly / 2 - iny - leg / 2
+    for i, (a, b_) in enumerate(((xa, ya), (xa, yb), (xb, ya), (xb, yb))):
         add_box(stage, f"{root}/pata_{i}", (a, b_, (top - over) / 2), (leg, leg, top - over), wood, True)
-    add_box(stage, f"{root}/travesano", (x0 + 0.02, cy, top - over - 0.02), (0.02, ly - 2 * leg, 0.05), wood)
+    zr = top - over - 0.03
+    for i, (center, size) in enumerate((((xa, cy, zr), (0.02, yb - ya, 0.06)), ((xb, cy, zr), (0.02, yb - ya, 0.06)),
+                                        (((xa + xb) / 2, ya, zr), (xb - xa, 0.02, 0.06)), (((xa + xb) / 2, yb, zr), (xb - xa, 0.02, 0.06)))):
+        add_box(stage, f"{root}/marco_{i}", center, size, wood)
     return top
 
 
@@ -427,6 +435,12 @@ def main():
         add_camera_topics(stage, find_camera(stage, "/World/xarm5"), params["camara_ros"])
     stage.GetRootLayer().Save()
     bb = UsdGeom.BBoxCache(0, ["default", "render"])
+    boxes = {q.GetName(): bb.ComputeWorldBound(q).ComputeAlignedRange() for r in ("/World/BaseHusky", "/World/Mesa")
+             for q in stage.GetPrimAtPath(r).GetChildren()}
+    legs = {k: v for k, v in boxes.items() if k.startswith("pata_")}
+    hits = [(k, w) for k, v in legs.items() for w, u in boxes.items() if w.startswith("rueda_") and not Gf.Range3d.GetIntersection(v, u).IsEmpty()]
+    if hits:
+        sys.exit(f"las patas de la mesa chocan con las ruedas: {hits}")
     for p in ("/World/BaseHusky", "/World/Mesa/mantel", "/World/Marcadores"):
         r = bb.ComputeWorldBound(stage.GetPrimAtPath(p)).ComputeAlignedRange()
         print(f"{p}: min {[round(v, 3) for v in r.GetMin()]} max {[round(v, 3) for v in r.GetMax()]} tam {[round(v, 3) for v in r.GetSize()]}")
