@@ -327,6 +327,7 @@ class Checker(Node):
                    r.success and abs(sent[0] - (6.2822 - 2 * math.pi)) < 1e-3 and sent[1:] == [round(v, 3) for v in real_home2[1:]],
                    r.message[:100])
 
+        self.spin_for(0.3)     # el driver falso gira J1 al instante: el puente debe leer el estado nuevo antes de armar
         r = self.arm()
         ok_arm = r.success
         self.call(SetFloat32List, "/fake_xarm/set_joints",
