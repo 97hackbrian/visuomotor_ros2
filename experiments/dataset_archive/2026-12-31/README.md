@@ -19,3 +19,15 @@ datasets con que se entrenaron**.
 | Paquetes de la celda que se pasaron al escritorio, 0,45 GB | `isaac_respaldos/paquetes_celda/` | sha256 de 42 archivos |
 | `celda_xarm5_antes_del_escaneo.usda` | `isaac_respaldos/` | sha256 |
 | Imagen del contenedor de Isaac de la portátil, 23 GB | `isaac_respaldos/isaac-sim-celda_2026-12-31.tar.zst` | sha256 y lectura completa. `zstd -dc … \| docker load` |
+
+## Borrado, con el visto bueno del usuario
+
+| Qué | Por qué | Antes de borrar |
+|---|---|---|
+| `robo_imitate/xarm_bringup/isaac/demos_prueba` (3,9 GB) | 105 demostraciones de ensayo del grabador (2026-12-30), con la tijera provisoria; ningún dataset las usó | lista en `demos_prueba_lista.txt` |
+| `log/build_*` (5,5 GB) | registros de `colcon build`; quedan los dos últimos y unos pocos de `root` | solo había `.log` |
+| `robo_imitate/…/headless_autorun.py.bak_*` | copias de trabajo | iguales a las del respaldo en el WD |
+| Imágenes Docker `visuomotor_orbslam3:v1` y `visuomotor_open3d:0.18` | la comparación de odometría terminó en noviembre | ningún contenedor las usaba; se rehacen con sus Dockerfile (`docker/README.md`) |
+| Contenedor de Isaac anterior (agosto de 2026, 32 GB en `/`) | su contenido es la imagen `isaac-sim-celda:2026-12-31`, de donde salió el contenedor actual | mismas listas de archivos en `/opt/ros`, `/isaac-sim/husky`, `/isaac-sim/.local/share`, `/etc` y `/root/.ros`, y ninguno de los 36 790 archivos de Python falta; la imagen, comprobada en el WD |
+
+Docker guarda en `/`, no en `/home`.
