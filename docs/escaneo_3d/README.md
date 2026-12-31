@@ -9,6 +9,9 @@ Estado (2026-12-31): **hecho para las cinco herramientas**, todo en la portátil
   `2026-12-31_trellis_recolector/`).
 - **La cámara se corrige en cada pasada** contra el tablero (`board_fit.py`: lente, y giro entre la cámara de color y la de profundidad).
 
+- **Para ver qué quedó mal:** `foto_vs_modelo.py` y `render_fotos_isaac.py` ponen la foto real al lado del modelo en Isaac Sim, desde la misma cámara. Las medidas de parecido no muestran
+  todo: una punta que falta o un borde deshilachado casi no las cambian.
+
 **Guía para quien escanea** (carta, con imágenes): `guia/guia_escaneo.tex`.
 
 ## 1. Idea
