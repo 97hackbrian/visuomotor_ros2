@@ -68,7 +68,10 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 ## Poner una herramienta escaneada
 
 1. Copiarla junto al mundo: `tools/sim/celda_xarm5/agregar_herramienta.sh rociador=datasets/scans/rociador/refinado`. Pasa la textura a 2048 px.
-2. Agregarla en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la colisión y el punto de sujeción vienen en el archivo.
+2. Agregarla en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la forma de choque y el punto de sujeción vienen en el archivo. La forma de choque la hace `tools/scan/refine/colision.py` (envolventes que siguen la superficie a 0,6 mm junto al punto de sujeción): hay que repetirla si se mueve ese punto.
+   - **Si rueda** (el recolector es casi un cilindro), no basta con la posición del escaneo: después de rehacer el mundo una vez, `asentar_herramienta.py` la suelta desde 24
+     giros y anota dónde descansa. Su salida va a `<refinado>/apoyos.json`; al copiar la herramienta otra vez y rehacer el mundo, cada demostración la pone en una de esas
+     posiciones, al azar (pedido del usuario, 2026-12-31).
 3. Rehacer el mundo (abajo).
 4. Ensayar el experto sin abrir Isaac, con la altura del punto de sujeción sobre `link_base` (mesa baja y elevada). Tarda segundos y avisa si el brazo
    pasaría sus límites (C23, C24) o no llegaría:
@@ -85,8 +88,13 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo
 - **Las hojas quedan siempre adelante** (arriba en la imagen de la muñeca), como en las demostraciones reales, aunque la muñeca tenga que girar hasta 177°.
 - **Dónde conviene:** en una parte rígida, de menos de 5 cm y cerca del centro de masa. Las dos tijeras se toman por un solo mango: 9 de 9 cierres aguantaron, contra
   1 de 23 cruzando los dos (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`).
+- **Una herramienta con boca** (el recolector): `--mira x y z` dice hacia dónde tiene que mirar la cámara al cerrar, hacia adentro de la boca. La garra llega en esa dirección y la
+  cámara termina siempre en el mismo ángulo respecto de la herramienta. Con `mira_max_deg` en `cell_params.yaml` solo aparece en las posiciones de descanso que el robot puede alinear.
 - **Una parte parada** (el tubo del mango del rociador): con `--eje x y z` la garra llega perpendicular a ella. El xArm5 solo se inclina en su propio plano, así que la
-  herramienta tiene que mirar al robot: `giro_robot_deg: [180, 35]` y `x_min_m` en `cell_params.yaml`. Se ensaya con `ensayo_numerico.py --alto 0.171 0.275 --inclinado 19.4`.
+  herramienta tiene que mirar al robot: `giro_robot_deg: [180, 5]` y `x_min_m` en `cell_params.yaml`. Se ensaya con `ensayo_numerico.py --alto 0.171 0.275 --inclinado 19.4`.
+
+**Para ver cómo la toma:** `fotos_agarre.py` cierra la garra sobre cada herramienta y saca fotos desde afuera y con la cámara de la muñeca (`--apoyos`: una por cada posición
+de la que rueda). Las de afuera muestran el acople del usuario: no subirlas a git. Sin simulador, `tools/scan/refine/ver_agarre.py` dibuja la garra sobre el modelo.
 
 **Para ensayar sin tocar el mundo oficial:** `build_cell.py --params <otro.yaml> --out celda_ensayo.usda`, y después `MUNDO=celda_ensayo.usda grabar.sh …` o
 `CELL_WORLD=<ruta en el contenedor> run_cell.sh headless`.
@@ -105,7 +113,10 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
   Contra el driver y el puente reales, el brazo difiere 0,3 mm en la mediana y 3,8 mm en el peor instante (5 recorridos).
 - **Cada demostración:** HOME3 con una variación pequeña, ambiente y posición del sorteo, aproximación, cierre y 2 s quieto. Después, sin grabar, levanta la
   herramienta 4 cm: si no sube con la garra, no se guarda. Las posiciones fuera del alcance del brazo se sortean de nuevo.
-- **Antes de grabar comprueba que la herramienta esté donde se pidió** (`herramienta_corrida_max_mm`): si se cayó, rodó o no se movió, no graba y repite.
+- **La herramienta cabe entera en la mesa** (`margen_mesa_m`), y antes de grabar comprueba que esté donde se pidió (`herramienta_corrida_max_mm`) y sin volcarse
+  (`herramienta_volcada_max_deg`): si no, no graba y repite en otro lugar.
+- **El sorteo no ata nada con nada** (`sorteo.py`): cada herramienta recorre todos los lugares, giros, alturas de mesa y ambientes. El recolector aparece rodado al azar, en una de sus
+  posiciones naturales de descanso.
 - **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
 - Se turnan todas las herramientas del mundo: 500 demostraciones son 100 de cada una.
 - Si se corta, el mismo comando sigue donde quedó. Parámetros: `grabacion_params.yaml`.
@@ -123,22 +134,23 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
 
 ## En otro PC
 
-Git trae los programas, las medidas y las recetas de Docker. El mundo en sí (USD, texturas, robot y acople) **no está en git**: va en un
-paquete aparte que se pasa por croc o USB, porque incluye el acople sacado del CAD.
+Git trae los programas, las medidas y las recetas de Docker. El mundo en sí (USD, texturas, robot y acople) está en `isaac_worlds/`, en la raíz de este repositorio, pero **no en
+git**: pesa y lleva el acople sacado del CAD. Va en un paquete aparte, por croc o USB. El contenedor de Isaac monta esa carpeta en `/workspace/isaac_worlds`
+(`docker/isaac/compose.yaml`); si no la monta, los programas usan el lugar de antes, `robo_imitate/xarm_bringup/isaac` (`rutas.sh`).
 
-1. En el PC de origen: `tools/sim/celda_xarm5/pack_cell.sh` deja `celda_xarm5_<fecha>.tar.gz` en `~/Documents/isaac_respaldos/`.
+1. En el PC de origen: `tools/sim/celda_xarm5/pack_cell.sh` `<carpeta>` deja ahí `celda_xarm5_<fecha>.tar.gz`. Sin carpeta, en el disco WD: `/mnt/wdc/backup_bc/isaac_respaldos/`.
 2. En el PC nuevo, con GPU NVIDIA, Docker y NVIDIA Container Toolkit:
 
 ```bash
 git clone https://github.com/97hackbrian/visuomotor_ros2.git ~/Documents/gits/visuomotor_ros2
-W=~/Documents/gits/robo_imitate/xarm_bringup/isaac; mkdir -p $W
+W=~/Documents/gits/visuomotor_ros2/isaac_worlds; mkdir -p -m 777 $W
 tar xzf celda_xarm5_<fecha>.tar.gz -C $W && (cd $W && sha256sum -c SHA256SUMS)
 ```
 
 3. Crear los dos contenedores, Isaac Sim (`docker/isaac/README.md`) y ROS 2 con el driver (`docker/README.md`), y compilar el repo.
 4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 7/7 (8/8 con `--semilla`).
 
-Con eso se usa el mundo. Para **rehacerlo** con los programas hace falta además el mundo anterior (`new_world_3.usda` y lo que usa, 255 MB).
+Con eso se usa el mundo. Para **rehacerlo** con los programas hace falta además el mundo anterior, de donde salen la base Husky y el suelo (`robo_imitate/xarm_bringup/isaac/new_world_3.usda` y lo que usa, 255 MB).
 
 ## Rehacer el mundo
 
@@ -146,8 +158,8 @@ Las medidas están en `cell_params.yaml`, cada una con su fuente. Dentro del con
 otros USD):
 
 ```bash
-bash usd_python.sh build_robot.py --isaac-dir <robo_imitate/xarm_bringup/isaac>
-bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup/config/realsense/table_markers.yaml
+bash usd_python.sh build_robot.py --isaac-dir /workspace/isaac_worlds
+bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers visuomotor_bringup/config/realsense/table_markers.yaml
 ```
 
 | Archivo | Para qué |
@@ -162,4 +174,4 @@ bash usd_python.sh build_cell.py  --isaac-dir <...> --markers visuomotor_bringup
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 
-Las piezas del CAD y el mundo quedan en `robo_imitate/xarm_bringup/isaac/` y no se versionan.
+Las piezas del CAD y el mundo quedan en `isaac_worlds/` y no se versionan.

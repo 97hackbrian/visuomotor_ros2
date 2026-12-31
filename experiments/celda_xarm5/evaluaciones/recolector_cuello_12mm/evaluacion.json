@@ -1,0 +1,35 @@
+{
+ "mundo_sha256": "b5628feb61119ae24b600a2be687a83c44d34f70858f0f8e0fe625828953fd0e",
+ "posiciones": "/workspace/robo_imitate/xarm_bringup/isaac/evaluaciones/_prueba_cuello12.posiciones.json",
+ "posiciones_sha256": "abf70bf23ccc67d528a9a10f21890c4d59ab1e4aebbfe99be3247e7d515875a3",
+ "politica": {
+  "politica": "experto"
+ },
+ "etiqueta": "experto",
+ "parametros_evaluacion": {
+  "escenarios": [
+   "mesa_real",
+   "exterior"
+  ],
+  "elevaciones_m": [
+   0.0,
+   0.104
+  ],
+  "semilla_ambiente_base": 700000,
+  "semilla_politica": 0,
+  "experto": "campo",
+  "quieto_inicio_s": 0.5,
+  "tiempo_max_s": 30.0,
+  "tras_termino_s": 1.0
+ },
+ "auto_stop": {
+  "umbral": 0.6,
+  "paciencia": 5
+ },
+ "gripper": {
+  "umbral": -0.001,
+  "umbral_del_puente": -0.001,
+  "histeresis": 0.0005
+ },
+ "creado_utc": "2026-12-31T04:24:27Z"
+}

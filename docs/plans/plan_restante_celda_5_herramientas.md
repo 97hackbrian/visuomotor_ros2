@@ -3,9 +3,11 @@
 Estado al 2026-12-30, 20:15. La celda simulada tiene las cinco herramientas reales y el grabador está ensayado (10 de 10 en el mundo definitivo; `check_ros_flow.py` 8/8 con las
 cinco). **Decisión del usuario: las tijeras se toman por un solo mango.** **El usuario todavía no autoriza grabar demostraciones expertas, ni de prueba, ni entrenar.**
 
-## A. Ahora, en la PC de escritorio (la portátil se apaga)
+## A. En la PC de escritorio: hecho la noche del 2026-12-30, salvo el punto 5
 
-Ninguna de estas tareas graba demostraciones ni entrena. Orden sugerido:
+Resultado en `experiments/celda_xarm5/2026-12-30_evaluador/`. Al revisarlo, la portátil corrigió la forma de choque de las herramientas, la profundidad del agarre y el sorteo
+de las demostraciones, y puso el recolector rodado al azar (`experiments/celda_xarm5/2026-12-31_agarres/`). **El mundo cambió: el escritorio tiene que recibirlo antes de grabar.**
+Ninguna de estas tareas graba demostraciones ni entrena:
 
 1. **Instalar el mundo nuevo y comprobarlo.** `git pull`, desempaquetar `celda_xarm5_2026-12-30.tar.gz` (`sha256sum -c SHA256SUMS`), sha256 del mundo `6d1a0200162f0145…`.
    `check_ros_flow.py` con cada herramienta (8/8) y `ensayo_numerico.py` (acostadas `--alto 0.0285 0.0622 0.1373`; rociador `--alto 0.171 0.275 --inclinado 19.4 --x 0.44 0.62`).

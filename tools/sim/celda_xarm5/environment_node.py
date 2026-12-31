@@ -79,7 +79,24 @@ def _hojas(ruta, pos, giro, escala=None, tipo=None):
 
 
 # ------------------------------------------------------------------------------------------------ una demostración
-def _episodio(semilla, escenario, nivel, herramienta=None, xy=None, giro=None, elevacion=0.0):
+def _apoyo_al_azar(b, f):
+    """Cuál de las posiciones naturales de una herramienta que rueda (asentar_herramienta.py) le toca al número ``f`` entre 0 y 1. ``None`` si no rueda."""
+    if not b.get("apoyos"):
+        return None
+    w = np.array([q["peso"] for q in b["apoyos"]], float)
+    w = np.cumsum(0.5 * w / w.sum() + 0.5 / len(w))   # mitad según lo que pasa al soltarla y mitad parejo: que las raras también aparezcan
+    return int(min(np.searchsorted(w, f, side="right"), len(w) - 1))
+
+
+def _apoyada(b, k):
+    """Los datos de la herramienta en su posición ``k``. ``centro``, ``eje`` y ``cierre_deg``: en su marco sin rodar; ``agarre`` y ``cuat``: pegados a ella."""
+    if k is None:
+        return {**b, "centro": b["agarre"], "desp": [0.0, 0.0, 0.0], "cuat_apoyo": [1.0, 0.0, 0.0, 0.0]}
+    q = b["apoyos"][k]                                # si hay que alinearse con hacia dónde mira, el marco de sujeción es fijo a la herramienta (``cuat`` de siempre)
+    return {**b, **{v: q[v] for v in ("centro", "desp", "cuat_apoyo", "eje", "cierre_deg", "ancho_m", "huella", "mira" if b.get("mira") else "cuat")}}
+
+
+def _episodio(semilla, escenario, nivel, herramienta=None, xy=None, giro=None, elevacion=0.0, apoyo=None):
     p, u, todas = _AMB.p, _sorteo(semilla), _AMB.c["herramientas"]
     ruta = next((r for r in todas if r.split("/")[-1] == herramienta), None) if herramienta else next(iter(todas), None)
     if herramienta and ruta is None:
@@ -94,7 +111,11 @@ def _episodio(semilla, escenario, nivel, herramienta=None, xy=None, giro=None, e
     s = 0.0 if ref else p["fuerza"][nivel]
     e = types.SimpleNamespace(semilla=int(semilla), escenario=escenario, nivel=0 if ref else nivel, s=s, ref=ref, u=u, rng=rng, fuera=escenario == "exterior", real=escenario == "mesa_real",
                               herramienta=ruta, sujecion=None, pose_xy=[float(v) for v in xy] if xy is not None else (todas[ruta]["pos"][:2] if ruta else None),
-                              pose_giro=float(giro) if giro is not None else (todas[ruta]["giro"] if ruta else 0.0))
+                              pose_giro=float(giro) if giro is not None else (todas[ruta]["giro"] if ruta else 0.0), apoyo=None, b=None)
+    if ruta:                                          # la que rueda, siempre en una posición natural: la pedida o una al azar según la semilla
+        n = len(todas[ruta].get("apoyos") or [])
+        e.apoyo = None if not n else (int(apoyo) % n if apoyo is not None else _apoyo_al_azar(todas[ruta], np.random.default_rng([int(semilla), 78]).uniform()))
+        e.b = _apoyada(todas[ruta], e.apoyo)
     m = {**p["mesa"], "radio_max_m": p["mesa_real"]["radio_max_m"] if e.real else p["mesa"]["radio_max_m"]}
     e.elevacion = min(max(float(elevacion or 0.0), 0.0), _AMB.c["elevacion_max_m"])
     donde = p["mesa_real"]["elevada" if e.elevacion > 0.05 else "baja"]                           # la real quedó en otro lugar al elevarla
@@ -176,14 +197,33 @@ def _prever_sujecion(e):
     """Dónde quedará el punto de sujeción, sin mover nada: en link_base, hacia dónde cierran los dedos (da igual sumar 180), eje de la parte que se toma y ancho."""
     if not e.herramienta:
         return None
-    b = _AMB.c["herramientas"][e.herramienta]
+    b = e.b
     a = math.radians(e.pose_giro)
-    gx, gy, gz = b["agarre"]
+    gx, gy, gz = b["centro"]
     q = _lleva(e)([e.pose_xy[0] + gx * math.cos(a) - gy * math.sin(a), e.pose_xy[1] + gx * math.sin(a) + gy * math.cos(a)])
     g, (ex, ey, ez) = a + math.radians(e.giro_mesa), b["eje"]
     return {"xyz_m": [round(float(v), 4) for v in (*q, b["pos"][2] + gz + e.elevacion - _AMB.c["base_z"])],
             "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2), "ancho_m": round(b["ancho_m"], 4),
-            "eje": [round(v, 4) for v in (ex * math.cos(g) - ey * math.sin(g), ex * math.sin(g) + ey * math.cos(g), ez)]}
+            "mesa_m": round(_AMB.c["mesa_z"] + e.elevacion - _AMB.c["base_z"], 4),
+            "eje": [round(v, 4) for v in (ex * math.cos(g) - ey * math.sin(g), ex * math.sin(g) + ey * math.cos(g), ez)],
+            "mira": b.get("mira") and [round(v, 4) for v in (b["mira"][0] * math.cos(g) - b["mira"][1] * math.sin(g), b["mira"][0] * math.sin(g) + b["mira"][1] * math.cos(g), b["mira"][2])]}
+
+
+def _sobra_en_la_mesa(e):
+    """Metros entre la herramienta y el borde más cercano de la mesa (negativo: cuelga). La mesa y la herramienta se corren juntas: basta la pose nominal."""
+    lx, ly, g = _AMB.c["mesa_lados"]
+    d, g = np.array(e.pose_xy) - _AMB.c["mesa_centro"], math.radians(g)
+    x, y = d[0] * math.cos(g) + d[1] * math.sin(g), -d[0] * math.sin(g) + d[1] * math.cos(g)
+    llega = lambda grados: max(e.b["huella"][int(k) % 72] for k in (math.floor((grados - e.pose_giro + math.degrees(g)) / 5), math.ceil((grados - e.pose_giro + math.degrees(g)) / 5)))
+    return min(lx / 2 - x - llega(0), lx / 2 + x - llega(180), ly / 2 - y - llega(90), ly / 2 + y - llega(270))
+
+
+def _volcada(e):
+    """Grados entre cómo se pidió la herramienta y cómo está ahora, sin contar el giro sobre la mesa."""
+    q = _cuerpos()[e.herramienta].get_world_poses()[1]
+    q = np.asarray(q.numpy() if hasattr(q, "numpy") else q, float)[0]
+    arriba = Gf.Rotation(Gf.Quatd(*map(float, e.b["cuat_apoyo"])).GetInverse()).TransformDir(Gf.Vec3d(0, 0, 1))
+    return math.degrees(math.acos(min(max(Gf.Rotation(Gf.Quatd(*q.tolist())).TransformDir(arriba)[2], -1.0), 1.0)))
 
 
 def _objetos(e):
@@ -199,7 +239,9 @@ def _objetos(e):
         _cuerpos()
         for ruta, base in c["herramientas"].items():
             if ruta == e.herramienta:
-                _mover_herramienta(ruta, [*lleva(e.pose_xy), base["pos"][2] + e.elevacion + 0.002], e.pose_giro + e.giro_mesa)
+                h, (ox, oy, oz) = math.radians(e.pose_giro), e.b["desp"]          # al rodar, el punto de sujeción queda sobre el mismo lugar de la mesa
+                q = np.array(e.pose_xy) + [ox * math.cos(h) - oy * math.sin(h), ox * math.sin(h) + oy * math.cos(h)]
+                _mover_herramienta(ruta, [*lleva(q), base["pos"][2] + oz + e.elevacion + 0.002], e.pose_giro + e.giro_mesa, e.b["cuat_apoyo"])
             else:
                 _mover_herramienta(ruta, base["espera"], 0.0)
             _ver(ruta, ruta == e.herramienta)
@@ -292,10 +334,11 @@ def _cuerpos():
     return _AMB.cuerpos
 
 
-def _mover_herramienta(ruta, pos, giro_deg):
-    """Con la física corriendo se mueve el cuerpo rígido; si no, su transformación."""
+def _mover_herramienta(ruta, pos, giro_deg, apoyo=(1.0, 0.0, 0.0, 0.0)):
+    """Con la física corriendo se mueve el cuerpo rígido; si no, su transformación. ``apoyo``: cómo está rodada (cuaternión), antes del giro sobre la mesa."""
     pos, h = [float(v) for v in pos], math.radians(giro_deg) / 2
-    giro = [math.cos(h), 0.0, 0.0, math.sin(h)]
+    q = Gf.Quatd(math.cos(h), 0.0, 0.0, math.sin(h)) * Gf.Quatd(*map(float, apoyo))
+    giro = [q.GetReal(), *q.GetImaginary()]
     try:
         c = _cuerpos()[ruta]
         c.set_world_poses(np.array([pos], np.float32), np.array([giro], np.float32))
@@ -376,7 +419,7 @@ def _sujecion_ahora(e):
     """Dónde está AHORA el punto de sujeción (la herramienta puede moverse): posición en link_base y cuaternión. x = hacia donde cierran los dedos; y = eje de la parte."""
     c = _cuerpos()[e.herramienta]
     p, q = (np.asarray(v.numpy() if hasattr(v, "numpy") else v, float)[0] for v in c.get_world_poses())
-    b = _AMB.c["herramientas"][e.herramienta]
+    b = e.b
     r = Gf.Rotation(Gf.Quatd(*q.tolist()))
     p = Gf.Vec3d(*p.tolist()) + r.TransformDir(Gf.Vec3d(*b["agarre"]))
     o = Gf.Quatd(*q.tolist()) * Gf.Quatd(*b["cuat"])
@@ -397,7 +440,7 @@ def _publicar_sujecion(e):
 def _estado(e, listo):
     """Todo lo sorteado y aplicado: va al tópico de estado y a cada demostración grabada."""
     return {"semilla": e.semilla, "escenario": e.escenario, "nivel": e.nivel, "listo": listo, "mesa_dx_dy_m": list(e.mesa), "mesa_giro_deg": round(e.giro_mesa, 2), "elevacion_m": e.elevacion,
-         "herramienta": e.herramienta and e.herramienta.split("/")[-1], "sujecion": e.sujecion, "aruco": e.aruco, "cielo": e.cielo,
+         "herramienta": e.herramienta and e.herramienta.split("/")[-1], "apoyo": e.apoyo, "rodado_deg": None if e.apoyo is None else e.b["apoyos"][e.apoyo]["rodado_deg"], "sujecion": e.sujecion, "aruco": e.aruco, "cielo": e.cielo,
          "sol": None if not e.fuera or not e.sol_I else {"altura_deg": round(e.altura, 1), "azimut_deg": round(math.degrees(math.atan2(e.sol_dir[1], e.sol_dir[0])) % 360, 1), "relacion": round(e.relacion, 2)},
          "nubes": len(e.nubes), "follaje": bool(e.follaje), "hojas_sobre_herramienta": e.oclusion, "ramita": bool(e.delante), "persona": e.persona is not None,
          "viento": round(e.viento, 2), "bruma": round(e.bruma, 3), "motas": e.motas, "mantel": e.mantel,
@@ -444,7 +487,7 @@ def compute(db):
             texto, _AMB.pedido = _AMB.pedido, None
             try:
                 q = json.loads(texto)
-                aplicar(int(q.get("semilla", 0)), q.get("escenario", "auto"), q.get("nivel"), **{k: q[k] for k in ("herramienta", "xy", "giro", "elevacion") if k in q})
+                aplicar(int(q.get("semilla", 0)), q.get("escenario", "auto"), q.get("nivel"), **{k: q[k] for k in ("herramienta", "xy", "giro", "elevacion", "apoyo") if k in q})
                 _publicar(_AMB.ep, False)
             except (ValueError, KeyError, TypeError) as x:
                 print("[ambiente] pedido inválido:", texto[:120], x, flush=True)

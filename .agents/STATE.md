@@ -1,12 +1,9 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-30, noche (las cinco herramientas reales, escaneadas y dentro de la celda simulada; grabar espera la
+> **Última actualización:** 2026-12-31, madrugada (evaluador de políticas listo; agarres corregidos y recolector rodado al azar; grabar espera la
 > autorización del usuario; opción B de DPPO en pausa).
 >
-> **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente (compactación del contexto, sesión
-> nueva u otro agente). En Claude Code, un hook `SessionStart` lo vuelve a cargar al iniciar, al reanudar y tras cada
-> compactación (`.claude/settings.json`).
->
+> **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
 >
 > **Mantenimiento:** corto, ≤ 150 líneas. Se reescribe lo superado en vez de acumular historia. Protocolo: skill
@@ -18,19 +15,23 @@
   xArm5 + gripper AG1011 + D435i en el acople v2 de 18° + base Husky + mesa blanca, con el driver oficial (`robot_ip:=127.0.0.5`, caja de
   control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,5 en el escritorio. `check_ros_flow.py` 8/8 en los dos.
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
-  - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): `/sim/ambiente/comando`. 50 % `mesa_real` (fiel a las fotos
-    reales; decisión del usuario) y 50 % `exterior`. Cada demostración elige herramienta, pose y altura de la mesa (baja o +10,4 cm).
+  - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): 50 % `mesa_real` (fiel a las fotos; usuario) y 50 % `exterior`, con la mesa baja o +10,4 cm.
   - **Escaneo de las 5 herramientas: HECHO** (2026-12-30): `experiments/escaneo_3d/2026-12-30_cinco_herramientas/`. Modelos en `datasets/scans/`: `tijera_poda/refinado_v9`,
     `tijera_fruta/refinado_v4`, `recolector/refinado_v2`, `rociador/refinado_v2`, `hoz/refinado_v2`. Todo corre en la portátil (`visuomotor_scan_refine:v1`). Pesos estimados.
   - **Agarre (usuario):** los puntos los marca el usuario (`run_capture.sh agarre`), no cambiarlos sin avisarle; hojas siempre adelante; rociador de frente y con la garra
     perpendicular al tubo del mango. **Tijeras por un solo mango (decidido el 2026-12-30)**; su marca de dos mangos quedó en `sujecion_dos_mangos.json`.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
-  - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`. La noche
-    del 2026-12-30 la portátil queda apagada y el escritorio sigue con la parte A (evaluador de políticas en la celda). Mundo oficial: sha256 `6d1a0200162f0145`. Ensayado: 10 de 10.
-  - **Puente (2026-12-30):** al armar con algo agarrado ignoraba la orden de abrir el gripper. Corregido; llevarlo a la Jetson.
+  - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
+  - **Evaluador de políticas: LISTO** (`tools/sim/celda_xarm5/evaluar.sh`; diseño fijado en `docs/plans/plan_evaluacion_simulada_5_herramientas.md`; posiciones `evaluacion_sim_v2`).
+  - **2026-12-31 (`experiments/celda_xarm5/2026-12-31_agarres/`):** forma de choque sin inflar (`colision.py`), agarre con el centro de los dedos y según la altura de la mesa,
+    herramienta entera sobre la mesa y sorteo que no ata factores (`sorteo.py`). **Recolector (usuario): boca arriba, rodado al azar solo donde el robot alcanza, y la cámara siempre en el
+    mismo ángulo respecto de él.** Placa de la base, negra. **Experto: 200 de 200.**
+  - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
+  - **Espera al usuario:** ver el video y decidir si el punto del recolector se corre 16 mm (el dedo pisa el gancho); y TRELLIS en vez de Hunyuan3D (su licencia prohíbe entrenar otros
+    modelos con lo que genera). El mundo oficial se rehace y se pasa al escritorio después. Falta repetir `check_ros_flow.py`.
   - Reparto: la portátil lleva el mundo de la celda, el grabador y los push a GitHub; el escritorio, el refinado del escaneo. CAD, fotos y renders en `misc/`
-    (privado, nunca a git). Respaldo del mundo anterior: `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`.
+    (privado, nunca a git). El mundo vive en `isaac_worlds/` (fuera de git). Respaldos: `/mnt/wdc/backup_bc/isaac_respaldos/`.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
   - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de

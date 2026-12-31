@@ -139,7 +139,7 @@ if args.semilla >= 0:                                                # la mesa s
     report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
     if done:
         s = e["sujecion"]                                            # vertical, o perpendicular a la parte que se toma si está parada (mango del rociador)
-        GOAL = experts.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s.get("eje"))
+        GOAL = experts.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s.get("eje"), mesa=s["mesa_m"], mira=s["mira"])
 if GOAL is None:                                                     # sin --semilla: la herramienta que está en la mesa, donde esté
     seen = []
     n.create_subscription(PoseStamped, "/sim/herramienta/sujecion", seen.append, 10)
@@ -168,7 +168,7 @@ v = np.linalg.norm(np.diff(np.array([s[1].pose[:3] for s in state])[::10], axis=
 report("llega al punto de sujeción", err < 2.0 and m.err == 0, f"error {err:.2f} mm, velocidad máxima {v.max():.3f} m/s")
 spin(3.0, lambda: send(grasp, PITCH, True, YAW))
 g = grip[0]
-report("cierra sobre la herramienta", g is not None and -0.0085 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
+report("cierra sobre la herramienta", g is not None and -0.0095 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
 spin(1.0, lambda: send(grasp, PITCH, False, YAW))
 travel(grasp, hover, PITCH, PITCH, 2.0, YAW, YAW)                        # deja la herramienta suelta y el brazo arriba
 good, msg = call("disarm")

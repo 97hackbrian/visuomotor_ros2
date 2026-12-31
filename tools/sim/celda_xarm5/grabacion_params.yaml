@@ -3,6 +3,9 @@ imagenes_hz: 20                       # la del dataset real
 limites: {lineal_m_s: 0.15, angular_rad_s: 1.0}
 inicio: {quieto_s: 0.5, ruido_m: 0.008, ruido_rad: 0.02}      # desviación estándar alrededor de HOME3, como la variación natural de las demos reales
 herramienta_corrida_max_mm: 15       # entre el lugar pedido y donde quedó quieta; si es más, no se graba y se repite en otra posición
+herramienta_volcada_max_deg: 12      # inclinación respecto de como se pidió: con la hoja fuera de la mesa, la hoz se volcaba y el corrimiento solo no lo mostraba
+mira_desvio_max_deg: 8               # entre la boca del recolector y la cámara al cerrar: lo que el brazo de 5 ejes no puede alinear
+margen_mesa_m: 0.01                  # la herramienta entera, a esta distancia o más del borde de la mesa
 aproximacion_max_s: 16.0
 antes_de_cerrar_s: 0.3
 cierre_s: 1.2

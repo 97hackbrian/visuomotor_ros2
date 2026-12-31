@@ -56,6 +56,7 @@ x-isaac-common: &isaac-common
     - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/data:/isaac-sim/.local/share/ov/data:rw
     - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/pkg:/isaac-sim/.local/share/ov/pkg:rw
     - ${ROBO_IMITATE_DIR:-${HOME}/Documents/gits/robo_imitate}:/workspace/robo_imitate:rw
+    - ${ISAAC_WORLDS_DIR:-../../isaac_worlds}:/workspace/isaac_worlds:rw      # el mundo de la celda del xArm5, en este repo y fuera de git
     # Husky A200 de new_world_3.usda (others/husky_A200_robot.usd lo busca en
     # /isaac-sim/husky_standalone_5); solo lectura, sobrevive a recrear el contenedor.
     - ${ISAAC_HUSKY_DIR:-${HOME}/docker/isaac-sim/assets/husky_standalone_5}:/isaac-sim/husky_standalone_5:ro
@@ -92,6 +93,7 @@ services:
       - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/data:/isaac-sim/.local/share/ov/data:rw
       - ${ISAAC_CACHE_ROOT:-${HOME}/docker/isaac-sim}/pkg:/isaac-sim/.local/share/ov/pkg:rw
       - ${ROBO_IMITATE_DIR:-${HOME}/Documents/gits/robo_imitate}:/workspace/robo_imitate:rw
+      - ${ISAAC_WORLDS_DIR:-../../isaac_worlds}:/workspace/isaac_worlds:rw      # el mundo de la celda del xArm5, en este repo y fuera de git
       # Husky A200 de new_world_3.usda (others/husky_A200_robot.usd lo busca en
       # /isaac-sim/husky_standalone_5); solo lectura, sobrevive a recrear el contenedor.
       - ${ISAAC_HUSKY_DIR:-${HOME}/docker/isaac-sim/assets/husky_standalone_5}:/isaac-sim/husky_standalone_5:ro

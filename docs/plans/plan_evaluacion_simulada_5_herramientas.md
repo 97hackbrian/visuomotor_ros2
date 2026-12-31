@@ -21,12 +21,13 @@
 
 - **Celdas del diseño:** 5 herramientas × 2 ambientes (`mesa_real`, `exterior`) × 2 alturas de la mesa (baja y elevada +0,104 m) = 20 celdas.
 - **10 posiciones por celda: 200 intentos por modelo.** Se generan una vez con `evaluar.sh preparar` (semilla 20261230) y se guardan en
-  `experiments/celda_xarm5/evaluacion_sim_v1/posiciones.json` con su sha256. Todas las evaluaciones usan ese archivo.
-- **Distintas de las de entrenamiento:** el grabador sortea las posiciones con una secuencia de Halton (bases 2, 3 y 5) y el ambiente con la semilla
-  10000 + i; el evaluador sortea las posiciones con su propio generador y el ambiente desde la semilla 700000. Misma zona de la mesa
-  (`grabacion_params.yaml`, `zona`) y mismas restricciones por herramienta (`x_min_m`, `giro_robot_deg` del rociador): se evalúa dentro de la
-  distribución de entrenamiento, con escenas que la política nunca vio.
-- Solo entran posiciones alcanzables para el puente (`Bridge.reachable`, como en el grabador).
+  `experiments/celda_xarm5/evaluacion_sim_v2/posiciones.json` con su sha256. Todas las evaluaciones usan ese archivo (la v1 queda como registro: §9).
+- **El recolector, rodado y boca arriba:** en cada celda aparece por turnos en las tres posiciones naturales de descanso que el robot puede tomar con la cámara alineada a la boca, como
+  en las demostraciones (pedido del usuario, 2026-12-31).
+- **Distintas de las de entrenamiento:** el grabador reparte lugar, giro, altura y posición de descanso por bloques (`sorteo.py`) y usa las semillas de ambiente 10000 a 14999;
+  el evaluador sortea las posiciones con su propio generador y el ambiente desde la semilla 700000. Misma zona de la mesa (`grabacion_params.yaml`, `zona`) y mismas
+  restricciones por herramienta (`x_min_m`, `giro_robot_deg` del rociador): se evalúa dentro de la distribución de entrenamiento, con escenas que la política nunca vio.
+- Solo entran posiciones alcanzables para el puente (`Bridge.reachable`) y con la herramienta entera sobre la mesa, a 1 cm o más del borde. Igual que en el grabador.
 - **Inicio:** HOME3 exacto (en el robot real cada intento parte de HOME3). Las demostraciones parten de HOME3 con ruido de 8 mm y 0,02 rad.
 - **Ruido de la difusión:** semilla 0 + id del intento, la misma para todos los modelos.
 
@@ -55,14 +56,15 @@ secundaria.
 
 - Al primer cierre: error de la brida frente a la pose de cierre del experto en xy y z (mm), en inclinación y en giro (grados; el giro, módulo
   180°, porque la garra es simétrica).
+- Hojas adelante al cerrar (arriba en la imagen de la muñeca, como en las demostraciones: regla del usuario). Se informa aparte del éxito: tomarla al revés también la sujeta.
 - Tiempo al cierre y al término; done máximo; cuánto empujó la herramienta antes de cerrar (mm); apertura final; altura que subió.
 - Motivo del fallo, en este orden: error de la caja, no cerró, no quedó sujeta, no paró sola.
 - Imagen final de la muñeca, en `imagenes/<id>.jpg`.
 
 ## 6. Intentos inválidos
 
-Un intento es **inválido** si, antes de que la política actúe, la herramienta quedó a más de 15 mm de donde se pidió (se cayó o rodó; el mismo
-límite que en el grabador). No se repite, porque la posición es fija. Se informa cuántos hubo y en qué celdas. Como no depende de la política, es
+Un intento es **inválido** si, antes de que la política actúe, la herramienta quedó a más de 15 mm de donde se pidió o inclinada más de 12° (se cayó, rodó o se volcó; los
+mismos límites que en el grabador). No se repite, porque la posición es fija. Se informa cuántos hubo y en qué celdas. Como no depende de la política, es
 el mismo para todos los modelos y se excluye de todos los pares.
 
 ## 7. Análisis
@@ -73,7 +75,7 @@ el mismo para todos los modelos y se excluye de todos los pares.
   Holm. Detecta diferencias de unos 10–12 puntos. Las menores se informan con su IC, sin ordenar los modelos por ellas.
 - **Elección de época (S2):** se evalúan las épocas candidatas con las 200 posiciones y se elige la de más éxitos. Si dos difieren en menos de
   lo que detecta McNemar (p ≥ 0,05), se queda la más temprana. Al informar el éxito de la época elegida, se aclara que fue elegida con estas
-  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v1_b`,
+  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v2_b`,
   semilla 20261231), preparado ahora y sin mirar hasta entonces.
 - **Sensibilidad:** logística con efectos de herramienta, ambiente y altura, y sus interacciones con el modelo si hay dos modelos.
 
@@ -92,3 +94,14 @@ el mismo para todos los modelos y se excluye de todos los pares.
 
   Decisión: las 200 posiciones quedan como están (no se quita ninguna), y cada informe de un modelo da también el techo del experto,
   197/200, y el resultado sobre las 197 posiciones que el experto resuelve.
+
+- **2026-12-31, antes de grabar y de evaluar ningún modelo** (`experiments/celda_xarm5/2026-12-31_agarres/`). Los tres fallos tenían causa, y se corrigió:
+  - la forma de choque de las herramientas estaba inflada (la garra se detenía 2 a 11 mm antes de tocar los mangos), y por eso resbalaba la tijera roja;
+  - el experto toma con el centro de los dedos y no con la punta, y frena con el codo plegado (el error 31 del id 130 era eso, no un choque);
+  - el recolector aparece rodado al azar, boca arriba, y la cámara termina siempre en el mismo ángulo respecto de él (pedido del usuario);
+  - se agregó la medida «hojas adelante al cerrar» (§5).
+
+  - la herramienta tiene que caber entera en la mesa: en 41 de las 200 posiciones de la v1 colgaba del borde, y la hoz podía volcarse sin que se notara.
+
+  Por eso las posiciones pasan a `evaluacion_sim_v2` y `evaluacion_sim_v2_b`: misma semilla y mismos ambientes, pero cambian de lugar 62 y 67 de 200, y se suma la posición de
+  descanso del recolector. Todo lo demás del diseño queda igual. En ellas el experto logra 200 de 200 (`evaluaciones/experto_campo_v2/`): ese es el techo de cada informe.

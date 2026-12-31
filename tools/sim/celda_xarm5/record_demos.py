@@ -59,6 +59,7 @@ from pxr import Usd  # noqa: E402
 
 sys.path.insert(0, str(HERE))
 import experts as E  # noqa: E402
+import sorteo  # noqa: E402
 import virtual_control_box as B  # noqa: E402
 import xarm5_interface as I  # noqa: E402  (visuomotor_bringup: las mismas funciones que usa el puente)
 from simulated_bridge import Bridge, quat_of  # noqa: E402
@@ -134,6 +135,12 @@ def grasp():
     return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w), np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)])
 
 
+def meta(yaw):
+    """Pose de cierre del experto con la herramienta donde está ahora."""
+    p, close, o, axis = grasp()
+    return E.make_goal(p, close, yaw, axis, AMB.ep.sujecion["mesa_m"], E.mira_de(o) if AMB.ep.sujecion["mira"] else None)
+
+
 def order(q, close):
     """Una orden del experto: 20 por segundo, como la política."""
     bridge.target = (np.array(q[:3]), quat_of(q))
@@ -169,16 +176,22 @@ HOME = B.forward(bridge.home)
 
 
 def pick(i, attempt=0):
-    """Ambiente, herramienta y posición de la demostración ``i``. Si el punto de sujeción queda fuera del alcance del brazo, o si es un reintento, sortea otra."""
+    """Ambiente, herramienta y posición de la demostración ``i``. Si la herramienta no cabe entera en la mesa, si el punto de sujeción queda fuera del alcance
+    del brazo o si es un reintento, sortea otra."""
     z, rng = P["zona"], np.random.default_rng([a.semilla, i, attempt])
-    seed = (5000 if a.comparar else a.semilla) + i
-    u = [halton(i + 1, b) for b in (2, 3, 5)] if attempt == 0 else rng.uniform(size=3)
+    if a.comparar:                                                        # las mismas poses que run_experts.py
+        n, seed, u = i % len(TOOLS), 5000 + i, np.array([halton(i + 1, b) for b in (2, 3, 5, 7, 11)])
+    else:
+        n, u, seed = sorteo.demostracion(i, len(TOOLS), a.semilla)
+    raised = u[3] < a.elevada                                             # la altura de la mesa es la del sorteo, aunque haya que repetir o cambiar de lugar
+    if attempt:
+        u = rng.uniform(size=5)
     for k in range(40):
         if a.comparar:                                                    # la zona por defecto de run_experts.py
             xy, turn = [0.48 + 0.18 * u[0], -0.22 + 0.44 * u[1]], 60.0 * (2 * u[2] - 1)
         else:
             xy, turn = [z["x_m"][0] + (z["x_m"][1] - z["x_m"][0]) * u[0], z["y_m"][0] + (z["y_m"][1] - z["y_m"][0]) * u[1]], z["giro_deg"] * (2 * u[2] - 1)
-        tool = TOOLS[i % len(TOOLS)]
+        tool = TOOLS[n]
         info = next(v for k, v in AMB.c["herramientas"].items() if k.split("/")[-1] == tool)
         only, near = info.get("giro_robot_deg"), info.get("x_min_m")
         if near:
@@ -187,11 +200,16 @@ def pick(i, attempt=0):
             turn = math.degrees(math.atan2(xy[1], xy[0])) + only[0] + only[1] * (2 * u[2] - 1)
             turn = (turn + 180) % 360 - 180
         q = {"semilla": seed, "escenario": a.escenario, "nivel": None if a.nivel < 0 else a.nivel, "herramienta": tool,
-             "xy": [round(v, 4) for v in xy], "giro": round(turn, 2), "elevacion": 0.104 if halton(i + 1, 7) < a.elevada else 0.0}
-        s = G["_prever_sujecion"](G["_episodio"](q["semilla"], q["escenario"], q["nivel"], herramienta=q["herramienta"], xy=q["xy"], giro=q["giro"], elevacion=q["elevacion"]))
-        if bridge.reachable(E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"])):
+             "xy": [round(v, 4) for v in xy], "giro": round(turn, 2), "elevacion": 0.104 if raised else 0.0}
+        roll = G["_apoyo_al_azar"](info, u[4])
+        if roll is not None:                                              # la que rueda (recolector) aparece en una de sus posiciones naturales, al azar
+            q["apoyo"] = roll
+        ep = G["_episodio"](q["semilla"], q["escenario"], q["nivel"], herramienta=q["herramienta"], xy=q["xy"], giro=q["giro"], elevacion=q["elevacion"], apoyo=q.get("apoyo"))
+        s = G["_prever_sujecion"](ep)
+        g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"])
+        if G["_sobra_en_la_mesa"](ep) >= P["margen_mesa_m"] and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) and bridge.reachable(g):
             return q, k
-        u = rng.uniform(size=3)
+        u = np.r_[rng.uniform(size=4), u[4]]                              # cómo está rodada no cambia: si no, las posiciones fáciles saldrían más
     raise RuntimeError(f"demostración {i}: 40 posiciones seguidas fuera del alcance")
 
 
@@ -218,6 +236,8 @@ def demo(i, attempt):
     r = {"demo": i, "experto": a.experto, "pedido": q, "resorteos": redrawn, "corrida_mm": round(off, 1)}
     if off > P["herramienta_corrida_max_mm"]:                              # se cayó, rodó o no se movió: lo que se grabaría no es lo pedido
         return {**r, "motivo": f"la herramienta quedó a {off:.0f} mm de su lugar"}, [np.empty(0)] * 3 + [[]]
+    if (tilt := G["_volcada"](AMB.ep)) > P["herramienta_volcada_max_deg"]:
+        return {**r, "motivo": f"la herramienta se volcó {tilt:.0f} grados"}, [np.empty(0)] * 3 + [[]]
     for b in (robot, images, orders, grasps):
         b.clear()
     bridge.arm()
@@ -227,15 +247,13 @@ def demo(i, attempt):
         order(cmd, False)
     t0, done = sim_time(), False
     while not done and sim_time() - t0 < P["aproximacion_max_s"] and not BOX.err:
-        p, close, _, axis = grasp()
-        cmd, done = expert.step(cmd, E.make_goal(p, close, cmd[4], axis), p)
+        cmd, done = expert.step(cmd, meta(cmd[4]), grasp()[0])
         order(cmd, False)
     r.update(aproximacion_s=round(sim_time() - t0, 2), empuje_mm=round(1000 * float(np.linalg.norm(grasp()[0] - p0)), 2), error_caja=BOX.err)
     if done:
         for _ in range(int(P["antes_de_cerrar_s"] * FPS)):
             order(cmd, False)
-        p, close, _, axis = grasp()
-        f, goal = flange(), E.make_goal(p, close, cmd[4], axis)
+        f, goal = flange(), meta(cmd[4])
         r.update(error_xy_mm=round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), inclinacion_deg=round(math.degrees(goal[3]), 1), error_giro_deg=round((math.degrees(f[4] - goal[4]) + 180) % 360 - 180, 2))
         t_close = sim_time()
         for _ in range(int((P["cierre_s"] + P["quieto_final_s"]) * FPS)):

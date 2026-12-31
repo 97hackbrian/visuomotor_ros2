@@ -4,7 +4,7 @@
     tools/scan/capture/run_capture.sh agarre datasets/scans/tijera_poda/refinado_v5 [otra_carpeta …]
 
 Un clic por dedo: a un lado y al otro de la parte que se quiere tomar. La ventana dibuja la garra abierta, dónde tocaría cada dedo al cerrar y el ancho que queda, y avisa
-si algo no entra. La flecha muestra hacia dónde quedan las hojas, que el robot deja siempre adelante (arriba en la cámara): [F] la da vuelta. [R] repite, [ENTER] guarda y pasa a la siguiente, [S] la salta, [ESC] termina. Deja ``sujecion_marcada.json`` en cada carpeta; ``run_capture.sh agarre``
+si algo no entra. La garra se alinea sola con la parte elegida. La flecha muestra hacia dónde quedan las hojas, que el robot deja siempre adelante (arriba en la cámara): [F] la da vuelta. [R] repite, [ENTER] guarda y pasa a la siguiente, [S] la salta, [ESC] termina. Deja ``sujecion_marcada.json`` en cada carpeta; ``run_capture.sh agarre``
 la pasa después a los USD con ``poner_sujecion.py``. También la deja en ``<herramienta>/sujecion.json``, en el tablero de la primera pasada, para que refine.py la use
 si se rehace el modelo.
 """
@@ -58,9 +58,28 @@ class Marker:
     def m(self, u, v):
         return np.array([self.c[0] + (u + 0.5 - VW / 2) * self.s, self.c[1] - (v + 0.5 - VH / 2) * self.s])
 
+    def square(self, c, d):
+        """Dirección de cierre perpendicular a la parte: con los clics a ojo quedaba girada 5–7° y la garra torcía la herramienta antes de sujetarla. Solo corrige hasta 12°."""
+        v, u = np.nonzero(self.hit)
+        P = np.stack([self.c[0] + (u + 0.5 - VW / 2) * self.s, self.c[1] - (v + 0.5 - VH / 2) * self.s], 1) - c
+        h0 = h = math.atan2(d[1], d[0])
+        for _ in range(3):
+            n, e, a = np.array([math.cos(h), math.sin(h)]), np.array([-math.sin(h), math.cos(h)]), []
+            x, y = P @ n, P @ e
+            k = (np.abs(y) < 0.012) & (np.abs(x) < OPEN_M / 2)
+            for s in (1, -1):
+                b = np.array([(o, (s * x[k & (np.abs(y - o) < 0.001)]).max()) for o in np.arange(-0.010, 0.0101, 0.002) if (k & (np.abs(y - o) < 0.001)).any()])
+                if len(b) < 8:
+                    return d
+                a.append(s * np.polyfit(b[:, 0], b[:, 1], 1)[0])
+            if abs(a[0] - a[1]) > 0.35:                                      # los dos lados no son paralelos: no hay una perpendicular
+                return d
+            h -= math.atan(sum(a) / 2)
+        return np.array([math.cos(h), math.sin(h)]) if abs(h - h0) < math.radians(12) else d
+
     def grasp(self, p, q):
         """Dos clics -> dónde tocaría cada dedo al cerrar, el centro que resulta y los avisos."""
-        d = (q - p) / max(np.linalg.norm(q - p), 1e-9)
+        d = self.square((p + q) / 2, (q - p) / max(np.linalg.norm(q - p), 1e-9))
         if d[0] < 0:
             d = -d
         c, e = (p + q) / 2, np.array([-d[1], d[0]])

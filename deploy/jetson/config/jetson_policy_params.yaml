@@ -35,7 +35,7 @@ policy_node:
     gripper_joint_name_pattern: "gripper"
     gripper_open_pos: 0.0
     gripper_closed_pos: -0.01
-    gripper_binary_threshold: -0.001
+    gripper_binary_threshold: -0.005    # = gripper_close_threshold de xarm5_real_params.yaml (50 % de la orden)
     action_chunk_topic: "policy/action_chunk"
     # Duración de la fase RESET (envía la pose home antes de ceder el control a la red)
     reset_duration_s: 5.0

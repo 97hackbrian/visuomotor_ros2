@@ -3,7 +3,7 @@
 ``cell_params.yaml``. Escribe archivos NUEVOS; no modifica ningún USD existente.
 
 Solo usa la biblioteca de USD (no abre Isaac): tarda segundos. En el contenedor de Isaac:
-    bash usd_python.sh build_cell.py --isaac-dir /workspace/robo_imitate/xarm_bringup/isaac --markers table_markers.yaml
+    bash usd_python.sh build_cell.py --isaac-dir /workspace/isaac_worlds --markers table_markers.yaml
 
 Marco del mundo: origen en el suelo, bajo el eje del brazo; x hacia la mesa, y a la izquierda, z arriba. La base del brazo
 (link_base) queda en (0, 0, alto del suelo a la base). Las medidas del YAML están en link_base.
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import json
 import math
 import sys
 from pathlib import Path
@@ -131,8 +132,9 @@ def build_floor(stage, old, z, isaac_dir):
     for i in UsdShade.Shader(src).GetInputs():
         val = i.Get()
         if isinstance(val, Sdf.AssetPath):
-            rel = Path(val.resolvedPath).resolve().relative_to(Path(isaac_dir).resolve())
-            val = Sdf.AssetPath("./" + str(rel))
+            f = Path(isaac_dir) / "celda_xarm5/texturas" / f"suelo{Path(val.resolvedPath).suffix}"               # una copia junto al mundo: no depende de otra carpeta
+            f.write_bytes(Path(val.resolvedPath).read_bytes())
+            val = Sdf.AssetPath("./" + str(f.relative_to(isaac_dir)))
         inputs[i.GetBaseName()] = (i.GetTypeName(), val)
     mat = omnipbr(stage, "/World/Materiales/suelo", inputs)
     h = 80.0                                          # hasta el horizonte: la textura se proyecta y no cambia de escala
@@ -169,7 +171,7 @@ def build_base(stage, old, c, z0):
     root = "/World/BaseHusky"
     UsdGeom.Xform.Define(stage, root)
     yellow = matte(stage, "/World/Materiales/amarillo", (0.60, 0.36, 0.02), 0.6, 0.3)
-    black = matte(stage, "/World/Materiales/placa", b["placa_superior"]["color_rgb_lineal"], 0.45, 0.6)      # aluminio, como en las fotos
+    black = matte(stage, "/World/Materiales/placa", b["placa_superior"]["color_rgb_lineal"], b["placa_superior"]["rugosidad"], 0.5)
     rubber = matte(stage, "/World/Materiales/goma", (0.010, 0.010, 0.010), 0.95)
     dark = matte(stage, "/World/Materiales/plastico_negro", (0.006, 0.006, 0.006), 0.55)
     metal = preview_material(stage, "/World/Materiales/aluminio", (0.62, 0.63, 0.65), 0.35, 0.9)
@@ -338,6 +340,22 @@ def build_markers(stage, markers_yaml, top, tex_dir, isaac_dir, margin, tones):
         add_mesh(stage, f"/World/Marcadores/aruco_{mid}", pts, [4], [3, 2, 1, 0], mat, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
 
 
+def footprint(stage, path, pose=None):
+    """Hasta dónde llega la herramienta sobre la mesa desde su origen, cada 5 grados (función de soporte de su sombra). ``pose``: posición de descanso, si rueda."""
+    P = []
+    for p in Usd.PrimRange(stage.GetPrimAtPath(path)):
+        if p.IsA(UsdGeom.Mesh) and UsdGeom.Imageable(p).ComputePurpose() != UsdGeom.Tokens.guide:      # lo que se ve, no la forma de choque
+            m = np.array(UsdGeom.XformCache().ComputeRelativeTransform(p, stage.GetPrimAtPath(path))[0])
+            P.append(np.array(UsdGeom.Mesh(p).GetPointsAttr().Get(), float) @ m[:3, :3] + m[3, :3])
+    P = np.concatenate(P)
+    if pose:
+        w, x, y, z = pose["cuat_apoyo"]
+        P = P @ np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                          [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]).T + pose["desp"]
+    a = np.radians(np.arange(0, 360, 5))
+    return (P[:, :2] @ np.stack([np.cos(a), np.sin(a)])).max(0).round(4).tolist()
+
+
 def add_tool(stage, isaac_dir, t, top):
     """Herramienta apoyada en la mesa. Devuelve (ruta, datos para el ambiente): pose, punto de sujeción, eje de cierre, ancho y radio.
 
@@ -386,7 +404,18 @@ def add_tool(stage, isaac_dir, t, top):
     q = local.ExtractRotationQuat()
     box = UsdGeom.BBoxCache(0, ["default", "render"]).ComputeRelativeBound(g.GetPrim(), g.GetPrim()).ComputeAlignedRange()
     reach = max(math.hypot(a - c[0], b - c[1]) for a in (box.GetMin()[0], box.GetMax()[0]) for b in (box.GetMin()[1], box.GetMax()[1]))
-    return path, {"pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
+    rolls = (Path(isaac_dir) / t["usd"]).with_name("apoyos.json")                             # solo las que ruedan (asentar_herramienta.py)
+    rolls = json.loads(rolls.read_text())["apoyos"] if rolls.exists() else None
+    mira = local.TransformDir(Gf.Vec3d(0, 0, -1)) if grasp.GetCustomDataByKey("alinear") else None      # hacia dónde tiene que mirar la cámara: la garra llega en esa dirección
+    if mira and rolls:                                                                       # solo las posiciones en que el robot puede alinearse con ella
+        down = lambda r: math.degrees(math.acos(min(max(-Gf.Rotation(Gf.Quatd(*r["cuat_apoyo"])).TransformDir(mira)[2], -1.0), 1.0)))
+        rolls = [r for r in rolls if down(r) <= float(t["mira_max_deg"])]
+        assert rolls, f"{t['nombre']}: ninguna posición de descanso mira a menos de {t['mira_max_deg']} grados de la vertical"
+    for r in rolls or []:
+        r["huella"] = footprint(stage, path, r)
+        if mira:
+            r["mira"] = [float(v) for v in Gf.Rotation(Gf.Quatd(*r["cuat_apoyo"])).TransformDir(mira)]
+    return path, {"apoyos": rolls, "huella": footprint(stage, path), "mira": mira and [float(v) for v in mira], "pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
                   "cierre_deg": math.degrees(math.atan2(x[1], x[0])), "eje": [float(v) for v in y], "cuat": [float(q.GetReal()), *map(float, q.GetImaginary())],
                   "giro_robot_deg": t.get("giro_robot_deg"), "x_min_m": t.get("x_min_m"), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
 
@@ -430,11 +459,11 @@ def physics_scene(stage, hz):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--isaac-dir", required=True, help="robo_imitate/xarm_bringup/isaac (raíz de las rutas relativas)")
+    ap.add_argument("--isaac-dir", required=True, help="carpeta del mundo, raíz de las rutas relativas: /workspace/isaac_worlds (visuomotor_ros2/isaac_worlds)")
     ap.add_argument("--params", default=str(HERE / "cell_params.yaml"))
     ap.add_argument("--markers", required=True, help="table_markers.yaml")
     ap.add_argument("--ambiente", default=str(HERE / "ambiente_params.yaml"))
-    ap.add_argument("--old-world", default="new_world_3.usda")
+    ap.add_argument("--old-world", default="/workspace/robo_imitate/xarm_bringup/isaac/new_world_3.usda", help="el mundo del Lite 6: de ahí salen la base Husky y el suelo")
     ap.add_argument("--robot", default="celda_xarm5/robot/xarm5_gripper.usd")
     ap.add_argument("--out", default="celda_xarm5.usda")
     a = ap.parse_args()

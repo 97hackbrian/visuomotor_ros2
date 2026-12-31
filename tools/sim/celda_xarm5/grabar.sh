@@ -13,12 +13,9 @@ N="${INSTANCIAS:-2}"
 FROM="${DESDE:-0}"                            # primer número de demostración: para repartir un lote entre dos equipos
 [[ "$FROM" =~ ^[0-9]+$ ]] || { echo "DESDE inválido: $FROM"; exit 1; }
 WORLD="${MUNDO:-celda_xarm5.usda}"            # otro mundo de la misma carpeta, para ensayos
-C="${ISAAC_CONTAINER:-$(docker ps -a --format '{{.Names}}' | grep '^isaac-sim-6.0' | head -1)}"
-HOST_ISAAC="$(cd "${ROBO_IMITATE_DIR:-$REPO/../robo_imitate}/xarm_bringup/isaac" && pwd)"
-BOX_ISAAC=/workspace/robo_imitate/xarm_bringup/isaac
+source "$HERE/rutas.sh"
 [[ "$NAME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "nombre inválido: $NAME"; exit 1; }
 [ -f "$HOST_ISAAC/$WORLD" ] || { echo "no existe $HOST_ISAAC/$WORLD"; exit 1; }
-[ -n "$C" ] || { echo "no hay contenedor isaac-sim-6.0*"; exit 1; }
 FREE=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)
 [ "$FREE" -ge $((N * 6 + 3)) ] || { echo "hay $FREE GB de RAM libres y $N simuladores piden $((N * 6 + 3)): bajar INSTANCIAS"; exit 1; }
 DISK=$(df -BG --output=avail "$REPO" | tail -1 | tr -dc 0-9)
@@ -33,7 +30,7 @@ if ! docker exec "$C" nvidia-smi -L >/dev/null 2>&1; then
   docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "sigue sin ver la GPU: revisar nvidia-smi en el equipo"; exit 1; }
 fi
 docker exec "$C" mkdir -p /tmp/celda
-for f in "$HERE"/{record_demos,demo_writer,experts,simulated_bridge,virtual_control_box}.py "$HERE"/grabacion_params.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py \
+for f in "$HERE"/{record_demos,demo_writer,sorteo,experts,simulated_bridge,virtual_control_box}.py "$HERE"/grabacion_params.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py \
          "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
 docker exec -u 0 "$C" chown -R 1234:1234 /tmp/celda
 docker exec -u 0 "$C" bash -c "mkdir -p $BOX_ISAAC/demos_sim/$NAME && chmod 777 $BOX_ISAAC/demos_sim $BOX_ISAAC/demos_sim/$NAME && chown 1234:1234 $BOX_ISAAC/demos_sim/$NAME"

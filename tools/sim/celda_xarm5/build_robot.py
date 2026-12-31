@@ -3,7 +3,7 @@
 CAD del usuario. Escribe ``celda_xarm5/robot/xarm5_gripper.usd``; no toca lo importado ni el CAD.
 
 Solo usa la biblioteca de USD (tarda un segundo). En el contenedor de Isaac:
-    bash usd_python.sh build_robot.py --isaac-dir /workspace/robo_imitate/xarm_bringup/isaac
+    bash usd_python.sh build_robot.py --isaac-dir /workspace/isaac_worlds
 
 Todo sale de ``cell_params.yaml`` (secciones ``muneca`` y ``robot``): pose e inclinación de la cámara, intrínsecos, masas, fuerza del
 gripper y pose inicial. La raíz es link_base: x hacia la mesa, z arriba, metros.

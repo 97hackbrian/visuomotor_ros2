@@ -12,8 +12,11 @@ Estado de las recetas al 2026-12-17: `docker/isaac/` y `docker/dev/` (`visuomoto
 | `isaac-sim-6.0-wayland` (rootful); `isaac-sim-6.0-x11` (rootless, `practicas-Disc`) | PC | `nvcr.io/nvidia/isaac-sim:6.0.0` | `docker/isaac/` (Dockerfile, compose.yaml, `compose.x11-cookie.yaml`, `isaac_container.sh`, README) | `docker/isaac/isaac_container.sh check\|pull\|prepare\|create` (detecta rootful/rootless; GUI por cookie X11) | Receta hecha y probada en rootless (contenedor `isaac-sim-6.0-x11`); el rootful histórico no se recreó |
 | `visuomotor_orin_inference` | Jetson Orin Nano | `visuomotor_jetson:realsense` (base `visuomotor_jetson_base:realsense-2.59.1`) | `deploy/jetson/` (`Dockerfile.realsense_base`, `Dockerfile.jetson`, `docker-compose.yml` y overlays `freedrive`, `dev`) | Ver `deploy/jetson/README.md` | En uso en la Jetson; el compose sin overlay `realsense` no se probó |
 | Odometría offline: DROID-SLAM | PC (GPU) | `visuomotor_learned_vo:v1` | `tools/xarm5/vio_gt/frameworks/learned/Dockerfile` | `docker build -t visuomotor_learned_vo:v1 <carpeta>` | Probado (contenedores desechables `--rm`) |
-| Odometría offline: Open3D | PC | `visuomotor_open3d:0.18` | `tools/xarm5/vio_gt/frameworks/open3d/Dockerfile` | `docker build -t visuomotor_open3d:0.18 <carpeta>` | Probado |
-| Odometría offline: ORB-SLAM3 | PC | `visuomotor_orbslam3:v1` | `tools/xarm5/vio_gt/frameworks/orbslam3/Dockerfile` | `docker build -t visuomotor_orbslam3:v1 <carpeta>` | Probado |
+| Odometría offline: Open3D | PC | `visuomotor_open3d:0.18` | `tools/xarm5/vio_gt/frameworks/open3d/Dockerfile` | `docker build -t visuomotor_open3d:0.18 <carpeta>` | Probado. Imagen borrada del PC el 2026-12-31 (la comparación terminó); se rehace con ese comando |
+| Odometría offline: ORB-SLAM3 | PC | `visuomotor_orbslam3:v1` | `tools/xarm5/vio_gt/frameworks/orbslam3/Dockerfile` | `docker build -t visuomotor_orbslam3:v1 <carpeta>` | Probado. Imagen borrada del PC el 2026-12-31 (la comparación terminó); se rehace con ese comando |
+
+**`isaac-sim-6.0-wayland` en la portátil (2026-12-31):** se recreó desde la imagen `isaac-sim-celda:2026-12-31` (`docker commit` del contenedor anterior, con sus paquetes) para montar
+`isaac_worlds/` en `/workspace/isaac_worlds`. Copia de esa imagen: `/mnt/wdc/backup_bc/isaac_respaldos/isaac-sim-celda_2026-12-31.tar.zst` (`zstd -dc … | docker load`).
 
 Los Dockerfile de odometría offline se quedan junto a los scripts que los usan.
 

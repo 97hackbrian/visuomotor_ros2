@@ -12,7 +12,7 @@ entrenar un modelo nuevo con la receta de T7. El modelo debe funcionar en la sim
 - **T7 no se reutiliza:** nunca vio el gripper ni la cámara nueva. Se reutilizan su receta y su cadena de datos.
 - **Dónde:** el procesamiento va en `practicas-Disc`. Portátil: código, plan y captura con la D435i.
 - El mundo anterior queda intacto: respaldo de solo lectura (185 archivos con `SHA256SUMS`) en
-  `~/Documents/isaac_respaldos/isaac_mundo_lite6_2026-12-29`; el mundo nuevo es `celda_xarm5.usda`.
+  `/mnt/wdc/backup_bc/isaac_respaldos/isaac_mundo_lite6_2026-12-29` (disco WD); el mundo nuevo es `isaac_worlds/celda_xarm5.usda`.
 
 ## 2. Lo que ya está medido
 

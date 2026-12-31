@@ -38,3 +38,6 @@ experiments/**/*.json
 !.claude/
 .claude/settings.local.json
 .claude/skills/
+
+# El mundo de la celda en Isaac Sim: USD y texturas, sin código (ya está en .gitignore; se lista para que la regla no dependa de eso)
+isaac_worlds/

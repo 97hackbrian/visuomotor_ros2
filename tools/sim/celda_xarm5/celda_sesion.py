@@ -103,6 +103,11 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
         w, (x, y, z) = o.GetReal(), o.GetImaginary()
         return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w), np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)])
 
+    def meta(yaw):
+        """Pose de cierre del experto con la herramienta donde está ahora."""
+        p, close, o, axis = sujecion()
+        return E.make_goal(p, close, yaw, axis, AMB.ep.sujecion["mesa_m"], E.mira_de(o) if AMB.ep.sujecion["mira"] else None)
+
     def orden_pose(xyz, quat, cerrar):
         """Una orden al puente (posición de la brida y cuaternión en link_base) y un cuadro: 20 por segundo, como la política."""
         bridge.target = (np.asarray(xyz, float), tuple(quat))
@@ -136,10 +141,17 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
                 break
         return 1000 * float(np.linalg.norm(sujecion()[0] - AMB.ep.sujecion["xyz_m"]))
 
+    def episodio(pedido):
+        return G["_episodio"](pedido["semilla"], pedido["escenario"], pedido["nivel"], herramienta=pedido["herramienta"], xy=pedido["xy"], giro=pedido["giro"],
+                              elevacion=pedido["elevacion"], apoyo=pedido.get("apoyo"))
+
     def prever(pedido):
         """Dónde quedará el punto de sujeción con ese pedido, sin mover nada."""
-        return G["_prever_sujecion"](G["_episodio"](pedido["semilla"], pedido["escenario"], pedido["nivel"], herramienta=pedido["herramienta"], xy=pedido["xy"],
-                                                    giro=pedido["giro"], elevacion=pedido["elevacion"]))
+        return G["_prever_sujecion"](episodio(pedido))
+
+    def sobra(pedido):
+        """Metros entre la herramienta y el borde de la mesa con ese pedido (negativo: cuelga)."""
+        return G["_sobra_en_la_mesa"](episodio(pedido))
 
     def herramientas():
         return [p.split("/")[-1] for p in AMB.c["herramientas"]]
@@ -152,7 +164,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
         return -0.01 * float(S["q"][grip]) / bridge.closed
 
     c.__dict__.update(cuadro=cuadro, brida=brida, sujecion=sujecion, orden=orden, orden_pose=orden_pose, colocar_brazo=colocar_brazo, pedir_ambiente=pedir_ambiente,
-                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm,
+                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, volcada=lambda: G["_volcada"](AMB.ep),
                       estado_ambiente=lambda: G["_estado"](AMB.ep, True))
     return c
 

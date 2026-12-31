@@ -1,0 +1,35 @@
+{
+ "mundo_sha256": "a9b4fa5cc82d3af6227bbe0fc8c4cda3cda8e00a93377d9f6ee49711898fcd82",
+ "posiciones": "/workspace/robo_imitate/xarm_bringup/isaac/evaluaciones/experto_campo_v3.posiciones.json",
+ "posiciones_sha256": "abf70bf23ccc67d528a9a10f21890c4d59ab1e4aebbfe99be3247e7d515875a3",
+ "politica": {
+  "politica": "experto"
+ },
+ "etiqueta": "experto",
+ "parametros_evaluacion": {
+  "escenarios": [
+   "mesa_real",
+   "exterior"
+  ],
+  "elevaciones_m": [
+   0.0,
+   0.104
+  ],
+  "semilla_ambiente_base": 700000,
+  "semilla_politica": 0,
+  "experto": "campo",
+  "quieto_inicio_s": 0.5,
+  "tiempo_max_s": 30.0,
+  "tras_termino_s": 1.0
+ },
+ "auto_stop": {
+  "umbral": 0.6,
+  "paciencia": 5
+ },
+ "gripper": {
+  "umbral": -0.001,
+  "umbral_del_puente": -0.001,
+  "histeresis": 0.0005
+ },
+ "creado_utc": "2026-12-31T04:19:52Z"
+}

@@ -176,5 +176,8 @@ presentacion_cd2026/libreto.md
 # Escaneos de herramientas (crudos grandes; se pasan por croc)
 datasets/scans/
 
-# Evaluación simulada de la celda: imágenes de la muñeca con las herramientas escaneadas (el modelo de la tijera no tiene licencia confirmada)
+# El mundo de la celda en Isaac Sim (usuario, 2026-12-31: va en esta carpeta, pero no en git: pesa y lleva el acople de su CAD)
+/isaac_worlds/
+
+# Evaluación simulada de la celda: una imagen final por intento (pesan y se regeneran)
 experiments/celda_xarm5/evaluaciones/*/imagenes/

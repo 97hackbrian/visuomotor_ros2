@@ -123,14 +123,18 @@ class CierreGarraSintetico(unittest.TestCase):
         torch.testing.assert_close(out[..., 7:9], acts[..., 7:9])
 
     def test_umbral_del_binarizador_es_el_del_puente(self):
-        """El evaluador y el puente cierran con el mismo umbral (``xarm5_real_params.yaml``). Ojo: -0,001 es el 10 % del recorrido de la orden."""
+        """El evaluador y el puente cierran con el mismo umbral, y es el de ``policy_node``: ese nodo satura la orden antes, y si el suyo fuera menor mandaría él."""
         import yaml
         from visuomotor_bringup.xarm5_interface import GripperBinarizer
         p = yaml.safe_load((REPO / "visuomotor_bringup/config/xarm5/xarm5_real_params.yaml").read_text())["xarm5_bridge"]["ros__parameters"]
+        q = yaml.safe_load((REPO / "deploy/jetson/config/jetson_policy_params.yaml").read_text())["policy_node"]["ros__parameters"]
+        self.assertEqual(p["gripper_close_threshold"], q["gripper_binary_threshold"])
+        self.assertAlmostEqual(p["gripper_close_threshold"] / CERRADA, 0.5, places=6)
         b = GripperBinarizer(p["gripper_close_threshold"], p["gripper_hysteresis"])
-        self.assertFalse(b.update(-0.0009))
-        self.assertTrue(b.update(-0.0011))
-        self.assertAlmostEqual(p["gripper_close_threshold"] / CERRADA, 0.1, places=6)
+        self.assertFalse(b.update(-0.0049))                                  # una duda no la cierra
+        self.assertTrue(b.update(-0.0051))
+        self.assertTrue(b.update(-0.0020))                                   # y ya cerrada, otra duda no la abre
+        self.assertFalse(b.update(-0.0005))
 
     @unittest.skipUnless(torch.cuda.is_available(), "sin GPU")
     def test_un_paso_de_entrenamiento_con_9d(self):

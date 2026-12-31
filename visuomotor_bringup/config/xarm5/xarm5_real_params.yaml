@@ -147,8 +147,11 @@ xarm5_bridge:
     gripper_command_topic: "/position_controller/commands"   # publicado por ActionExecutor
     gripper_state_topic: "/visuomotor/gripper_joint_states"  # leer desde policy_node (joint_states_topic)
     gripper_state_joint_name: "gripper"                      # coincide con gripper_joint_name_pattern
-    gripper_close_threshold: -0.001     # = gripper_binary_threshold del policy_node
-    gripper_hysteresis: 0.0005
+    # Cierra con el 50 % de la orden y reabre solo por debajo del 10 % (usuario, 2026-12-31; medido con 20 corridas de una política real:
+    # experiments/celda_xarm5/2026-12-31_umbral_garra). Antes cerraba con el 10 %: un poco de ruido bastaba. El umbral tiene que ser igual a
+    # gripper_binary_threshold de policy_node, que satura la orden antes de que llegue aquí.
+    gripper_close_threshold: -0.005
+    gripper_hysteresis: 0.004
     gripper_policy_open_pos: 0.0        # escala de la política (simulación): abierto
     gripper_policy_closed_pos: -0.01    # escala de la política (simulación): cerrado
     gripper_min_command_interval_s: 0.5

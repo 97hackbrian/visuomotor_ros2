@@ -35,6 +35,11 @@ class Caja(B.VirtualControlBox):
         pass
 
 
+def mesa(alto):
+    """La superficie de la mesa que corresponde a una altura del punto de sujeción: baja (0,020 m) o elevada (0,124)."""
+    return E.MESA if alto < E.MESA + 0.104 else E.MESA + 0.104
+
+
 def prueba(arg):
     """Una aproximación. Devuelve el resultado, el tiempo, la velocidad articular más alta, la fracción del tiempo con la herramienta a la vista y el estado
     en que falló (t, x, y, z, inclinación, giro, distancia hombro-muñeca)."""
@@ -47,7 +52,7 @@ def prueba(arg):
     cmd, ex, vmax, vista, k = flange(caja.meas_q), E.EXPERTS[experto](), 0.0, [], 0
     estado = lambda t: (t, *np.round(flange(caja.meas_q), 3).tolist(), round(puente.reach.reach(flange(caja.meas_q)[:3], -flange(caja.meas_q)[3]), 3))
     for paso in range(int(P["aproximacion_max_s"] * FPS)):
-        cmd, listo = ex.step(cmd, E.make_goal(p, cierre, cmd[4], eje), p)
+        cmd, listo = ex.step(cmd, E.make_goal(p, cierre, cmd[4], eje, mesa(p[2])), p)
         if listo:
             return "llegó", paso / FPS, vmax, float(np.mean(vista)), None
         puente.target = (cmd[:3].copy(), quat_of(cmd))
@@ -84,7 +89,7 @@ def main():
             if a.inclinado:
                 g, b = math.atan2(p[1], p[0]) + math.radians(rng.uniform(-a.giro, a.giro)), math.radians(a.inclinado)
                 eje = np.array([math.sin(b) * math.cos(g), math.sin(b) * math.sin(g), math.cos(b)])
-            if puente.reachable(E.make_goal(p, c, axis=eje)):                        # el mismo filtro del grabador
+            if puente.reachable(E.make_goal(p, c, axis=eje, mesa=mesa(alto))):                        # el mismo filtro del grabador
                 args.append((a.experto, p, c, len(args), eje))
         with ProcessPoolExecutor(a.procesos) as ex:
             r = list(ex.map(prueba, args, chunksize=4))

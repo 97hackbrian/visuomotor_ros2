@@ -34,6 +34,8 @@ ap.add_argument("--por-celda", type=int, default=10, help="preparar: intentos po
 ap.add_argument("--semilla", type=int, default=20261230, help="preparar: semilla del sorteo de posiciones (las demostraciones usan 10000 + i)")
 ap.add_argument("--semilla-ambiente", type=int, default=None, help="preparar: primera semilla de ambiente (sin esto, la de evaluacion_params.yaml); otra por juego de posiciones")
 ap.add_argument("--solo", default="", help="evaluar: ids separados por comas, o un rango a:b de la lista")
+ap.add_argument("--instancia", type=int, default=0, help="evaluar: con --de N, este simulador hace uno de cada N intentos (IP de la caja y puerto de la política propios)")
+ap.add_argument("--de", type=int, default=1)
 ap.add_argument("--etiqueta", default="", help="nombre de la política en el CSV")
 ap.add_argument("--umbral-garra", type=float, default=None, help="cierra con action[7] <= este valor; sin esto, el de xarm5_real_params.yaml (sensibilidad)")
 ap.add_argument("--params", default=str(HERE / "grabacion_params.yaml"))
@@ -44,7 +46,7 @@ a = ap.parse_args()
 sys.path.insert(0, str(HERE))
 from celda_sesion import abrir  # noqa: E402
 
-c = abrir(a.world, a.params, a.puente)
+c = abrir(a.world, a.params, a.puente, instancia=a.instancia)
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 import yaml  # noqa: E402
@@ -83,11 +85,17 @@ def preparar():
                     turn = (math.degrees(math.atan2(xy[1], xy[0])) + only[0] + only[1] * (2 * u[2] - 1) + 180) % 360 - 180
                 q = {"semilla": BASE_AMB + len(lista), "escenario": esc, "nivel": None, "herramienta": tool,
                      "xy": [round(v, 4) for v in xy], "giro": round(turn, 2), "elevacion": elev}
+                if info.get("apoyos"):                                     # la que rueda, en todas sus posiciones naturales por igual
+                    order = np.random.default_rng([a.semilla, n, 11]).permutation(len(info["apoyos"]))
+                    q["apoyo"] = int(order[j % len(order)])
                 s = c.prever(q)
-                if c.bridge.reachable(E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"])):
+                g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"])
+                if s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]:
+                    continue
+                if c.sobra(q) >= P["margen_mesa_m"] and c.bridge.reachable(g):
                     break
             else:
-                raise RuntimeError(f"{tool} {esc} {elev}: 200 posiciones seguidas fuera del alcance")
+                raise RuntimeError(f"{tool} {esc} {elev}: 200 posiciones seguidas fuera del alcance o de la mesa")
             lista.append({"id": len(lista), "celda": f"{tool}|{esc}|{'elevada' if elev > 0.05 else 'baja'}", "pedido": q, "resorteos": k})
     out.parent.mkdir(parents=True, exist_ok=True)
     meta = {"formato": "posiciones_evaluacion_celda", "version": 1, "semilla": a.semilla, "semilla_ambiente_base": BASE_AMB, "por_celda": a.por_celda, "zona": z, "escenarios": EV["escenarios"],
@@ -128,8 +136,7 @@ class Experto:
 
     def accion(self, _imagen, _estado, ctx):
         if self.fase == "aprox":
-            p, close, _, axis = c.sujecion()
-            self.cmd, listo = self.e.step(self.cmd, E.make_goal(p, close, self.cmd[4], axis), p)
+            self.cmd, listo = self.e.step(self.cmd, c.meta(self.cmd[4]), c.sujecion()[0])
             if listo:
                 self.fase, self.t = "antes", 0.0
         else:
@@ -156,9 +163,11 @@ def imagen_256(color):
 
 
 def error_cierre(f, goal):
-    """Brida frente a la pose de cierre del experto: xy y z en mm, inclinación y giro en grados (giro módulo 180: la garra es simétrica)."""
+    """Brida frente a la pose de cierre del experto: xy y z en mm, inclinación y giro en grados (giro módulo 180: la garra es simétrica). La cámara no lo es:
+    ``hojas_adelante`` dice si las hojas quedaron arriba en la imagen, como en las demostraciones (regla del usuario)."""
     return {"error_xy_mm": round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), "error_z_mm": round(1000 * float(f[2] - goal[2]), 2),
-            "error_inclinacion_deg": round(math.degrees(f[3] - goal[3]), 2), "error_giro_deg": round((math.degrees(f[4] - goal[4]) + 90) % 180 - 90, 2)}
+            "error_inclinacion_deg": round(math.degrees(f[3] - goal[3]), 2), "error_giro_deg": round((math.degrees(f[4] - goal[4]) + 90) % 180 - 90, 2),
+            "hojas_adelante": abs((math.degrees(f[4] - goal[4]) + 180) % 360 - 180) < 90}
 
 
 def intento(item, pol, salida):
@@ -169,6 +178,8 @@ def intento(item, pol, salida):
          "semilla_ambiente": q["semilla"], "corrida_mm": round(corrida, 1)}
     if corrida > P["herramienta_corrida_max_mm"]:
         return {**r, "valido": False, "motivo": f"la herramienta quedó a {corrida:.0f} mm de su lugar"}
+    if (tilt := c.volcada()) > P["herramienta_volcada_max_deg"]:
+        return {**r, "valido": False, "motivo": f"la herramienta se volcó {tilt:.0f} grados"}
     frames = []
     c.CAM.grabar = frames
     c.armar()
@@ -192,8 +203,7 @@ def intento(item, pol, salida):
             cerrar = binar.update(float(accion[7]))
             if cerrar and t_close is None:
                 t_close = c.sim_time() - t0
-                p, close, _, axis = c.sujecion()
-                cierre = error_cierre(c.brida(), E.make_goal(p, close, c.brida()[4], axis))
+                cierre = error_cierre(c.brida(), c.meta(c.brida()[4]))
             done_max = max(done_max, float(accion[8]))
             racha = racha + 1 if accion[8] >= thr else 0
             if racha >= pac:
@@ -212,12 +222,11 @@ def intento(item, pol, salida):
         c.cuadro()
     final = frames[-1][1].copy() if frames else None
     c.CAM.grabar = None
-    p, close, _, axis = c.sujecion()
-    f = c.brida()
+    p, f = c.sujecion()[0], c.brida()
     r.update(valido=True, pasos_politica=n_pasos, cerro=t_close is not None, t_cierre_s=None if t_close is None else round(t_close, 2),
              paro_solo=t_stop is not None, t_termino_s=None if t_stop is None else round(t_stop, 2), done_max=round(done_max, 3), error_caja=err,
              empuje_mm=round(1000 * float(np.linalg.norm(p - p0)), 1), apertura_final=round(c.apertura(), 5), **{k + "_al_cerrar": v for k, v in (cierre or {}).items()},
-             **{k + "_final": v for k, v in error_cierre(f, E.make_goal(p, close, f[4], axis)).items()})
+             **{k + "_final": v for k, v in error_cierre(f, c.meta(f[4])).items()})
     subio = 0.0
     if not err:                                                            # la prueba de record_demos.py, con el gripper como lo dejó la política
         t, z0, base = P["prueba_de_agarre"], c.sujecion()[0][2], c.brida()
@@ -236,7 +245,7 @@ def intento(item, pol, salida):
 
 CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
           "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
-          "error_giro_deg_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
+          "error_giro_deg_al_cerrar", "hojas_adelante_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
 
 
 def evaluar():
@@ -249,15 +258,18 @@ def evaluar():
         else:
             want = {int(x) for x in a.solo.split(",")}
             items = [x for x in items if x["id"] in want]
+    items = items[a.instancia::a.de]
     salida = Path(a.out)
     (salida / "imagenes").mkdir(parents=True, exist_ok=True)
-    pol = Servidor(a.puerto) if a.politica == "servidor" else Experto()
+    pol = Servidor(a.puerto + a.instancia) if a.politica == "servidor" else Experto()
     etiqueta = a.etiqueta or pol.info.get("politica", a.politica)
     csv_path = salida / "intentos.csv"
     hechos = set()
     if csv_path.exists():
-        hechos = {int(row["id"]) for row in csv.DictReader(open(csv_path))}
-    nuevo = not csv_path.exists()
+        hechos = {int(row["id"]) for row in csv.DictReader(open(csv_path)) if row["id"]}
+    nuevo = not csv_path.exists() and a.instancia == 0
+    while a.instancia and not csv_path.exists():                              # el encabezado lo escribe la primera instancia
+        time.sleep(0.5)
     meta_path = salida / "evaluacion.json"
     if not meta_path.exists():
         import hashlib
@@ -270,6 +282,7 @@ def evaluar():
         w = csv.DictWriter(fh, fieldnames=CAMPOS, extrasaction="ignore")
         if nuevo:
             w.writeheader()
+            fh.flush()
         for item in items:
             if item["id"] in hechos:
                 continue

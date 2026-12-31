@@ -4,10 +4,9 @@
 # Isaac corre con su usuario de siempre (1234) y un solo permiso extra: abrir el puerto 502, el de la caja real.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-C="${ISAAC_CONTAINER:-$(docker ps -a --format '{{.Names}}' | grep '^isaac-sim-6.0' | head -1)}"
-WORLD="${CELL_WORLD:-/workspace/robo_imitate/xarm_bringup/isaac/celda_xarm5.usda}"
+source "$HERE/rutas.sh"
+WORLD="${CELL_WORLD:-$BOX_ISAAC/celda_xarm5.usda}"
 DOMAIN="${ROS_DOMAIN_ID:-42}"
-[ -n "$C" ] || { echo "no hay contenedor isaac-sim-6.0*"; exit 1; }
 mode="${1:-headless}"; shift || true
 running() { docker exec "$C" pgrep -f "[/]tmp/celda/run_cell.py" >/dev/null 2>&1; }
 case "$mode" in

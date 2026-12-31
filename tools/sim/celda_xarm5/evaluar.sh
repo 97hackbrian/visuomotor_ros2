@@ -5,17 +5,17 @@
 #   tools/sim/celda_xarm5/evaluar.sh quieta   experiments/.../posiciones.json <nombre>                       # no se mueve: 0 %
 #   tools/sim/celda_xarm5/evaluar.sh modelo   experiments/.../posiciones.json <nombre> <checkpoint>          # una política entrenada
 # Opciones extra (al final): las de evaluar_politica.py, p. ej. --solo 0:20. Resultados en experiments/celda_xarm5/evaluaciones/<nombre>/.
-# Si se corta, el mismo comando sigue donde quedó. Un simulador a la vez: no arranca si hay una celda o un grabador abiertos.
+# Si se corta, el mismo comando sigue donde quedó. INSTANCIAS=2 reparte los intentos entre dos simuladores (portátil: 2 como mucho; escritorio: 3). No arranca si hay
+# una celda, un grabador u otra evaluación abiertos.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 MODE="${1:?preparar|experto|quieta|modelo}"; POS="${2:?posiciones.json (ruta del repo)}"; shift 2
 WORLD="${MUNDO:-celda_xarm5.usda}"
 PORT="${PUERTO:-5791}"
-C="${ISAAC_CONTAINER:-$(docker ps -a --format '{{.Names}}' | grep '^isaac-sim-6.0' | head -1)}"
+N="${INSTANCIAS:-1}"
+source "$HERE/rutas.sh"
 R="${ROS_CONTAINER:-visuomotor_ros2}"
-HOST_ISAAC="$(cd "${ROBO_IMITATE_DIR:-$REPO/../robo_imitate}/xarm_bringup/isaac" && pwd)"
-BOX_ISAAC=/workspace/robo_imitate/xarm_bringup/isaac
 [ -f "$HOST_ISAAC/$WORLD" ] || { echo "no existe $HOST_ISAAC/$WORLD"; exit 1; }
 docker exec "$C" pgrep -f "[/]tmp/celda/(run_cell|record_demos|evaluar_politica).py" >/dev/null 2>&1 && { echo "ya hay una celda, un grabador o un evaluador corriendo en $C"; exit 1; }
 docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "el contenedor de Isaac no ve la GPU (ver grabar.sh)"; exit 1; }
@@ -46,17 +46,23 @@ OUT="$EV/$NAME"; DST="$REPO/experiments/celda_xarm5/evaluaciones/$NAME"
 mkdir -p "$OUT" "$DST"; chmod 777 "$OUT"
 [ -f "$DST/intentos.csv" ] && [ ! -f "$OUT/intentos.csv" ] && cp -r "$DST/." "$OUT/"          # seguir donde quedó
 SERVER=""
-stop_server() { [ -n "$SERVER" ] && docker exec "$R" pkill -f "politica_servidor.py .*--puerto $PORT" 2>/dev/null || true; }
+stop_server() { [ -z "$SERVER" ] || for k in $(seq 0 $((N - 1))); do docker exec "$R" pkill -f "politica_servidor.py .*--puerto $((PORT + k))" 2>/dev/null || true; done; }
+run_all() {   # los intentos, repartidos entre N simuladores
+  local k; for k in $(seq 0 $((N - 1))); do run_isaac evaluar "$BOX_ISAAC/evaluaciones/$NAME.posiciones.json" "$BOX_ISAAC/evaluaciones/$NAME" --instancia "$k" --de "$N" "$@" & done; wait
+}
 trap 'stop_server; cp -r "$OUT/." "$DST/" 2>/dev/null || true' EXIT
 case "$MODE" in
-  experto) run_isaac evaluar "$BOX_ISAAC/evaluaciones/$NAME.posiciones.json" "$BOX_ISAAC/evaluaciones/$NAME" --politica experto "$@" ;;
+  experto) run_all --politica experto "$@" ;;
   quieta|modelo)
     if [ "$MODE" = quieta ]; then SARGS="--quieta"; else SARGS="--checkpoint ${1:?checkpoint}"; shift; fi
-    docker exec -d -w /ros "$R" bash -c "exec python3 tools/sim/celda_xarm5/politica_servidor.py $SARGS --puerto $PORT > /tmp/politica_servidor_$PORT.log 2>&1"
     SERVER=1
-    for _ in $(seq 1 120); do docker exec "$R" grep -q "^LISTA" /tmp/politica_servidor_$PORT.log 2>/dev/null && break; sleep 1; done
-    docker exec "$R" grep "^LISTA" /tmp/politica_servidor_$PORT.log || { docker exec "$R" tail -20 /tmp/politica_servidor_$PORT.log; exit 1; }
-    run_isaac evaluar "$BOX_ISAAC/evaluaciones/$NAME.posiciones.json" "$BOX_ISAAC/evaluaciones/$NAME" --politica servidor --puerto "$PORT" --etiqueta "$MODE" "$@" ;;
+    for k in $(seq 0 $((N - 1))); do
+      p=$((PORT + k))
+      docker exec -d -w /ros "$R" bash -c "exec python3 tools/sim/celda_xarm5/politica_servidor.py $SARGS --puerto $p > /tmp/politica_servidor_$p.log 2>&1"
+      for _ in $(seq 1 120); do docker exec "$R" grep -q "^LISTA" /tmp/politica_servidor_$p.log 2>/dev/null && break; sleep 1; done
+      docker exec "$R" grep "^LISTA" /tmp/politica_servidor_$p.log || { docker exec "$R" tail -20 /tmp/politica_servidor_$p.log; exit 1; }
+    done
+    run_all --politica servidor --puerto "$PORT" --etiqueta "$MODE" "$@" ;;
   *) echo "modo desconocido: $MODE"; exit 1 ;;
 esac
 cp "$REPO/$POS" "$DST/posiciones.json"

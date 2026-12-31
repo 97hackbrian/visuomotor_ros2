@@ -39,7 +39,7 @@ Archivos nuevos en `tools/sim/celda_xarm5/`:
 Ejecución como en la Jetson: 5 pasos DDIM, 3 acciones por inferencia, imagen 256 con `INTER_AREA`, estado 8D como en el dataset,
 cuaternión normalizado, binarizador de la garra del puente (umbral −0,001; `--umbral-garra` para sensibilidad) y auto-stop 0,60 × 5. No
 guarda episodios: solo `intentos.csv`, `intentos.jsonl`, `resumen.json`, `evaluacion.json` (sha del mundo y de las posiciones, política,
-parámetros) y una imagen final por intento en `imagenes/` (**ignorada en git**: muestra la tijera escaneada, sin licencia confirmada).
+parámetros) y una imagen final por intento en `imagenes/` (**ignorada en git**: pesa y se regenera).
 
 Uso:
 
@@ -88,9 +88,8 @@ paso de entrenamiento con 9D da pérdida finita.
 docker exec -w /ros visuomotor_ros2 python3 -m pytest tests/test_cierre_garra_sintetico.py -q
 ```
 
-**Hallazgo (para decidir el usuario):** la garra se cierra cuando la acción baja de −0,001, el 10 % de su recorrido (0 … −0,01). Con la
-normalización min_max, ±0,2 de ruido normalizado son ±0,001 crudos: un modelo ruidoso puede cerrar antes de llegar. No se cambió
-(`xarm5_real_params.yaml` está prohibido); el evaluador mide la sensibilidad con `--umbral-garra -0.005`.
+**Hallazgo:** la garra se cerraba cuando la acción bajaba de −0,001, el 10 % de su recorrido (0 … −0,01). Con la normalización min_max, ±0,2 de ruido normalizado son
+±0,001 crudos: un modelo ruidoso podía cerrar antes de llegar. **Resuelto el 2026-12-31** (`../2026-12-31_umbral_garra/`): cierra al 50 % y reabre por debajo del 10 %.
 
 **Comando de entrenamiento propuesto** (cuando existan las demos):
 

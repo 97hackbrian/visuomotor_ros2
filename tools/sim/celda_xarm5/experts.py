@@ -12,27 +12,46 @@ import math
 import numpy as np
 
 DT, V, W = 0.05, 0.15, 1.0                                                 # 20 Hz y los límites del puente (m/s, rad/s)
+TOOL_MAX = 0.170                                                           # lo menos profundo que puede tomar, si inclinada la brida quedaría por debajo de su mínimo
+INCLINADA = 0.6                                                            # rad: desde aquí la garra llega de costado (rociador) y el embudo es otro
 YAW_MAX = 3.08                                                             # giro de la muñeca que deja el puente (±177°)
-TOOL, Z_MIN, HOVER = 0.175, 0.205, 0.115                                    # brida a punto de sujeción, brida más baja, altura de espera del PID
+TOOL, CLEAR, HOVER = 0.162, 0.185, 0.115                                    # brida a punto de sujeción (centro de la cara plana de los dedos: 141 a 179 mm), brida más
+#                                                                             baja SOBRE LA MESA (puntas cerradas a 5-8 mm de ella; manda en las acostadas) y altura de
+#                                                                             espera del PID. Con 0,175 los dedos tomaban con la punta y el cuello del recolector se escurría
+MESA = 0.020                                                               # superficie de la mesa baja en link_base; elevada, 0,124
 CAM, A = np.array([0.1106, 0.0, -0.0167]), math.radians(18.0)              # sensor de color en la brida (cell_params.yaml)
 SHOULDER_Z, WRIST, SOFT_REACH = 0.267, (-0.076, 0.097), 0.52               # hombro, muñeca vista desde la brida y extensión cómoda (codo recto: 0,64)
 FX, FY, CX, CY = 606.76, 606.48, 321.99, 254.72
 
 
-def make_goal(p, close_rad, yaw_now=0.0, axis=None):
-    """Pose de la brida para cerrar en ``p``.
+def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None):
+    """Pose de la brida para cerrar en ``p``. ``mesa``: altura de la superficie en link_base (con la mesa elevada hay que darla: si no, las puntas chocan con ella al cerrar).
 
     ``axis``: eje de la parte que se toma (vector en link_base), hacia las hojas. La garra es simétrica, pero la cámara no: las hojas quedan siempre adelante (arriba en la
     imagen), como en las demostraciones reales, aunque la muñeca tenga que girar más (usuario, 2026-12-30). Sin ``axis``, el giro más corto.
     Si la parte está parada (el tubo del mango del rociador), la garra llega perpendicular a ella y no desde arriba. El xArm5 solo se inclina en su propio plano, así que
-    la inclinación sale de ahí y los dedos se alinean con el giro de la última junta."""
-    if axis is None or abs(axis[2]) < 0.17:                                # acostada (menos de 10°): garra vertical
+    la inclinación sale de ahí y los dedos se alinean con el giro de la última junta.
+    ``mira``: hacia dónde tiene que mirar la cámara al cerrar (hacia adentro de la boca del recolector). La garra llega en esa dirección, y así la cámara termina siempre en el
+    mismo ángulo respecto de la herramienta (usuario, 2026-12-31). La brida no baja de ``mesa + CLEAR``: si hace falta, toma menos profundo y después se inclina
+    menos. Tampoco puede alinear lo que se sale del plano del brazo. ``desvio`` dice cuánto falta, y el sorteo solo deja poses en que es poco."""
+    if mira is not None:
+        phi = math.atan2(p[1], p[0])
+        er, el = np.array([math.cos(phi), math.sin(phi), 0.0]), np.array([-math.sin(phi), math.cos(phi), 0.0])
+        t, up = math.atan2(float(np.dot(mira, er)), -float(mira[2])), mesa + CLEAR - p[2]
+        deep = min(max(up / math.cos(t), TOOL), TOOL_MAX)
+        if deep * math.cos(t) < up:
+            t = math.copysign(math.acos(min(up / deep, 1.0)), t)
+        a, u = math.sin(t) * er - np.array([0, 0, math.cos(t)]), math.cos(t) * er + np.array([0, 0, math.sin(t)])
+        yaw = phi + math.atan2(float(np.dot(axis, el)), float(np.dot(axis, u)))                                      # la jaula, del lado de la cámara
+        yaw = min(max((yaw + math.pi) % (2 * math.pi) - math.pi, -YAW_MAX), YAW_MAX)
+        return np.array([*(np.asarray(p, float) - deep * a), t, yaw])
+    if axis is None or abs(axis[2]) < 0.5:                                 # acostada (menos de 30°): garra vertical
         if axis is None:
             yaw = close_rad - math.pi / 2
             yaw -= math.pi * round((yaw - yaw_now) / math.pi)
         else:
             yaw = min(max(math.atan2(axis[1], axis[0]), -YAW_MAX), YAW_MAX)
-        return np.array([p[0], p[1], max(p[2] + TOOL, Z_MIN), 0.0, yaw])
+        return np.array([p[0], p[1], max(p[2] + TOOL, mesa + CLEAR), 0.0, yaw])
     phi = math.atan2(p[1], p[0])
     er, el, k = np.array([math.cos(phi), math.sin(phi), 0.0]), np.array([-math.sin(phi), math.cos(phi), 0.0]), np.asarray(axis, float) * math.copysign(1.0, axis[2])
     t = math.atan2(k[2], float(k @ er))
@@ -43,10 +62,21 @@ def make_goal(p, close_rad, yaw_now=0.0, axis=None):
     return np.array([*(np.asarray(p, float) - TOOL * a), t, yaw])
 
 
+def mira_de(quat):
+    """Hacia dónde tiene que mirar la cámara, del cuaternión (x, y, z, w) de su marco de sujeción: contra su eje z, que es hacia donde se retira la garra."""
+    x, y, z, w = quat
+    return -np.array([2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)])
+
+
 def retreat(goal):
     """Hacia dónde se retira la garra desde ``goal`` (vector unitario): arriba si es vertical."""
     r = max(math.hypot(goal[0], goal[1]), 1e-9)
     return np.array([-math.sin(goal[3]) * goal[0] / r, -math.sin(goal[3]) * goal[1] / r, math.cos(goal[3])])
+
+
+def desvio(goal, mira):
+    """Grados entre hacia dónde queda mirando la garra en ``goal`` y hacia dónde tendría que mirar (``mira``)."""
+    return math.degrees(math.acos(min(max(-float(retreat(goal) @ np.asarray(mira, float)) / float(np.linalg.norm(mira)), -1.0), 1.0)))
 
 
 def view(q, p):
@@ -129,16 +159,18 @@ class Campo:
         e = goal[:3] - q[:3] + h * out                                      # lo que falta para centrarse, y a qué distancia de la meta va
         side = np.linalg.norm(e)
         ref = max(side - 0.004, 0.0) / 0.6                                  # embudo: avanza a medida que se centra
-        if goal[3] < 0.17:
+        if goal[3] < INCLINADA:
             ref = min(ref, max(ceiling(q) - goal[2], 0.03))
         else:                                                               # inclinada, lo que retrocede la acerca a la base: lo que deje el codo
             ref = min(ref, next((x for x in np.arange(HOVER, 0.045, -0.005) if fold(goal + np.r_[x * out, 0, 0]) > 0.17), 0.045))
         d = e + (min(ref, h + 0.02) - h) * out
-        if goal[3] >= 0.17:                                                 # y no baja pegada a la base
+        if goal[3] >= INCLINADA:                                                 # y no baja pegada a la base
             d[:2] += 3.0 * max(min(0.26, fold(goal) + 0.5 * side) - fold(q), 0.0) * goal[:2] / max(math.hypot(goal[0], goal[1]), 1e-9)
         n = np.linalg.norm(d)
         v = d / max(n, 1e-9) * V * np.tanh(self.k * n / V)
-        far = np.clip(side / (0.30 if goal[3] < 0.17 else 0.16), 0, 1)      # inclinada, mira la herramienta hasta más cerca: si no, sale por abajo de la imagen
+        if goal[3] >= INCLINADA:                                                 # con el codo plegado las juntas van más rápido: a 2,6 rad/s la caja lo tomó por un choque (C31)
+            v = v * np.clip((fold(q) - 0.05) / 0.20, 0.4, 1.0)
+        far = np.clip(side / (0.30 if goal[3] < INCLINADA else 0.16), 0, 1)      # inclinada, mira la herramienta hasta más cerca: si no, sale por abajo de la imagen
         far = far * far * (3 - 2 * far)
         w = W * np.tanh(2.2 * np.array([far * self.tilt(q, p, math.atan2(q[1], q[0])) + (1 - far) * goal[3] - q[3], goal[4] - q[4]]) / W)
         self.vel += (np.r_[v, w] - self.vel) * (1 - math.exp(-DT / self.tau))

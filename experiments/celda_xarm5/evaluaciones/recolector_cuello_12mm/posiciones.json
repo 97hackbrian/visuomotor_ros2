@@ -1,0 +1,750 @@
+{
+ "formato": "posiciones_evaluacion_celda",
+ "version": 1,
+ "semilla": 20261230,
+ "semilla_ambiente_base": 700000,
+ "por_celda": 10,
+ "zona": {
+  "x_m": [
+   0.46,
+   0.66
+  ],
+  "y_m": [
+   -0.24,
+   0.24
+  ],
+  "giro_deg": 180
+ },
+ "escenarios": [
+  "mesa_real",
+  "exterior"
+ ],
+ "elevaciones_m": [
+  0.0,
+  0.104
+ ],
+ "creado_utc": "2026-12-31T04:18:00Z",
+ "nota": "Semillas de ambiente desde semilla_ambiente_base (las demostraciones usan 10000 + i y run_experts.py 5000 + i). Posiciones con su propio sorteo, no Halton.",
+ "intentos": [
+  {
+   "id": 80,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700080,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5102,
+     -0.0559
+    ],
+    "giro": -164.43,
+    "elevacion": 0.0,
+    "apoyo": 0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 81,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700081,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5609,
+     0.2037
+    ],
+    "giro": 28.48,
+    "elevacion": 0.0,
+    "apoyo": 4
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 82,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700082,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4648,
+     -0.2296
+    ],
+    "giro": -78.36,
+    "elevacion": 0.0,
+    "apoyo": 1
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 83,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700083,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.619,
+     -0.1077
+    ],
+    "giro": -148.47,
+    "elevacion": 0.0,
+    "apoyo": 2
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 84,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700084,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4878,
+     0.2203
+    ],
+    "giro": -66.04,
+    "elevacion": 0.0,
+    "apoyo": 6
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 85,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700085,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5186,
+     -0.0683
+    ],
+    "giro": 75.88,
+    "elevacion": 0.0,
+    "apoyo": 9
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 86,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700086,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6022,
+     -0.0806
+    ],
+    "giro": 96.16,
+    "elevacion": 0.0,
+    "apoyo": 8
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 87,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700087,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5839,
+     -0.0881
+    ],
+    "giro": 179.71,
+    "elevacion": 0.0,
+    "apoyo": 5
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 88,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700088,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5819,
+     0.0268
+    ],
+    "giro": -57.85,
+    "elevacion": 0.0,
+    "apoyo": 3
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 89,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700089,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5163,
+     -0.0382
+    ],
+    "giro": 64.97,
+    "elevacion": 0.0,
+    "apoyo": 7
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 90,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700090,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5808,
+     0.1822
+    ],
+    "giro": -9.83,
+    "elevacion": 0.104,
+    "apoyo": 1
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 91,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700091,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4859,
+     -0.0445
+    ],
+    "giro": 23.82,
+    "elevacion": 0.104,
+    "apoyo": 5
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 92,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700092,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6355,
+     -0.1623
+    ],
+    "giro": 40.16,
+    "elevacion": 0.104,
+    "apoyo": 4
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 93,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700093,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5403,
+     0.0914
+    ],
+    "giro": 46.35,
+    "elevacion": 0.104,
+    "apoyo": 8
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 94,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700094,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6245,
+     -0.1404
+    ],
+    "giro": -42.55,
+    "elevacion": 0.104,
+    "apoyo": 6
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 95,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700095,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.576,
+     0.0379
+    ],
+    "giro": 138.43,
+    "elevacion": 0.104,
+    "apoyo": 9
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 96,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700096,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5224,
+     -0.0626
+    ],
+    "giro": 163.48,
+    "elevacion": 0.104,
+    "apoyo": 7
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 97,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700097,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5951,
+     0.0693
+    ],
+    "giro": -91.9,
+    "elevacion": 0.104,
+    "apoyo": 2
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 98,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700098,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6544,
+     -0.0116
+    ],
+    "giro": -60.06,
+    "elevacion": 0.104,
+    "apoyo": 3
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 99,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700099,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.569,
+     -0.0374
+    ],
+    "giro": 49.33,
+    "elevacion": 0.104,
+    "apoyo": 0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 100,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700100,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5341,
+     -0.069
+    ],
+    "giro": -78.96,
+    "elevacion": 0.0,
+    "apoyo": 6
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 101,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700101,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5311,
+     0.0618
+    ],
+    "giro": -23.39,
+    "elevacion": 0.0,
+    "apoyo": 0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 102,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700102,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6233,
+     0.1072
+    ],
+    "giro": -21.87,
+    "elevacion": 0.0,
+    "apoyo": 8
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 103,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700103,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5632,
+     -0.046
+    ],
+    "giro": -63.96,
+    "elevacion": 0.0,
+    "apoyo": 4
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 104,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700104,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6527,
+     0.1273
+    ],
+    "giro": -0.4,
+    "elevacion": 0.0,
+    "apoyo": 5
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 105,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700105,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.464,
+     0.0048
+    ],
+    "giro": -120.77,
+    "elevacion": 0.0,
+    "apoyo": 1
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 106,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700106,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4733,
+     -0.1066
+    ],
+    "giro": 42.85,
+    "elevacion": 0.0,
+    "apoyo": 2
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 107,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700107,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5717,
+     -0.0209
+    ],
+    "giro": -3.76,
+    "elevacion": 0.0,
+    "apoyo": 9
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 108,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700108,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6264,
+     -0.225
+    ],
+    "giro": -7.8,
+    "elevacion": 0.0,
+    "apoyo": 7
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 109,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700109,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4642,
+     0.021
+    ],
+    "giro": 17.62,
+    "elevacion": 0.0,
+    "apoyo": 3
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 110,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700110,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4892,
+     0.0432
+    ],
+    "giro": 131.73,
+    "elevacion": 0.104,
+    "apoyo": 5
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 111,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700111,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6197,
+     -0.1434
+    ],
+    "giro": -61.27,
+    "elevacion": 0.104,
+    "apoyo": 1
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 112,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700112,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6336,
+     0.1455
+    ],
+    "giro": 69.62,
+    "elevacion": 0.104,
+    "apoyo": 8
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 113,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700113,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5247,
+     0.1299
+    ],
+    "giro": 150.42,
+    "elevacion": 0.104,
+    "apoyo": 2
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 114,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700114,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5312,
+     -0.0927
+    ],
+    "giro": 32.14,
+    "elevacion": 0.104,
+    "apoyo": 0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 115,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700115,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6037,
+     0.0918
+    ],
+    "giro": -143.85,
+    "elevacion": 0.104,
+    "apoyo": 7
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 116,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700116,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4858,
+     0.0493
+    ],
+    "giro": 49.48,
+    "elevacion": 0.104,
+    "apoyo": 3
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 117,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700117,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4834,
+     0.2326
+    ],
+    "giro": -87.24,
+    "elevacion": 0.104,
+    "apoyo": 4
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 118,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700118,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5289,
+     -0.0819
+    ],
+    "giro": -22.47,
+    "elevacion": 0.104,
+    "apoyo": 6
+   },
+   "resorteos": 3
+  },
+  {
+   "id": 119,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700119,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5642,
+     0.1739
+    ],
+    "giro": -86.97,
+    "elevacion": 0.104,
+    "apoyo": 9
+   },
+   "resorteos": 1
+  }
+ ]
+}
