@@ -131,3 +131,5 @@ el mismo para todos los modelos y se excluye de todos los pares.
   una corrida vieja con el mismo nombre, y se descartó.
 - **2026-12-31, 15:30: las definitivas pasan a ser `evaluacion_sim_v6` y `evaluacion_sim_v6_b`** (mismas semillas), con el mundo `05a29239f9eda66e`. El usuario eligió tomar la tijera de fruta 5 mm más
   abajo, y dos posiciones de la v5 (ids 51 y 57) quedaban en el borde del alcance del brazo. La v6_b es igual a la v5_b. Ningún modelo se evaluó con la v5.
+  **Techo del experto en la v6: 200 de 200** (`evaluaciones/experto_mundo_final/`): 40 de 40 con cada herramienta, por todas sus caras y posiciones de descanso; el brazo se mueve 0,32 mm como máximo al
+  cerrar.
