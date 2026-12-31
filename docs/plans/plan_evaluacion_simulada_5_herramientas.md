@@ -126,3 +126,6 @@ el mismo para todos los modelos y se excluye de todos los pares.
 
 - **2026-12-31, 15:15, también antes de grabar, de evaluar ningún modelo y de sortear la v5.** La tijera de fruta se toma por los dos mangos y se cierra con su bisagra al cerrar la garra (decisión del
   usuario); la de poda sigue por un solo mango. Medida nueva por intento: cuántos grados se cerró (`bisagra_deg`). La sujeción se juzga igual que en las demás.
+- **2026-12-31, 15:45: posiciones definitivas sorteadas,** `evaluacion_sim_v5` y `evaluacion_sim_v5_b` (el segundo juego, sin mirar), con el mundo `a449cfac7c7ef328`. Por herramienta, 40: 20 por cara en la
+  hoz y las dos tijeras, y 8 por posición de descanso en el recolector. Desde hoy el evaluador se niega a seguir una carpeta que empezó con otro mundo u otras posiciones: un «200 de 200» salió de
+  una corrida vieja con el mismo nombre, y se descartó.

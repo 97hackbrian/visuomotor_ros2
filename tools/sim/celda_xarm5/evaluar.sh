@@ -25,10 +25,13 @@ for f in "$HERE"/{evaluar_politica,celda_sesion,experts,simulated_bridge,virtual
          "$REPO"/deploy/jetson/config/jetson_policy_params.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
 docker exec -u 0 "$C" chown -R 1234:1234 /tmp/celda
 EV="$HOST_ISAAC/evaluaciones"; mkdir -p "$EV"; chmod 777 "$EV"
-run_isaac() {   # argumentos de evaluar_politica.py
+run_isaac() {   # argumentos de evaluar_politica.py; falla si el programa terminó con un error
+  local log; log="$(mktemp)"
   docker exec "$C" bash -c "cd /isaac-sim && export OMNI_KIT_ACCEPT_EULA=YES ROS_DISTRO=jazzy RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=88 \
     LD_LIBRARY_PATH=/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}; ./python.sh /tmp/celda/evaluar_politica.py $BOX_ISAAC/$WORLD $*" 2>&1 \
-    | grep --line-buffered -E "^(PREPARADAS|INTENTO|RESUMEN)|Traceback|^[A-Za-z]*(Error|Exception)\b|^  File " || true
+    | grep --line-buffered -E "^(PREPARADAS|INTENTO|RESUMEN)|Traceback|(^|stderr\]: )[A-Za-z]*(Error|Exception)\b|^  File " | tee "$log" || true
+  if grep -q Traceback "$log"; then rm -f "$log"; return 1; fi
+  rm -f "$log"
 }
 if [ "$MODE" = preparar ]; then
   [ -e "$REPO/$POS" ] && { echo "ya existe $POS: las posiciones de una evaluación no se reescriben"; exit 1; }
@@ -48,7 +51,10 @@ mkdir -p "$OUT" "$DST"; chmod 777 "$OUT"
 SERVER=""
 stop_server() { [ -z "$SERVER" ] || for k in $(seq 0 $((N - 1))); do docker exec "$R" pkill -f "politica_servidor.py .*--puerto $((PORT + k))" 2>/dev/null || true; done; }
 run_all() {   # los intentos, repartidos entre N simuladores
-  local k; for k in $(seq 0 $((N - 1))); do run_isaac evaluar "$BOX_ISAAC/evaluaciones/$NAME.posiciones.json" "$BOX_ISAAC/evaluaciones/$NAME" --instancia "$k" --de "$N" "$@" & done; wait
+  local k pids=() mal=0
+  for k in $(seq 0 $((N - 1))); do run_isaac evaluar "$BOX_ISAAC/evaluaciones/$NAME.posiciones.json" "$BOX_ISAAC/evaluaciones/$NAME" --instancia "$k" --de "$N" "$@" & pids+=($!); done
+  for k in "${pids[@]}"; do wait "$k" || mal=1; done
+  [ "$mal" = 0 ] || { echo "la evaluación terminó con un error: los resultados no valen"; exit 1; }
 }
 trap 'stop_server; cp -r "$OUT/." "$DST/" 2>/dev/null || true' EXIT
 case "$MODE" in

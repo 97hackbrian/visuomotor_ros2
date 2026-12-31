@@ -9,6 +9,7 @@ import argparse
 import json
 import math
 import sys
+import traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -118,5 +119,9 @@ try:
              "brazo_al_cerrar_mm": round(1000 * float(np.linalg.norm(b - b[0], axis=1).max()), 2), "subio_mm": round(1000 * float(c.sujecion()[0][2] - z0), 1), "fps": c.FPS}
         (out / "datos.json").write_text(json.dumps({**r, "pedido": q, "cuadros": log}, indent=1))
         print("VIDEO", out.name, json.dumps(r), f"{len(log)} cuadros", flush=True)
+except BaseException:
+    traceback.print_exc()                                                     # app.close() termina el proceso: sin esto, el error no se ve
+    sys.stderr.flush()
+    raise
 finally:
     c.app.close()

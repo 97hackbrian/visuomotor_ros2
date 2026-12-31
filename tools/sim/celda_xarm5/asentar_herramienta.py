@@ -11,6 +11,7 @@ import argparse
 import json
 import math
 import sys
+import traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -103,5 +104,9 @@ try:
         f["peso"] = round(f["veces"] / total, 4)
         print(f"APOYO {k}: rodado {f['rodado_deg']:6.1f}°, eje inclinado {f['inclinacion_deg']:4.1f}°, sujeción a {1000 * f['centro'][2]:.0f} mm de la mesa, ancho {1000 * f['ancho_m']:.0f} mm, peso {f['peso']:.2f}", flush=True)
     Path(a.out).write_text(json.dumps({"herramienta": a.herramienta, "cada_deg": a.cada, "apoyos": found}, indent=1))
+except BaseException:
+    traceback.print_exc()                                                     # app.close() termina el proceso: sin esto, el error no se ve
+    sys.stderr.flush()
+    raise
 finally:
     c.app.close()

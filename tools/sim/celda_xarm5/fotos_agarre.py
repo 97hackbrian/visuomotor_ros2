@@ -8,6 +8,7 @@ Las vistas de afuera muestran el acople del usuario: no se suben a git.
 import argparse
 import math
 import sys
+import traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -109,5 +110,9 @@ try:
         for k in range(30):
             c.orden(base + np.array([0, 0, 0.04 * min(1.0, (k + 1) / 24), 0, 0]), True)
         print("FOTO", tool, "llegó" if ready else "NO llegó", f"error {int(c.BOX.err)}, corrida {off:.1f} mm, apertura {opening:.5f}, empujada {moved:.1f} mm, subió {1000 * (c.sujecion()[0][2] - z0):.0f} mm", flush=True)
+except BaseException:
+    traceback.print_exc()                                                     # app.close() termina el proceso: sin esto, el error no se ve
+    sys.stderr.flush()
+    raise
 finally:
     c.app.close()

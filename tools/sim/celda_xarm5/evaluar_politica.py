@@ -19,6 +19,7 @@ import json
 import math
 import socket
 import sys
+import traceback
 import time
 from pathlib import Path
 
@@ -271,10 +272,13 @@ def evaluar():
     while a.instancia and not csv_path.exists():                              # el encabezado lo escribe la primera instancia
         time.sleep(0.5)
     meta_path = salida / "evaluacion.json"
-    if not meta_path.exists():
-        import hashlib
-        meta_path.write_text(json.dumps({"mundo_sha256": hashlib.sha256(Path(a.world).read_bytes()).hexdigest(), "posiciones": a.posiciones,
-                                         "posiciones_sha256": hashlib.sha256(Path(a.posiciones).read_bytes()).hexdigest(), "politica": pol.info, "etiqueta": etiqueta,
+    import hashlib
+    huella = {k: hashlib.sha256(Path(f).read_bytes()).hexdigest() for k, f in (("mundo_sha256", a.world), ("posiciones_sha256", a.posiciones))}
+    if meta_path.exists():                                                    # solo se sigue lo que empezó con este mismo mundo y estas mismas posiciones
+        antes = json.loads(meta_path.read_text())
+        assert all(antes.get(k) == v for k, v in huella.items()), f"{salida}: esos intentos son de otro mundo o de otras posiciones; usa otro nombre"
+    else:
+        meta_path.write_text(json.dumps({**huella, "posiciones": a.posiciones, "politica": pol.info, "etiqueta": etiqueta,
                                          "parametros_evaluacion": EV, "auto_stop": {"umbral": JP["neural_auto_stop_threshold"], "paciencia": JP.get("neural_auto_stop_patience_steps")},
                                          "gripper": {"umbral": UMBRAL_GARRA, "umbral_del_puente": G_BR["gripper_close_threshold"], "histeresis": G_BR["gripper_hysteresis"]},
                                          "creado_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, indent=1, ensure_ascii=False, default=str))
@@ -308,5 +312,9 @@ def evaluar():
 
 try:
     preparar() if a.modo == "preparar" else evaluar()
+except BaseException:
+    traceback.print_exc()                                                     # app.close() termina el proceso: sin esto, el error no se ve
+    sys.stderr.flush()
+    raise
 finally:
     c.app.close()
