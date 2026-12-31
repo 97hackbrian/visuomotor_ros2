@@ -40,7 +40,10 @@ de las hojas en 20 fotos de la cara 2: la unión vieja queda a 2,4 mm del mejor 
 - **Hojas** (`hojas_tijera.py`): la profundidad casi no ve una chapa de 2 mm, y faltaban 5 mm de punta. Son dos placas curvas con bisel: la planta sale de una foto casi desde
   arriba, y la altura, de otras 50. No son planas: bajan de z = 11 mm junto al eje a 7 mm en la punta. Las puntas quedan a 0,5 mm de donde se triangularon aparte.
 - **Correa** (`correa_lazo.py`): una cinta cerrada de 2 × 11,4 mm con su lengüeta y su broche, ajustada a las fotos de una sola pasada (entre pasadas cambió de forma).
-- **Cuerpo y mangos:** los rehace la PC de escritorio con las siluetas, sobre la unión corregida.
+- **Mangos** (`mangos_tijera.py`): son canales en U recubiertas de plástico, redondas por fuera y con una ranura por dentro. Se ajustan como una sección suave que recorre una línea
+  suave: en cada borde de cada foto el rayo es tangente al mango, y eso da la sección. En 22 fotos que no se usaron, el error absoluto (mediana) baja de 0,85 y 0,95 mm (caras 1 y 2) a
+  0,48 y 0,60. **Tallar los mangos vóxel por vóxel con los votos de las fotos** (PC de escritorio) dejó escalones, grietas y un extremo con forma de bola: descartado.
+- **Chapas y resorte:** en curso en la PC de escritorio, sobre la unión corregida.
 
 ## El medidor de bordes tenía dos sesgos
 

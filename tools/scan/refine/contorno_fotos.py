@@ -79,15 +79,15 @@ def _una(s, p, fr, T_cam_tool, alcance, cada):
     ok &= (zp[:, af] - z[v, u, None] > 0.006).mean(1) > 0.9
     f0, f1 = np.take_along_axis(f, np.maximum(i - 1, 0)[:, None], 1)[:, 0], np.take_along_axis(f, i[:, None], 1)[:, 0]
     tc = t[np.maximum(i - 1, 0)] - 0.5 * f0 / np.maximum(f1 - f0, 1e-3)
-    return P[ok], N[ok], 1000 * ((tc - tm) * z[v, u] / k["fx"])[ok], np.full(ok.sum(), fr["i"]), verde[ok]
+    return P[ok], N[ok], 1000 * ((tc - tm) * z[v, u] / k["fx"])[ok], np.full(ok.sum(), fr["i"]), verde[ok], dentro[ok]
 
 
 def medir(mesh, vistas, T_tool_A, alcance=24, cada=3, hilos=4):
-    """``vistas``: [(Pasada, toma)]. -> dict con P, N (marco de la herramienta), mm, foto y verde (si por dentro es verde)."""
+    """``vistas``: [(Pasada, toma)]. -> dict con P, N (marco de la herramienta), mm, foto, verde (si por dentro es verde) y color (BGR, por dentro)."""
     s, tareas = escena(mesh), [(p, fr, np.linalg.inv(T_tool_A @ p.T_A @ np.array(fr["T_board_cam"]))) for p, fr in vistas]
     with ThreadPoolExecutor(hilos) as ex:
         L = [q for q in ex.map(lambda q: _una(s, *q, alcance, cada), tareas) if q is not None]
-    return dict(zip(("P", "N", "mm", "foto", "verde"), (np.concatenate(c) for c in zip(*L))))
+    return dict(zip(("P", "N", "mm", "foto", "verde", "color"), (np.concatenate(c) for c in zip(*L))))
 
 
 def campo(V, N, m, radio=0.006, minimo=12, suave=30.0, tope_mm=5.0):
