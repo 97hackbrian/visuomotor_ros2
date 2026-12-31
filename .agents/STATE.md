@@ -33,11 +33,11 @@
     confirmó que las puntas bajan) y la unión corregida de las dos caras; el escritorio talla cuerpo y mangos y junta todo. Al recibirla: medir por cara con `contorno_fotos.py`, lámina
     foto | antes | después al usuario, altura del punto de sujeción (`poner_sujecion.py`), `agregar_herramienta.sh`, rehacer el mundo, posiciones v5 y v5_b, 200 posiciones,
     `check_ros_flow.py`, `--ensayo`, paquete (nombre nuevo) y envío al escritorio.
-  - **Preguntado al usuario (13:35), sin respuesta aún:** si las dos tijeras también aparecen por las dos caras.
+  - **Las dos tijeras y la hoz aparecen por sus dos caras, mitad y mitad** (usuario, 2026-12-31). Poda: 40 de 40. Fruta: al llegar su modelo, `asentar_herramienta.py` y probar.
   - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
     Lo confirma el escritorio con otras 53 fotos (gana en 44). **Ni el splat ni TRELLIS lo mejoran: descartados** (`2026-12-31_splat_real/`, `2026-12-31_trellis_recolector/`).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - Reparto: la portátil, el mundo, el grabador y los push; el mundo de la portátil es `b36f5746246b7015` (provisorio, hasta que entre la tijera); el escritorio tiene el anterior (`496e…`) y recibe el final. CAD, fotos y renders en `misc/` y el mundo en
+  - Reparto: la portátil, el mundo, el grabador y los push; el mundo de la portátil es `504fdfc4e35c2634` (provisorio, hasta que entre la tijera); el escritorio tiene el anterior (`496e…`) y recibe el final. CAD, fotos y renders en `misc/` y el mundo en
     `isaac_worlds/`: nunca a git. Conocimiento 27.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.

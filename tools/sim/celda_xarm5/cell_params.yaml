@@ -43,6 +43,7 @@ celda:
   # usuario sobre cada modelo) vienen en su archivo; se copian junto al mundo con agregar_herramienta.sh. Cada demostración usa una y las demás esperan escondidas.
   # Masas estimadas, sin balanza: 240, 150, 180, 600 y 300 g.
   herramientas:
+    # Las dos tijeras y la hoz se dejan sobre cualquiera de sus dos caras: aparecen mitad y mitad (usuario, 2026-12-31; apoyos.json, asentar_herramienta.py).
     - {nombre: tijera_poda, usd: celda_xarm5/herramientas/tijera_poda/herramienta.usda, posicion_xy_m: [0.60, 0.05], giro_deg: 180.0, friccion: 0.9}
     - {nombre: tijera_fruta, usd: celda_xarm5/herramientas/tijera_fruta/herramienta.usda, posicion_xy_m: [0.60, 0.05], giro_deg: 180.0, friccion: 0.9}
     # Se toma con la boca hacia la cámara, a la vista, y la cámara termina siempre en el mismo ángulo respecto de ella (usuario, 2026-12-31). Rueda, así que descansa inclinado; solo
@@ -55,7 +56,6 @@ celda:
     # plano: el mango tiene que mirar al robot, derecho hacia él para que la garra llegue de frente y no en diagonal (usuario; 5 grados de variación, lo que cambia al ponerlo a mano), y
     # quedar a 43 cm o más de la base (más cerca, el codo se pliega de más: ensayo_numerico.py --alto 0.2043 0.3083 --inclinado 19.5).
     - {nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 180.0, friccion: 0.9, giro_robot_deg: [180, 5], x_min_m: 0.52}
-    # Es igual por los dos lados y se deja sobre cualquiera: aparece mitad y mitad por cada cara (usuario, 2026-12-31; apoyos.json, asentar_herramienta.py).
     - {nombre: hoz, usd: celda_xarm5/herramientas/hoz/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 0.0, friccion: 0.9}
   luz: {temperatura_k: 6900, ambiente_intensidad: 170, techo_intensidad: 4300, techo_z_m: 2.7, tubos_xy_m: [[0.2, 0.9], [0.2, -0.9], [2.0, 0.9], [2.0, -0.9]]}
   tiempo: {fisica_hz: 120, imagenes_hz: 30}   # 30 imágenes/s como la D435i real; 4 pasos de física por imagen

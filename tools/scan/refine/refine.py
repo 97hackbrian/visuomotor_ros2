@@ -703,6 +703,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--pasadas", nargs="*", default=None, help="carpetas de pasada (por defecto, las de union.json o, si no hay, todas las de tool_dir)")
     ap.add_argument("--malla", default=None, help="forma ya hecha (caras.py, casco.py), en el tablero de la primera pasada: no se funde ni se talla")
+    ap.add_argument("--malla-choque", default=None, help="otra forma para el choque, en el mismo marco que --malla: p. ej. sin la correa, que es blanda y no sostiene la herramienta")
     ap.add_argument("--solo-forma", nargs="*", default=[], help="pasadas que no dan color (p. ej. con talco)")
     ap.add_argument("--espesor-pieza-mm", type=float, default=None, help="calibre de la pieza (por defecto, el de meta.json)")
     ap.add_argument("--margen-pieza-mm", type=float, default=1.0,
@@ -839,6 +840,9 @@ def main():
     rep["cotas_mm"] = cotas(P)
     rep["calibre_mm"] = meta0.get("cotas_mm", {})
     o3d.io.write_triangle_mesh(str(out / "malla.ply"), mesh)
+    if a.malla_choque:
+        o3d.io.write_triangle_mesh(str(out / "malla_choque.ply"), o3d.io.read_triangle_mesh(a.malla_choque).transform(T_tool_A))
+        rep["malla_choque"] = a.malla_choque
     json.dump({"T_herramienta_tableroA": T_tool_A.tolist(), **{f"T_tableroA_{p.d.name}": p.T_A.tolist() for p in pasadas}},
               open(out / "marcos.json", "w"), indent=1)
 

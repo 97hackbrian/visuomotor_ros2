@@ -166,7 +166,8 @@ def rehacer(carpeta, tol_mm=4.0, tol_agarre_mm=0.6, maximo=120, caras=16000, pro
     carpeta = Path(carpeta)
     rep = json.loads((carpeta / "refinado.json").read_text())
     g = rep.get("punto_de_sujecion")
-    m = o3d.io.read_triangle_mesh(str(carpeta / "malla.ply"))
+    propia = carpeta / "malla_choque.ply"                                    # refine.py --malla-choque: lo blando (una correa) no choca
+    m = o3d.io.read_triangle_mesh(str(propia if propia.exists() else carpeta / "malla.ply"))
     if len(m.triangles) > caras:
         m = m.simplify_quadric_decimation(caras)
     base = rep["fisica"].get("base_plana_mm", 0) if base_plana_mm is None else base_plana_mm

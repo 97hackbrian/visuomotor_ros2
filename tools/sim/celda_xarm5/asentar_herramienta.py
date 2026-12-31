@@ -2,8 +2,8 @@
 """Suelta sobre la mesa una herramienta que rueda, desde muchos giros, y anota dónde descansa según la física del mundo: las posiciones que sortean las demostraciones.
 
     ./python.sh asentar_herramienta.py MUNDO.usda recolector apoyos.json [--cada 15]      # dentro de Isaac, sin ROS
-El recolector es casi un cilindro y no se queda en la posición en que se escaneó, con soportes (usuario, 2026-12-31): tiene que aparecer rodado al azar. La hoz se deja
-sobre cualquiera de sus dos caras: tiene que aparecer por las dos. La salida va junto al modelo (``datasets/scans/<…>/apoyos.json``); ``agregar_herramienta.sh`` la copia al
+El recolector es casi un cilindro y no se queda en la posición en que se escaneó, con soportes (usuario, 2026-12-31): tiene que aparecer rodado al azar. La hoz y las
+tijeras se dejan sobre cualquiera de sus dos caras: tienen que aparecer por las dos. La salida va junto al modelo (``datasets/scans/<…>/apoyos.json``); ``agregar_herramienta.sh`` la copia al
 mundo y ``environment_node.py`` la usa. ``peso``: parte de los giros iniciales que terminan ahí. En el marco de la herramienta sin rodar: ``centro`` (punto de sujeción sobre
 la mesa), ``eje`` y ``cierre_deg``; pegado a ella: ``cuat`` (cierre horizontal).
 """

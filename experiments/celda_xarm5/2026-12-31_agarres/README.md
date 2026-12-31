@@ -167,7 +167,7 @@ al modelo proyectando el píxel con la cámara de esa vista sobre el plano medio
 rociador, 0,2. La garra no toca el cabezal ni la botella: 27 mm libres al llegar abierta y 6 al cerrar. El codo se pliega menos, y la cámara de la muñeca ve el cabezal entero al terminar. La primera marca, 56 mm
 más arriba y con la garra a 30,7°, también cabía.
 
-## 10. El rociador con el modelo final y la hoz por sus dos caras (2026-12-31)
+## 10. El rociador con el modelo final, y la hoz y las tijeras por sus dos caras (2026-12-31)
 
 El usuario preguntó si la hoz aparecería por las dos caras. No: salía siempre por la que se escaneó arriba. `asentar_herramienta.py` la soltó desde 24 giros y descansa de dos maneras, una por
 cara (54 % y 46 % de las veces); ahora sale mitad y mitad, con `apoyos.json`, igual que el recolector rodado. Las hojas quedan adelante en las dos, y la punta cae a un lado o al otro.
@@ -177,6 +177,10 @@ cara (54 % y 46 % de las veces); ahora sale mitad y mitad, con `apoyos.json`, ig
 | rociador, modelo `refinado_v3` | 40 de 40 | 0,06 mm | 0,3 mm |
 | hoz, cara de siempre arriba | 21 de 21 | 0,33 mm | 0,4 mm |
 | hoz, la otra cara arriba | 17 de 17 | 0,33 mm | 0,4 mm |
+| tijera de poda, cara de siempre arriba (`../evaluaciones/tijera_poda_dos_caras/`) | 19 de 19 | 0,24 mm | 1,9 mm |
+| tijera de poda, la otra cara arriba | 21 de 21 | 0,24 mm | 2,4 mm |
+
+**Las dos tijeras también** (el usuario dijo que sí a la propuesta). La de poda descansa en 24 de 24 caídas sobre una cara o la otra; la de fruta se prueba con su modelo final.
 
 Dos posiciones de la hoz no contaron: se habían sorteado para la cara de siempre, y dada vuelta colgaba 126 y 143 mm fuera de la mesa. El sorteo definitivo ya revisa el borde con la cara que toca.
 
