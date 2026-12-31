@@ -21,6 +21,7 @@ ap.add_argument("poses", type=Path)
 ap.add_argument("out", type=Path)
 ap.add_argument("--solo", default="")
 ap.add_argument("--semillas", default="0:60")
+ap.add_argument("--ambientes", default="", help="solo estos: mesa_real,sol,hojas,sol_bajo,nublado,sola")
 ap.add_argument("--foto", type=float, nargs=3, default=[1792, 4000, 2773], help="ancho, alto y distancia focal de la foto, en píxeles")
 ap.add_argument("--alto", type=int, default=1500)
 ap.add_argument("--instancia", type=int, default=0)
@@ -35,7 +36,7 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 import omni.replicator.core as rep  # noqa: E402
 import omni.usd  # noqa: E402
-from pxr import Gf, Sdf, Usd, UsdGeom  # noqa: E402
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux  # noqa: E402
 
 G, stage = c.G, omni.usd.get_context().get_stage()
 W, H = int(round(a.alto * a.foto[0] / a.foto[1] / 8)) * 8, a.alto
@@ -144,18 +145,19 @@ try:
         R = np.stack([x, np.cross(z, x), z])                                    # herramienta -> mundo
         Q = V @ R.T
         c.CAM.grabar = None
-        for amb, q in [*ambientes.items(), ("sola", None)]:
-            if q:
-                c.colocar_brazo(c.bridge.home)
-                c.pedir_ambiente({"semilla": q["semilla"], "escenario": q["escenario"], "nivel": q.get("nivel"), "herramienta": tool, "xy": CENTRO.tolist(), "giro": 180.0, "elevacion": 0.0})
-            else:                                                             # sola: sin mesa ni robot, luz pareja
+        for amb, q in [x for x in [*ambientes.items(), ("sola", None)] if not a.ambientes or x[0] in a.ambientes.split(",")]:
+            pide = q or ambientes["mesa_real"]
+            c.colocar_brazo(c.bridge.home)
+            c.pedir_ambiente({"semilla": pide["semilla"], "escenario": pide["escenario"], "nivel": pide.get("nivel"), "herramienta": tool, "xy": CENTRO.tolist(), "giro": 180.0, "elevacion": 0.0})
+            if not q:                                                         # sola: sin mesa ni robot, luz pareja
                 with Usd.EditContext(stage, stage.GetSessionLayer()):
-                    for p in stage.GetPrimAtPath("/World").GetChildren():
-                        if p.GetName() not in ("Herramientas", "Luces", "Materiales", "CamarasFotos", "Control") and p.IsA(UsdGeom.Imageable):
-                            UsdGeom.Imageable(p).MakeInvisible()
-                    for p in stage.GetPrimAtPath("/World/Luces").GetChildren():
-                        if p.GetName() != "ambiente":
-                            UsdGeom.Imageable(p).MakeInvisible()
+                    antes = []
+                    for p in stage.Traverse():                                # todo lo que se ve o alumbra, menos la herramienta y el cielo
+                        s_ = str(p.GetPath())
+                        if (p.IsA(UsdGeom.Gprim) or p.HasAPI(UsdLux.LightAPI) or p.IsA(UsdGeom.PointInstancer)) and not s_.startswith((ruta, "/World/Luces/ambiente", "/World/CamarasFotos")):
+                            v = UsdGeom.Imageable(p).GetVisibilityAttr()
+                            antes.append((v, v.Get()))
+                            v.Set(UsdGeom.Tokens.invisible)
                     G["_pon"]("/World/Luces/ambiente", "inputs:texture:file", Sdf.AssetPath(""))
             e = c.AMB.ep
             base = [CENTRO[0] - (Q[:, 0].min() + Q[:, 0].max()) / 2, CENTRO[1] - (Q[:, 1].min() + Q[:, 1].max()) / 2, c.AMB.c["mesa_z"] + e.elevacion - Q[:, 2].min() + 0.0004]
@@ -173,10 +175,11 @@ try:
             im = blancos(np.asarray(an.get_data()), 1.0 if amb == "mesa_real" else (c.AMB.p["camara"]["fuerza_blancos"] if q else 0.0))
             cv2.imwrite(str(a.out / f"{tool}_{amb}.png"), im[:, :, ::-1])
             print("LAMINA", tool, amb, f"luz media {y:.3f}, arriba en el modelo {np.round(z, 2).tolist()}", flush=True)
+        if a.ambientes and "sola" not in a.ambientes.split(","):
+            continue
         with Usd.EditContext(stage, stage.GetSessionLayer()):                   # vuelve a mostrar lo que escondió
-            for p in [*stage.GetPrimAtPath("/World").GetChildren(), *stage.GetPrimAtPath("/World/Luces").GetChildren()]:
-                if p.IsA(UsdGeom.Imageable) and p.GetName() not in ("Herramientas",):
-                    UsdGeom.Imageable(p).MakeVisible()
+            for v, x in antes:
+                v.Set(x or UsdGeom.Tokens.inherited)
 except BaseException:
     traceback.print_exc()
     sys.stderr.flush()
