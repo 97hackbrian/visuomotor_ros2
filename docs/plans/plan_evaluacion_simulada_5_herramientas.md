@@ -110,3 +110,4 @@ el mismo para todos los modelos y se excluye de todos los pares.
   su modelo se rehízo (`refinado_v3`), con cinco posiciones de descanso boca arriba en vez de tres. Las posiciones vigentes son `evaluacion_sim_v4` y `evaluacion_sim_v4_b`: misma semilla y mismos
   ambientes; solo cambian 38 y 36 de las 40 del recolector. **Techo del experto: 200 de 200** (`experto_campo_v3`: 160 de 160 con las otras cuatro herramientas, cuyas posiciones y modelos no
   cambiaron; `experto_recolector_v4`: 40 de 40). La v3 usó el modelo viejo del recolector (39 de 40).
+  **El escritorio repitió las 200 de `evaluacion_sim_v4` con el mismo mundo: 200 de 200.** Los ids 25, 28 y 130, que fallaban en la v1, ya no fallan.

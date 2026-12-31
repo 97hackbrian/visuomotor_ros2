@@ -32,7 +32,7 @@
   - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
     Lo confirma el escritorio con otras 53 fotos (gana en 44). **Ni el splat ni TRELLIS lo mejoran: descartados** (`2026-12-31_splat_real/`, `2026-12-31_trellis_recolector/`).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - Reparto: la portátil, el mundo, el grabador y los push; el escritorio ya tiene el mundo `496e5627e00b4d1e` instalado (experto 40/40 en el recolector; corre las otras 160). CAD, fotos y renders en `misc/` y el mundo en
+  - Reparto: la portátil, el mundo, el grabador y los push; el escritorio ya corre el mundo `496e5627e00b4d1e` (experto 200/200, igual que aquí). CAD, fotos y renders en `misc/` y el mundo en
     `isaac_worlds/`: nunca a git. Conocimiento 27.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
