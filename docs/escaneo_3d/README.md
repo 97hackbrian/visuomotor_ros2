@@ -1,8 +1,14 @@
 # Escaneo 3D de las herramientas con la RealSense D435i
 
-Estado (2026-12-30): el programa de captura existe (`tools/scan/capture/`, sección 5) y está probado con datos sintéticos;
-falta probarlo con la cámara. Se empieza por la tijera de poda, la que ya se ensayó en simulación con las hojas reales. El refinado en el
-escritorio (sección 4) todavía se corre a mano. **Guía para quien escanea** (carta, con imágenes): `guia/guia_escaneo.tex`.
+Estado (2026-12-31): **hecho para las cinco herramientas**, todo en la portátil. Lo que se usó de verdad, con medidas y resultados, está en
+`experiments/escaneo_3d/2026-12-30_cinco_herramientas/` (y `2026-12-31_jaula_recolector/`). Las secciones 1 a 4 son el plan previo; esto es lo que cambió:
+
+- **La forma no sale de un solo método.** Tijeras y rociador, de la profundidad cara por cara (`caras.py`); la hoz, de dos láminas con el espesor del calibre (`lamina_mango.py`); el
+  recolector, de las siluetas (`casco.py`) y después como lámina con ventanas (`lamina_jaula.py`). `refine.py --malla` les pone textura, punto de sujeción y forma de choque.
+- **No hizo falta talco ni balanza** (masas estimadas), y el splat no se usa: no mejora la forma ni la textura (`2026-12-31_splat_real/`).
+- **La cámara se corrige en cada pasada** contra el tablero (`board_fit.py`: lente, y giro entre la cámara de color y la de profundidad).
+
+**Guía para quien escanea** (carta, con imágenes): `guia/guia_escaneo.tex`.
 
 ## 1. Idea
 

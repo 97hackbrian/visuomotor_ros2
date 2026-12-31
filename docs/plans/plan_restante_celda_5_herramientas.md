@@ -1,7 +1,7 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2026-12-30, 20:15. La celda simulada tiene las cinco herramientas reales y el grabador está ensayado (10 de 10 en el mundo definitivo; `check_ros_flow.py` 8/8 con las
-cinco). **Decisión del usuario: las tijeras se toman por un solo mango.** **El usuario todavía no autoriza grabar demostraciones expertas, ni de prueba, ni entrenar.**
+Estado al 2026-12-31, 05:15. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario: **experto 200 de 200** y prueba con ROS 63 de 63. El grabador y el
+evaluador están listos. **El usuario todavía no autoriza grabar demostraciones expertas, ni de prueba, ni entrenar.** En curso: TRELLIS en el escritorio (mejora opcional del recolector).
 
 ## A. En la PC de escritorio: hecho la noche del 2026-12-30, salvo el punto 5
 
@@ -9,8 +9,8 @@ Resultado en `experiments/celda_xarm5/2026-12-30_evaluador/`. Al revisarlo, la p
 de las demostraciones, y puso el recolector rodado al azar (`experiments/celda_xarm5/2026-12-31_agarres/`). **El mundo cambió: el escritorio tiene que recibirlo antes de grabar.**
 Ninguna de estas tareas graba demostraciones ni entrena:
 
-1. **Instalar el mundo nuevo y comprobarlo.** `git pull`, desempaquetar `celda_xarm5_2026-12-30.tar.gz` (`sha256sum -c SHA256SUMS`), sha256 del mundo `6d1a0200162f0145…`.
-   `check_ros_flow.py` con cada herramienta (8/8) y `ensayo_numerico.py` (acostadas `--alto 0.0285 0.0622 0.1373`; rociador `--alto 0.171 0.275 --inclinado 19.4 --x 0.44 0.62`).
+1. **Instalar el mundo nuevo y comprobarlo.** `git pull`, desempaquetar `celda_xarm5_2026-12-31.tar.gz` (`sha256sum -c SHA256SUMS`), sha256 del mundo `496e5627e00b4d1e…` (enviado el
+   2026-12-31 a las 05:00). `check_ros_flow.py` con cada herramienta (9/9) y `ensayo_numerico.py` (acostadas `--alto 0.0285 0.0622 0.1373`; rociador `--alto 0.171 0.275 --inclinado 19.4 --x 0.44 0.62`).
 2. **Evaluador de políticas en la celda** (`tools/sim/celda_xarm5/evaluar_politica.py`): es la pieza que falta entre entrenar y el paper. Dentro de Isaac, sin ROS, como
    `record_demos.py`, y con sus mismas funciones (puente simulado, caja de control, cámara, ambiente):
    - la política corre en otro proceso (`visuomotor_core`, con los pasos DDIM, la ejecución de 3 acciones y el auto-stop de la Jetson) y recibe imagen 256 × 256 y estado 8D;
@@ -22,7 +22,7 @@ Ninguna de estas tareas graba demostraciones ni entrena:
 4. **Revisar el entrenamiento para la tarea nueva.** Es la primera vez que la garra se cierra: comprobar en `zarr_dataset.py`, `train.py` y la normalización que `action[7]` (cerrar) y
    `action[8]` (término) se aprenden como dos cosas distintas, con el orden acercarse → cerrar → terminar. Pruebas con datos sintéticos. Dejar escrito el comando de entrenamiento y su
    duración estimada en la RTX 4090.
-5. Si sobra tiempo: **recolector por simetría** (cada mitad completa a la otra) para limpiar el interior de la jaula; hacen falta sus fotos (`recolector_crudo.tar`).
+5. Recolector por simetría: hecho en la portátil el 2026-12-31 (`experiments/escaneo_3d/2026-12-31_jaula_recolector/`).
 
 Los commits quedan locales y vuelven a la portátil por `git bundle`: los push salen solo de la portátil.
 

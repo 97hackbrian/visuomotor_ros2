@@ -1123,6 +1123,21 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - *croc:* fijar el relay en el emisor y en el receptor, recibir en una carpeta nueva y comprobar con
       `sha256sum -c`.
     - *Coordinación:* un mensaje de otra sesión no es la aprobación del usuario. Sus decisiones se citan textualmente.
+69. **La celda del xArm5 simulada con el control real (2026-12-29/30):**
+    - Una caja de control virtual dentro del USD habla el protocolo de UFACTORY: el driver y el puente del robot real funcionan sin cambios, y la prueba con ROS vale para los dos.
+    - Para grabar y evaluar se usan las mismas funciones sin ROS, con el tiempo simulado (615 demostraciones por hora en la portátil). Contra la cadena real: 0,3 mm de mediana.
+    - Pedir «la última imagen» perdía hasta 1 de cada 10 con el equipo cargado; una cola no pierde ninguna.
+70. **Un agarre se comprueba en las posiciones difíciles (2026-12-31):**
+    - La misma variante sujetó 3 de 3 de frente y 26 de 40 en las posiciones sorteadas. Se había dado por resuelta con las tres.
+    - La causa de muchos resbalones era la forma de choque inflada (hasta 11 mm), no la pose.
+    - Si un dedo bajaría sobre una parte de la herramienta, se puede respetar el punto y la garra abierta: bajar hasta quedar por encima, empezar a cerrar y terminar de bajar
+      (`experts.Cierre`), sin girar la muñeca mientras tanto (C24).
+71. **Reconstruir una pieza calada (2026-12-31):**
+    - El tallado que exige coincidencia de casi todas las fotos corta barras donde hay reflejos y deja astillas donde no se ve el fondo.
+    - Tratarla como lo que es (lámina de espesor constante, simétrica, con ventanas) y votar por fracción de fotos dio una pieza limpia con las mismas fotos: 91,6 % contra 90,8 %.
+    - El usuario tenía razón al dudar del escaneo. La primera comprobación (la posición del gancho) era correcta, pero no respondía a su duda.
+72. **Copias grandes al disco USB (2026-12-31):** si la velocidad cae a 0–2 MB/s, buscar otro proceso leyendo el disco (`lsof /mnt/wdc`). Era el indexador del administrador de archivos,
+    que sigue vivo al cerrar su ventana. La copia se compara archivo por archivo leyendo del disco (`tar -d` tras vaciar la caché) antes de borrar el original.
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:

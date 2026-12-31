@@ -13,7 +13,7 @@
 
 - **EN CURSO: la celda real clonada en Isaac Sim** (`docs/plans/plan_gemelo_digital_celda_xarm5.md`; uso: `tools/sim/celda_xarm5/README.md`).
   xArm5 + gripper AG1011 + D435i en el acople v2 de 18° + base Husky + mesa blanca, con el driver oficial (`robot_ip:=127.0.0.5`, caja de
-  control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,5 en el escritorio. `check_ros_flow.py` 8/8 en los dos.
+  control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,5 en el escritorio. `check_ros_flow.py` 9/9 con las cinco.
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
   - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): 50 % `mesa_real` (fiel a las fotos; usuario) y 50 % `exterior`, con la mesa baja o +10,4 cm.
   - **Escaneo de las 5 herramientas: HECHO** (2026-12-30): `experiments/escaneo_3d/2026-12-30_cinco_herramientas/`. Modelos en `datasets/scans/`: `tijera_poda/refinado_v9`,
@@ -32,12 +32,11 @@
   - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
     El splat no mejora ninguna (`2026-12-31_splat_real/`). **TRELLIS (usuario): en curso en el escritorio**; se acepta solo si supera a esta lámina.
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - Reparto: la portátil lleva el mundo de la celda, el grabador y los push a GitHub; el escritorio, el refinado del escaneo. CAD, fotos y renders en `misc/`
-    (privado, nunca a git). El mundo vive en `isaac_worlds/` (fuera de git). Respaldos: `/mnt/wdc/backup_bc/isaac_respaldos/`.
+  - Reparto: la portátil, el mundo, el grabador y los push; el escritorio, TRELLIS (tiene el mundo `496e5627e00b4d1e` desde las 05:00). CAD, fotos y renders en `misc/` y el mundo en
+    `isaac_worlds/`: nunca a git. Conocimiento 27.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
-  - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de
-    v7 la base ya logra 25/30 y DPPO no la mejora.
+  - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de v7 la base ya logra 25/30 y DPPO no la mejora.
   - `last/` con `rl_state.pt` está en los dos equipos: se puede reanudar cambiando `TRAIN_DEADLINE` e `ITERATIONS`.
   - Opción B (DPPO desde la base en la escena reconstruida): en pausa desde el 2026-12-29. **No borrar** `datasets/_tmp_v7_done_fixed_stride10.zarr` (acciones y estados de v7).
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
@@ -45,7 +44,7 @@
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
   RTF por instancia ~0,26 con N = 2–3 (gui/nativa ≈ fast/640×360: el render no es el cuello); N = 3 usa 14,9 GB.
   **Se reinició solo el 2026-12-17 20:48 bajo carga** (journal volátil: sin causa confirmada; CPU inestable, ver abajo).
-  Topes a mano (se pierden al reiniciar; `tools/sim/host_power_caps.sh`): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
+  Topes a mano (`tools/sim/host_power_caps.sh`; se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
   **Perfil de energía `power-saver` desde el 2026-12-17 20:32, deliberado** (inestabilidad; no cambiarlo): los núcleos van a
   ~1 GHz bajo carga y la celda del xArm5 corre a RTF 0,46–0,57 (1,3 en la portátil). Puerto 502 para la caja virtual en
   rootless: `/etc/sysctl.d/99-puerto-502.conf` (`ip_unprivileged_port_start=502`, puesto por el usuario el 2026-12-29).

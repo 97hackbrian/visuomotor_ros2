@@ -80,7 +80,7 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo_numerico.py --alto 0.282 0.386
 ```
 
-5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta rociador --giro 150` (con `run_cell.sh` abierto). Debe dar 8/8.
+5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta rociador --giro 150` (con `run_cell.sh` abierto). Debe dar 9/9.
 
 **El punto de sujeción** se marca con dos clics sobre el modelo: `tools/scan/capture/run_capture.sh agarre <carpeta>`. También se puede escribir con
 `tools/scan/refine/poner_sujecion.py <carpeta> --centro x y z --cierre-deg 90`. Su marco tiene x = cierre de los dedos, y = hacia las hojas, z = hacia donde se retira la garra.
@@ -150,7 +150,7 @@ tar xzf celda_xarm5_<fecha>.tar.gz -C $W && (cd $W && sha256sum -c SHA256SUMS)
 ```
 
 3. Crear los dos contenedores, Isaac Sim (`docker/isaac/README.md`) y ROS 2 con el driver (`docker/README.md`), y compilar el repo.
-4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 7/7 (8/8 con `--semilla`).
+4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 8/8 (9/9 con `--semilla`).
 
 Con eso se usa el mundo. Para **rehacerlo** con los programas hace falta además el mundo anterior, de donde salen la base Husky y el suelo (`robo_imitate/xarm_bringup/isaac/new_world_3.usda` y lo que usa, 255 MB).
 
