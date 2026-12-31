@@ -367,7 +367,10 @@ def centro_de_masa(mesh, pitch=0.001):
 # ---------------------------------------------------------------------------------------------------------------- textura
 
 
-def textura(mesh, views, T_tool_A, size, max_views):
+def textura(mesh, views, T_tool_A, size, max_views, detalle_m=0.002, cajas=(), juntas=()):
+    """UV y textura. El color parejo es el promedio de las fotos (sin costuras ni brillos de una sola); el detalle más fino que ``detalle_m`` sale de una foto por zona.
+    ``cajas``: [(pasada, mínimo, máximo)]: dentro de esa caja (m) solo pintan las fotos de esa pasada; para una parte que se movió entre las dos caras.
+    ``juntas``: [(mínimo, máximo)]: el detalle de toda esa caja sale de la misma foto (una pantalla de vidrio refleja distinto en cada una)."""
     import xatlas
     V = np.asarray(mesh.vertices).astype(np.float32)
     F = np.asarray(mesh.triangles).astype(np.uint32)
@@ -444,28 +447,64 @@ def textura(mesh, views, T_tool_A, size, max_views):
     scene.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(mesh))
     Xg = torch.tensor(X, dtype=torch.float32, device=DEV)
     Ng = torch.tensor(n, dtype=torch.float32, device=DEV)
-    acc = torch.zeros(len(X), 3, device=DEV)
-    wsum = torch.zeros(len(X), device=DEV)
     cvw = [(p, fr) for p, fr in views if not p.solo_forma]
     zona = np.zeros(len(X), bool)                                 # a menos de 14 mm de la placa de la pieza de unión: ahí hay cinta, masilla o su marca
     for p in {id(p): p for p, _ in cvw}.values():
         for T, _, _ in p.markers.values() if p.contorno_pieza else ():
             zona |= in_box(X, plate_box(T_tool_A @ p.T_A @ T, 47.0, 0.004, 0.014))
     zona_t = torch.tensor(zona, device=DEV)
-    for p, fr in cvw[:: max(1, len(cvw) // max_views)]:
+    solo_en = [(nombre, torch.tensor(((X > lo) & (X < hi)).all(1), device=DEV)) for nombre, lo, hi in cajas]
+
+    def preparar(q):
+        """Lo que se calcula en el procesador para una foto: qué toca cada píxel, el color parejo (sin detalle), el detalle fino y qué tan nítida es."""
+        p, fr = q
         T_cam_tool = np.linalg.inv(T_tool_A @ p.T_A @ np.array(fr["T_board_cam"]))
-        Kd = K_of(p.Kd)
-        rays = o3d.t.geometry.RaycastingScene.create_rays_pinhole(o3d.core.Tensor(Kd), o3d.core.Tensor(T_cam_tool),
-                                                                   p.Kd["w"], p.Kd["h"])
+        rays = o3d.t.geometry.RaycastingScene.create_rays_pinhole(o3d.core.Tensor(K_of(p.Kd)), o3d.core.Tensor(T_cam_tool), p.Kd["w"], p.Kd["h"])
         th = scene.cast_rays(rays)["t_hit"].numpy()
         r = rays.numpy()
-        hit = r[..., :3] + np.where(np.isfinite(th), th, 0)[..., None] * r[..., 3:]              # punto tocado (marco de la herramienta)
+        toca = np.isfinite(th)
+        hit = r[..., :3] + np.where(toca, th, 0)[..., None] * r[..., 3:]                          # punto tocado (marco de la herramienta)
         zc = hit @ T_cam_tool[2, :3] + T_cam_tool[2, 3]             # su profundidad en la cámara
-        zf = np.where(np.isfinite(th), zc, 10.0).astype(np.float32)
+        zf = np.where(toca, zc, 10.0).astype(np.float32)
         k5 = np.ones((5, 5), np.uint8)                            # bordes de la silueta y saltos de profundidad: fuera
         edge = (cv2.dilate(zf, k5) - cv2.erode(zf, k5)) > 0.002   # (una pose 0,3 mm corrida toma ahí el fondo)
-        zbuf = torch.tensor(np.where(np.isfinite(th) & ~edge, zc, np.inf), dtype=torch.float32, device=DEV)
-        T = torch.tensor(T_cam_tool, dtype=torch.float32, device=DEV)
+        Kc, valido = p.Kc, p.color_valido(fr["i"])
+        rgb = cv2.cvtColor(p.color(fr["i"]), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+        m = cv2.resize((toca & ~edge).astype(np.float32), (Kc["w"], Kc["h"]), interpolation=cv2.INTER_NEAREST) * valido
+        lado = max(3, int(6 * detalle_m * Kc["fx"] / float(np.median(zc[toca])))) if toca.any() else 3                      # tres cajas de medio lado hacen una gaussiana de ese ancho
+        peso, parejo = m, rgb * m[..., None]
+        for _ in range(3):                                        # tres promedios en caja: casi una gaussiana, y mucho más rápido
+            peso, parejo = cv2.blur(peso, (lado // 2 | 1,) * 2), cv2.blur(parejo, (lado // 2 | 1,) * 2)
+        parejo = np.where(peso[..., None] > 0.02, parejo / np.maximum(peso, 1e-3)[..., None], rgb)                          # solo con píxeles de la herramienta: el fondo no se cuela
+        gris = cv2.Laplacian(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), cv2.CV_32F)[cv2.erode(m, np.ones((7, 7), np.uint8)) > 0]
+        v2 = p.color_valido(fr["i"], pieza=True) if zona.any() else np.ones(rgb.shape[:2], np.float32)
+        return p, T_cam_tool, np.where(toca & ~edge, zc, np.inf).astype(np.float32), np.dstack([parejo, rgb - parejo, valido, v2]), float(gris.std()) if gris.size > 500 else 0.0
+
+    def alinear(foto, u, v, ref):
+        """Cuánto está corrida la foto respecto de ``ref`` (el color de cada texel, promedio de todas): flujo óptico suave, solo donde hay dibujo. Sin esto, una letra salía repetida."""
+        h, w = foto.shape[:2]
+        i = torch.round(v).long().clamp(0, h - 1) * w + torch.round(u).long().clamp(0, w - 1)
+        suma, n_ = torch.zeros(h * w, device=DEV).index_add_(0, i, ref.mean(1)), torch.zeros(h * w, device=DEV).index_add_(0, i, torch.ones(len(i), device=DEV))
+        a = (suma / n_.clamp(min=1)).reshape(h, w).cpu().numpy()
+        m = cv2.erode(cv2.morphologyEx((n_ > 0).reshape(h, w).cpu().numpy().astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)), np.ones((5, 5), np.uint8)).astype(np.float32)
+        def dibujo(x):                                            # sin el nivel ni la luz de cada foto
+            base = cv2.GaussianBlur(x * m, (0, 0), 12) / np.maximum(cv2.GaussianBlur(m, (0, 0), 12), 1e-3)
+            return (x - base) * m
+        a, b = dibujo(a), dibujo(foto.mean(-1))
+        k = 40.0 / max(float(np.std(a[m > 0])), 1e-3) if m.any() else 0.0
+        a8, b8 = [np.clip(128 + x * k, 0, 255).astype(np.uint8) for x in (a, b)]
+        flujo = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM).calc(a8, b8, None)
+        g = lambda x: cv2.Sobel(x, cv2.CV_32F, 1, 0) ** 2 + cv2.Sobel(x, cv2.CV_32F, 0, 1) ** 2  # noqa: E731
+        e = np.minimum(cv2.GaussianBlur(g(a8), (0, 0), 4), cv2.GaussianBlur(g(b8), (0, 0), 4))
+        q = (e / (e + 400.0) * m * (np.abs(flujo).max(-1) < 16)).astype(np.float32)
+        den = cv2.GaussianBlur(q, (0, 0), 20)
+        f = cv2.GaussianBlur(flujo * q[..., None], (0, 0), 20) / (den + 0.03)[..., None]
+        grid = torch.stack([u / (w - 1) * 2 - 1, v / (h - 1) * 2 - 1], -1)[None, None]
+        return torch.nn.functional.grid_sample(torch.tensor(f, device=DEV).permute(2, 0, 1)[None], grid, align_corners=True)[0, :, 0].T, float(np.percentile(np.abs(f).max(-1)[q > 0.3], 90)) if (q > 0.3).any() else 0.0
+
+    def mirar(p, T_cam_tool, zbuf, img, nitida, ref=None):
+        """Esa foto vista desde cada texel: cuáles la ven bien, con qué coseno y a qué distancia, y los dos colores. Con ``ref``, antes se alinea con ese color."""
+        zbuf, T = torch.tensor(zbuf, device=DEV), torch.tensor(T_cam_tool, dtype=torch.float32, device=DEV)
         Pc = Xg @ T[:3, :3].T + T[:3, 3]
         z = Pc[:, 2]
         Kc = p.Kc
@@ -479,16 +518,76 @@ def textura(mesh, views, T_tool_A, size, max_views):
         view = -Pc / Pc.norm(dim=1, keepdim=True)
         cosang = ((Ng @ T[:3, :3].T) * view).sum(1).abs()
         ok &= cosang > 0.3
-        rgb = cv2.cvtColor(p.color(fr["i"]), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
-        v2 = p.color_valido(fr["i"], pieza=True) if zona.any() else np.ones(rgb.shape[:2], np.float32)
-        img = torch.tensor(np.dstack([rgb, p.color_valido(fr["i"]), v2]), device=DEV).permute(2, 0, 1)[None]
+        if ref is not None and ok.any():
+            corre, cuanto = alinear(img[..., :3] + img[..., 3:6], uc[ok], vc[ok], ref[ok])
+            uc, vc = uc.clone(), vc.clone()
+            uc[ok] += corre[:, 0]
+            vc[ok] += corre[:, 1]
+            corridas.append(cuanto)
+        img = torch.tensor(img, device=DEV).permute(2, 0, 1)[None]
         grid = torch.stack([uc / (Kc["w"] - 1) * 2 - 1, vc / (Kc["h"] - 1) * 2 - 1], -1)[None, None]
         col = torch.nn.functional.grid_sample(img, grid, align_corners=True)[0, :, 0].T
-        ok &= (col[:, 3] > 0.99) & (~zona_t | (col[:, 4] > 0.99))
-        col = col[:, :3]
+        ok &= (col[:, 6] > 0.99) & (~zona_t | (col[:, 7] > 0.99))
+        for nombre, dentro in solo_en:
+            if p.d.name != nombre:
+                ok &= ~dentro
+        return ok, cosang, z, col[:, :3], col[:, 3:6], nitida
+
+    def fotos(lista, n=6, ref=None):
+        """Las prepara en paralelo, sin tener más de ``n`` en memoria."""
+        from collections import deque
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(n) as ex:
+            cola, it = deque(), iter(lista)
+            for q in it:
+                cola.append(ex.submit(preparar, q))
+                if len(cola) >= n:
+                    yield mirar(*cola.popleft().result(), ref)
+            while cola:
+                yield mirar(*cola.popleft().result(), ref)
+
+    # 1. La base: promedio de todas las fotos, sin el detalle más fino que ``detalle_m`` (promediarlo lo borronea: cada foto cae corrida uno o dos píxeles).
+    # De paso, cuánto vale cada foto en cada zona de 8 mm
+    elegidas = cvw[:: max(1, len(cvw) // max_views)]
+    llave = np.concatenate([np.floor(X / 0.008), np.round(n)], 1).astype(np.int64)
+    _, zonas = np.unique(llave @ np.array([1, 4096, 4096 ** 2, 4096 ** 3, 4 * 4096 ** 3, 16 * 4096 ** 3]), return_inverse=True)
+    nz = int(zonas.max()) + 1
+    zt = torch.tensor(zonas, device=DEV)
+    cuenta = torch.bincount(zt, minlength=nz).clamp(min=1)
+    acc, todo, wsum, corridas = torch.zeros(len(X), 3, device=DEV), torch.zeros(len(X), 3, device=DEV), torch.zeros(len(X), device=DEV), []
+    vale, nitidez = np.zeros((len(elegidas), nz), np.float32), np.zeros(len(elegidas))
+    for q, (ok, cosang, z, parejo, detalle, nitidez[q]) in enumerate(fotos(elegidas)):
         w = torch.where(ok, cosang ** 4 / z ** 2, torch.zeros_like(z))
-        acc += w[:, None] * col
+        acc += w[:, None] * parejo
+        todo += w[:, None] * (parejo + detalle)
         wsum += w
+        vale[q] = (torch.bincount(zt, weights=torch.where(ok, cosang ** 2 / z ** 2, torch.zeros_like(z)).double(), minlength=nz) / cuenta).cpu().numpy()
+    # 2. El detalle: una sola foto por zona, la más nítida, de cerca y de frente. Pocas fotos y zonas vecinas con la misma, para que una letra no quede cortada entre dos
+    vale *= (np.clip(nitidez / max(np.median(nitidez), 1e-9), 0.5, 2.0) ** 2)[:, None]
+    centro = np.stack([np.bincount(zonas, X[:, a], nz) for a in range(3)] + [0.02 * np.bincount(zonas, n[:, a], nz) for a in range(3)], 1) / cuenta.cpu().numpy()[:, None]
+    from scipy.spatial import cKDTree
+    d, vec = cKDTree(centro).query(centro, k=min(120, nz), workers=-1)
+    g = np.exp(-0.5 * (d / 0.022) ** 2)
+    liso = np.einsum("vzk,zk->vz", vale[:, vec], g / g.sum(1, keepdims=True))
+    for lo, hi in juntas:
+        k = ((centro[:, :3] > lo) & (centro[:, :3] < hi)).all(1)
+        if k.any():
+            liso[:, k] = (liso[:, k] * cuenta.cpu().numpy()[k]).sum(1, keepdims=True) / cuenta.cpu().numpy()[k].sum()
+    tam, quedan, mejor = cuenta.cpu().numpy(), [], np.zeros(nz)
+    for _ in range(min(28, len(elegidas))):                        # las que más suman, de a una
+        gana = (np.maximum(liso - mejor, 0) * tam).sum(1)
+        if quedan and gana.max() < 0.002 * (mejor * tam).sum():
+            break
+        quedan.append(int(gana.argmax()))
+        mejor = np.maximum(mejor, liso[quedan[-1]])
+    dueña = torch.tensor(np.array(quedan)[liso[quedan].argmax(0)], device=DEV)[zt]
+    fino, puntaje = torch.zeros(len(X), 3, device=DEV), torch.zeros(len(X), device=DEV)
+    for q, (ok, cosang, z, _, detalle, _) in zip(quedan, fotos([elegidas[q] for q in quedan], ref=todo / wsum.clamp(min=1e-9)[:, None])):
+        w = torch.where(ok, cosang ** 2 / z ** 2 * (1.0 + 99.0 * (dueña == q)), torch.zeros_like(z))
+        va = w > puntaje
+        fino[va], puntaje[va] = detalle[va], w[va]
+    acc += fino * wsum[:, None]
+    print(f"[refinado] detalle fino de {len(quedan)} fotos de {len(elegidas)}; alineadas {np.median(corridas):.1f} px (la que más, {max(corridas):.1f})", flush=True)
     tex = np.zeros((size, size, 3), np.float32)
     have = (wsum > 0).cpu().numpy()
     tex[ty[have], tx[have]] = (acc[wsum > 0] / wsum[wsum > 0, None]).cpu().numpy()
@@ -629,6 +728,11 @@ def main():
     ap.add_argument("--textura", type=int, default=4096)
     ap.add_argument("--suavizado", type=int, default=10, help="iteraciones de Taubin en la malla visual (0 = ninguna)")
     ap.add_argument("--vistas-textura", type=int, default=120)
+    ap.add_argument("--marco-de", type=Path, default=None, help="refinado anterior: conserva su T_herramienta_tableroA y su punto de sujeción, sin recalcular el marco")
+    ap.add_argument("--bajar-z", default=None, help="mm que se baja el modelo dentro de su marco, o «auto» para que el punto más bajo quede en 0; mueve igual el punto de sujeción")
+    ap.add_argument("--solo-pasada-en", nargs=7, action="append", default=[], metavar=("PASADA", "X0", "Y0", "Z0", "X1", "Y1", "Z1"),
+                    help="dentro de esa caja (mm, en el marco de la herramienta antes de --bajar-z) solo pintan las fotos de esa pasada: una correa que se movió al dar vuelta la herramienta")
+    ap.add_argument("--detalle-mm", type=float, default=2.0, help="el color más grueso que esto es el promedio de las fotos; el más fino sale de una sola foto por zona")
     ap.add_argument("--nombre", default=None, help="nombre del prim raíz (por defecto, el de la herramienta)")
     ap.add_argument("--sin-correccion-color", action="store_true", help="usar las fotos tal cual (sin el tinte de la cámara)")
     ap.add_argument("--gt", default="", help="sintético: captura de Isaac de la primera cara (gt_mesh.ply en su tablero)")
@@ -707,8 +811,17 @@ def main():
     print(f"[refinado] tallada: quedan {len(mesh.vertices)} vértices ({time.time() - t0:.0f} s)", flush=True)
 
     up = -pasadas[0].T_A[:3, 2]                                    # arriba de la primera pasada = -z de su tablero
-    T_tool_A, rep["marco"] = marco_herramienta(np.asarray(mesh.vertices), up)
+    if a.marco_de:
+        T_tool_A, rep["marco"] = np.array(json.loads((a.marco_de / "marcos.json").read_text())["T_herramienta_tableroA"]), f"el de {a.marco_de}"
+    else:
+        T_tool_A, rep["marco"] = marco_herramienta(np.asarray(mesh.vertices), up)
     mesh.transform(T_tool_A)
+    baja = 0.0
+    if a.bajar_z:
+        baja = float(np.asarray(mesh.vertices)[:, 2].min()) if a.bajar_z == "auto" else float(a.bajar_z) / 1000
+        mesh.translate((0, 0, -baja))
+        T_tool_A[2, 3] -= baja
+        rep["bajado_z_mm"] = round(1000 * baja, 3)
     cerrar = a.cerrar_base == "si" or (a.cerrar_base == "auto" and sum(not p.solo_forma for p in pasadas) == 1)
     if cerrar:
         # parada y sin taco, la base está en el tablero de la primera cara (z = 0 de A), un poco debajo del borde medido, que el
@@ -747,6 +860,9 @@ def main():
         x /= np.linalg.norm(x)
         grasp = {"centro": c.tolist(), "quat_wxyz": quat_wxyz(np.stack([x, np.cross(z, x), z], 1)), "ancho_m": g["ancho_m"], "pasada": origen,
                  "supera_apertura": g["supera_apertura"]}
+    if a.marco_de:
+        grasp = json.loads((a.marco_de / "refinado.json").read_text())["punto_de_sujecion"]
+        grasp["centro"][2] -= baja
     rep["punto_de_sujecion"] = grasp
 
     # malla visual: la de cubos marchantes trae astillas (caras de área ~0 a lo largo de la rejilla) que xatlas pone en islas
@@ -763,7 +879,8 @@ def main():
     col = mesh.simplify_quadric_decimation(a.caras_colision)
     col.remove_unreferenced_vertices()
     print(f"[refinado] textura de {a.textura} px sobre {len(vis.triangles)} caras…", flush=True)
-    V2, F2, UV, tex, cob = textura(vis, views, T_tool_A, a.textura, a.vistas_textura)
+    cajas = [(q[0], *(np.array(q[k:k + 3], float) / 1000 - [0, 0, baja] for k in (1, 4))) for q in a.solo_pasada_en]
+    V2, F2, UV, tex, cob = textura(vis, views, T_tool_A, a.textura, a.vistas_textura, a.detalle_mm / 1000, cajas, [(np.array(q[:3]) / 1000 - [0, 0, baja], np.array(q[3:]) / 1000 - [0, 0, baja]) for q in ajustes.get("una_foto_mm", [])])
     cv2.imwrite(str(out / "textura.png"), cv2.cvtColor(tex, cv2.COLOR_RGB2BGR))
     vis2 = o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(V2), o3d.utility.Vector3iVector(F2.astype(np.int32)))
     vis2.compute_vertex_normals()
