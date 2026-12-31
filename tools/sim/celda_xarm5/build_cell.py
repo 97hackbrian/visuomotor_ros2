@@ -417,7 +417,7 @@ def add_tool(stage, isaac_dir, t, top):
             r["mira"] = [float(v) for v in Gf.Rotation(Gf.Quatd(*r["cuat_apoyo"])).TransformDir(mira)]
     return path, {"apoyos": rolls, "huella": footprint(stage, path), "mira": mira and [float(v) for v in mira], "pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
                   "cierre_deg": math.degrees(math.atan2(x[1], x[0])), "eje": [float(v) for v in y], "cuat": [float(q.GetReal()), *map(float, q.GetImaginary())],
-                  "giro_robot_deg": t.get("giro_robot_deg"), "brida_m": t.get("brida_m"), "brida_cerrada_m": t.get("brida_cerrada_m"), "x_min_m": t.get("x_min_m"), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
+                  "giro_robot_deg": t.get("giro_robot_deg"), "brida_m": t.get("brida_m"), "x_min_m": t.get("x_min_m"), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
 
 
 def build_lights(stage, c):

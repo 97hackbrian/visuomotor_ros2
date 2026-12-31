@@ -55,9 +55,9 @@ def look(name, eye, target):
         CAMS[name][0].Set(m)
 
 
-def shoot(tool, when, close, closed, frames):
-    for _ in range(40):                                                     # al final, quieto: el trazado de rayos termina de acumular
-        c.orden(close.step(c.apertura()), closed)
+def shoot(tool, when, cmd, closed, frames):
+    for _ in range(40):                                                     # quieto: el trazado de rayos termina de acumular
+        c.orden(cmd, closed)
     for name, (_, an) in CAMS.items():
         cv2.imwrite(f"{a.out}/{tool}_{when}_{name}.jpg", np.asarray(an.get_data())[:, :, 2::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
     cv2.imwrite(f"{a.out}/{tool}_{when}_muneca.jpg", frames[-1][1][:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -77,7 +77,7 @@ try:
         if c.prever(q)["mira"]:                                             # atravesada, para que el brazo pueda alinearse con hacia dónde mira
             def falta(turn):
                 s = c.prever({**q, "giro": float(turn)})
-                g = E.metas(s)[0]
+                g = E.meta(s)
                 return E.desvio(g, s["mira"]) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
             q["giro"] = float(min(range(-180, 180, 5), key=falta))
         c.CAM.grabar = None
@@ -90,7 +90,7 @@ try:
         for _ in range(10):
             c.orden(cmd, False)
         for _ in range(400):
-            cmd, ready = expert.step(cmd, c.metas(cmd[4])[0], c.sujecion()[0])
+            cmd, ready = expert.step(cmd, c.meta(cmd[4]), c.sujecion()[0])
             c.orden(cmd, False)
             del frames[:-3]
             if ready or c.BOX.err:
@@ -101,10 +101,9 @@ try:
         d = np.array([-0.10, -0.60, 0.17]) if stands else np.array([-0.24, -0.42, 0.24])
         look("atras", p + d, p + [0.02, 0, 0.035])
         look("frente", p + (np.array([0.10, 0.60, 0.17]) if stands else np.array([0.20, 0.46, 0.22])), p + [0.02, 0, 0.035])
-        close = E.Cierre(cmd, c.metas(cmd[4]))
-        shoot(tool, "abierta", close, False, frames)
+        shoot(tool, "abierta", cmd, False, frames)
         z0 = c.sujecion()[0][2]
-        shoot(tool, "cerrada", close, True, frames)
+        shoot(tool, "cerrada", cmd, True, frames)
         moved = 1000 * float(np.linalg.norm(c.sujecion()[0] - p))
         opening, base = c.apertura(), c.brida()
         for k in range(30):

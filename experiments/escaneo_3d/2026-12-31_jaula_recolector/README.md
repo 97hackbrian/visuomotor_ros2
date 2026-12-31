@@ -34,7 +34,7 @@ La textura se rehízo con las mismas fotos. `limpiar_color.py` le quita el fondo
 D=datasets/scans/recolector; R="docker run --rm --gpus all -u 1000:1000 -e HOME=/tmp -v $PWD:/ros -w /ros --entrypoint python3 visuomotor_scan_refine:v1 -B"
 $R tools/scan/refine/lamina_jaula.py $D --out $D/malla_lamina.ply
 bash tools/scan/refine/run_refine.sh $D --malla $D/malla_lamina.ply --out $D/refinado_v3
-$R tools/scan/refine/poner_sujecion.py $D/refinado_v3 --centro -0.08291 -0.00598 0.04116 --cierre-deg -89.19 --mira 0.0012 -0.0871 -0.9962
+$R tools/scan/refine/poner_sujecion.py $D/refinado_v3 --centro -0.08291 -0.00598 0.04116 --cierre-deg -89.19 --mira -0.00126 0.08719 -0.99619   # 6° del frente de la boca: libra el gancho (agarres, §8)
 $R tools/scan/refine/colision.py $D/refinado_v3 --caras 40000
 $R tools/scan/refine/limpiar_color.py $D/refinado_v3 --herramienta recolector --respetar-mm 14
 ```

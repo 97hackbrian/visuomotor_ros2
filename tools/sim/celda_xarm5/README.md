@@ -90,10 +90,11 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo
   1 de 23 cruzando los dos (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`).
 - **Una herramienta con boca** (el recolector): `--mira x y z` dice hacia dónde tiene que mirar la cámara al cerrar, hacia adentro de la boca. La garra llega en esa dirección y la
   cámara termina siempre en el mismo ángulo respecto de la herramienta. Con `mira_max_deg` en `cell_params.yaml` solo aparece en las posiciones de descanso que el robot puede alinear.
-- **Si un dedo bajaría sobre algo** (el gancho del recolector), la garra igual viaja abierta del todo: baja hasta `brida_m` del punto de sujeción, empieza a cerrar y termina en
-  `brida_cerrada_m` cuando el dedo ya pasó por dentro (`experts.Cierre`). Las herramientas sin esos campos cierran quietas. `done` espera a que el brazo también esté quieto.
+- **Si un dedo bajaría sobre algo** (el gancho del recolector), se gira la dirección `--mira` alrededor de la parte que se toma y se ajusta la profundidad (`brida_m`) hasta que el dedo
+  pase libre, sin mover el punto ni cerrar la garra antes. **El brazo nunca se mueve mientras la garra cierra** (usuario, 2026-12-31): hay una sola pose, `experts.meta`, y el evaluador,
+  el grabador y `check_ros_flow.py` miden cuánto se movió (`brazo_al_cerrar_mm`).
 - **Una parte parada** (el tubo del mango del rociador): con `--eje x y z` la garra llega perpendicular a ella. El xArm5 solo se inclina en su propio plano, así que la
-  herramienta tiene que mirar al robot: `giro_robot_deg: [180, 5]` y `x_min_m` en `cell_params.yaml`. Se ensaya con `ensayo_numerico.py --alto 0.171 0.275 --inclinado 19.4`.
+  herramienta tiene que mirar al robot: `giro_robot_deg: [180, 5]` y `x_min_m` en `cell_params.yaml`. Se ensaya con `ensayo_numerico.py --alto 0.2043 0.3083 --inclinado 19.5`.
 
 **Para ver cómo la toma:** `fotos_agarre.py` cierra la garra sobre cada herramienta y saca fotos desde afuera y con la cámara de la muñeca (`--apoyos`: una por cada posición
 de la que rueda). Las de afuera muestran el acople del usuario: no subirlas a git. Sin simulador, `tools/scan/refine/ver_agarre.py` dibuja la garra sobre el modelo.

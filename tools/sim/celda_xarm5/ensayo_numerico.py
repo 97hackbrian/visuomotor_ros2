@@ -1,7 +1,7 @@
 """Ensaya un experto en miles de posiciones sin abrir Isaac: experto a 20 Hz -> límites del puente a 30 Hz -> caja de control virtual a 120 Hz.
 
     docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo_numerico.py --alto 0.029 0.133 0.282 0.386 [--experto campo] [-n 200]
-    … --alto 0.171 0.275 --inclinado 19.4          # el rociador: garra perpendicular al tubo del mango
+    … --alto 0.2043 0.3083 --inclinado 19.5          # el rociador: garra perpendicular al tubo del mango
 
 ``--alto``: altura del punto de sujeción sobre link_base (m). Sin física: el brazo sigue perfecto y no hay contactos. Sirve para ver antes de grabar si una
 herramienta nueva (alta, lejana) hace saltar los límites: C23 (tope articular), C24 (velocidad articular) o tiempo agotado.

@@ -7,7 +7,8 @@ qué se decidió, por qué, y en qué se falló.
 
 - **Tarea:** aproximarse y cerrar la garra en el punto de sujeción. **No se levanta.** La subida de 4 cm del evaluador y del grabador es una comprobación oculta que nunca se guarda.
 - **Herramientas:** `tijera_poda`, `tijera_fruta`, `recolector`, `rociador`, `hoz`. El usuario marca los puntos de sujeción; no se cambian sin avisarle.
-- **Agarres:** hojas siempre adelante en la imagen; tijeras por un solo mango; rociador de frente y perpendicular al tubo; recolector boca arriba, rodado al azar, con la cámara siempre en
+- **El brazo llega, se queda quieto y recién entonces cierra la garra.** Nada de movimientos mientras cierra.
+- **Agarres:** hojas siempre adelante en la imagen; tijeras por un solo mango; rociador de frente, perpendicular al mango y cerca del cabezal (su segunda marca, 2026-12-31); recolector boca arriba, rodado al azar, con la cámara siempre en
   el mismo ángulo respecto de él, en su punto exacto y con la garra abierta del todo desde el inicio.
 - **Ambiente:** mitad `mesa_real` (fiel a las fotos) y mitad `exterior`; mesa baja o +10,4 cm; corrida hasta 7 cm; ArUco tapados al azar; la cámara no se mueve.
 - **Experto:** el campo autónomo (`experts.Campo`). El PID, solo para un estudio secundario chico.
@@ -28,12 +29,15 @@ qué se decidió, por qué, y en qué se falló.
 1. **Una forma de choque inflada miente dos veces.** La descomposición automática engordaba los mangos hasta 11 mm: la garra se detenía antes de tocar y la herramienta resbalaba. `colision.py`
    arma piezas que siguen la superficie (0,6 mm junto al agarre). Con eso la apertura medida coincide con el ancho real.
 2. **Mirar el agarre en las posiciones difíciles, no en las de frente.** Una variante sujetaba 3 de 3 en las posiciones ideales y 26 de 40 en las sorteadas.
-3. **Si un dedo bajaría sobre algo, no hace falta mover el punto ni cerrar un poco la garra:** se baja hasta quedar por encima, se empieza a cerrar y se termina de bajar cuando el dedo ya
-   pasó (`experts.Cierre`, `brida_m` y `brida_cerrada_m`). La inclinación y el giro tienen que ser los finales desde antes: girar la muñeca mientras cierra dio un C24 y resbalones.
+3. **El brazo no se mueve mientras la garra cierra** (usuario, 2026-12-31). La primera solución para el gancho del recolector bajaba los últimos 14 mm con la garra cerrándose: sujetaba 40 de 40,
+   pero en el video se veía como un empujón, y en el robot real lo sería. Si un dedo bajaría sobre algo, primero se busca una orientación en que pase libre: con la garra girada 10° alrededor del
+   cuello llega abierta hasta el final, con el punto del usuario intacto (`--mira` y `brida_m`). Se calcula en un minuto con `tools/xarm5/gripper_model.py` contra la malla.
+   - Probar la opción elegida con error de altura: de frente exacto sujetaba 20 de 20, y con 4 mm de error, 14 de 20; girada, 40 de 40 en los dos casos.
+   - Que la prueba automática pase no basta: hay que mirar el movimiento como lo miraría el usuario. Ahora se mide (`brazo_al_cerrar_mm`).
 4. **El piso del puente también vale para el experto** (brida a 0,205 m con la mesa baja): con el recolector muy ladeado, la garra se endereza 2–4° y toma 8 mm menos profundo.
 5. **Un sorteo por turnos puede atar factores.** Con Halton y cinco herramientas, cada una veía un quinto de los giros. `sorteo.py` reparte por bloques.
 6. **Una herramienta que rueda tiene pocas posiciones naturales.** Se encuentran soltándola en la física (`asentar_herramienta.py`) y se usan las que el robot puede alinear.
-7. **`done` = garra que ya no cambia y brazo quieto.** Desde que el recolector termina de bajar cerrando, no basta con la garra.
+7. **`done` = garra que ya no cambia y brazo quieto.**
 8. **El umbral de la garra está en dos lados** (`xarm5_real_params.yaml` y `jetson_policy_params.yaml`) y tiene que ser el mismo: cierra al 50 % y reabre bajo el 10 %.
 
 ## 4. Lo que se aprendió del escaneo (`experiments/escaneo_3d/`)
@@ -50,7 +54,7 @@ qué se decidió, por qué, y en qué se falló.
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 
-- 200 posiciones: 5 herramientas × 2 ambientes × 2 alturas × 10. Vigentes: `evaluacion_sim_v4` (y `v4_b`, el segundo juego, sin mirar). Un archivo de posiciones no se reescribe: si algo
+- 200 posiciones: 5 herramientas × 2 ambientes × 2 alturas × 10. Definitivas: `evaluacion_sim_v5` (y `v5_b`, el segundo juego, sin mirar), que se sortean con el mundo final. Un archivo de posiciones no se reescribe: si algo
   cambia, versión nueva y registro en §9 del plan.
 - **Techo del experto: 200 de 200.** Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
 - Con ROS: 63 comprobaciones de 63 en 7 casos (2026-12-31).

@@ -1130,8 +1130,9 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
 70. **Un agarre se comprueba en las posiciones difíciles (2026-12-31):**
     - La misma variante sujetó 3 de 3 de frente y 26 de 40 en las posiciones sorteadas. Se había dado por resuelta con las tres.
     - La causa de muchos resbalones era la forma de choque inflada (hasta 11 mm), no la pose.
-    - Si un dedo bajaría sobre una parte de la herramienta, se puede respetar el punto y la garra abierta: bajar hasta quedar por encima, empezar a cerrar y terminar de bajar
-      (`experts.Cierre`), sin girar la muñeca mientras tanto (C24).
+    - Si un dedo bajaría sobre una parte de la herramienta, se busca una orientación en que pase libre, sin mover el punto ni cerrar la garra antes. Terminar de bajar mientras cierra sujetaba
+      40 de 40, pero el usuario lo vio en el video como un empujón: el brazo tiene que estar quieto desde que la garra empieza a cerrar.
+    - La opción elegida se prueba con error de altura (±4 mm), porque una política lo va a tener: la que mejor se ve de frente bajó de 20 a 14 de 20.
 71. **Reconstruir una pieza calada (2026-12-31):**
     - El tallado que exige coincidencia de casi todas las fotos corta barras donde hay reflejos y deja astillas donde no se ve el fondo.
     - Tratarla como lo que es (lámina de espesor constante, simétrica, con ventanas) y votar por fracción de fotos dio una pieza limpia con las mismas fotos: 91,6 % contra 90,8 %.

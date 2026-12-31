@@ -504,9 +504,10 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Reglas:*
       1. Si cambia el mundo, el experto o una herramienta, repetir la evaluación del experto (vigente: 200 de 200) y `check_ros_flow.py` antes de grabar.
       2. Probar los agarres en las posiciones sorteadas, no en las de frente.
-      3. Las posiciones de evaluación no se reescriben: versión nueva (vigentes, `evaluacion_sim_v4` y `v4_b`) y registro en el plan.
-      4. Como mucho dos procesos de Isaac en la portátil.
-      5. CAD, fotos, escaneos y vistas externas de la celda nunca van a git (el repo es público).
+      3. Las posiciones de evaluación no se reescriben: versión nueva y registro en el plan (§9). Las definitivas, `evaluacion_sim_v5` y `v5_b`, se sortean con el mundo final.
+      4. **El brazo no se mueve mientras la garra cierra** (usuario, 2026-12-31): llega, se queda quieto y cierra. Las reacciones físicas de la herramienta sí valen: son realismo.
+      5. Como mucho dos procesos de Isaac en la portátil.
+      6. CAD, fotos, escaneos y vistas externas de la celda nunca van a git (el repo es público).
     - *Documentos:* `tools/sim/celda_xarm5/README.md` (uso), `docs/plans/plan_restante_celda_5_herramientas.md` (lo que falta) y
       `docs/plans/plan_evaluacion_simulada_5_herramientas.md`.
     - *Memoria Modular:* `.agents/knowledge/27_xarm5_cell_twin_and_scanned_tools.md`; lecciones 69–72 de `context.md`.
@@ -752,7 +753,7 @@ CROC_SECRET=<código> croc --yes --overwrite --relay 4.getcroc.com:9009 --out <c
 # 59. Celda del xArm5 en Isaac: abrirla, probarla con el driver y el puente reales, y evaluar (experto, política quieta o un modelo) en las 200 posiciones fijas
 tools/sim/celda_xarm5/run_cell.sh gui --max-rtf 1.0                          # headless | stop | log
 python3 tools/sim/celda_xarm5/check_ros_flow.py --semilla 12 --herramienta recolector --elevacion 0.104       # en el contenedor de ROS, con xarm5_real.launch.py robot_ip:=127.0.0.5
-INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh experto experiments/celda_xarm5/evaluacion_sim_v4/posiciones.json <nombre>      # quieta | modelo … <checkpoint>
+INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh experto experiments/celda_xarm5/evaluacion_sim_v5/posiciones.json <nombre>      # quieta | modelo … <checkpoint>
 
 # 60. Rehacer el mundo tras cambiar cell_params.yaml o una herramienta, y llevarlo a otro PC (README de la celda)
 bash tools/sim/celda_xarm5/agregar_herramienta.sh recolector=datasets/scans/recolector/refinado_v3

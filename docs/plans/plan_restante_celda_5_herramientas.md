@@ -1,8 +1,11 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2026-12-31, 05:15. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario: **experto 200 de 200** y prueba con ROS 63 de 63. El grabador y el
-evaluador están listos. **El usuario todavía no autoriza grabar demostraciones expertas, ni de prueba, ni entrenar.** Las mejoras opcionales de los modelos se cerraron: ni el splat ni TRELLIS
-superan a los actuales.
+Estado al 2026-12-31, 11:50. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200**. El grabador y el
+evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió hoy).
+
+**En curso, en la PC de escritorio (pedido del usuario, 2026-12-31):** rehacer lo que se ve flojo de la tijera de fruta (puntas, bordes, correa) y del rociador (flecos, letras), con las mismas
+fotos. Al recibirlos, en la portátil: revisar la lámina, ponerlos en el mundo, sortear las posiciones `evaluacion_sim_v5` y `v5_b`, y repetir las 200 del experto, `check_ros_flow.py` con las
+cinco y el ensayo del grabador. Después, paquete y envío al escritorio.
 
 ## A. En la PC de escritorio: hecho la noche del 2026-12-30, salvo el punto 5
 
@@ -11,7 +14,7 @@ de las demostraciones, y puso el recolector rodado al azar (`experiments/celda_x
 Ninguna de estas tareas graba demostraciones ni entrena:
 
 1. **Instalar el mundo nuevo y comprobarlo.** `git pull`, desempaquetar `celda_xarm5_2026-12-31.tar.gz` (`sha256sum -c SHA256SUMS`), sha256 del mundo `496e5627e00b4d1e…` (enviado el
-   2026-12-31 a las 05:00). `check_ros_flow.py` con cada herramienta (9/9) y `ensayo_numerico.py` (acostadas `--alto 0.0285 0.0622 0.1373`; rociador `--alto 0.171 0.275 --inclinado 19.4 --x 0.44 0.62`).
+   2026-12-31 a las 05:00). `check_ros_flow.py` con cada herramienta (9/9) y `ensayo_numerico.py` (acostadas `--alto 0.0285 0.0622 0.1373`; rociador `--alto 0.2043 0.3083 --inclinado 19.5 --x 0.455 0.595`).
 2. **Evaluador de políticas en la celda** (`tools/sim/celda_xarm5/evaluar_politica.py`): es la pieza que falta entre entrenar y el paper. Dentro de Isaac, sin ROS, como
    `record_demos.py`, y con sus mismas funciones (puente simulado, caja de control, cámara, ambiente):
    - la política corre en otro proceso (`visuomotor_core`, con los pasos DDIM, la ejecución de 3 acciones y el auto-stop de la Jetson) y recibe imagen 256 × 256 y estado 8D;

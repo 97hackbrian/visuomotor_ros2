@@ -47,12 +47,13 @@ celda:
     - {nombre: tijera_fruta, usd: celda_xarm5/herramientas/tijera_fruta/herramienta.usda, posicion_xy_m: [0.60, 0.05], giro_deg: 180.0, friccion: 0.9}
     # Se toma con la boca hacia la cámara, a la vista, y la cámara termina siempre en el mismo ángulo respecto de ella (usuario, 2026-12-31). Rueda, así que descansa inclinado; solo
     # aparece en las posiciones que el robot puede alinear sin que un dedo toque la mesa: la boca a menos de mira_max_deg de la vertical (7, 34 y 36 grados; a 41 quedan 2 mm).
-    # El punto es el que marcó el usuario, junto a la jaula, y la garra viaja abierta del todo (usuario, 2026-12-31). Ahí un dedo bajaría sobre el gancho (que está donde muestran las
-    # fotos, a 1,5 mm). Por eso la brida baja hasta brida_m del punto, por encima del gancho, y termina en brida_cerrada_m mientras la garra cierra (experts.Cierre).
-    - {nombre: recolector, usd: celda_xarm5/herramientas/recolector/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 90.0, friccion: 0.9, mira_max_deg: 37, brida_m: 0.176, brida_cerrada_m: 0.162}
-    # Se toma por el tubo del mango, con la garra perpendicular a él (usuario, 2026-12-30). El xArm5 solo se inclina en su propio plano: el mango tiene que mirar al robot,
-    # derecho hacia él para que la garra llegue de frente y no en diagonal (usuario; 5 grados de variación, lo que cambia al ponerlo a mano), y quedar a 43 cm o más de
-    # la base (más cerca, el codo se pliega de más: ensayo_numerico.py --inclinado 19.4).
+    # El punto es el que marcó el usuario, junto a la jaula; la garra viaja abierta del todo, y el brazo llega y se queda quieto antes de cerrar (usuario, 2026-12-31). El gancho está
+    # justo donde baja un dedo: por eso la garra lo toma girada 6 grados respecto del frente de la boca (``mira`` del modelo) y a brida_m del punto. Así el dedo pasa a 4 mm o más del
+    # gancho al bajar y a 1,5 o más al cerrar, y sujeta igual con 4 mm de error de altura hacia arriba (experiments/celda_xarm5/2026-12-31_agarres, sección 8).
+    - {nombre: recolector, usd: celda_xarm5/herramientas/recolector/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 90.0, friccion: 0.9, mira_max_deg: 37, brida_m: 0.170}
+    # Se toma por el mango, cerca del cabezal, con la garra perpendicular a él (usuario, 2026-12-30; el punto, 35 mm más arriba desde el 2026-12-31). El xArm5 solo se inclina en su propio
+    # plano: el mango tiene que mirar al robot, derecho hacia él para que la garra llegue de frente y no en diagonal (usuario; 5 grados de variación, lo que cambia al ponerlo a mano), y
+    # quedar a 43 cm o más de la base (más cerca, el codo se pliega de más: ensayo_numerico.py --alto 0.2043 0.3083 --inclinado 19.5).
     - {nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 180.0, friccion: 0.9, giro_robot_deg: [180, 5], x_min_m: 0.52}
     - {nombre: hoz, usd: celda_xarm5/herramientas/hoz/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 0.0, friccion: 0.9}
   luz: {temperatura_k: 6900, ambiente_intensidad: 170, techo_intensidad: 4300, techo_z_m: 2.7, tubos_xy_m: [[0.2, 0.9], [0.2, -0.9], [2.0, 0.9], [2.0, -0.9]]}

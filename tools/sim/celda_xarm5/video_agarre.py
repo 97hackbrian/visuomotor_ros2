@@ -3,7 +3,7 @@
 
     ./python.sh video_agarre.py MUNDO.usda SALIDA --solo recolector [--apoyos 0,1,2] [--elevacion 0.104]      # dentro de Isaac, sin ROS
 Escribe ``<herramienta>_<posición>/{cerca,frente,muneca}_NNNN.jpg`` (20 por segundo de simulación) y ``datos.json`` con, por cuadro, cuánto se movió la herramienta desde el
-principio, la abertura y la fase. ``fotos_agarre.py`` hace lo mismo con fotos fijas. Las vistas de afuera muestran el acople del usuario: no se suben a git.
+principio, la abertura, la brida y la fase, y cuánto se movió el brazo al cerrar. ``fotos_agarre.py`` hace lo mismo con fotos fijas. Las vistas de afuera muestran el acople del usuario: no se suben a git.
 """
 import argparse
 import json
@@ -65,7 +65,7 @@ try:
 
         def falta(turn):
             s = c.prever({**q, "giro": float(turn)})
-            g = E.metas(s)[0]
+            g = E.meta(s)
             return (E.desvio(g, s["mira"]) if s["mira"] else 0) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
 
         q["giro"] = float(min(range(-180, 180, 5), key=falta))
@@ -90,13 +90,13 @@ try:
                 cv2.imwrite(str(out / f"{name}_{n:04d}.jpg"), np.asarray(an.get_data())[:, :, 2::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
             cv2.imwrite(str(out / f"muneca_{n:04d}.jpg"), frames[-1][1][:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
             p = c.sujecion()[0]
-            log.append({"fase": fase, "corrida_mm": round(1000 * float(np.linalg.norm((p - p0)[:2] if fase != "sube" else 0)), 1), "alto_mm": round(1000 * float(p[2] - p0[2]), 1),
+            log.append({"fase": fase, "brida": c.brida().round(5).tolist(), "corrida_mm": round(1000 * float(np.linalg.norm((p - p0)[:2] if fase != "sube" else 0)), 1), "alto_mm": round(1000 * float(p[2] - p0[2]), 1),
                         "apertura": round(c.apertura(), 5)})
 
         for _ in range(10 + int(20 * min(a.abierta_rad, 1))):
             c.orden(cmd, False)
         for _ in range(400):
-            goal = c.metas(cmd[4])[0]
+            goal = c.meta(cmd[4])
             cmd, ready = expert.step(cmd, goal, c.sujecion()[0])
             if np.linalg.norm(c.brida()[:3] - goal[:3]) < a.desde_m:
                 paso(cmd, False, "aproximacion")
@@ -108,13 +108,14 @@ try:
         push = 1000 * float(np.linalg.norm(c.sujecion()[0] - p0))
         for _ in range(int(P["antes_de_cerrar_s"] * c.FPS)):
             paso(cmd, False, "aproximacion")
-        cierre = E.Cierre(cmd, c.metas(cmd[4]))
         for _ in range(int((P["cierre_s"] + 0.3) * c.FPS)):
-            paso(cierre.step(c.apertura()), True, "cierre")
+            paso(cmd, True, "cierre")
+        b = np.array([q["brida"][:3] for q in log if q["fase"] == "cierre"])
         base, z0 = c.brida(), c.sujecion()[0][2]
         for i in range(40):
             paso(base + np.array([0, 0, 0.06 * min(1.0, (i + 1) / 30), 0, 0]), True, "sube")
-        r = {"llego": bool(ready), "error_caja": int(c.BOX.err), "empuje_antes_de_cerrar_mm": round(push, 1), "subio_mm": round(1000 * float(c.sujecion()[0][2] - z0), 1), "fps": c.FPS}
+        r = {"llego": bool(ready), "error_caja": int(c.BOX.err), "empuje_antes_de_cerrar_mm": round(push, 1),
+             "brazo_al_cerrar_mm": round(1000 * float(np.linalg.norm(b - b[0], axis=1).max()), 2), "subio_mm": round(1000 * float(c.sujecion()[0][2] - z0), 1), "fps": c.FPS}
         (out / "datos.json").write_text(json.dumps({**r, "pedido": q, "cuadros": log}, indent=1))
         print("VIDEO", out.name, json.dumps(r), f"{len(log)} cuadros", flush=True)
 finally:

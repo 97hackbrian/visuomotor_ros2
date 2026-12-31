@@ -62,7 +62,7 @@ def episode(npz, meta):
     quat *= np.where(quat @ q_ref < 0, -1.0, 1.0)[:, None]
     grip = at(z["gripper"])
     order = z["command_gripper"][np.clip(np.searchsorted(z["command_stamp"], t, side="right") - 1, 0, None)]
-    # la apertura ya no cambia y el brazo ya está en su lugar (con el recolector termina de bajar mientras cierra)
+    # la apertura ya no cambia y el brazo está quieto
     closed = (t > meta["t_cierre"] + 0.3) & (np.abs(grip - grip[-1]) < 2e-4) & (np.linalg.norm(xyz - xyz[-1], axis=1) < 5e-4)
     first = n - int(np.argmin(closed[::-1])) if not closed.all() else 0
     done = np.arange(n) >= first

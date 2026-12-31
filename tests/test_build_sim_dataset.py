@@ -1,6 +1,6 @@
 """Del experto al dataset sin abrir el simulador: un episodio numérico pasa por demo_writer.py y build_sim_dataset.py igual que uno grabado.
 
-Comprueba sobre todo la señal de término: con el recolector la garra empieza a cerrar antes de terminar de bajar, y ``done`` tiene que esperar a las dos cosas.
+Comprueba sobre todo el final: desde que la garra empieza a cerrar el brazo no se mueve, y ``done`` espera a que la garra termine.
 """
 import json
 import subprocess
@@ -25,8 +25,8 @@ def sujecion(tool):
     if tool == "recolector":                                                  # atravesado y rodado 7 grados
         t = np.radians(7)
         return {"xyz_m": [0.55, 0.0, 0.060], "cierre_deg": 0.0, "eje": [0.0, 1.0, 0.0], "mesa_m": E.MESA, "mira": [float(np.sin(t)), 0.0, -float(np.cos(t))],
-                "brida_m": 0.176, "brida_cerrada_m": 0.162}
-    return {"xyz_m": [0.55, 0.05, 0.030], "cierre_deg": 90.0, "eje": [1.0, 0.0, 0.0], "mesa_m": E.MESA, "mira": None, "brida_m": None, "brida_cerrada_m": None}
+                "brida_m": 0.170}
+    return {"xyz_m": [0.55, 0.05, 0.030], "cierre_deg": 90.0, "eje": [1.0, 0.0, 0.0], "mesa_m": E.MESA, "mira": None, "brida_m": None}
 
 
 def grabar(tmp, i, tool):
@@ -56,16 +56,16 @@ def grabar(tmp, i, tool):
     for _ in range(6):
         orden(cmd, False)
     for _ in range(400):
-        cmd, listo = experto.step(cmd, E.metas(s, cmd[4])[0], p)
+        cmd, listo = experto.step(cmd, E.meta(s, cmd[4]), p)
         orden(cmd, False)
         if listo:
             break
     assert listo
     for _ in range(int(P["antes_de_cerrar_s"] * N.FPS)):
         orden(cmd, False)
-    t_cierre, cierre = k / N.FISICA, E.Cierre(cmd, E.metas(s, cmd[4]))
+    t_cierre = k / N.FISICA
     for _ in range(int((P["cierre_s"] + P["quieto_final_s"]) * N.FPS)):
-        orden(cierre.step(garra), True)
+        orden(cmd, True)
     d = tmp / f"episode_{i:05d}"
     d.mkdir()
     n = len(t_img)
@@ -104,14 +104,13 @@ def test_termino_con_la_garra_cerrada_y_el_brazo_quieto(dataset, tool):
     assert attrs["tool"] == tool and attrs["validation_verdict"] == "OK"
     assert 0 < cierra < done and np.all(np.diff(action[:, 8]) >= 0) and action[done:, 8].sum() >= 30
     assert np.abs(state[done:, 7] - state[-1, 7]).max() < 2.5e-4                           # la garra ya no se mueve
-    assert np.linalg.norm(state[done:, :3] - state[-1, :3], axis=1).max() < 6e-4           # ni el brazo
+    assert np.linalg.norm(state[cierra:, :3] - state[-1, :3], axis=1).max() < 6e-4         # y el brazo está quieto desde que empezó a cerrar
     assert state[cierra - 1, 7] == pytest.approx(0.0, abs=1e-6)                            # viaja abierta del todo
 
 
-def test_el_recolector_termina_de_bajar_mientras_cierra(dataset):
-    baja = {}
-    for tool, (state, action, _) in dataset.items():
-        cierra = int(np.argmax(action[:, 7] < -0.005))
-        baja[tool] = 1000 * float(np.linalg.norm(state[-1, :3] - state[cierra, :3]))
-    assert 12.0 < baja["recolector"] < 15.0
-    assert baja["tijera_poda"] < 1.0
+@pytest.mark.parametrize("tool", ["recolector", "tijera_poda"])
+def test_la_orden_del_brazo_no_cambia_al_cerrar(dataset, tool):
+    """Pedido del usuario (2026-12-31): nada de empujones mientras la garra cierra. En las acciones que aprende la política tampoco."""
+    _, action, _ = dataset[tool]
+    cierra = int(np.argmax(action[:, 7] < -0.005))
+    assert np.linalg.norm(action[cierra:, :3] - action[cierra, :3], axis=1).max() < 6e-4

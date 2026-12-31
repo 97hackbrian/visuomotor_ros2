@@ -136,16 +136,11 @@ def grasp():
     return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w), np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)])
 
 
-def metas(yaw):
-    """Poses del experto con la herramienta donde está ahora: donde empieza a cerrar y donde termina."""
+def meta(yaw):
+    """Pose de cierre del experto con la herramienta donde está ahora."""
     p, close, o, axis = grasp()
     s = AMB.ep.sujecion
-    return E.metas({**s, "xyz_m": p, "cierre_deg": math.degrees(close), "eje": axis, "mira": s["mira"] and E.mira_de(o)}, yaw)
-
-
-def opening():
-    """Apertura medida del gripper en la escala de la política: 0 abierto, -0,01 cerrado."""
-    return -0.01 * float(S["q"][grip]) / bridge.closed
+    return E.meta({**s, "xyz_m": p, "cierre_deg": math.degrees(close), "eje": axis, "mira": s["mira"] and E.mira_de(o)}, yaw)
 
 
 def order(q, close):
@@ -213,7 +208,8 @@ def pick(i, attempt=0):
             q["apoyo"] = roll
         ep = G["_episodio"](q["semilla"], q["escenario"], q["nivel"], herramienta=q["herramienta"], xy=q["xy"], giro=q["giro"], elevacion=q["elevacion"], apoyo=q.get("apoyo"))
         s = G["_prever_sujecion"](ep)
-        if G["_sobra_en_la_mesa"](ep) >= P["margen_mesa_m"] and all(bridge.reachable(g) and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) for g in E.metas(s)):
+        g = E.meta(s)
+        if G["_sobra_en_la_mesa"](ep) >= P["margen_mesa_m"] and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) and bridge.reachable(g):
             return q, k
         u = np.r_[rng.uniform(size=4), u[4]]                              # cómo está rodada no cambia: si no, las posiciones fáciles saldrían más
     raise RuntimeError(f"demostración {i}: 40 posiciones seguidas fuera del alcance")
@@ -253,19 +249,19 @@ def demo(i, attempt):
         order(cmd, False)
     t0, done = sim_time(), False
     while not done and sim_time() - t0 < P["aproximacion_max_s"] and not BOX.err:
-        cmd, done = expert.step(cmd, metas(cmd[4])[0], grasp()[0])
+        cmd, done = expert.step(cmd, meta(cmd[4]), grasp()[0])
         order(cmd, False)
     r.update(aproximacion_s=round(sim_time() - t0, 2), empuje_mm=round(1000 * float(np.linalg.norm(grasp()[0] - p0)), 2), error_caja=BOX.err)
     if done:
         for _ in range(int(P["antes_de_cerrar_s"] * FPS)):
             order(cmd, False)
-        f, goal = flange(), metas(cmd[4])[0]
+        f, goal = flange(), meta(cmd[4])
         r.update(error_xy_mm=round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), inclinacion_deg=round(math.degrees(goal[3]), 1), error_giro_deg=round((math.degrees(f[4] - goal[4]) + 180) % 360 - 180, 2))
-        t_close, close = sim_time(), E.Cierre(cmd, metas(cmd[4]))
+        t_close, moved = sim_time(), 0.0
         for _ in range(int((P["cierre_s"] + P["quieto_final_s"]) * FPS)):
-            cmd = close.step(opening())
-            order(cmd, True)
-        r.update(t_cierre=t_close, garra=round(opening(), 5))
+            order(cmd, True)                                               # siempre la misma orden: el brazo no se mueve mientras la garra cierra
+            moved = max(moved, 1000 * float(np.linalg.norm(flange()[:3] - f[:3])))
+        r.update(t_cierre=t_close, garra=round(-0.01 * float(S["q"][grip]) / bridge.closed, 5), brazo_al_cerrar_mm=round(moved, 2))
     for _ in range(3):                                                     # la imagen llega uno o dos cuadros después
         frame()
     S["rec"], CAM.grabar = False, None
@@ -277,7 +273,9 @@ def demo(i, attempt):
         for k in range(steps):
             order(cmd + np.array([0, 0, t["sube_m"] * min(1.0, 1.25 * (k + 1) / steps), 0, 0]), True)
         r["subio_mm"] = round(1000 * float(grasp()[0][2] - z0), 1)
-    r["motivo"] = "" if done and r["subio_mm"] >= 1000 * t["minimo_m"] else ("no llegó" if not done else "no quedó sujeta")
+    r["motivo"] = "no llegó" if not done else "no quedó sujeta" if r["subio_mm"] < 1000 * t["minimo_m"] else ""
+    if not r["motivo"] and r["brazo_al_cerrar_mm"] > P["brazo_al_cerrar_max_mm"]:
+        r["motivo"] = f"el brazo se movió {r['brazo_al_cerrar_mm']} mm mientras cerraba"
     return r, data
 
 
@@ -366,7 +364,7 @@ for i in range(*map(int, a.demos.split(":"))):
         if not a.ensayo:
             with open(out / "resumen.jsonl", "a") as f:                    # también los fallidos: dicen cuánto falla el experto y dónde
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "intento", "motivo", "aproximacion_s", "error_xy_mm", "garra", "subio_mm", "resorteos", "imagenes", "reloj_s", "quieto_al_final_s") if k in r}, ensure_ascii=False), flush=True)
+        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "intento", "motivo", "aproximacion_s", "error_xy_mm", "garra", "brazo_al_cerrar_mm", "subio_mm", "resorteos", "imagenes", "reloj_s", "quieto_al_final_s") if k in r}, ensure_ascii=False), flush=True)
         if not r["motivo"]:
             break
 wait_writer(0)

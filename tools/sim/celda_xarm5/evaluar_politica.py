@@ -9,9 +9,9 @@ La política corre en otro proceso (``politica_servidor.py``, contenedor de ROS 
 + HOME3, cuaternión normalizado, binarizador del gripper con histéresis (``xarm5_real_params.yaml``), auto-stop de ``jetson_policy_params.yaml`` (umbral y
 paciencia) que congela brazo y gripper, y los límites de ``xarm5_bridge`` (``simulated_bridge.py``).
 
-Por intento: si cerró, dónde (mm y grados contra la pose de cierre del experto), si paró sola, si la herramienta sube con la garra (la prueba de
-``record_demos.py``), choques o errores de la caja (C31, C35, …), tiempos e imagen final. Escribe ``intentos.csv``, ``intentos.jsonl``,
-``imagenes/<id>.jpg`` y ``resumen.json``. Si el CSV ya tiene un intento, lo salta: el mismo comando sigue donde quedó.
+Por intento: si cerró, dónde (mm y grados contra la pose de cierre del experto), cuánto se movió el brazo desde que empezó a cerrar, si paró sola, si la herramienta
+sube con la garra (la prueba de ``record_demos.py``), choques o errores de la caja (C31, C35, …), tiempos e imagen final. Escribe ``intentos.csv``,
+``intentos.jsonl``, ``imagenes/<id>.jpg`` y ``resumen.json``. Si el CSV ya tiene un intento, lo salta: el mismo comando sigue donde quedó.
 """
 import argparse
 import csv
@@ -89,7 +89,8 @@ def preparar():
                     order = np.random.default_rng([a.semilla, n, 11]).permutation(len(info["apoyos"]))
                     q["apoyo"] = int(order[j % len(order)])
                 s = c.prever(q)
-                if c.sobra(q) >= P["margen_mesa_m"] and all(c.bridge.reachable(g) and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) for g in E.metas(s)):
+                g = E.meta(s)
+                if c.sobra(q) >= P["margen_mesa_m"] and c.bridge.reachable(g) and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]):
                     break
             else:
                 raise RuntimeError(f"{tool} {esc} {elev}: 200 posiciones seguidas fuera del alcance o de la mesa")
@@ -133,16 +134,14 @@ class Experto:
 
     def accion(self, _imagen, _estado, ctx):
         if self.fase == "aprox":
-            self.cmd, listo = self.e.step(self.cmd, c.metas(self.cmd[4])[0], c.sujecion()[0])
+            self.cmd, listo = self.e.step(self.cmd, c.meta(self.cmd[4]), c.sujecion()[0])
             if listo:
                 self.fase, self.t = "antes", 0.0
         else:
             self.t += 1.0 / FPS
             if self.fase == "antes" and self.t >= P["antes_de_cerrar_s"]:
-                self.fase, self.t, self.cierre = "cierre", 0.0, E.Cierre(self.cmd, c.metas(self.cmd[4]))
+                self.fase, self.t = "cierre", 0.0
         cerrar = self.fase == "cierre"
-        if cerrar:
-            self.cmd = self.cierre.step(c.apertura())
         done = cerrar and self.t >= P["cierre_s"] + 0.3                       # build_sim_dataset.py: done cuando la apertura ya no cambia
         return np.r_[self.cmd[:3] - HOME[:3], c.quat_of(self.cmd), -0.01 if cerrar else 0.0, 1.0 if done else 0.0]
 
@@ -189,7 +188,7 @@ def intento(item, pol, salida):
         c.orden(quieto, False)
     pol.reiniciar(EV["semilla_politica"] + item["id"], r)
     p0, t0, quat_ok = c.sujecion()[0], c.sim_time(), Q_REF
-    racha, t_stop, t_close, cierre, done_max, n_pasos, ultima = 0, None, None, None, 0.0, 0, None
+    racha, t_stop, t_close, cierre, done_max, n_pasos, ultima, b_cierre, mueve = 0, None, None, None, 0.0, 0, None, None, 0.0
     cerrar = False
     while c.sim_time() - t0 < EV["tiempo_max_s"] and not c.BOX.err:
         if t_stop is None:
@@ -202,7 +201,7 @@ def intento(item, pol, salida):
             cerrar = binar.update(float(accion[7]))
             if cerrar and t_close is None:
                 t_close = c.sim_time() - t0
-                cierre = error_cierre(c.brida(), c.metas(c.brida()[4])[0])
+                b_cierre, cierre = c.brida()[:3], error_cierre(c.brida(), c.meta(c.brida()[4]))
             done_max = max(done_max, float(accion[8]))
             racha = racha + 1 if accion[8] >= thr else 0
             if racha >= pac:
@@ -214,6 +213,8 @@ def intento(item, pol, salida):
             c.orden_pose(*ultima, cerrar)
         else:
             c.cuadro()
+        if b_cierre is not None:
+            mueve = max(mueve, 1000 * float(np.linalg.norm(c.brida()[:3] - b_cierre)))
         if len(frames) > 4:
             del frames[:-4]
     err = int(c.BOX.err)
@@ -224,8 +225,8 @@ def intento(item, pol, salida):
     p, f = c.sujecion()[0], c.brida()
     r.update(valido=True, pasos_politica=n_pasos, cerro=t_close is not None, t_cierre_s=None if t_close is None else round(t_close, 2),
              paro_solo=t_stop is not None, t_termino_s=None if t_stop is None else round(t_stop, 2), done_max=round(done_max, 3), error_caja=err,
-             empuje_mm=round(1000 * float(np.linalg.norm(p - p0)), 1), apertura_final=round(c.apertura(), 5), **{k + "_al_cerrar": v for k, v in (cierre or {}).items()},
-             **{k + "_final": v for k, v in error_cierre(f, c.metas(f[4])[1]).items()})
+             empuje_mm=round(1000 * float(np.linalg.norm(p - p0)), 1), apertura_final=round(c.apertura(), 5), brazo_al_cerrar_mm=None if b_cierre is None else round(mueve, 2), **{k + "_al_cerrar": v for k, v in (cierre or {}).items()},
+             **{k + "_final": v for k, v in error_cierre(f, c.meta(f[4])).items()})
     subio = 0.0
     if not err:                                                            # la prueba de record_demos.py, con el gripper como lo dejó la política
         t, z0, base = P["prueba_de_agarre"], c.sujecion()[0][2], c.brida()
@@ -243,7 +244,7 @@ def intento(item, pol, salida):
 
 
 CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
-          "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
+          "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "brazo_al_cerrar_mm", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
           "error_giro_deg_al_cerrar", "hojas_adelante_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
 
 

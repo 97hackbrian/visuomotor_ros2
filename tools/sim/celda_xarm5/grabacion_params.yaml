@@ -9,6 +9,7 @@ margen_mesa_m: 0.01                  # la herramienta entera, a esta distancia o
 aproximacion_max_s: 16.0
 antes_de_cerrar_s: 0.3
 cierre_s: 1.2
+brazo_al_cerrar_max_mm: 1.0          # el brazo llega y se queda quieto antes de cerrar (usuario, 2026-12-31); si se mueve más, la demostración no se guarda
 quieto_final_s: 2.0                   # 40 imágenes con el gripper ya cerrado: la señal de término
 prueba_de_agarre: {sube_m: 0.04, segundos: 1.3, minimo_m: 0.03}      # después de grabar: si la herramienta no sube con la garra, la demo no se guarda
 zona: {x_m: [0.46, 0.66], y_m: [-0.24, 0.24], giro_deg: 180}         # origen de la herramienta en link_base, antes de correr la mesa

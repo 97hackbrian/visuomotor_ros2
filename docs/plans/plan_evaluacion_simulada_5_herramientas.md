@@ -111,3 +111,11 @@ el mismo para todos los modelos y se excluye de todos los pares.
   ambientes; solo cambian 38 y 36 de las 40 del recolector. **Techo del experto: 200 de 200** (`experto_campo_v3`: 160 de 160 con las otras cuatro herramientas, cuyas posiciones y modelos no
   cambiaron; `experto_recolector_v4`: 40 de 40). La v3 usó el modelo viejo del recolector (39 de 40).
   **El escritorio repitió las 200 de `evaluacion_sim_v4` con el mismo mundo: 200 de 200.** Los ids 25, 28 y 130, que fallaban en la v1, ya no fallan.
+
+- **2026-12-31, 11:50, también antes de grabar y de evaluar ningún modelo.** Cambia cómo se toma el recolector: el brazo llega, se queda quieto y recién entonces cierra (pedido del usuario al ver
+  el video; antes bajaba los últimos 14 mm mientras cerraba). La garra lo toma girada 6° del frente de la boca, con el mismo punto
+  (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §8). Cambian las posiciones de descanso posibles, así que **las v4 y v4_b dejan de valer** antes de haberse usado con un modelo.
+  Además el escritorio está rehaciendo las partes flojas de la tijera de fruta y del rociador. Las definitivas, `evaluacion_sim_v5` y `evaluacion_sim_v5_b` (mismas semillas), se sortean una
+  sola vez, con esos dos modelos adentro.
+  - Medida nueva por intento: cuánto se mueve el brazo desde que ordena cerrar (`brazo_al_cerrar_mm`).
+  - Comprobación intermedia con el experto: 200 de 200 (`evaluaciones/experto_cierre_quieto/`), brazo quieto a 0,25 mm o menos. Se repite con las definitivas.

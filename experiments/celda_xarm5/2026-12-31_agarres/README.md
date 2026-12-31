@@ -5,7 +5,7 @@ Salió de revisar los tres fallos del experto en la evaluación del escritorio (
 
 **Resultado:** con todo corregido, el experto logra **200 de 200** en `evaluacion_sim_v2` (`../evaluaciones/experto_campo_v2/`): 40 de 40 con cada herramienta, 100 de 100 con la
 mesa baja y 100 de 100 con la elevada, siempre con las hojas adelante y sin intentos inválidos. El recolector, con el punto corrido 16 mm (mundo `celda_rec_16.usda`), se mueve
-0,8 mm como máximo antes de cerrar. El punto definitivo está por decidir (§7).
+0,8 mm como máximo antes de cerrar. **Lo vigente para el recolector está en §8.**
 
 ## 1. La forma de choque estaba inflada
 
@@ -100,3 +100,69 @@ la garra abierta llega a 44,5. A la profundidad de las demás herramientas el de
 - **Con ROS** (driver oficial y puente real, `check_ros_flow.py`): 7 casos de 7 y 63 comprobaciones de 63, con las cinco herramientas; el recolector y el rociador, con las dos alturas de
   mesa (`prueba_ros.txt`).
 - La comparación con la garra siempre vertical (antes de alinearla con la boca) está en `../evaluaciones/recolector_marca_usuario/` y `recolector_cuello_12mm/`.
+
+## 8. El empujón al cerrar, corregido (observación del usuario sobre el video, 2026-12-31)
+
+El usuario vio en el video del recolector que, con la garra ya cerrándose, el brazo «hace como un pequeño empujón o espasmo hacia la herramienta». Era el experto: la solución de §7 bajaba los
+últimos 14,0 mm con la garra en movimiento (medido en un video nuevo). **Regla nueva: el brazo llega, se queda quieto y recién entonces cierra.** `experts.Cierre` y `brida_cerrada_m` ya no
+existen; hay una sola pose (`experts.meta`).
+
+Para llegar al final con la garra abierta del todo, el dedo tiene que pasar libre junto al gancho. Se midió con la garra oficial (`tools/xarm5/gripper_model.py`) contra `refinado_v3`, girando la
+garra alrededor del cuello. En cada celda, los milímetros libres al bajar y mientras cierra:
+
+| Giro de la garra | Brida a 0,166 m | 0,170 m | 0,174 m |
+|---|---|---|---|
+| 0° (la mirada de §4 a §7) | toca | toca | 2,8 y 0,7 |
+| 4° (frente exacto de la boca) | toca | 2,3 y 0,2 | 6,2 y 3,5 |
+| 8° | toca | 5,8 y 2,9 | 9,8 y 6,2 |
+| **10° (elegido)** | 3,6 y 0,8 | **7,6 y 4,1** | 11,5 y 6,5 |
+
+- **El frente de la boca estaba mal medido por 4°.** Sale del plano de simetría de la jaula (espejo a 0,5 mm). La mirada de antes se apartaba 4° hacia un lado; la nueva, 6° hacia el otro. En la
+  imagen de la muñeca casi no se nota, y sigue siendo siempre la misma.
+- **Elegido:** 10° y la brida a 0,170 m, siempre. En 60 posiciones sorteadas, con la orientación que el robot alcanza de verdad, el dedo queda a 4,3 mm o más del gancho al bajar y a 1,5 o más al
+  cerrar. Las posiciones de descanso posibles son cinco (rodado de −22° a 35°), repartidas a los dos lados.
+- **Punto de sujeción y apertura:** no cambian. Es el punto exacto del usuario, con la garra abierta del todo hasta que empieza a cerrar.
+
+Con física, brazo quieto y posiciones propias, distintas de las de la evaluación:
+
+| Caso | Altura exacta | 4 mm más arriba | 4 mm más abajo |
+|---|---|---|---|
+| **Girada 10°, brida a 0,170 m** | **40 de 40** | **40 de 40** | **40 de 40** |
+| Frente exacto (4°), brida a 0,174 m | 20 de 20 | 14 de 20 | sin terminar |
+
+En los 120 cierres de la opción elegida, el brazo se movió 0,07 mm como máximo desde la orden de cerrar, la garra no tocó nada antes y el recolector se corrió 0,8 mm como máximo. De frente
+exacto, la garra tiene que quedar más arriba y toma con el borde de los dedos: por eso no perdona un error de altura, que una política sí va a tener.
+
+El evaluador, el grabador y `check_ros_flow.py` miden desde ahora cuánto se mueve el brazo al cerrar (`brazo_al_cerrar_mm`), y el grabador no guarda una demostración en que pase de 1 mm.
+
+**Evaluación completa con el experto y las cinco herramientas: 200 de 200** (`../evaluaciones/experto_cierre_quieto/`, mundo `6b5d98d24ba309b0…`).
+
+| Herramienta | Sujeta | Brazo al cerrar, máximo | Herramienta al cerrar, máximo |
+|---|---|---|---|
+| tijera_poda | 40 de 40 | 0,25 mm | 2,0 mm |
+| tijera_fruta | 40 de 40 | 0,06 mm | 0,4 mm |
+| recolector | 40 de 40 | 0,05 mm | 5,4 mm (los otros 38, 0,3 o menos; uno, 1,4) |
+| rociador | 40 de 40 | 0,03 mm | 0,2 mm |
+| hoz | 40 de 40 | 0,25 mm | 0,7 mm |
+
+En una posición de las 40 el recolector rodó 6,5° al cerrarse la garra: descansaba en su posición menos estable y el dedo rozó el gancho. **Se queda así:** el usuario quiere el entorno más
+realista posible, y esas reacciones de la herramienta pasan también con la real (2026-12-31). La forma de choque del gancho sobresale 1,7 mm como máximo por donde pasa el dedo.
+
+**Con ROS** (driver oficial y puente real), el recolector con las dos alturas de mesa: 18 comprobaciones de 18. **Ensayo del grabador, sin guardar nada:** 10 recorridos de 10, dos por
+herramienta, con el brazo quieto a 0,34 mm o menos y 2 s o más de señal de término.
+
+## 9. El rociador, tomado más arriba (pedido del usuario, 2026-12-31)
+
+El usuario marcó dos veces sobre una imagen dónde prefería el agarre, y pidió la garra perpendicular al mango. La segunda marca, «un poquito más abajo» que la primera, es la que vale. Se llevó
+al modelo proyectando el píxel con la cámara de esa vista sobre el plano medio del mango; cae a 1,6 mm de su centro.
+
+| | Antes | Ahora |
+|---|---|---|
+| Punto en el marco de la herramienta (mm) | 76,5; 1,8; 151,2 | 64,8; 2,6; 184,3 (35 mm más arriba) |
+| Eje del mango en ese lugar | 19,4° de la vertical | 19,5° |
+| Ancho entre los dedos | 33 mm | 33,7 mm |
+| Junta más rápida en 400 aproximaciones | 2,72 rad/s | 2,27 rad/s |
+
+**Con física, 40 de 40** en las posiciones de la evaluación, con las dos alturas de mesa (`../evaluaciones/rociador_punto_alto/`): el brazo se movió 0,05 mm al cerrar como máximo y el
+rociador, 0,2. La garra no toca el cabezal ni la botella: 27 mm libres al llegar abierta y 6 al cerrar. El codo se pliega menos, y la cámara de la muñeca ve el cabezal entero al terminar. La primera marca, 56 mm
+más arriba y con la garra a 30,7°, también cabía.
