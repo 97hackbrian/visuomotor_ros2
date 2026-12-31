@@ -1139,6 +1139,8 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     - El usuario tenía razón al dudar del escaneo. La primera comprobación (la posición del gancho) era correcta, pero no respondía a su duda.
 72. **Copias grandes al disco USB (2026-12-31):** si la velocidad cae a 0–2 MB/s, buscar otro proceso leyendo el disco (`lsof /mnt/wdc`). Era el indexador del administrador de archivos,
     que sigue vivo al cerrar su ventana. La copia se compara archivo por archivo leyendo del disco (`tar -d` tras vaciar la caché) antes de borrar el original.
+73. **Cortar una prueba con `timeout docker exec …` no cierra los nodos que abrió dentro del contenedor (2026-12-31):** siguieron 7 horas en su dominio de ROS y mezclaron su odometría con la de
+    la corrida siguiente (6,5 % de cuadros perdidos contra un límite de 5). Si una prueba con nodos falla sola, buscar huérfanos con `ps` en el contenedor antes de culpar al código.
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:

@@ -10,6 +10,7 @@ Requiere ROS 2 (``source /opt/ros/jazzy/setup.bash``); el reprocesado requiere a
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -68,9 +69,10 @@ class VioMeasurementPipelineTest(unittest.TestCase):
         # Configuración propia de la prueba (copia de vio_measurement.yaml): reproducción a 0,2x en vez de 0,5x, más
         # espera inicial y un dominio DDS propio. Con la máquina cargada, a 0,5x RTAB-Map no alcanza a procesar todos
         # los cuadros (2026-12-02, núcleo compartido con 1 y 3 procesos ocupados: 141 y 99 de 255) y la prueba fallaba
-        # sin que el reprocesado tuviera nada malo. El dominio 89 evita cruzarse con un reprocesado real (dominio 88).
+        # sin que el reprocesado tuviera nada malo. El dominio no es el de un reprocesado real (88) y cambia en cada corrida: los
+        # nodos que dejó abiertos una corrida cortada se mezclaban con la siguiente y la hacían fallar (2026-12-31).
         cfg = yaml.safe_load(replay_odometry_candidates.DEFAULT_CONFIG.read_text())
-        cfg["vio_measurement"]["replay"].update(rate=0.2, warmup_s=6.0, domain_id=89)
+        cfg["vio_measurement"]["replay"].update(rate=0.2, warmup_s=6.0, domain_id=90 + os.getpid() % 10)
         cfg_path = self.tmp / "vio_measurement_test.yaml"
         cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
         out = self.tmp / "replay"
