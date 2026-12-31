@@ -175,3 +175,6 @@ presentacion_cd2026/libreto.md
 
 # Escaneos de herramientas (crudos grandes; se pasan por croc)
 datasets/scans/
+
+# Evaluación simulada de la celda: imágenes de la muñeca con las herramientas escaneadas (el modelo de la tijera no tiene licencia confirmada)
+experiments/celda_xarm5/evaluaciones/*/imagenes/

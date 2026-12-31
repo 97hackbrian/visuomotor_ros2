@@ -1,0 +1,3429 @@
+{
+ "formato": "posiciones_evaluacion_celda",
+ "version": 1,
+ "semilla": 20261230,
+ "por_celda": 10,
+ "zona": {
+  "x_m": [
+   0.46,
+   0.66
+  ],
+  "y_m": [
+   -0.24,
+   0.24
+  ],
+  "giro_deg": 180
+ },
+ "escenarios": [
+  "mesa_real",
+  "exterior"
+ ],
+ "elevaciones_m": [
+  0.0,
+  0.104
+ ],
+ "creado_utc": "2026-12-30T23:33:02Z",
+ "nota": "Semillas de ambiente desde semilla_ambiente_base (las demostraciones usan 10000 + i y run_experts.py 5000 + i). Posiciones con su propio sorteo, no Halton.",
+ "intentos": [
+  {
+   "id": 0,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700000,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.6399,
+     0.1881
+    ],
+    "giro": -85.16,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 1,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700001,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5515,
+     -0.0055
+    ],
+    "giro": -158.05,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 2,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700002,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.6013,
+     0.2139
+    ],
+    "giro": -89.84,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 3,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700003,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5899,
+     0.1825
+    ],
+    "giro": 129.94,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 4,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700004,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4965,
+     -0.0536
+    ],
+    "giro": 125.97,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 5,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700005,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5592,
+     -0.1687
+    ],
+    "giro": -11.16,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 6,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700006,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.517,
+     -0.1726
+    ],
+    "giro": 62.09,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 7,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700007,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5575,
+     -0.1982
+    ],
+    "giro": 147.06,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 8,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700008,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4694,
+     -0.08
+    ],
+    "giro": 166.77,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 9,
+   "celda": "tijera_poda|mesa_real|baja",
+   "pedido": {
+    "semilla": 700009,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5518,
+     -0.0497
+    ],
+    "giro": -176.47,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 10,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700010,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4829,
+     -0.0456
+    ],
+    "giro": 101.11,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 11,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700011,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5503,
+     -0.0914
+    ],
+    "giro": -62.26,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 12,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700012,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4754,
+     -0.0675
+    ],
+    "giro": 93.48,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 13,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700013,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4657,
+     0.0006
+    ],
+    "giro": -107.9,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 14,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700014,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5933,
+     -0.1581
+    ],
+    "giro": -121.57,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 15,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700015,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.6045,
+     -0.0105
+    ],
+    "giro": -19.52,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 16,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700016,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5233,
+     0.039
+    ],
+    "giro": -163.37,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 17,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700017,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5199,
+     0.1033
+    ],
+    "giro": 69.64,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 18,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700018,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5638,
+     -0.0102
+    ],
+    "giro": -170.09,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 19,
+   "celda": "tijera_poda|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700019,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5827,
+     0.0565
+    ],
+    "giro": 124.74,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 20,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700020,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5065,
+     -0.0315
+    ],
+    "giro": 87.32,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 21,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700021,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5646,
+     0.1023
+    ],
+    "giro": 8.47,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 22,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700022,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.6411,
+     0.1836
+    ],
+    "giro": -113.89,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 23,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700023,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5781,
+     0.031
+    ],
+    "giro": 147.51,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 24,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700024,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4782,
+     0.1802
+    ],
+    "giro": -31.98,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 25,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700025,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4669,
+     0.1639
+    ],
+    "giro": -43.14,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 26,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700026,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.6149,
+     -0.1217
+    ],
+    "giro": 119.75,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 27,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700027,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5487,
+     0.0665
+    ],
+    "giro": 114.77,
+    "elevacion": 0.0
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 28,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700028,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4723,
+     0.2225
+    ],
+    "giro": 0.84,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 29,
+   "celda": "tijera_poda|exterior|baja",
+   "pedido": {
+    "semilla": 700029,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5423,
+     0.139
+    ],
+    "giro": -7.32,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 30,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700030,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4859,
+     0.0774
+    ],
+    "giro": 59.81,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 31,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700031,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5035,
+     -0.0736
+    ],
+    "giro": 127.27,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 32,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700032,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.4653,
+     0.1392
+    ],
+    "giro": -133.07,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 33,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700033,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.511,
+     0.0625
+    ],
+    "giro": -67.84,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 34,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700034,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5196,
+     -0.1439
+    ],
+    "giro": 132.25,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 35,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700035,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.545,
+     -0.0925
+    ],
+    "giro": -166.28,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 36,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700036,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5613,
+     -0.0891
+    ],
+    "giro": 12.04,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 37,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700037,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5376,
+     -0.0872
+    ],
+    "giro": -176.86,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 38,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700038,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.6131,
+     0.023
+    ],
+    "giro": -114.5,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 39,
+   "celda": "tijera_poda|exterior|elevada",
+   "pedido": {
+    "semilla": 700039,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_poda",
+    "xy": [
+     0.5563,
+     0.0376
+    ],
+    "giro": -4.64,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 40,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700040,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6389,
+     -0.0504
+    ],
+    "giro": 87.81,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 41,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700041,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5899,
+     -0.1508
+    ],
+    "giro": 179.27,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 42,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700042,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6422,
+     0.0643
+    ],
+    "giro": -50.07,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 43,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700043,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5315,
+     0.0813
+    ],
+    "giro": 33.1,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 44,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700044,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4705,
+     0.1449
+    ],
+    "giro": -89.39,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 45,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700045,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.526,
+     0.0702
+    ],
+    "giro": 158.11,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 46,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700046,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5431,
+     -0.08
+    ],
+    "giro": 175.01,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 47,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700047,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4612,
+     0.1047
+    ],
+    "giro": -52.74,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 48,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700048,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4844,
+     -0.2068
+    ],
+    "giro": -118.02,
+    "elevacion": 0.0
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 49,
+   "celda": "tijera_fruta|mesa_real|baja",
+   "pedido": {
+    "semilla": 700049,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5889,
+     0.2281
+    ],
+    "giro": -10.93,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 50,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700050,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4909,
+     0.1969
+    ],
+    "giro": -147.96,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 51,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700051,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4685,
+     0.1314
+    ],
+    "giro": 143.13,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 52,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700052,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5377,
+     -0.053
+    ],
+    "giro": 117.2,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 53,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700053,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5406,
+     0.2016
+    ],
+    "giro": 149.16,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 54,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700054,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5207,
+     0.0438
+    ],
+    "giro": 16.33,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 55,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700055,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4825,
+     0.0961
+    ],
+    "giro": -128.38,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 56,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700056,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5803,
+     0.1159
+    ],
+    "giro": -157.76,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 57,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700057,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6326,
+     -0.2051
+    ],
+    "giro": -34.58,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 58,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700058,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6442,
+     0.1415
+    ],
+    "giro": 44.5,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 59,
+   "celda": "tijera_fruta|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700059,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5312,
+     -0.0706
+    ],
+    "giro": 79.18,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 60,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700060,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6499,
+     -0.2302
+    ],
+    "giro": 20.51,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 61,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700061,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5077,
+     -0.1243
+    ],
+    "giro": 83.1,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 62,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700062,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5053,
+     0.0992
+    ],
+    "giro": -27.36,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 63,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700063,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5311,
+     0.1129
+    ],
+    "giro": -124.06,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 64,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700064,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6535,
+     -0.161
+    ],
+    "giro": 27.12,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 65,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700065,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5776,
+     0.2091
+    ],
+    "giro": 176.51,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 66,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700066,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6003,
+     0.1866
+    ],
+    "giro": 53.02,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 67,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700067,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6415,
+     0.1378
+    ],
+    "giro": -39.53,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 68,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700068,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5986,
+     0.0207
+    ],
+    "giro": -24.17,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 69,
+   "celda": "tijera_fruta|exterior|baja",
+   "pedido": {
+    "semilla": 700069,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5229,
+     -0.1351
+    ],
+    "giro": 78.16,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 70,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700070,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4686,
+     0.0469
+    ],
+    "giro": 34.32,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 71,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700071,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5483,
+     0.0915
+    ],
+    "giro": 138.35,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 72,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700072,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.4855,
+     0.1208
+    ],
+    "giro": 84.18,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 73,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700073,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6176,
+     0.2122
+    ],
+    "giro": 130.3,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 74,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700074,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.54,
+     0.0346
+    ],
+    "giro": -176.8,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 75,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700075,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.6032,
+     0.1327
+    ],
+    "giro": -117.69,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 76,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700076,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5878,
+     0.0302
+    ],
+    "giro": 141.11,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 77,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700077,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5966,
+     0.045
+    ],
+    "giro": 81.65,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 78,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700078,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5325,
+     0.1842
+    ],
+    "giro": -66.65,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 79,
+   "celda": "tijera_fruta|exterior|elevada",
+   "pedido": {
+    "semilla": 700079,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "tijera_fruta",
+    "xy": [
+     0.5465,
+     -0.2117
+    ],
+    "giro": -97.63,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 80,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700080,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5102,
+     -0.0559
+    ],
+    "giro": -164.43,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 81,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700081,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5609,
+     0.2037
+    ],
+    "giro": 28.48,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 82,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700082,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4648,
+     -0.2296
+    ],
+    "giro": -78.36,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 83,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700083,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.619,
+     -0.1077
+    ],
+    "giro": -148.47,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 84,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700084,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4878,
+     0.2203
+    ],
+    "giro": -66.04,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 85,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700085,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5186,
+     -0.0683
+    ],
+    "giro": 75.88,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 86,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700086,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6022,
+     -0.0806
+    ],
+    "giro": 96.16,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 87,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700087,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5839,
+     -0.0881
+    ],
+    "giro": 179.71,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 88,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700088,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5819,
+     0.0268
+    ],
+    "giro": -57.85,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 89,
+   "celda": "recolector|mesa_real|baja",
+   "pedido": {
+    "semilla": 700089,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5163,
+     -0.0382
+    ],
+    "giro": 64.97,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 90,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700090,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5808,
+     0.1822
+    ],
+    "giro": -9.83,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 91,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700091,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4859,
+     -0.0445
+    ],
+    "giro": 23.82,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 92,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700092,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6355,
+     -0.1623
+    ],
+    "giro": 40.16,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 93,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700093,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5403,
+     0.0914
+    ],
+    "giro": 46.35,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 94,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700094,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6245,
+     -0.1404
+    ],
+    "giro": -42.55,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 95,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700095,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.576,
+     0.0379
+    ],
+    "giro": 138.43,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 96,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700096,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5224,
+     -0.0626
+    ],
+    "giro": 163.48,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 97,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700097,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5951,
+     0.0693
+    ],
+    "giro": -91.9,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 98,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700098,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6544,
+     -0.0116
+    ],
+    "giro": -60.06,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 99,
+   "celda": "recolector|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700099,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.569,
+     -0.0374
+    ],
+    "giro": 49.33,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 100,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700100,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5341,
+     -0.069
+    ],
+    "giro": -78.96,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 101,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700101,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5311,
+     0.0618
+    ],
+    "giro": -23.39,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 102,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700102,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6233,
+     0.1072
+    ],
+    "giro": -21.87,
+    "elevacion": 0.0
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 103,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700103,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5632,
+     -0.046
+    ],
+    "giro": -63.96,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 104,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700104,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6527,
+     0.1273
+    ],
+    "giro": -0.4,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 105,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700105,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.464,
+     0.0048
+    ],
+    "giro": -120.77,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 106,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700106,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4733,
+     -0.1066
+    ],
+    "giro": 42.85,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 107,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700107,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5717,
+     -0.0209
+    ],
+    "giro": -3.76,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 108,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700108,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6264,
+     -0.225
+    ],
+    "giro": -7.8,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 109,
+   "celda": "recolector|exterior|baja",
+   "pedido": {
+    "semilla": 700109,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4642,
+     0.021
+    ],
+    "giro": 17.62,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 110,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700110,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4892,
+     0.0432
+    ],
+    "giro": 131.73,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 111,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700111,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6197,
+     -0.1434
+    ],
+    "giro": -61.27,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 112,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700112,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.6336,
+     0.1455
+    ],
+    "giro": 69.62,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 113,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700113,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5247,
+     0.1299
+    ],
+    "giro": 150.42,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 114,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700114,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5312,
+     -0.0927
+    ],
+    "giro": 32.14,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 115,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700115,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5399,
+     -0.2109
+    ],
+    "giro": -23.43,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 116,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700116,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4858,
+     0.0493
+    ],
+    "giro": 49.48,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 117,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700117,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.4834,
+     0.2326
+    ],
+    "giro": -87.24,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 118,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700118,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5289,
+     -0.0819
+    ],
+    "giro": -22.47,
+    "elevacion": 0.104
+   },
+   "resorteos": 3
+  },
+  {
+   "id": 119,
+   "celda": "recolector|exterior|elevada",
+   "pedido": {
+    "semilla": 700119,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "recolector",
+    "xy": [
+     0.5642,
+     0.1739
+    ],
+    "giro": -86.97,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 120,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700120,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6569,
+     0.0437
+    ],
+    "giro": 179.43,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 121,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700121,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5523,
+     0.0449
+    ],
+    "giro": -179.75,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 122,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700122,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5611,
+     0.1916
+    ],
+    "giro": -157.63,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 123,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700123,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5365,
+     -0.0299
+    ],
+    "giro": 172.5,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 124,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700124,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5738,
+     0.1393
+    ],
+    "giro": -164.46,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 125,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700125,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5325,
+     -0.2289
+    ],
+    "giro": 152.38,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 126,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700126,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5705,
+     0.036
+    ],
+    "giro": -173.81,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 127,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700127,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.526,
+     -0.0766
+    ],
+    "giro": 169.2,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 128,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700128,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5598,
+     0.0675
+    ],
+    "giro": -172.13,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 129,
+   "celda": "rociador|mesa_real|baja",
+   "pedido": {
+    "semilla": 700129,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6306,
+     -0.0024
+    ],
+    "giro": 176.86,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 130,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700130,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5226,
+     -0.0545
+    ],
+    "giro": 172.87,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 131,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700131,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6522,
+     0.2076
+    ],
+    "giro": -164.09,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 132,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700132,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5858,
+     -0.0852
+    ],
+    "giro": 169.95,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 133,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700133,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5685,
+     -0.2287
+    ],
+    "giro": 156.96,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 134,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700134,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6239,
+     -0.0553
+    ],
+    "giro": 176.72,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 135,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700135,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.635,
+     0.1335
+    ],
+    "giro": -167.2,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 136,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700136,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5831,
+     -0.0862
+    ],
+    "giro": 173.04,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 137,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700137,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5368,
+     0.0572
+    ],
+    "giro": -175.41,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 138,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700138,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.604,
+     -0.0791
+    ],
+    "giro": 172.15,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 139,
+   "celda": "rociador|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700139,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6182,
+     -0.1575
+    ],
+    "giro": 169.65,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 140,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700140,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6282,
+     -0.031
+    ],
+    "giro": 174.97,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 141,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700141,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.561,
+     0.0145
+    ],
+    "giro": 179.45,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 142,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700142,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5924,
+     0.0681
+    ],
+    "giro": -176.8,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 143,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700143,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6543,
+     0.0474
+    ],
+    "giro": -176.5,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 144,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700144,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6378,
+     0.0285
+    ],
+    "giro": -175.26,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 145,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700145,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.659,
+     -0.1619
+    ],
+    "giro": 162.38,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 146,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700146,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6387,
+     0.0172
+    ],
+    "giro": -173.65,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 147,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700147,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5593,
+     -0.0671
+    ],
+    "giro": 176.37,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 148,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700148,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6311,
+     -0.2193
+    ],
+    "giro": 163.59,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 149,
+   "celda": "rociador|exterior|baja",
+   "pedido": {
+    "semilla": 700149,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.599,
+     -0.2151
+    ],
+    "giro": 157.86,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 150,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700150,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6107,
+     0.0152
+    ],
+    "giro": -174.05,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 151,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700151,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.659,
+     0.1119
+    ],
+    "giro": -174.44,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 152,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700152,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5272,
+     -0.1582
+    ],
+    "giro": 159.01,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 153,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700153,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6495,
+     -0.1875
+    ],
+    "giro": 167.05,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 154,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700154,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6298,
+     -0.0667
+    ],
+    "giro": 169.86,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 155,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700155,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5881,
+     -0.2145
+    ],
+    "giro": 160.48,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 156,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700156,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5623,
+     -0.2097
+    ],
+    "giro": 159.59,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 157,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700157,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.6432,
+     0.0383
+    ],
+    "giro": -175.64,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 158,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700158,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5204,
+     0.1578
+    ],
+    "giro": -158.62,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 159,
+   "celda": "rociador|exterior|elevada",
+   "pedido": {
+    "semilla": 700159,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "rociador",
+    "xy": [
+     0.5319,
+     0.2291
+    ],
+    "giro": -159.48,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 160,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700160,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6144,
+     0.059
+    ],
+    "giro": 98.92,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 161,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700161,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.541,
+     -0.2132
+    ],
+    "giro": -147.03,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 162,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700162,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6233,
+     0.1817
+    ],
+    "giro": 41.6,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 163,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700163,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6504,
+     0.2016
+    ],
+    "giro": -7.73,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 164,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700164,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5463,
+     -0.1185
+    ],
+    "giro": -22.8,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 165,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700165,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6393,
+     0.0088
+    ],
+    "giro": -111.74,
+    "elevacion": 0.0
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 166,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700166,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4737,
+     -0.1891
+    ],
+    "giro": -35.69,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 167,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700167,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5865,
+     -0.037
+    ],
+    "giro": 129.6,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 168,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700168,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4868,
+     0.183
+    ],
+    "giro": 66.15,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 169,
+   "celda": "hoz|mesa_real|baja",
+   "pedido": {
+    "semilla": 700169,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6593,
+     -0.1852
+    ],
+    "giro": -93.79,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 170,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700170,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4993,
+     0.0225
+    ],
+    "giro": -174.31,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 171,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700171,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6376,
+     -0.016
+    ],
+    "giro": -44.71,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 172,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700172,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5212,
+     0.2284
+    ],
+    "giro": -154.57,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 173,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700173,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5197,
+     0.0965
+    ],
+    "giro": 64.72,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 174,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700174,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6463,
+     0.1298
+    ],
+    "giro": 83.1,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 175,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700175,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.506,
+     0.1817
+    ],
+    "giro": 89.1,
+    "elevacion": 0.104
+   },
+   "resorteos": 2
+  },
+  {
+   "id": 176,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700176,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4875,
+     0.2
+    ],
+    "giro": 38.35,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 177,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700177,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4715,
+     0.1268
+    ],
+    "giro": -23.3,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 178,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700178,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4924,
+     0.2139
+    ],
+    "giro": -66.49,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 179,
+   "celda": "hoz|mesa_real|elevada",
+   "pedido": {
+    "semilla": 700179,
+    "escenario": "mesa_real",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5337,
+     0.0332
+    ],
+    "giro": 1.6,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 180,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700180,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4884,
+     -0.1077
+    ],
+    "giro": -127.16,
+    "elevacion": 0.0
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 181,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700181,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5742,
+     0.0305
+    ],
+    "giro": -9.44,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 182,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700182,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6008,
+     -0.2385
+    ],
+    "giro": -105.31,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 183,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700183,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5622,
+     0.0325
+    ],
+    "giro": -171.55,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 184,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700184,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5225,
+     0.1125
+    ],
+    "giro": 93.96,
+    "elevacion": 0.0
+   },
+   "resorteos": 3
+  },
+  {
+   "id": 185,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700185,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5214,
+     0.0812
+    ],
+    "giro": -35.98,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 186,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700186,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.541,
+     0.0007
+    ],
+    "giro": 12.64,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 187,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700187,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5793,
+     -0.0032
+    ],
+    "giro": -113.37,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 188,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700188,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5773,
+     0.0686
+    ],
+    "giro": 163.68,
+    "elevacion": 0.0
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 189,
+   "celda": "hoz|exterior|baja",
+   "pedido": {
+    "semilla": 700189,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6114,
+     -0.073
+    ],
+    "giro": 41.93,
+    "elevacion": 0.0
+   },
+   "resorteos": 2
+  },
+  {
+   "id": 190,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700190,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5699,
+     0.0774
+    ],
+    "giro": -59.5,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 191,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700191,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.615,
+     0.0284
+    ],
+    "giro": 2.6,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 192,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700192,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5654,
+     -0.0455
+    ],
+    "giro": 39.33,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 193,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700193,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6293,
+     0.0002
+    ],
+    "giro": -42.44,
+    "elevacion": 0.104
+   },
+   "resorteos": 1
+  },
+  {
+   "id": 194,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700194,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5692,
+     0.2287
+    ],
+    "giro": -42.68,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 195,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700195,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5295,
+     -0.0744
+    ],
+    "giro": -37.76,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 196,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700196,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.579,
+     0.2002
+    ],
+    "giro": 113.56,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 197,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700197,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.4689,
+     -0.0626
+    ],
+    "giro": 156.87,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 198,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700198,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.5288,
+     -0.1644
+    ],
+    "giro": -75.47,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  },
+  {
+   "id": 199,
+   "celda": "hoz|exterior|elevada",
+   "pedido": {
+    "semilla": 700199,
+    "escenario": "exterior",
+    "nivel": null,
+    "herramienta": "hoz",
+    "xy": [
+     0.6375,
+     -0.0168
+    ],
+    "giro": -27.79,
+    "elevacion": 0.104
+   },
+   "resorteos": 0
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "intentos": 3,
+ "validos": 3,
+ "exitos": 3,
+ "por_herramienta": {
+  "tijera_poda": "3/3"
+ }
+}

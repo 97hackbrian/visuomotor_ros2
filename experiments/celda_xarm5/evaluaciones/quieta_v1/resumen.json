@@ -1,0 +1,12 @@
+{
+ "intentos": 20,
+ "validos": 20,
+ "exitos": 0,
+ "por_herramienta": {
+  "hoz": "0/4",
+  "recolector": "0/4",
+  "rociador": "0/4",
+  "tijera_fruta": "0/4",
+  "tijera_poda": "0/4"
+ }
+}

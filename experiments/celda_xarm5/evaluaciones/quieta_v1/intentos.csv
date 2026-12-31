@@ -1,0 +1,21 @@
+id,celda,herramienta,escenario,elevacion_m,semilla_ambiente,politica,valido,exito,motivo,cerro,sujeta,paro_solo,error_caja,t_cierre_s,t_termino_s,done_max,subio_mm,empuje_mm,apertura_final,error_xy_mm_al_cerrar,error_z_mm_al_cerrar,error_inclinacion_deg_al_cerrar,error_giro_deg_al_cerrar,error_xy_mm_final,error_z_mm_final,error_inclinacion_deg_final,error_giro_deg_final,corrida_mm,pasos_politica,reloj_s,simulado_s
+0,tijera_poda|mesa_real|baja,tijera_poda,mesa_real,0.0,700000,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,489.79,451.83,42.84,64.45,0.2,600,62.2,33.1
+10,tijera_poda|mesa_real|elevada,tijera_poda,mesa_real,0.104,700010,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,379.57,349.49,42.84,58.71,0.2,600,61.9,33.2
+20,tijera_poda|exterior|baja,tijera_poda,exterior,0.0,700020,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,424.29,451.83,42.84,71.81,0.2,600,63.1,33.1
+30,tijera_poda|exterior|elevada,tijera_poda,exterior,0.104,700030,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,370.29,349.47,42.83,-80.68,0.2,601,64.4,33.2
+40,tijera_fruta|mesa_real|baja,tijera_fruta,mesa_real,0.0,700040,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,454.56,451.83,42.84,-88.67,2.9,600,62.2,33.2
+50,tijera_fruta|mesa_real|elevada,tijera_fruta,mesa_real,0.104,700050,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,436.49,351.18,42.84,-31.1,2.9,600,62.0,33.2
+60,tijera_fruta|exterior|baja,tijera_fruta,exterior,0.0,700060,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,515.87,451.83,42.84,-20.43,2.9,600,63.1,33.2
+70,tijera_fruta|exterior|elevada,tijera_fruta,exterior,0.104,700070,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,328.02,351.87,42.84,-34.25,3.6,600,63.3,33.1
+80,recolector|mesa_real|baja,recolector,mesa_real,0.0,700080,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,443.8,420.27,42.84,-16.85,0.6,600,62.6,33.2
+90,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700090,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,403.59,316.27,42.84,9.02,0.6,600,62.0,33.1
+100,recolector|exterior|baja,recolector,exterior,0.0,700100,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,370.43,420.27,42.84,77.98,0.6,600,62.9,33.2
+110,recolector|exterior|elevada,recolector,exterior,0.104,700110,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,443.32,316.27,42.84,47.29,0.6,600,64.3,33.1
+120,rociador|mesa_real|baja,rociador,mesa_real,0.0,700120,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,265.1,427.97,-27.95,-1.55,0.1,600,62.2,33.1
+130,rociador|mesa_real|elevada,rociador,mesa_real,0.104,700130,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,141.17,324.06,-27.99,5.73,0.1,600,61.8,33.2
+140,rociador|exterior|baja,rociador,exterior,0.0,700140,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,263.72,428.29,-28.07,1.43,0.1,600,64.1,33.1
+150,rociador|exterior|elevada,rociador,exterior,0.104,700150,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,250.45,324.05,-27.98,2.75,0.1,600,64.2,33.1
+160,hoz|mesa_real|baja,hoz,mesa_real,0.0,700160,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,452.89,448.52,42.84,62.32,0.0,600,61.7,33.1
+170,hoz|mesa_real|elevada,hoz,mesa_real,0.104,700170,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,445.84,344.51,42.84,-23.43,0.1,600,62.2,33.2
+180,hoz|exterior|baja,hoz,exterior,0.0,700180,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,430.64,448.52,42.84,-71.01,0.1,600,63.6,33.1
+190,hoz|exterior|elevada,hoz,exterior,0.104,700190,quieta,True,False,no cerró,False,False,False,0,,,0.0,0.0,0.0,-0.0,,,,,448.93,344.51,42.84,41.33,0.0,600,63.0,33.1

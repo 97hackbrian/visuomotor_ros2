@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Evalúa una política en la celda simulada (dentro de Isaac, sin ROS), con posiciones fijadas de antemano. No guarda episodios.
+
+    ./python.sh evaluar_politica.py MUNDO.usda preparar POSICIONES.json [--por-celda 10]          # una vez, antes de tener modelos
+    ./python.sh evaluar_politica.py MUNDO.usda evaluar POSICIONES.json SALIDA --politica servidor [--puerto 5791]
+    ./python.sh evaluar_politica.py MUNDO.usda evaluar POSICIONES.json SALIDA --politica experto   # comprobación: debe dar ~100 %
+La política corre en otro proceso (``politica_servidor.py``, contenedor de ROS 2 con ``visuomotor_core``) y recibe lo que recibe en la Jetson: imagen 256 × 256
+(cv2.INTER_AREA desde 640 × 480, como ``demo_writer.py``) y el estado de 8 D de ``build_sim_dataset.py``. Su acción se ejecuta como en el robot: posición
++ HOME3, cuaternión normalizado, binarizador del gripper con histéresis (``xarm5_real_params.yaml``), auto-stop de ``jetson_policy_params.yaml`` (umbral y
+paciencia) que congela brazo y gripper, y los límites de ``xarm5_bridge`` (``simulated_bridge.py``).
+
+Por intento: si cerró, dónde (mm y grados contra la pose de cierre del experto), si paró sola, si la herramienta sube con la garra (la prueba de
+``record_demos.py``), choques o errores de la caja (C31, C35, …), tiempos e imagen final. Escribe ``intentos.csv``, ``intentos.jsonl``,
+``imagenes/<id>.jpg`` y ``resumen.json``. Si el CSV ya tiene un intento, lo salta: el mismo comando sigue donde quedó.
+"""
+import argparse
+import csv
+import json
+import math
+import socket
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ap = argparse.ArgumentParser()
+ap.add_argument("world")
+ap.add_argument("modo", choices=["preparar", "evaluar"])
+ap.add_argument("posiciones")
+ap.add_argument("out", nargs="?")
+ap.add_argument("--politica", default="servidor", choices=["servidor", "experto"])
+ap.add_argument("--puerto", type=int, default=5791)
+ap.add_argument("--por-celda", type=int, default=10, help="preparar: intentos por herramienta, ambiente y altura de la mesa")
+ap.add_argument("--semilla", type=int, default=20261230, help="preparar: semilla del sorteo de posiciones (las demostraciones usan 10000 + i)")
+ap.add_argument("--semilla-ambiente", type=int, default=None, help="preparar: primera semilla de ambiente (sin esto, la de evaluacion_params.yaml); otra por juego de posiciones")
+ap.add_argument("--solo", default="", help="evaluar: ids separados por comas, o un rango a:b de la lista")
+ap.add_argument("--etiqueta", default="", help="nombre de la política en el CSV")
+ap.add_argument("--umbral-garra", type=float, default=None, help="cierra con action[7] <= este valor; sin esto, el de xarm5_real_params.yaml (sensibilidad)")
+ap.add_argument("--params", default=str(HERE / "grabacion_params.yaml"))
+ap.add_argument("--eval-params", default=str(HERE / "evaluacion_params.yaml"))
+ap.add_argument("--politica-params", default=str(HERE / "jetson_policy_params.yaml"))
+ap.add_argument("--puente", nargs="+", default=[str(HERE / "xarm5_real_params.yaml"), str(HERE / "xarm5_wrist_v2_params.yaml")])
+a = ap.parse_args()
+sys.path.insert(0, str(HERE))
+from celda_sesion import abrir  # noqa: E402
+
+c = abrir(a.world, a.params, a.puente)
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+import yaml  # noqa: E402
+
+E, I, B, P = c.E, c.I, c.B, c.P
+EV = yaml.safe_load(open(a.eval_params))
+JP = yaml.safe_load(open(a.politica_params))["policy_node"]["ros__parameters"]
+G_BR = {}
+for f in a.puente:
+    G_BR.update(yaml.safe_load(open(f))["xarm5_bridge"]["ros__parameters"])
+UMBRAL_GARRA = float(G_BR["gripper_close_threshold"] if a.umbral_garra is None else a.umbral_garra)
+HOME = np.array(c.HOME, float)
+Q_REF = np.asarray(I.rpy_to_quat(*HOME[3:]))
+FPS = c.FPS
+
+
+# ----------------------------------------------------------------------------------------------------------------- posiciones fijadas de antemano
+def preparar():
+    out = Path(a.posiciones)
+    assert not out.exists(), f"ya existe {out}: las posiciones de una evaluación no se reescriben"
+    z, lista = P["zona"], []
+    global BASE_AMB
+    BASE_AMB = EV["semilla_ambiente_base"] if a.semilla_ambiente is None else a.semilla_ambiente
+    celdas = [(t, esc, elev) for t in c.herramientas() for esc in EV["escenarios"] for elev in EV["elevaciones_m"]]
+    for n, (tool, esc, elev) in enumerate(celdas):
+        info = c.info_herramienta(tool)
+        only, near = info.get("giro_robot_deg"), info.get("x_min_m")
+        for j in range(a.por_celda):
+            rng = np.random.default_rng([a.semilla, n, j])
+            for k in range(200):
+                u = rng.uniform(size=3)
+                x0 = max(z["x_m"][0], near) if near else z["x_m"][0]
+                xy = [x0 + (z["x_m"][1] - x0) * u[0], z["y_m"][0] + (z["y_m"][1] - z["y_m"][0]) * u[1]]
+                turn = z["giro_deg"] * (2 * u[2] - 1)
+                if only:
+                    turn = (math.degrees(math.atan2(xy[1], xy[0])) + only[0] + only[1] * (2 * u[2] - 1) + 180) % 360 - 180
+                q = {"semilla": BASE_AMB + len(lista), "escenario": esc, "nivel": None, "herramienta": tool,
+                     "xy": [round(v, 4) for v in xy], "giro": round(turn, 2), "elevacion": elev}
+                s = c.prever(q)
+                if c.bridge.reachable(E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"])):
+                    break
+            else:
+                raise RuntimeError(f"{tool} {esc} {elev}: 200 posiciones seguidas fuera del alcance")
+            lista.append({"id": len(lista), "celda": f"{tool}|{esc}|{'elevada' if elev > 0.05 else 'baja'}", "pedido": q, "resorteos": k})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    meta = {"formato": "posiciones_evaluacion_celda", "version": 1, "semilla": a.semilla, "semilla_ambiente_base": BASE_AMB, "por_celda": a.por_celda, "zona": z, "escenarios": EV["escenarios"],
+            "elevaciones_m": EV["elevaciones_m"], "creado_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "nota": "Semillas de ambiente desde semilla_ambiente_base (las demostraciones usan 10000 + i y run_experts.py 5000 + i). Posiciones con su propio sorteo, no Halton."}
+    out.write_text(json.dumps({**meta, "intentos": lista}, indent=1, ensure_ascii=False))
+    print(f"PREPARADAS {len(lista)} posiciones en {len(celdas)} celdas -> {out}", flush=True)
+
+
+# -------------------------------------------------------------------------------------------------------------------------------- la política
+class Servidor:
+    """Habla con politica_servidor.py: una línea JSON y, si lleva imagen, sus bytes; contesta una línea JSON."""
+
+    def __init__(self, puerto):
+        self.s = socket.create_connection(("127.0.0.1", puerto), timeout=120)
+        self.f = self.s.makefile("rb")
+        self.info = self._pedir({"tipo": "info"})
+
+    def _pedir(self, msg, datos=b""):
+        self.s.sendall((json.dumps(msg) + "\n").encode() + datos)
+        r = json.loads(self.f.readline())
+        assert "error" not in r, r["error"]
+        return r
+
+    def reiniciar(self, semilla, _ctx):
+        self._pedir({"tipo": "reinicio", "semilla": int(semilla)})
+
+    def accion(self, imagen, estado, _ctx):
+        return np.array(self._pedir({"tipo": "paso", "estado": [float(v) for v in estado], "forma": list(imagen.shape)}, imagen.tobytes())["accion"], float)
+
+
+class Experto:
+    """El experto de las demostraciones como «política perfecta», con salida de 9 D como la del dataset: ve el punto de sujeción real (trampa a propósito)."""
+    info = {"politica": "experto"}
+
+    def reiniciar(self, _semilla, ctx):
+        self.e, self.cmd, self.fase, self.t = E.EXPERTS[EV["experto"]](), c.brida(), "aprox", 0.0
+
+    def accion(self, _imagen, _estado, ctx):
+        if self.fase == "aprox":
+            p, close, _, axis = c.sujecion()
+            self.cmd, listo = self.e.step(self.cmd, E.make_goal(p, close, self.cmd[4], axis), p)
+            if listo:
+                self.fase, self.t = "antes", 0.0
+        else:
+            self.t += 1.0 / FPS
+            if self.fase == "antes" and self.t >= P["antes_de_cerrar_s"]:
+                self.fase, self.t = "cierre", 0.0
+        cerrar = self.fase == "cierre"
+        done = cerrar and self.t >= P["cierre_s"] + 0.3                       # build_sim_dataset.py: done cuando la apertura ya no cambia
+        return np.r_[self.cmd[:3] - HOME[:3], c.quat_of(self.cmd), -0.01 if cerrar else 0.0, 1.0 if done else 0.0]
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ un intento
+def estado_8d():
+    """El estado de build_sim_dataset.py: brida respecto de HOME3, cuaternión en el hemisferio de HOME3 y apertura medida (0 abierto, -0,01 cerrado)."""
+    m = B.forward(c.S["q"][c.arm].tolist())
+    q = np.asarray(I.rpy_to_quat(*m[3:]))
+    q = q if q @ Q_REF >= 0 else -q
+    return np.r_[np.array(m[:3]) - HOME[:3], q, c.apertura()].astype(np.float32)
+
+
+def imagen_256(color):
+    lado = int(P["imagen"]["lado"])
+    return cv2.resize(color, (lado, lado), interpolation=cv2.INTER_AREA)
+
+
+def error_cierre(f, goal):
+    """Brida frente a la pose de cierre del experto: xy y z en mm, inclinación y giro en grados (giro módulo 180: la garra es simétrica)."""
+    return {"error_xy_mm": round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), "error_z_mm": round(1000 * float(f[2] - goal[2]), 2),
+            "error_inclinacion_deg": round(math.degrees(f[3] - goal[3]), 2), "error_giro_deg": round((math.degrees(f[4] - goal[4]) + 90) % 180 - 90, 2)}
+
+
+def intento(item, pol, salida):
+    q = item["pedido"]
+    c.colocar_brazo(c.bridge.home)                                        # HOME3 exacto, como en el robot real
+    corrida = c.pedir_ambiente(q)
+    r = {"id": item["id"], "celda": item["celda"], "herramienta": q["herramienta"], "escenario": q["escenario"], "elevacion_m": q["elevacion"],
+         "semilla_ambiente": q["semilla"], "corrida_mm": round(corrida, 1)}
+    if corrida > P["herramienta_corrida_max_mm"]:
+        return {**r, "valido": False, "motivo": f"la herramienta quedó a {corrida:.0f} mm de su lugar"}
+    frames = []
+    c.CAM.grabar = frames
+    c.armar()
+    binar = I.GripperBinarizer(UMBRAL_GARRA, float(G_BR["gripper_hysteresis"]))
+    thr, pac = float(JP["neural_auto_stop_threshold"]), max(1, int(JP.get("neural_auto_stop_patience_steps", 1)))
+    quieto = c.brida()
+    for _ in range(int(EV["quieto_inicio_s"] * FPS)):                     # la cámara entrega imágenes y el puente queda armado
+        c.orden(quieto, False)
+    pol.reiniciar(EV["semilla_politica"] + item["id"], r)
+    p0, t0, quat_ok = c.sujecion()[0], c.sim_time(), Q_REF
+    racha, t_stop, t_close, cierre, done_max, n_pasos, ultima = 0, None, None, None, 0.0, 0, None
+    cerrar = False
+    while c.sim_time() - t0 < EV["tiempo_max_s"] and not c.BOX.err:
+        if t_stop is None:
+            assert frames, "la cámara no entrega imágenes"
+            accion = pol.accion(imagen_256(frames[-1][1]), estado_8d(), r)
+            n_pasos += 1
+            nq = np.linalg.norm(accion[3:7])
+            if np.isfinite(nq) and nq > 1e-6:
+                quat_ok = accion[3:7] / nq                                # si la norma colapsa, la última válida (policy_node._canonical_quat)
+            cerrar = binar.update(float(accion[7]))
+            if cerrar and t_close is None:
+                t_close = c.sim_time() - t0
+                p, close, _, axis = c.sujecion()
+                cierre = error_cierre(c.brida(), E.make_goal(p, close, c.brida()[4], axis))
+            done_max = max(done_max, float(accion[8]))
+            racha = racha + 1 if accion[8] >= thr else 0
+            if racha >= pac:
+                t_stop = c.sim_time() - t0                                # auto-stop: brazo y gripper quedan como están
+            ultima = (accion[:3] + HOME[:3], quat_ok)
+        elif c.sim_time() - t0 - t_stop >= EV["tras_termino_s"]:
+            break
+        if t_stop is None:
+            c.orden_pose(*ultima, cerrar)
+        else:
+            c.cuadro()
+        if len(frames) > 4:
+            del frames[:-4]
+    err = int(c.BOX.err)
+    for _ in range(3):
+        c.cuadro()
+    final = frames[-1][1].copy() if frames else None
+    c.CAM.grabar = None
+    p, close, _, axis = c.sujecion()
+    f = c.brida()
+    r.update(valido=True, pasos_politica=n_pasos, cerro=t_close is not None, t_cierre_s=None if t_close is None else round(t_close, 2),
+             paro_solo=t_stop is not None, t_termino_s=None if t_stop is None else round(t_stop, 2), done_max=round(done_max, 3), error_caja=err,
+             empuje_mm=round(1000 * float(np.linalg.norm(p - p0)), 1), apertura_final=round(c.apertura(), 5), **{k + "_al_cerrar": v for k, v in (cierre or {}).items()},
+             **{k + "_final": v for k, v in error_cierre(f, E.make_goal(p, close, f[4], axis)).items()})
+    subio = 0.0
+    if not err:                                                            # la prueba de record_demos.py, con el gripper como lo dejó la política
+        t, z0, base = P["prueba_de_agarre"], c.sujecion()[0][2], c.brida()
+        steps = int(t["segundos"] * FPS)
+        for k in range(steps):
+            c.orden(base + np.array([0, 0, t["sube_m"] * min(1.0, 1.25 * (k + 1) / steps), 0, 0]), cerrar)
+        subio = 1000 * float(c.sujecion()[0][2] - z0)
+    r["subio_mm"] = round(subio, 1)
+    r["sujeta"] = subio >= 1000 * P["prueba_de_agarre"]["minimo_m"]
+    r["exito"] = bool(r["sujeta"] and r["paro_solo"] and not err)          # criterio único (plan_evaluacion_simulada_5_herramientas.md)
+    r["motivo"] = "" if r["exito"] else ("error de la caja %d" % err if err else ("no cerró" if not r["cerro"] else ("no quedó sujeta" if not r["sujeta"] else "no paró sola")))
+    if final is not None:
+        cv2.imwrite(str(salida / "imagenes" / f"{item['id']:04d}.jpg"), final[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
+    return r
+
+
+CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
+          "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
+          "error_giro_deg_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
+
+
+def evaluar():
+    data = json.loads(Path(a.posiciones).read_text())
+    items = data["intentos"]
+    if a.solo:
+        if ":" in a.solo:
+            i0, i1 = map(int, a.solo.split(":"))
+            items = items[i0:i1]
+        else:
+            want = {int(x) for x in a.solo.split(",")}
+            items = [x for x in items if x["id"] in want]
+    salida = Path(a.out)
+    (salida / "imagenes").mkdir(parents=True, exist_ok=True)
+    pol = Servidor(a.puerto) if a.politica == "servidor" else Experto()
+    etiqueta = a.etiqueta or pol.info.get("politica", a.politica)
+    csv_path = salida / "intentos.csv"
+    hechos = set()
+    if csv_path.exists():
+        hechos = {int(row["id"]) for row in csv.DictReader(open(csv_path))}
+    nuevo = not csv_path.exists()
+    meta_path = salida / "evaluacion.json"
+    if not meta_path.exists():
+        import hashlib
+        meta_path.write_text(json.dumps({"mundo_sha256": hashlib.sha256(Path(a.world).read_bytes()).hexdigest(), "posiciones": a.posiciones,
+                                         "posiciones_sha256": hashlib.sha256(Path(a.posiciones).read_bytes()).hexdigest(), "politica": pol.info, "etiqueta": etiqueta,
+                                         "parametros_evaluacion": EV, "auto_stop": {"umbral": JP["neural_auto_stop_threshold"], "paciencia": JP.get("neural_auto_stop_patience_steps")},
+                                         "gripper": {"umbral": UMBRAL_GARRA, "umbral_del_puente": G_BR["gripper_close_threshold"], "histeresis": G_BR["gripper_hysteresis"]},
+                                         "creado_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, indent=1, ensure_ascii=False, default=str))
+    with open(csv_path, "a", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=CAMPOS, extrasaction="ignore")
+        if nuevo:
+            w.writeheader()
+        for item in items:
+            if item["id"] in hechos:
+                continue
+            wall, s0 = time.monotonic(), c.sim_time()
+            r = intento(item, pol, salida)
+            r.update(politica=etiqueta, reloj_s=round(time.monotonic() - wall, 1), simulado_s=round(c.sim_time() - s0, 1))
+            w.writerow(r)
+            fh.flush()
+            with open(salida / "intentos.jsonl", "a") as j:
+                j.write(json.dumps(r, ensure_ascii=False) + "\n")
+            print("INTENTO", json.dumps({k: r.get(k) for k in ("id", "celda", "exito", "motivo", "t_cierre_s", "t_termino_s", "error_xy_mm_al_cerrar", "subio_mm", "reloj_s")},
+                                        ensure_ascii=False), flush=True)
+    rows = list(csv.DictReader(open(csv_path)))
+    val = [x for x in rows if x["valido"] == "True"]
+    por = {}
+    for x in val:
+        por.setdefault(x["herramienta"], []).append(x["exito"] == "True")
+    res = {"intentos": len(rows), "validos": len(val), "exitos": sum(x["exito"] == "True" for x in val),
+           "por_herramienta": {k: f"{sum(v)}/{len(v)}" for k, v in sorted(por.items())}}
+    (salida / "resumen.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print("RESUMEN", json.dumps(res, ensure_ascii=False), flush=True)
+
+
+try:
+    preparar() if a.modo == "preparar" else evaluar()
+finally:
+    c.app.close()

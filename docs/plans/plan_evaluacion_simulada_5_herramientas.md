@@ -1,0 +1,94 @@
+# Evaluación simulada de las políticas en la celda con las cinco herramientas (diseño fijado antes de ver resultados)
+
+> **Estado (2026-12-30):** escrito antes de grabar demostraciones y de entrenar. Ningún modelo de la tarea nueva existe todavía. El evaluador
+> (`tools/sim/celda_xarm5/evaluar_politica.py`) está comprobado con el experto y con una política quieta (resultado en
+> `experiments/celda_xarm5/2026-12-30_evaluador/README.md`).
+>
+> **Pre-registro:** los criterios de éxito, las posiciones, las comparaciones y las reglas de exclusión no cambian después de ver un resultado
+> sin anotar el cambio y su motivo en el §9. Se reusa lo que ya se fijó para el robot real (`plan_evaluacion_robot_real.md`): pares por
+> colocación, Wilson, McNemar exacto con Holm.
+
+## 1. Preguntas
+
+| Pregunta | Comparación | Qué mide |
+|---|---|---|
+| S1. ¿La política aprendió la tarea? | tasa de éxito de cada modelo, con su IC | aproximarse, cerrar en el punto de sujeción y terminar sola |
+| S2. ¿Qué época se despliega? | épocas candidatas de una misma corrida, pareadas | la época se elige con este evaluador, no con la pérdida (plan restante, C) |
+| S3. ¿Depende de la herramienta, del ambiente o de la altura de la mesa? | tasas por celda del diseño (§2) | dónde falla |
+| S4. ¿Ayuda el experto de campo frente al PID clásico (estudio secundario)? | modelo entrenado con cada experto, mismas posiciones | eje 1 del paper |
+
+## 2. Posiciones (fijadas antes de tener modelos)
+
+- **Celdas del diseño:** 5 herramientas × 2 ambientes (`mesa_real`, `exterior`) × 2 alturas de la mesa (baja y elevada +0,104 m) = 20 celdas.
+- **10 posiciones por celda: 200 intentos por modelo.** Se generan una vez con `evaluar.sh preparar` (semilla 20261230) y se guardan en
+  `experiments/celda_xarm5/evaluacion_sim_v1/posiciones.json` con su sha256. Todas las evaluaciones usan ese archivo.
+- **Distintas de las de entrenamiento:** el grabador sortea las posiciones con una secuencia de Halton (bases 2, 3 y 5) y el ambiente con la semilla
+  10000 + i; el evaluador sortea las posiciones con su propio generador y el ambiente desde la semilla 700000. Misma zona de la mesa
+  (`grabacion_params.yaml`, `zona`) y mismas restricciones por herramienta (`x_min_m`, `giro_robot_deg` del rociador): se evalúa dentro de la
+  distribución de entrenamiento, con escenas que la política nunca vio.
+- Solo entran posiciones alcanzables para el puente (`Bridge.reachable`, como en el grabador).
+- **Inicio:** HOME3 exacto (en el robot real cada intento parte de HOME3). Las demostraciones parten de HOME3 con ruido de 8 mm y 0,02 rad.
+- **Ruido de la difusión:** semilla 0 + id del intento, la misma para todos los modelos.
+
+## 3. Ejecución (igual que en la Jetson)
+
+- Imagen 256 × 256 (`cv2.INTER_AREA` desde 640 × 480) y estado de 8 D con las convenciones de `build_sim_dataset.py`.
+- `deploy/jetson/config/jetson_policy_params.yaml`: 5 pasos DDIM, `n_action_steps` 3, ensemble temporal con k = 0 y auto-stop 0,60 × 5.
+  El auto-stop congela el brazo y el gripper.
+- Puente: los límites de `xarm5_bridge` (`simulated_bridge.py`), 0,15 m/s y 1,0 rad/s como las demostraciones; binarizador del gripper con el
+  umbral y la histéresis de `xarm5_real_params.yaml`.
+- Máximo 30 s simulados por intento (el experto tarda ~10 s en total).
+
+## 4. Éxito (criterio único)
+
+Un intento es un **éxito** si cumple las tres condiciones:
+
+1. **Sujeta:** después de terminar, el brazo sube 4 cm con el gripper como lo dejó la política, y la herramienta sube al menos 3 cm con él (la
+   misma prueba con la que el grabador acepta una demostración).
+2. **Paró sola:** el done llegó a 0,60 en 5 inferencias seguidas antes de los 30 s.
+3. **Sin error de la caja de control:** ni choque (C31), ni cerca cartesiana (C35), ni límites de las juntas (C23, C24).
+
+No hace falta medir con una regla dónde cerró: si la herramienta sube con la garra, la tomó. El error de cierre se informa como métrica
+secundaria.
+
+## 5. Métricas secundarias (en `intentos.csv`)
+
+- Al primer cierre: error de la brida frente a la pose de cierre del experto en xy y z (mm), en inclinación y en giro (grados; el giro, módulo
+  180°, porque la garra es simétrica).
+- Tiempo al cierre y al término; done máximo; cuánto empujó la herramienta antes de cerrar (mm); apertura final; altura que subió.
+- Motivo del fallo, en este orden: error de la caja, no cerró, no quedó sujeta, no paró sola.
+- Imagen final de la muñeca, en `imagenes/<id>.jpg`.
+
+## 6. Intentos inválidos
+
+Un intento es **inválido** si, antes de que la política actúe, la herramienta quedó a más de 15 mm de donde se pidió (se cayó o rodó; el mismo
+límite que en el grabador). No se repite, porque la posición es fija. Se informa cuántos hubo y en qué celdas. Como no depende de la política, es
+el mismo para todos los modelos y se excluye de todos los pares.
+
+## 7. Análisis
+
+- **Por modelo:** k/n con IC de Wilson al 95 %. Con n = 200, la semiamplitud es ±0,07 para un éxito del 50 % y ±0,03 para uno del 95 %. Por
+  herramienta (n = 40) es ±0,15 y ±0,08. Por celda (n = 10) solo se informa, sin comparar: ±0,26.
+- **Comparaciones entre modelos o épocas:** McNemar exacto sobre los 200 pares (misma posición y semilla). Con varias comparaciones, corrección de
+  Holm. Detecta diferencias de unos 10–12 puntos. Las menores se informan con su IC, sin ordenar los modelos por ellas.
+- **Elección de época (S2):** se evalúan las épocas candidatas con las 200 posiciones y se elige la de más éxitos. Si dos difieren en menos de
+  lo que detecta McNemar (p ≥ 0,05), se queda la más temprana. Al informar el éxito de la época elegida, se aclara que fue elegida con estas
+  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v1_b`,
+  semilla 20261231), preparado ahora y sin mirar hasta entonces.
+- **Sensibilidad:** logística con efectos de herramienta, ambiente y altura, y sus interacciones con el modelo si hay dos modelos.
+
+## 8. Comprobación del evaluador (antes de usarlo con un modelo)
+
+- **Experto como «política perfecta»:** se espera ~100 %. Un fallo del experto marca un problema del evaluador o de la posición, no de la
+  política.
+- **Política quieta:** 0 %. Comprueba el canal del servidor y que no se cuente un éxito sin hacer nada.
+
+## 9. Cambios después del registro
+
+- **2026-12-30, tras la comprobación con el experto (antes de evaluar ningún modelo):** el experto logró 197/200. Los tres fallos son
+  de la física o de la posición, no del evaluador:
+  - ids 25 y 28 (`tijera_poda|exterior|baja`): cerró en el punto (0,01 mm) y la tijera resbaló en la prueba de subida (0 mm);
+  - id 130 (`rociador|mesa_real|elevada`): error 31 de la caja (colisión) a los 4,1 s, durante la aproximación.
+
+  Decisión: las 200 posiciones quedan como están (no se quita ninguna), y cada informe de un modelo da también el techo del experto,
+  197/200, y el resultado sobre las 197 posiciones que el experto resuelve.

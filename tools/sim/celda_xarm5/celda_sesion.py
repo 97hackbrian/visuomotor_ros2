@@ -1,0 +1,166 @@
+"""La celda simulada abierta dentro de Isaac, sin ROS: lo que comparten el evaluador de políticas y, más adelante, el grabador.
+
+    from celda_sesion import abrir
+    c = abrir(mundo, params, puente)        # antes de importar nada de Isaac: crea la SimulationApp
+    c.colocar_brazo(c.bridge.home); c.pedir_ambiente({...}); c.armar(); c.orden(q, cerrar); c.cuadro()
+Es la misma preparación y las mismas funciones que ``record_demos.py`` (líneas de apertura, ``frame``, ``flange``, ``grasp``, ``order``,
+``place_arm`` y la espera de la herramienta quieta), con la misma cadena: orden a 20 Hz -> límites de xarm5_bridge (30 Hz) -> caja de control virtual
+y física (120 Hz) -> cámara de la muñeca (20 imágenes/s). ``record_demos.py`` todavía no lo usa: pasarlo exige comprobar que graba lo mismo, y grabar
+no está autorizado (2026-12-30). Cuando se pueda, ``record_demos.py --comparar`` antes y después debe dar los mismos archivos.
+"""
+import json
+import math
+import os
+import sys
+import types
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_delay.kit", kit=""):
+    """Abre el mundo y devuelve un espacio de nombres con la celda lista (simulación corriendo, brazo donde esté)."""
+    from isaacsim import SimulationApp
+
+    app = SimulationApp({"headless": True, "renderer": "RealTimePathTracing", "width": 640, "height": 480, "disable_viewport_updates": True,
+                         "extra_args": ["--/app/omni.graph.scriptnode/enable_opt_in=false", "--/app/omni.graph.scriptnode/opt_in=true", "--/app/player/useFixedTimeStepping=true",
+                                        "--/app/runLoops/main/rateLimitEnabled=false", "--/rtx/ecoMode/enabled=true", "--/rtx/post/dlss/execMode=0",
+                                        "--/app/hydraEngine/waitIdle=true", "--/app/updateOrder/checkForHydraRenderComplete=1000", *kit.split()]},
+                        experience=f"{os.environ['EXP_PATH']}/{app_name}" if app_name else "")
+    import carb
+    import numpy as np
+    import omni.kit.app
+    import omni.timeline
+    import omni.usd
+    import yaml
+    from pxr import Usd
+
+    sys.path.insert(0, str(HERE))
+    import experts as E
+    import virtual_control_box as B
+    import xarm5_interface as I
+    from simulated_bridge import Bridge, quat_of
+    from simulated_bridge import flange as flange_of
+
+    P = yaml.safe_load(open(params))
+    for ext in ("isaacsim.core.nodes", "omni.graph.scriptnode", "isaacsim.ros2.bridge"):
+        omni.kit.app.get_app().get_extension_manager().set_extension_enabled_immediate(ext, True)
+    app.update()
+    omni.usd.get_context().open_stage(str(world))
+    while omni.usd.get_context().get_stage_loading_status()[2] > 0:
+        app.update()
+    stage, tl = omni.usd.get_context().get_stage(), omni.timeline.get_timeline_interface()
+    FPS = float(P["imagenes_hz"])
+    carb.settings.get_settings().set("/persistent/simulation/minFrameRate", int(FPS // 2))
+    with Usd.EditContext(stage, stage.GetSessionLayer()):
+        stage.SetTimeCodesPerSecond(FPS)
+        box_node = next(p for p in stage.Traverse() if p.GetAttribute("inputs:ms_min_por_paso"))
+        box_node.GetAttribute("inputs:ms_min_por_paso").Set(0.0)
+        box_node.GetAttribute("inputs:ip").Set(f"127.0.0.{5 + instancia}")
+    tl.set_time_codes_per_second(FPS)
+    tl.play()
+    for _ in range(30):
+        app.update()
+    from isaacsim.core.experimental.prims import Articulation
+    from isaacsim.core.simulation_manager import SimulationEvent, SimulationManager
+    from omni.graph.scriptnode.ogn.python.nodes import OgnScriptNode
+
+    G = OgnScriptNode.__dict__
+    CAM, AMB, BOX = G["_CAM"], G["_AMB"], G["_CAJA"].caja
+    CAM.publicar = False
+    npa = lambda x: x.numpy() if hasattr(x, "numpy") else np.asarray(x)
+    art = Articulation("/World/xarm5")
+    names = list(art.dof_names)
+    arm, grip = [names.index(f"joint{i}") for i in range(1, 6)], names.index("drive_joint")
+    sim_time = lambda: SimulationManager._simulation_manager_interface.get_simulation_time_monotonic()
+    PHYS_HZ = round(1.0 / SimulationManager.get_physics_dt())
+    bridge = Bridge(puente, P["limites"], BOX)
+    S = {"k": 0, "q": npa(art.get_dof_positions())[0], "t": sim_time()}
+
+    def before_step(*_):
+        if S["k"] % round(PHYS_HZ / bridge.hz) == 0:
+            bridge.tick()
+
+    def after_step(*_):
+        S["k"] += 1
+        S["q"], S["t"] = npa(art.get_dof_positions())[0], sim_time()
+
+    SimulationManager.register_callback(before_step, SimulationEvent.PHYSICS_PRE_STEP)
+    SimulationManager.register_callback(after_step, SimulationEvent.PHYSICS_POST_STEP)
+    c = types.SimpleNamespace(app=app, P=P, E=E, B=B, I=I, G=G, CAM=CAM, AMB=AMB, BOX=BOX, bridge=bridge, S=S, FPS=FPS, PHYS_HZ=PHYS_HZ, sim_time=sim_time,
+                              quat_of=quat_of, HOME=B.forward(bridge.home), arm=arm, grip=grip, np=np)
+
+    def cuadro():
+        app.update()
+
+    def brida():
+        """Estado de la brida que ven los expertos: [x, y, z, inclinación, giro]."""
+        return flange_of(S["q"][arm].tolist())
+
+    def sujecion():
+        """Punto de sujeción ahora: posición, hacia dónde cierran los dedos, cuaternión y eje de la parte que se toma."""
+        p, o = G["_sujecion_ahora"](AMB.ep)
+        w, (x, y, z) = o.GetReal(), o.GetImaginary()
+        return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w), np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)])
+
+    def orden_pose(xyz, quat, cerrar):
+        """Una orden al puente (posición de la brida y cuaternión en link_base) y un cuadro: 20 por segundo, como la política."""
+        bridge.target = (np.asarray(xyz, float), tuple(quat))
+        bridge.grip(cerrar)
+        cuadro()
+
+    def orden(q, cerrar):
+        """Igual, con el estado de los expertos [x, y, z, inclinación, giro]."""
+        orden_pose(q[:3], quat_of(q), cerrar)
+
+    def colocar_brazo(joints):
+        bridge.on = False
+        q = np.zeros((1, len(names)), np.float32)
+        q[0, arm] = joints
+        art.set_dof_positions(q)
+        art.set_dof_velocities(np.zeros_like(q))
+        art.set_dof_position_targets(q)
+        BOX.reset(list(joints), 0.0)
+
+    def pedir_ambiente(pedido):
+        """Aplica el ambiente y la herramienta, espera a que quede quieta y devuelve cuántos mm quedó de donde se pidió."""
+        AMB.pedido = json.dumps(pedido)
+        cuadro()
+        last, calm = None, 0
+        for _ in range(90):
+            cuadro()
+            p = sujecion()[0]
+            calm = calm + 1 if last is not None and np.linalg.norm(p - last) < 1e-4 else 0
+            last = p
+            if AMB.cuadro >= 24 and calm >= 5:
+                break
+        return 1000 * float(np.linalg.norm(sujecion()[0] - AMB.ep.sujecion["xyz_m"]))
+
+    def prever(pedido):
+        """Dónde quedará el punto de sujeción con ese pedido, sin mover nada."""
+        return G["_prever_sujecion"](G["_episodio"](pedido["semilla"], pedido["escenario"], pedido["nivel"], herramienta=pedido["herramienta"], xy=pedido["xy"],
+                                                    giro=pedido["giro"], elevacion=pedido["elevacion"]))
+
+    def herramientas():
+        return [p.split("/")[-1] for p in AMB.c["herramientas"]]
+
+    def info_herramienta(nombre):
+        return next(v for k, v in AMB.c["herramientas"].items() if k.split("/")[-1] == nombre)
+
+    def apertura():
+        """Apertura medida del gripper en la escala de la política: 0 abierto, -0,01 cerrado (demo_writer.py)."""
+        return -0.01 * float(S["q"][grip]) / bridge.closed
+
+    c.__dict__.update(cuadro=cuadro, brida=brida, sujecion=sujecion, orden=orden, orden_pose=orden_pose, colocar_brazo=colocar_brazo, pedir_ambiente=pedir_ambiente,
+                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm,
+                      estado_ambiente=lambda: G["_estado"](AMB.ep, True))
+    return c
+
+
+def halton(i, b):
+    f, r = 1.0, 0.0
+    while i:
+        f /= b
+        r += f * (i % b)
+        i //= b
+    return r
