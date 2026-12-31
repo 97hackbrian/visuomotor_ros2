@@ -1,0 +1,690 @@
+{
+ "herramienta": "recolector",
+ "refinado": "datasets/scans_2026-12-31/recolector/refinado_v3",
+ "modelo_actual": {
+  "iou_foto": {
+   "mediana": 0.8876,
+   "min": 0.7888
+  },
+  "caja_mm": [
+   203.4,
+   94.6,
+   80.6
+  ],
+  "bien_visto": {
+   "puntos": 186755,
+   "fraccion_del_modelo": 0.934
+  }
+ },
+ "zonas_mm": {
+  "cuello": [
+   [
+    -200,
+    -200,
+    -200
+   ],
+   [
+    -65,
+    200,
+    200
+   ]
+  ],
+  "cupula": [
+   [
+    -65,
+    -200,
+    -200
+   ],
+   [
+    -30,
+    200,
+    200
+   ]
+  ],
+  "barras": [
+   [
+    -30,
+    -200,
+    -200
+   ],
+   [
+    55,
+    200,
+    200
+   ]
+  ],
+  "dientes": [
+   [
+    55,
+    -200,
+    -200
+   ],
+   [
+    200,
+    200,
+    200
+   ]
+  ],
+  "gancho": [
+   [
+    -200,
+    -200,
+    -200
+   ],
+   [
+    -40,
+    -30,
+    200
+   ]
+  ]
+ },
+ "candidatos": [
+  {
+   "nombre": "escaneo_s0",
+   "variante": "escaneo",
+   "semilla": 0,
+   "registro": {
+    "sin_registro": true,
+    "correccion_icp_escala": 1.0003,
+    "correccion_icp_traslacion_mm": 0.13
+   },
+   "escala_por_ejes": [
+    1.0013,
+    1.0001,
+    0.9989
+   ],
+   "iou_foto": {
+    "mediana": 0.8758,
+    "min": 0.7859
+   },
+   "bien_visto_mm": {
+    "mediana": 0.221,
+    "p95": 0.824,
+    "n": 186755
+   },
+   "caja_mm": [
+    203.2,
+    92.3,
+    79.9
+   ],
+   "zona_sujecion_mm": {
+    "mediana": 0.235,
+    "p95": 1.035,
+    "n": 25307
+   },
+   "zonas": {
+    "cuello": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.333,
+      "p95": 1.162,
+      "n": 16045
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.58,
+      "p95": 2.264,
+      "n": 11043
+     }
+    },
+    "cupula": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.187,
+      "p95": 0.65,
+      "n": 45777
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.188,
+      "p95": 0.737,
+      "n": 21914
+     }
+    },
+    "barras": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.267,
+      "p95": 0.928,
+      "n": 92317
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.281,
+      "p95": 1.004,
+      "n": 45096
+     }
+    },
+    "dientes": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.171,
+      "p95": 0.613,
+      "n": 45861
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.175,
+      "p95": 0.713,
+      "n": 21947
+     }
+    },
+    "gancho": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.172,
+      "p95": 0.507,
+      "n": 5455
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.171,
+      "p95": 0.553,
+      "n": 2547
+     }
+    }
+   },
+   "acepta": {
+    "iou": false,
+    "bien_visto": true,
+    "caja_1mm": false,
+    "sujecion": false,
+    "todo": false
+   }
+  },
+  {
+   "nombre": "fotos_s0",
+   "variante": "fotos",
+   "semilla": 0,
+   "registro": {
+    "escala_uniforme": 0.3716,
+    "rmse_mm": 1.552,
+    "fitness_3mm": 0.63
+   },
+   "escala_por_ejes": [
+    1.0001,
+    1.0538,
+    0.8308
+   ],
+   "iou_foto": {
+    "mediana": 0.6362,
+    "min": 0.5636
+   },
+   "bien_visto_mm": {
+    "mediana": 1.512,
+    "p95": 7.07,
+    "n": 186755
+   },
+   "caja_mm": [
+    210.0,
+    80.6,
+    123.9
+   ],
+   "zona_sujecion_mm": {
+    "mediana": 1.289,
+    "p95": 3.958,
+    "n": 25307
+   },
+   "zonas": {
+    "cuello": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.649,
+      "p95": 6.112,
+      "n": 16045
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 2.556,
+      "p95": 7.507,
+      "n": 11480
+     }
+    },
+    "cupula": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.251,
+      "p95": 4.446,
+      "n": 45777
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 1.517,
+      "p95": 5.873,
+      "n": 23632
+     }
+    },
+    "barras": {
+     "actual_a_trellis_mm": {
+      "mediana": 2.255,
+      "p95": 8.106,
+      "n": 92317
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 2.013,
+      "p95": 6.623,
+      "n": 37021
+     }
+    },
+    "dientes": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.165,
+      "p95": 5.937,
+      "n": 45861
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 1.667,
+      "p95": 25.898,
+      "n": 27867
+     }
+    },
+    "gancho": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.192,
+      "p95": 3.157,
+      "n": 5455
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 1.295,
+      "p95": 13.8,
+      "n": 2800
+     }
+    }
+   },
+   "acepta": {
+    "iou": false,
+    "bien_visto": false,
+    "caja_1mm": false,
+    "sujecion": false,
+    "todo": false
+   }
+  },
+  {
+   "nombre": "escaneo_s1",
+   "variante": "escaneo",
+   "semilla": 1,
+   "registro": {
+    "sin_registro": true,
+    "correccion_icp_escala": 1.0001,
+    "correccion_icp_traslacion_mm": 0.1
+   },
+   "escala_por_ejes": [
+    1.0009,
+    0.9986,
+    1.0003
+   ],
+   "iou_foto": {
+    "mediana": 0.8747,
+    "min": 0.791
+   },
+   "bien_visto_mm": {
+    "mediana": 0.212,
+    "p95": 0.815,
+    "n": 186755
+   },
+   "caja_mm": [
+    203.3,
+    93.3,
+    79.8
+   ],
+   "zona_sujecion_mm": {
+    "mediana": 0.229,
+    "p95": 1.072,
+    "n": 25307
+   },
+   "zonas": {
+    "cuello": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.355,
+      "p95": 1.338,
+      "n": 16045
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.586,
+      "p95": 2.302,
+      "n": 11360
+     }
+    },
+    "cupula": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.165,
+      "p95": 0.603,
+      "n": 45777
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.168,
+      "p95": 0.742,
+      "n": 22107
+     }
+    },
+    "barras": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.263,
+      "p95": 0.914,
+      "n": 92317
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.272,
+      "p95": 1.02,
+      "n": 44768
+     }
+    },
+    "dientes": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.164,
+      "p95": 0.625,
+      "n": 45861
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.169,
+      "p95": 0.728,
+      "n": 21765
+     }
+    },
+    "gancho": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.142,
+      "p95": 0.439,
+      "n": 5455
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.147,
+      "p95": 0.437,
+      "n": 2612
+     }
+    }
+   },
+   "acepta": {
+    "iou": false,
+    "bien_visto": true,
+    "caja_1mm": false,
+    "sujecion": false,
+    "todo": false
+   }
+  },
+  {
+   "nombre": "fotos_s1",
+   "variante": "fotos",
+   "semilla": 1,
+   "registro": {
+    "escala_uniforme": 0.3574,
+    "rmse_mm": 1.563,
+    "fitness_3mm": 0.626
+   },
+   "escala_por_ejes": [
+    0.9996,
+    1.1076,
+    0.8588
+   ],
+   "iou_foto": {
+    "mediana": 0.6649,
+    "min": 0.5722
+   },
+   "bien_visto_mm": {
+    "mediana": 1.396,
+    "p95": 6.325,
+    "n": 186755
+   },
+   "caja_mm": [
+    208.8,
+    87.5,
+    99.1
+   ],
+   "zona_sujecion_mm": {
+    "mediana": 1.222,
+    "p95": 4.599,
+    "n": 25307
+   },
+   "zonas": {
+    "cuello": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.482,
+      "p95": 6.666,
+      "n": 16045
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 2.549,
+      "p95": 12.432,
+      "n": 10304
+     }
+    },
+    "cupula": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.169,
+      "p95": 3.707,
+      "n": 45777
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 1.335,
+      "p95": 4.885,
+      "n": 21967
+     }
+    },
+    "barras": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.696,
+      "p95": 7.267,
+      "n": 92317
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 2.18,
+      "p95": 21.664,
+      "n": 43217
+     }
+    },
+    "dientes": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.328,
+      "p95": 5.969,
+      "n": 45861
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 1.96,
+      "p95": 16.301,
+      "n": 24512
+     }
+    },
+    "gancho": {
+     "actual_a_trellis_mm": {
+      "mediana": 1.12,
+      "p95": 3.001,
+      "n": 5455
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.995,
+      "p95": 16.18,
+      "n": 2063
+     }
+    }
+   },
+   "acepta": {
+    "iou": false,
+    "bien_visto": false,
+    "caja_1mm": false,
+    "sujecion": false,
+    "todo": false
+   }
+  },
+  {
+   "nombre": "escaneo_s2",
+   "variante": "escaneo",
+   "semilla": 2,
+   "registro": {
+    "sin_registro": true,
+    "correccion_icp_escala": 1.0007,
+    "correccion_icp_traslacion_mm": 0.1
+   },
+   "escala_por_ejes": [
+    1.0019,
+    0.9983,
+    1.0015
+   ],
+   "iou_foto": {
+    "mediana": 0.872,
+    "min": 0.793
+   },
+   "bien_visto_mm": {
+    "mediana": 0.209,
+    "p95": 0.802,
+    "n": 186755
+   },
+   "caja_mm": [
+    202.5,
+    93.6,
+    80.1
+   ],
+   "zona_sujecion_mm": {
+    "mediana": 0.263,
+    "p95": 1.074,
+    "n": 25307
+   },
+   "zonas": {
+    "cuello": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.382,
+      "p95": 1.239,
+      "n": 16045
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.603,
+      "p95": 2.373,
+      "n": 11235
+     }
+    },
+    "cupula": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.179,
+      "p95": 0.664,
+      "n": 45777
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.182,
+      "p95": 0.773,
+      "n": 21920
+     }
+    },
+    "barras": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.234,
+      "p95": 0.85,
+      "n": 92317
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.247,
+      "p95": 1.025,
+      "n": 44898
+     }
+    },
+    "dientes": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.167,
+      "p95": 0.608,
+      "n": 45861
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.17,
+      "p95": 0.656,
+      "n": 21947
+     }
+    },
+    "gancho": {
+     "actual_a_trellis_mm": {
+      "mediana": 0.168,
+      "p95": 0.454,
+      "n": 5455
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 0.172,
+      "p95": 0.471,
+      "n": 2501
+     }
+    }
+   },
+   "acepta": {
+    "iou": false,
+    "bien_visto": true,
+    "caja_1mm": true,
+    "sujecion": false,
+    "todo": false
+   }
+  },
+  {
+   "nombre": "fotos_s2",
+   "variante": "fotos",
+   "semilla": 2,
+   "registro": {
+    "escala_uniforme": 0.1496,
+    "rmse_mm": 1.579,
+    "fitness_3mm": 0.413
+   },
+   "escala_por_ejes": [
+    1.2356,
+    1.1192,
+    1.0913
+   ],
+   "iou_foto": {
+    "mediana": 0.1864,
+    "min": 0.0419
+   },
+   "bien_visto_mm": {
+    "mediana": 35.513,
+    "p95": 71.931,
+    "n": 186755
+   },
+   "caja_mm": [
+    93.1,
+    73.1,
+    39.2
+   ],
+   "zona_sujecion_mm": {
+    "mediana": 35.809,
+    "p95": 54.496,
+    "n": 25307
+   },
+   "zonas": {
+    "cuello": {
+     "actual_a_trellis_mm": {
+      "mediana": 40.625,
+      "p95": 57.298,
+      "n": 16045
+     },
+     "trellis_a_actual_mm": null
+    },
+    "cupula": {
+     "actual_a_trellis_mm": {
+      "mediana": 29.663,
+      "p95": 50.434,
+      "n": 45777
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 4.228,
+      "p95": 18.567,
+      "n": 18632
+     }
+    },
+    "barras": {
+     "actual_a_trellis_mm": {
+      "mediana": 21.28,
+      "p95": 50.457,
+      "n": 92317
+     },
+     "trellis_a_actual_mm": {
+      "mediana": 3.962,
+      "p95": 22.952,
+      "n": 81368
+     }
+    },
+    "dientes": {
+     "actual_a_trellis_mm": {
+      "mediana": 58.365,
+      "p95": 81.258,
+      "n": 45861
+     },
+     "trellis_a_actual_mm": null
+    },
+    "gancho": {
+     "actual_a_trellis_mm": {
+      "mediana": 24.066,
+      "p95": 39.206,
+      "n": 5455
+     },
+     "trellis_a_actual_mm": null
+    }
+   },
+   "acepta": {
+    "iou": false,
+    "bien_visto": false,
+    "caja_1mm": false,
+    "sujecion": false,
+    "todo": false
+   }
+  }
+ ],
+ "minutos": 17.59
+}

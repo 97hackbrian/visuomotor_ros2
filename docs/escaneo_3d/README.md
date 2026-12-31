@@ -5,7 +5,8 @@ Estado (2026-12-31): **hecho para las cinco herramientas**, todo en la portátil
 
 - **La forma no sale de un solo método.** Tijeras y rociador, de la profundidad cara por cara (`caras.py`); la hoz, de dos láminas con el espesor del calibre (`lamina_mango.py`); el
   recolector, de las siluetas (`casco.py`) y después como lámina con ventanas (`lamina_jaula.py`). `refine.py --malla` les pone textura, punto de sujeción y forma de choque.
-- **No hizo falta talco ni balanza** (masas estimadas), y el splat no se usa: no mejora la forma ni la textura (`2026-12-31_splat_real/`).
+- **No hizo falta talco ni balanza** (masas estimadas), y ni el splat ni TRELLIS se usan: no mejoran la forma (`2026-12-31_splat_real/`,
+  `2026-12-31_trellis_recolector/`).
 - **La cámara se corrige en cada pasada** contra el tablero (`board_fit.py`: lente, y giro entre la cámara de color y la de profundidad).
 
 **Guía para quien escanea** (carta, con imágenes): `guia/guia_escaneo.tex`.

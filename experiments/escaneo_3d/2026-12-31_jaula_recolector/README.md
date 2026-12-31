@@ -46,4 +46,12 @@ Después, las posiciones en que descansa (`tools/sim/celda_xarm5/asentar_herrami
 - **Gaussian splat (escritorio, las cinco herramientas):** no mejora la forma (ensancha las partes delgadas: 127 mm contra 94 en la jaula) y su ventaja de color es el brillo, que en la celda
   da otra luz. Queda como referencia. Encontró que `splat.py` no pasaba la profundidad a la cámara de color; corregido.
 - **Hunyuan3D:** su licencia no permite usar lo que genera para entrenar otros modelos. Descartado.
-- **TRELLIS (MIT):** en curso en el escritorio, pedido por el usuario. Se acepta solo si supera a esta lámina con las mismas fotos aparte.
+- **TRELLIS (MIT, pedido por el usuario): no supera a esta lámina** (`../2026-12-31_trellis_recolector/`). Con solo tres fotos inventa barras y proporciones (parecido de 0,19 a 0,67). Partiendo
+  de la lámina, la copia y la suaviza (0,872 a 0,876 contra 0,888). Se queda `refinado_v3` y no se siguió con las otras herramientas.
+
+## Comprobación independiente (escritorio, otras 53 fotos aparte y otra medida)
+
+| | `refinado_v2` | `refinado_v3` | Fotos en que gana v3 |
+|---|---|---|---|
+| Parecido de la silueta (mediana) | 0,874 | **0,889** | 44 de 53 |
+| Color en la zona común (PSNR, dB) | 22,12 | **22,55** | 51 de 53 |

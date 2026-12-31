@@ -1,7 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-31, 05:00 (recolector rehecho y tomado en el punto exacto del usuario; todo listo para grabar, que espera la
-> autorización del usuario; TRELLIS en curso en el escritorio; opción B de DPPO en pausa).
+> **Última actualización:** 2026-12-31, 05:50 (recolector rehecho y tomado en el punto exacto del usuario; TRELLIS y splat descartados con medidas;
+> **todo listo para grabar: espera la autorización del usuario**, pedida para una demostración de cada herramienta; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
@@ -30,9 +30,9 @@
     desde el inicio.** Para no pisar el gancho, termina de bajar mientras cierra (`experts.Cierre`, `brida_cerrada_m`). **Experto: 40/40 por herramienta** (`experto_campo_v3`: 160/160
     de las otras cuatro; `experto_recolector_v4`: 40/40).
   - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
-    El splat no mejora ninguna (`2026-12-31_splat_real/`). **TRELLIS (usuario): en curso en el escritorio**; se acepta solo si supera a esta lámina.
+    Lo confirma el escritorio con otras 53 fotos (gana en 44). **Ni el splat ni TRELLIS lo mejoran: descartados** (`2026-12-31_splat_real/`, `2026-12-31_trellis_recolector/`).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - Reparto: la portátil, el mundo, el grabador y los push; el escritorio, TRELLIS (tiene el mundo `496e5627e00b4d1e` desde las 05:00). CAD, fotos y renders en `misc/` y el mundo en
+  - Reparto: la portátil, el mundo, el grabador y los push; el escritorio, comprobar el mundo `496e5627e00b4d1e` (lo tiene, sin instalar). CAD, fotos y renders en `misc/` y el mundo en
     `isaac_worlds/`: nunca a git. Conocimiento 27.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.

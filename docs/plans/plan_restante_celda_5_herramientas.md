@@ -1,7 +1,8 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
 Estado al 2026-12-31, 05:15. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario: **experto 200 de 200** y prueba con ROS 63 de 63. El grabador y el
-evaluador están listos. **El usuario todavía no autoriza grabar demostraciones expertas, ni de prueba, ni entrenar.** En curso: TRELLIS en el escritorio (mejora opcional del recolector).
+evaluador están listos. **El usuario todavía no autoriza grabar demostraciones expertas, ni de prueba, ni entrenar.** Las mejoras opcionales de los modelos se cerraron: ni el splat ni TRELLIS
+superan a los actuales.
 
 ## A. En la PC de escritorio: hecho la noche del 2026-12-30, salvo el punto 5
 

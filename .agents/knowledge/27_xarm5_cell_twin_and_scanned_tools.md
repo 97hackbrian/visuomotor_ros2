@@ -45,7 +45,7 @@ qué se decidió, por qué, y en qué se falló.
 3. **La D435i real no es la ideal:** lente con k1 = +0,11, cámara de profundidad girada 0,6° y corrida 2 mm, y cada material se ve hundido distinto (0,6 a 1,8 mm). Todo se corrige por pasada.
    Olvidar el giro entre cámaras arruinó en silencio los splats con datos reales.
 4. **El splat y los modelos generativos no reemplazan a la malla.** El splat ensancha lo delgado y su ventaja de color son los brillos. Hunyuan3D no permite usar lo que genera para entrenar
-   modelos. TRELLIS (MIT) se compara con las mismas fotos aparte.
+   modelos. TRELLIS (MIT) con tres fotos inventa barras y proporciones, y partiendo del escaneo solo lo copia y lo suaviza: todo lo correcto viene del escaneo.
 5. **La medida de parecido no lo dice todo:** 90,8 % contra 91,6 % separa una jaula astillada de una limpia. Hay que mirarla junto a la foto.
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)

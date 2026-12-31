@@ -1,0 +1,66 @@
+{
+ "modelo": "microsoft/TRELLIS-image-large",
+ "modo_multi_imagen": "stochastic",
+ "ocupacion_escaneo": {
+  "voxeles": 7028,
+  "lado_voxel_mm": 3.178,
+  "centro_m": [
+   0.0,
+   6.938893903907228e-18,
+   0.04031640663743019
+  ],
+  "escala_m": 0.20337824397126048
+ },
+ "salidas": [
+  {
+   "nombre": "escaneo_s0",
+   "variante": "escaneo",
+   "semilla": 0,
+   "vertices": 144076,
+   "caras": 288300,
+   "segundos": 1.8
+  },
+  {
+   "nombre": "fotos_s0",
+   "variante": "fotos",
+   "semilla": 0,
+   "vertices": 44412,
+   "caras": 88912,
+   "segundos": 3.8
+  },
+  {
+   "nombre": "escaneo_s1",
+   "variante": "escaneo",
+   "semilla": 1,
+   "vertices": 142946,
+   "caras": 286012,
+   "segundos": 1.7
+  },
+  {
+   "nombre": "fotos_s1",
+   "variante": "fotos",
+   "semilla": 1,
+   "vertices": 54490,
+   "caras": 109128,
+   "segundos": 3.7
+  },
+  {
+   "nombre": "escaneo_s2",
+   "variante": "escaneo",
+   "semilla": 2,
+   "vertices": 144226,
+   "caras": 288576,
+   "segundos": 1.7
+  },
+  {
+   "nombre": "fotos_s2",
+   "variante": "fotos",
+   "semilla": 2,
+   "vertices": 62406,
+   "caras": 124992,
+   "segundos": 3.7
+  }
+ ],
+ "gpu_pico_gib": 15.43,
+ "minutos": 12.08
+}
