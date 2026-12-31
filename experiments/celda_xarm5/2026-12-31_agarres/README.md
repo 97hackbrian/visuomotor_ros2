@@ -166,3 +166,19 @@ al modelo proyectando el píxel con la cámara de esa vista sobre el plano medio
 **Con física, 40 de 40** en las posiciones de la evaluación, con las dos alturas de mesa (`../evaluaciones/rociador_punto_alto/`): el brazo se movió 0,05 mm al cerrar como máximo y el
 rociador, 0,2. La garra no toca el cabezal ni la botella: 27 mm libres al llegar abierta y 6 al cerrar. El codo se pliega menos, y la cámara de la muñeca ve el cabezal entero al terminar. La primera marca, 56 mm
 más arriba y con la garra a 30,7°, también cabía.
+
+## 10. El rociador con el modelo final y la hoz por sus dos caras (2026-12-31)
+
+El usuario preguntó si la hoz aparecería por las dos caras. No: salía siempre por la que se escaneó arriba. `asentar_herramienta.py` la soltó desde 24 giros y descansa de dos maneras, una por
+cara (54 % y 46 % de las veces); ahora sale mitad y mitad, con `apoyos.json`, igual que el recolector rodado. Las hojas quedan adelante en las dos, y la punta cae a un lado o al otro.
+
+| Experto, brazo quieto (`../evaluaciones/rociador_y_hoz_dos_caras/`) | Resultado | Brazo al cerrar, máx. | Herramienta corrida antes de cerrar, máx. |
+|---|---|---|---|
+| rociador, modelo `refinado_v3` | 40 de 40 | 0,06 mm | 0,3 mm |
+| hoz, cara de siempre arriba | 21 de 21 | 0,33 mm | 0,4 mm |
+| hoz, la otra cara arriba | 17 de 17 | 0,33 mm | 0,4 mm |
+
+Dos posiciones de la hoz no contaron: se habían sorteado para la cara de siempre, y dada vuelta colgaba 126 y 143 mm fuera de la mesa. El sorteo definitivo ya revisa el borde con la cara que toca.
+
+**El primer intento con el rociador nuevo falló 1 de 40**, y en ocho quedó corrido de 2 a 8 mm antes de cerrar. La garra no lo tocaba (pasa a más de 1 cm): se balanceaba solo, con el brazo
+quieto, porque su base tenía 0,3 mm de desnivel (1,7° y hasta 6 mm en el mango). Con la base plana en la forma de choque se mueve 0,0 mm en 12 s.

@@ -51,6 +51,10 @@ qué se decidió, por qué, y en qué se falló.
 4. **El splat y los modelos generativos no reemplazan a la malla.** El splat ensancha lo delgado y su ventaja de color son los brillos. Hunyuan3D no permite usar lo que genera para entrenar
    modelos. TRELLIS (MIT) con tres fotos inventa barras y proporciones, y partiendo del escaneo solo lo copia y lo suaviza: todo lo correcto viene del escaneo.
 5. **La medida de parecido no lo dice todo:** 90,8 % contra 91,6 % separa una jaula astillada de una limpia. Hay que mirarla junto a la foto.
+6. **Bordes ondulados: primero la unión de las caras.** En la tijera de fruta estaba corrida 1,8 mm y girada 0,8°, con un error declarado de 0,3 mm. Se vio ubicando el eje, los remaches y
+   las puntas en 3D por separado en cada cara: dentro de una cara cierran a 0,2–0,5 mm, y entre caras no (`experiments/escaneo_3d/2026-12-31_tijera_y_rociador/`).
+7. **Un medidor también se calibra.** El de bordes (`contorno_fotos.py`) tenía dos sesgos de ~0,25 mm que se cancelaban en lo negro sobre blanco y se sumaban en lo naranja sobre negro.
+   Se destapó con una foto sintética de medida conocida (`tests/test_contorno_fotos.py`).
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 

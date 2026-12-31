@@ -9,6 +9,7 @@
 #   hoja_mm         espesor de las hojas, con calibre: uno solo, o [lo oscuro, el metal claro] (medidas del usuario, 2026-12-30)
 #   mango_mm        diámetro del mango redondo, con calibre (lamina_mango.py)
 #   una_foto_mm     cajas [x0, y0, z0, x1, y1, z1] del modelo cuyo detalle sale entero de la misma foto (refine.py): la pantalla y el botón del rociador
+#   base_plana_mm   se para sobre su base: en la forma de choque, lo que quede a menos de esto del piso va al piso (colision.py); si no, se balancea sola
 #   hundido_mm      [color parejo, resto]: lo que la profundidad de la D435i hunde cada material (caras.py lo corrige)
 # Elegidos con la visibilidad del tablero A3 con cada herramienta encima (docs/escaneo_3d/README.md, sección 3) y con la distancia mínima de la
 # profundidad de la D435i a 1280 x 720 (~28 cm): las altas se escanean más lejos.
@@ -19,5 +20,5 @@ hoz:          {distancia_m: [0.30, 0.45], punto_de_mira_m: 0.05, altura_max_m: 0
                tacos: blanco y negro, peso_g: 170, contorno: {nombre: mango de madera, tono: [3, 24], saturacion: 60, valor: 60}}
 recolector:   {distancia_m: [0.36, 0.52], punto_de_mira_m: 0.10, altura_max_m: 0.25, peso_g: 130,
                contorno: {nombre: todo el recolector, tono: [10, 27], saturacion: 120, valor: 60, huecos: true, alto_m: [0.02, 0.17], apoyo_m: 0.032}}
-rociador:     {distancia_m: [0.42, 0.60], punto_de_mira_m: 0.13, altura_max_m: 0.36, sin_taco: true, peso_g: 600,
+rociador:     {distancia_m: [0.42, 0.60], punto_de_mira_m: 0.13, altura_max_m: 0.36, sin_taco: true, peso_g: 600, base_plana_mm: 1.0,
                una_foto_mm: [[0, -14, 238, 30, 21, 252], [32, -8, 226, 62, 22, 244]]}      # parado sobre su base, sin taco (la segunda cara, si hace falta, acostado y sin taco)

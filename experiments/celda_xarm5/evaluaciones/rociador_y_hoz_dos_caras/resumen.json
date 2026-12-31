@@ -1,0 +1,9 @@
+{
+ "intentos": 80,
+ "validos": 78,
+ "exitos": 78,
+ "por_herramienta": {
+  "hoz": "38/38",
+  "rociador": "40/40"
+ }
+}

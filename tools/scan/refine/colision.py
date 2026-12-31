@@ -157,8 +157,11 @@ def ancho_en(hulls, g, alto=0.008, largo=0.010):
     return lados
 
 
-def rehacer(carpeta, tol_mm=4.0, tol_agarre_mm=0.6, maximo=120, caras=16000, probar=False):
-    """Calcula las envolventes de ``carpeta`` (salida de refine.py) y las deja en ``modelo.usda``. Sin punto de sujeción, la misma tolerancia en toda la pieza."""
+def rehacer(carpeta, tol_mm=4.0, tol_agarre_mm=0.6, maximo=120, caras=16000, probar=False, base_plana_mm=None):
+    """Calcula las envolventes de ``carpeta`` (salida de refine.py) y las deja en ``modelo.usda``. Sin punto de sujeción, la misma tolerancia en toda la pieza.
+
+    ``base_plana_mm``: en una herramienta que se para sobre su base, lo que quede a menos de eso del piso va al piso (sin él, lo anotado en ``refinado.json``). Con 0,3 mm de
+    desnivel el rociador se balanceaba solo: 1,7° y hasta 6 mm en el mango (2026-12-31)."""
     import open3d as o3d
     carpeta = Path(carpeta)
     rep = json.loads((carpeta / "refinado.json").read_text())
@@ -166,7 +169,10 @@ def rehacer(carpeta, tol_mm=4.0, tol_agarre_mm=0.6, maximo=120, caras=16000, pro
     m = o3d.io.read_triangle_mesh(str(carpeta / "malla.ply"))
     if len(m.triangles) > caras:
         m = m.simplify_quadric_decimation(caras)
-    mesh = trimesh.Trimesh(np.asarray(m.vertices), np.asarray(m.triangles), process=True)
+    base = rep["fisica"].get("base_plana_mm", 0) if base_plana_mm is None else base_plana_mm
+    V = np.array(m.vertices)
+    V[V[:, 2] < base / 1000, 2] = 0.0
+    mesh = trimesh.Trimesh(V, np.asarray(m.triangles), process=True)
     hulls, worst = partir(mesh, np.array(g["centro"]) if g else None, tol_agarre_mm / 1000, tol_mm / 1000, maximo=maximo)
     text = f"{carpeta}: {len(hulls)} envolventes; la peor sobra {worst:.1f} veces su tolerancia"
     if g:
@@ -177,6 +183,8 @@ def rehacer(carpeta, tol_mm=4.0, tol_agarre_mm=0.6, maximo=120, caras=16000, pro
         return
     escribir(carpeta / "modelo.usda", hulls)
     rep["fisica"]["colision"] = f"{len(hulls)} envolventes convexas (colision.py: {tol_agarre_mm} mm junto al punto de sujeción, {tol_mm} mm en el resto)"
+    if base:
+        rep["fisica"]["base_plana_mm"] = base
     (carpeta / "refinado.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
 
 
@@ -187,9 +195,10 @@ def main():
     ap.add_argument("--tol-agarre-mm", type=float, default=0.6)
     ap.add_argument("--maximo", type=int, default=120, help="envolventes por herramienta")
     ap.add_argument("--caras", type=int, default=16000)
+    ap.add_argument("--base-plana-mm", type=float, default=None, help="las que se paran sobre su base: lo que quede a menos de esto del piso va al piso")
     ap.add_argument("--probar", action="store_true", help="solo mide: no escribe el USD")
     a = ap.parse_args()
-    rehacer(a.carpeta, a.tol_mm, a.tol_agarre_mm, a.maximo, a.caras, a.probar)
+    rehacer(a.carpeta, a.tol_mm, a.tol_agarre_mm, a.maximo, a.caras, a.probar, a.base_plana_mm)
 
 
 if __name__ == "__main__":

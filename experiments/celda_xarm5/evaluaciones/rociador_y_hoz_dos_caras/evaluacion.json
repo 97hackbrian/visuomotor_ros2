@@ -1,0 +1,35 @@
+{
+ "mundo_sha256": "b36f5746246b7015592b6718a713e2ada440d3a5c17d404ae60c9aebf42ab97e",
+ "posiciones": "/workspace/isaac_worlds/evaluaciones/rociador_y_hoz_dos_caras.posiciones.json",
+ "posiciones_sha256": "a562e51eb31c39a88ea586fefbacb7095d8521337cd67fb49ecf8a2142d3d9bf",
+ "politica": {
+  "politica": "experto"
+ },
+ "etiqueta": "experto",
+ "parametros_evaluacion": {
+  "escenarios": [
+   "mesa_real",
+   "exterior"
+  ],
+  "elevaciones_m": [
+   0.0,
+   0.104
+  ],
+  "semilla_ambiente_base": 700000,
+  "semilla_politica": 0,
+  "experto": "campo",
+  "quieto_inicio_s": 0.5,
+  "tiempo_max_s": 30.0,
+  "tras_termino_s": 1.0
+ },
+ "auto_stop": {
+  "umbral": 0.6,
+  "paciencia": 5
+ },
+ "gripper": {
+  "umbral": -0.005,
+  "umbral_del_puente": -0.005,
+  "histeresis": 0.004
+ },
+ "creado_utc": "2026-12-31T16:29:56Z"
+}

@@ -907,7 +907,7 @@ def main():
     rep["gpu_pico_gib"] = round(torch.cuda.max_memory_allocated() / 2 ** 30, 2) if DEV == "cuda" else None
     (out / "refinado.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
     from colision import rehacer                                    # envolventes que siguen la superficie: la descomposición automática inflaba los mangos hasta 11 mm
-    rehacer(out)
+    rehacer(out, base_plana_mm=ajustes.get("base_plana_mm", 0))
     print("REFINADO " + json.dumps(rep, ensure_ascii=False), flush=True)
 
 

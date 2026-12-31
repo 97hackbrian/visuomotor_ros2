@@ -119,3 +119,7 @@ el mismo para todos los modelos y se excluye de todos los pares.
   sola vez, con esos dos modelos adentro.
   - Medida nueva por intento: cuánto se mueve el brazo desde que ordena cerrar (`brazo_al_cerrar_mm`).
   - Comprobación intermedia con el experto: 200 de 200 (`evaluaciones/experto_cierre_quieto/`), brazo quieto a 0,25 mm o menos. Se repite con las definitivas.
+
+- **2026-12-31, 13:50, también antes de grabar, de evaluar ningún modelo y de sortear la v5.** La hoz aparece por sus dos caras, mitad y mitad (pregunta del usuario): en la evaluación, 20 de
+  sus 40 posiciones por cada una, anotada en `posiciones.json` como `apoyo`. El experto la toma igual de bien por las dos: 21 de 21 y 17 de 17
+  (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §10).

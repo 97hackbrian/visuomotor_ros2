@@ -10,7 +10,10 @@ Estado (2026-12-31): **hecho para las cinco herramientas**, todo en la portátil
 - **La cámara se corrige en cada pasada** contra el tablero (`board_fit.py`: lente, y giro entre la cámara de color y la de profundidad).
 
 - **Para ver qué quedó mal:** `foto_vs_modelo.py` y `render_fotos_isaac.py` ponen la foto real al lado del modelo en Isaac Sim, desde la misma cámara. Las medidas de parecido no muestran
-  todo: una punta que falta o un borde deshilachado casi no las cambian.
+  todo: una punta que falta o un borde deshilachado casi no las cambian. `contorno_fotos.py` mide cuánto falta en cada borde, en mm.
+- **Para arreglarlo** (`experiments/escaneo_3d/2026-12-31_tijera_y_rociador/`): `forma_por_fotos.py` lleva la superficie hasta los contornos de las fotos (plástico negro);
+  `hojas_tijera.py` y `correa_lazo.py` hacen las piezas delgadas como lo que son, una placa curva y una cinta. Bordes ondulados en una pieza vista por las dos caras: revisar primero
+  la unión, ubicando en 3D los mismos puntos (tornillos, puntas) por separado en cada cara.
 
 **Guía para quien escanea** (carta, con imágenes): `guia/guia_escaneo.tex`.
 

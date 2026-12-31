@@ -72,6 +72,8 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
    - **Si rueda** (el recolector es casi un cilindro), no basta con la posición del escaneo: después de rehacer el mundo una vez, `asentar_herramienta.py` la suelta desde 24
      giros y anota dónde descansa. Su salida va a `<refinado>/apoyos.json`; al copiar la herramienta otra vez y rehacer el mundo, cada demostración la pone en una de esas
      posiciones, al azar (pedido del usuario, 2026-12-31).
+   - **Si se deja sobre cualquiera de sus dos caras** (la hoz), lo mismo: `asentar_herramienta.py` encuentra las dos y salen mitad y mitad.
+   - **Si se para sobre su base** (el rociador), `base_plana_mm` en `tools/scan/capture/herramientas.yaml`: con 0,3 mm de desnivel se balancea sola y el experto falla.
 3. Rehacer el mundo (abajo).
 4. Ensayar el experto sin abrir Isaac, con la altura del punto de sujeción sobre `link_base` (mesa baja y elevada). Tarda segundos y avisa si el brazo
    pasaría sus límites (C23, C24) o no llegaría:
