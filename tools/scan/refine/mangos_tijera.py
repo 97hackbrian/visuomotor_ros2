@@ -10,7 +10,7 @@ la sección, h(s, θ) = lo más lejos que llega en la dirección θ a la altura 
 abajo, donde ninguna foto lo ve de canto, manda la profundidad.
 
 ``BASE.ply``: salida de caras.py con la misma unión (marco del tablero A). ``UNION.json``: pose de cada pasada. Una de cada cuatro fotos (k % 4 == 1) no se usa y mide el resultado.
-Escribe ``mangos.ply``, cerrada, en el marco de ``refinado_v4`` (z sin bajar) y ``mangos.json``.
+Escribe ``mangos.ply`` y ``mangos_lisos.ply`` (sin la ranura, para la forma de choque), cerradas, en el marco de ``refinado_v4`` (z sin bajar) y ``mangos.json``.
 """
 import json
 import sys
@@ -192,6 +192,7 @@ def main():
         print(json.dumps(r), flush=True)
     S = trimesh.util.concatenate([m.malla() for m in M.values()])
     S.export(out / "mangos.ply")
+    trimesh.util.concatenate([m.malla(ranura=False) for m in M.values()]).export(out / "mangos_lisos.ply")      # para el choque: los dedos son planos y no entran en la ranura
     med = o3(S)
     rep["aparte"] = {}
     for n, L in aparte:

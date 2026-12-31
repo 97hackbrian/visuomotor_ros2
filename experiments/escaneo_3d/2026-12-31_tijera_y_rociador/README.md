@@ -22,7 +22,16 @@ La cámara de profundidad ve hundido el plástico negro: 0,7 mm en general y 2,1
   prueba del experto se vio como 1 fallo en 40 y ocho intentos con el rociador corrido de 2 a 8 mm. La garra pasa a más de 1 cm: no lo tocaba. Ahora la forma de choque tiene
   la base plana (`base_plana_mm` en `herramientas.yaml`) y se mueve 0,0 mm en 12 s.
 
-## Tijera de fruta (`refinado_v5`): en curso
+## Tijera de fruta (`refinado_v5`): lista
+
+Se rehace entera con `tools/scan/refine/rehacer_tijera_fruta.sh` (4 minutos). Contra 22 fotos que no se usaron para ajustar los mangos:
+
+| Error absoluto en el borde, mediana (percentil 95), mm | `refinado_v4` | `refinado_v5` |
+|---|---|---|
+| cara 1, 15 fotos | 0,84 (2,50) | 0,65 (2,17) |
+| cara 2, 7 fotos | 1,04 (2,52) | 0,65 (2,39) |
+
+Y se distinguen bien un tercio más de bordes (5 529 contra 4 085): los de antes eran demasiado irregulares para medirlos.
 
 **La causa de los bordes ondulados era la unión de las dos caras.** Se ubicaron cinco puntos en 3D por separado en cada cara, leyendo de 6 a 10 fotos cada uno (mm, marco de v4):
 
@@ -43,7 +52,12 @@ de las hojas en 20 fotos de la cara 2: la unión vieja queda a 2,4 mm del mejor 
 - **Mangos** (`mangos_tijera.py`): son canales en U recubiertas de plástico, redondas por fuera y con una ranura por dentro. Se ajustan como una sección suave que recorre una línea
   suave: en cada borde de cada foto el rayo es tangente al mango, y eso da la sección. En 22 fotos que no se usaron, el error absoluto (mediana) baja de 0,85 y 0,95 mm (caras 1 y 2) a
   0,48 y 0,60. **Tallar los mangos vóxel por vóxel con los votos de las fotos** (PC de escritorio) dejó escalones, grietas y un extremo con forma de bola: descartado.
-- **Chapas y resorte:** en curso en la PC de escritorio, sobre la unión corregida.
+- **Chapas** (`chapas_tijera.py`): la altura sale de la profundidad, y el contorno, de una foto casi desde arriba enderezada a 20 píxeles por mm. Antes el hueco del medio estaba
+  tapado 3 o 4 mm.
+- **Resorte** (`resorte_tijera.py`): una hélice de alambre con las 24 vueltas leídas en la foto. Su centro está a 11,4 mm de altura, a mitad de los mangos (ocho fotos de costado, que coinciden a
+  0,2 mm). Dos búsquedas automáticas dieron 8,3 y 8,5: una se confundió con el paso de las vueltas y la otra tomó la cara de arriba de la profundidad.
+- **Unión** (`unir_piezas.py`): todas las piezas en un campo de distancia de 0,3 mm. La forma de choque va aparte, sin la correa (es blanda) ni la ranura (los dedos no entran): 46 envolventes
+  en vez de 120.
 
 ## El medidor de bordes tenía dos sesgos
 
