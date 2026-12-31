@@ -195,7 +195,19 @@ la tijera se cierra. En todas, la garra empieza abierta del todo y termina cerra
 **El modelo** (`tools/scan/refine/articular_tijera.py`): dos cuerpos rígidos unidos en el eje, y el resorte, que solo se ve y se comprime entre los dos. Cierra 40°: el ángulo que cruza las
 hojas, y también el que deja la punta del otro mango dentro de la correa, que en la tijera real abraza los dos mangos cerrados. Sola y abierta, no se mueve (0,00 mm en 3 s).
 
-**El punto es el que marcó el usuario** entre los dos mangos. Correrlo 10, 15 o 20 mm hacia las hojas no da más tolerancia (0 de 12 a 181–183 mm).
+**El punto lo eligió el usuario sobre una imagen a escala:** 5 mm más abajo que su marca original entre los dos mangos. Pidió bajarlo «un poquito», hacia donde los mangos se curvan. Los dedos tienen
+una cara de 29,5 mm de largo y los mangos se abren hacia abajo, así que bajar cuesta espacio (garra real, 85 mm):
+
+| Punto | Libre a cada lado al llegar |
+|---|---|
+| su marca original | 4,6 mm |
+| **5 mm más abajo (elegido)** | **3,4 mm** |
+| 8 mm más abajo | 2,5 mm |
+| de lleno en la curva, 22 mm más abajo | no entra: faltan 3,4 mm por lado |
+
+Cerrada, en todos los dedos terminan apoyados en las chapas, que son lo más ancho. Correr el punto 10, 15 o 20 mm hacia las hojas tampoco da más tolerancia de altura (0 de 12 a 181–183 mm).
+Las dos tablas que siguen se midieron con la marca original; con el punto elegido, a 177,5, 178,5 y 180 mm sujeta 12 de 12, a 179 mm 3 de 4 (se cerró entera y resbaló al subir), y corrida 3 mm
+hacia cada lado, 8 de 8.
 
 **Altura.** Muy abiertas, las puntas de los dedos quedan 1 cm más arriba que cerradas. Tienen que pasar por debajo de la mitad del mango (9 mm sobre la mesa) y no tocar la mesa al terminar:
 

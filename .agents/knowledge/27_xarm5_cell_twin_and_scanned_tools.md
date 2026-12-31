@@ -62,7 +62,7 @@ qué se decidió, por qué, y en qué se falló.
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 
-- 200 posiciones: 5 herramientas × 2 ambientes × 2 alturas × 10. Definitivas: `evaluacion_sim_v5` (y `v5_b`, el segundo juego, sin mirar), que se sortean con el mundo final. Un archivo de posiciones no se reescribe: si algo
+- 200 posiciones: 5 herramientas × 2 ambientes × 2 alturas × 10. Definitivas: `evaluacion_sim_v6` (y `v6_b`, el segundo juego, sin mirar). Un archivo de posiciones no se reescribe: si algo
   cambia, versión nueva y registro en §9 del plan.
 - **Techo del experto: 200 de 200.** Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
 - Con ROS: 63 comprobaciones de 63 en 7 casos (2026-12-31).

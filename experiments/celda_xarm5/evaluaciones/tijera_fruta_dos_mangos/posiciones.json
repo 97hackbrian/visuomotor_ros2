@@ -23,7 +23,7 @@
   0.0,
   0.104
  ],
- "creado_utc": "2026-12-31T14:22:28Z",
+ "creado_utc": "2026-12-31T17:50:14Z",
  "nota": "Semillas de ambiente desde semilla_ambiente_base (las demostraciones usan 10000 + i y run_experts.py 5000 + i). Posiciones con su propio sorteo, no Halton.",
  "intentos": [
   {
@@ -39,7 +39,8 @@
      0.1881
     ],
     "giro": -85.16,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -56,7 +57,8 @@
      -0.0055
     ],
     "giro": -158.05,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -73,7 +75,8 @@
      0.2139
     ],
     "giro": -89.84,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -90,7 +93,8 @@
      0.1825
     ],
     "giro": 129.94,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -107,7 +111,8 @@
      -0.0536
     ],
     "giro": 125.97,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -124,7 +129,8 @@
      -0.1687
     ],
     "giro": -11.16,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -141,7 +147,8 @@
      -0.1726
     ],
     "giro": 62.09,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -158,7 +165,8 @@
      -0.1982
     ],
     "giro": 147.06,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -175,7 +183,8 @@
      -0.069
     ],
     "giro": 77.29,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -192,7 +201,8 @@
      -0.0497
     ],
     "giro": -176.47,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -209,7 +219,8 @@
      -0.0456
     ],
     "giro": 101.11,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -226,7 +237,8 @@
      -0.0914
     ],
     "giro": -62.26,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -243,7 +255,8 @@
      0.1507
     ],
     "giro": -104.52,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 2
   },
@@ -260,7 +273,8 @@
      0.1628
     ],
     "giro": 165.19,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -277,7 +291,8 @@
      -0.1581
     ],
     "giro": -121.57,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -294,7 +309,8 @@
      -0.0105
     ],
     "giro": -19.52,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -311,7 +327,8 @@
      0.039
     ],
     "giro": -163.37,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -328,7 +345,8 @@
      0.1033
     ],
     "giro": 69.64,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -345,7 +363,8 @@
      -0.0102
     ],
     "giro": -170.09,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -362,7 +381,8 @@
      0.0565
     ],
     "giro": 124.74,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -379,7 +399,8 @@
      -0.0315
     ],
     "giro": 87.32,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -396,7 +417,8 @@
      0.1023
     ],
     "giro": 8.47,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -413,7 +435,8 @@
      0.1836
     ],
     "giro": -113.89,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -430,7 +453,8 @@
      0.031
     ],
     "giro": 147.51,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -447,7 +471,8 @@
      -0.0145
     ],
     "giro": -72.45,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -464,7 +489,8 @@
      0.0859
     ],
     "giro": 106.92,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 2
   },
@@ -481,7 +507,8 @@
      -0.1217
     ],
     "giro": 119.75,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -498,7 +525,8 @@
      0.0665
     ],
     "giro": 114.77,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -511,13 +539,14 @@
     "nivel": null,
     "herramienta": "tijera_poda",
     "xy": [
-     0.5108,
-     0.2352
+     0.5508,
+     -0.0108
     ],
-    "giro": 133.1,
-    "elevacion": 0.0
+    "giro": -23.92,
+    "elevacion": 0.0,
+    "apoyo": 1
    },
-   "resorteos": 1
+   "resorteos": 2
   },
   {
    "id": 29,
@@ -532,7 +561,8 @@
      0.139
     ],
     "giro": -7.32,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -549,7 +579,8 @@
      -0.1273
     ],
     "giro": 37.18,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -566,7 +597,8 @@
      -0.0736
     ],
     "giro": 127.27,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -583,7 +615,8 @@
      -0.0613
     ],
     "giro": 28.21,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -600,7 +633,8 @@
      0.097
     ],
     "giro": -62.3,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -617,7 +651,8 @@
      -0.1439
     ],
     "giro": 132.25,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -634,7 +669,8 @@
      -0.0925
     ],
     "giro": -166.28,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -651,7 +687,8 @@
      -0.0891
     ],
     "giro": 12.04,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -668,7 +705,8 @@
      -0.0872
     ],
     "giro": -176.86,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -685,7 +723,8 @@
      0.023
     ],
     "giro": -114.5,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -702,7 +741,8 @@
      0.0376
     ],
     "giro": -4.64,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -719,7 +759,8 @@
      -0.0504
     ],
     "giro": 87.81,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -736,7 +777,8 @@
      -0.1508
     ],
     "giro": 179.27,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -753,7 +795,8 @@
      0.0643
     ],
     "giro": -50.07,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -770,7 +813,8 @@
      0.0813
     ],
     "giro": 33.1,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -787,7 +831,8 @@
      -0.0991
     ],
     "giro": -145.25,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -804,7 +849,8 @@
      0.0702
     ],
     "giro": 158.11,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -821,7 +867,8 @@
      -0.08
     ],
     "giro": 175.01,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -838,7 +885,8 @@
      0.0259
     ],
     "giro": 126.93,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -855,7 +903,8 @@
      -0.2068
     ],
     "giro": -118.02,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -872,7 +921,8 @@
      0.2281
     ],
     "giro": -10.93,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -889,7 +939,8 @@
      0.1969
     ],
     "giro": -147.96,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -902,13 +953,14 @@
     "nivel": null,
     "herramienta": "tijera_fruta",
     "xy": [
-     0.6243,
-     -0.1809
+     0.6492,
+     0.1135
     ],
-    "giro": -16.18,
-    "elevacion": 0.104
+    "giro": -132.99,
+    "elevacion": 0.104,
+    "apoyo": 1
    },
-   "resorteos": 3
+   "resorteos": 2
   },
   {
    "id": 52,
@@ -923,7 +975,8 @@
      -0.053
     ],
     "giro": 117.2,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -940,7 +993,8 @@
      0.2016
     ],
     "giro": 149.16,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -957,7 +1011,8 @@
      0.0438
     ],
     "giro": 16.33,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -974,7 +1029,8 @@
      0.0961
     ],
     "giro": -128.38,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -987,13 +1043,14 @@
     "nivel": null,
     "herramienta": "tijera_fruta",
     "xy": [
-     0.5803,
-     0.1159
+     0.6059,
+     0.2059
     ],
-    "giro": -157.76,
-    "elevacion": 0.104
+    "giro": -82.42,
+    "elevacion": 0.104,
+    "apoyo": 0
    },
-   "resorteos": 1
+   "resorteos": 0
   },
   {
    "id": 57,
@@ -1004,13 +1061,14 @@
     "nivel": null,
     "herramienta": "tijera_fruta",
     "xy": [
-     0.6326,
-     -0.2051
+     0.6141,
+     -0.1786
     ],
-    "giro": -34.58,
-    "elevacion": 0.104
+    "giro": 52.41,
+    "elevacion": 0.104,
+    "apoyo": 1
    },
-   "resorteos": 0
+   "resorteos": 1
   },
   {
    "id": 58,
@@ -1025,7 +1083,8 @@
      0.1415
     ],
     "giro": 44.5,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1042,7 +1101,8 @@
      -0.0706
     ],
     "giro": 79.18,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1055,13 +1115,14 @@
     "nivel": null,
     "herramienta": "tijera_fruta",
     "xy": [
-     0.6499,
-     -0.2302
+     0.5734,
+     0.1349
     ],
-    "giro": 20.51,
-    "elevacion": 0.0
+    "giro": -122.44,
+    "elevacion": 0.0,
+    "apoyo": 1
    },
-   "resorteos": 0
+   "resorteos": 1
   },
   {
    "id": 61,
@@ -1076,7 +1137,8 @@
      -0.1243
     ],
     "giro": 83.1,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1093,7 +1155,8 @@
      0.0992
     ],
     "giro": -27.36,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1110,7 +1173,8 @@
      0.1129
     ],
     "giro": -124.06,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1127,7 +1191,8 @@
      -0.161
     ],
     "giro": 27.12,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1144,7 +1209,8 @@
      0.2091
     ],
     "giro": 176.51,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1161,7 +1227,8 @@
      0.1866
     ],
     "giro": 53.02,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1178,7 +1245,8 @@
      0.1378
     ],
     "giro": -39.53,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1195,7 +1263,8 @@
      0.0207
     ],
     "giro": -24.17,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1212,7 +1281,8 @@
      -0.1351
     ],
     "giro": 78.16,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1229,7 +1299,8 @@
      0.1021
     ],
     "giro": -24.94,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 2
   },
@@ -1246,7 +1317,8 @@
      0.0915
     ],
     "giro": 138.35,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1259,13 +1331,14 @@
     "nivel": null,
     "herramienta": "tijera_fruta",
     "xy": [
-     0.4855,
-     0.1208
+     0.5335,
+     -0.1835
     ],
-    "giro": 84.18,
-    "elevacion": 0.104
+    "giro": -146.65,
+    "elevacion": 0.104,
+    "apoyo": 0
    },
-   "resorteos": 0
+   "resorteos": 1
   },
   {
    "id": 73,
@@ -1280,7 +1353,8 @@
      0.2122
     ],
     "giro": 130.3,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -1297,7 +1371,8 @@
      0.0346
     ],
     "giro": -176.8,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1314,7 +1389,8 @@
      0.1327
     ],
     "giro": -117.69,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1331,7 +1407,8 @@
      0.0302
     ],
     "giro": 141.11,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -1348,7 +1425,8 @@
      0.045
     ],
     "giro": 81.65,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -1365,7 +1443,8 @@
      0.1842
     ],
     "giro": -66.65,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -1382,7 +1461,8 @@
      -0.2117
     ],
     "giro": -97.63,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -2795,13 +2875,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.6144,
-     0.059
+     0.4777,
+     -0.0536
     ],
-    "giro": 98.92,
-    "elevacion": 0.0
+    "giro": -112.22,
+    "elevacion": 0.0,
+    "apoyo": 0
    },
-   "resorteos": 0
+   "resorteos": 3
   },
   {
    "id": 161,
@@ -2816,7 +2897,8 @@
      0.0202
     ],
     "giro": 165.52,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -2829,13 +2911,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.6233,
-     0.1817
+     0.5631,
+     -0.0723
     ],
-    "giro": 41.6,
-    "elevacion": 0.0
+    "giro": -122.97,
+    "elevacion": 0.0,
+    "apoyo": 0
    },
-   "resorteos": 0
+   "resorteos": 1
   },
   {
    "id": 163,
@@ -2850,7 +2933,8 @@
      0.2016
     ],
     "giro": -7.73,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -2867,7 +2951,8 @@
      -0.1822
     ],
     "giro": -101.3,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -2884,7 +2969,8 @@
      0.0088
     ],
     "giro": -111.74,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -2897,13 +2983,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.5739,
-     0.1838
+     0.6392,
+     -0.2306
     ],
-    "giro": -31.53,
-    "elevacion": 0.0
+    "giro": -59.23,
+    "elevacion": 0.0,
+    "apoyo": 0
    },
-   "resorteos": 3
+   "resorteos": 4
   },
   {
    "id": 167,
@@ -2918,7 +3005,8 @@
      -0.037
     ],
     "giro": 129.6,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -2935,7 +3023,8 @@
      0.1378
     ],
     "giro": -80.03,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 2
   },
@@ -2952,7 +3041,8 @@
      -0.1852
     ],
     "giro": -93.79,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -2969,7 +3059,8 @@
      -0.0319
     ],
     "giro": 64.77,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 3
   },
@@ -2986,7 +3077,8 @@
      -0.016
     ],
     "giro": -44.71,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -3003,7 +3095,8 @@
      0.095
     ],
     "giro": 156.02,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -3016,13 +3109,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.5197,
-     0.0965
+     0.5854,
+     0.1563
     ],
-    "giro": 64.72,
-    "elevacion": 0.104
+    "giro": -109.56,
+    "elevacion": 0.104,
+    "apoyo": 0
    },
-   "resorteos": 0
+   "resorteos": 2
   },
   {
    "id": 174,
@@ -3037,7 +3131,8 @@
      0.1298
     ],
     "giro": 83.1,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -3050,13 +3145,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.506,
-     0.1817
+     0.6275,
+     0.0793
     ],
-    "giro": 89.1,
-    "elevacion": 0.104
+    "giro": 15.2,
+    "elevacion": 0.104,
+    "apoyo": 0
    },
-   "resorteos": 2
+   "resorteos": 6
   },
   {
    "id": 176,
@@ -3071,7 +3167,8 @@
      0.0668
     ],
     "giro": -73.25,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -3088,7 +3185,8 @@
      0.1184
     ],
     "giro": -27.7,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -3105,7 +3203,8 @@
      0.2089
     ],
     "giro": 41.02,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -3122,7 +3221,8 @@
      -0.1843
     ],
     "giro": -54.09,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -3135,13 +3235,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.5888,
-     -0.0065
+     0.4884,
+     -0.1077
     ],
-    "giro": -47.83,
-    "elevacion": 0.0
+    "giro": -127.16,
+    "elevacion": 0.0,
+    "apoyo": 0
    },
-   "resorteos": 3
+   "resorteos": 1
   },
   {
    "id": 181,
@@ -3156,7 +3257,8 @@
      0.0305
     ],
     "giro": -9.44,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -3173,7 +3275,8 @@
      0.0145
     ],
     "giro": -46.73,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 4
   },
@@ -3190,7 +3293,8 @@
      -0.1487
     ],
     "giro": -70.32,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -3203,13 +3307,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.5225,
-     0.1125
+     0.5512,
+     -0.0124
     ],
-    "giro": 93.96,
-    "elevacion": 0.0
+    "giro": 172.9,
+    "elevacion": 0.0,
+    "apoyo": 0
    },
-   "resorteos": 3
+   "resorteos": 9
   },
   {
    "id": 185,
@@ -3224,7 +3329,8 @@
      -0.0038
     ],
     "giro": 25.5,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -3237,13 +3343,14 @@
     "nivel": null,
     "herramienta": "hoz",
     "xy": [
-     0.6018,
-     -0.2024
+     0.5901,
+     -0.1503
     ],
-    "giro": 113.18,
-    "elevacion": 0.0
+    "giro": 2.67,
+    "elevacion": 0.0,
+    "apoyo": 0
    },
-   "resorteos": 1
+   "resorteos": 3
   },
   {
    "id": 187,
@@ -3258,7 +3365,8 @@
      -0.0032
     ],
     "giro": -113.37,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -3275,7 +3383,8 @@
      0.0686
     ],
     "giro": 163.68,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -3292,7 +3401,8 @@
      -0.073
     ],
     "giro": 41.93,
-    "elevacion": 0.0
+    "elevacion": 0.0,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -3309,7 +3419,8 @@
      0.0774
     ],
     "giro": -59.5,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -3326,7 +3437,8 @@
      0.0284
     ],
     "giro": 2.6,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   },
@@ -3343,7 +3455,8 @@
      -0.0455
     ],
     "giro": 39.33,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -3360,7 +3473,8 @@
      0.0002
     ],
     "giro": -42.44,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 1
   },
@@ -3377,7 +3491,8 @@
      0.0727
     ],
     "giro": -32.87,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -3394,7 +3509,8 @@
      -0.0612
     ],
     "giro": 93.9,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 4
   },
@@ -3411,7 +3527,8 @@
      0.1241
     ],
     "giro": -47.96,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 1
   },
@@ -3428,7 +3545,8 @@
      0.1722
     ],
     "giro": -11.6,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 2
   },
@@ -3445,7 +3563,8 @@
      -0.1644
     ],
     "giro": -75.47,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 0
    },
    "resorteos": 0
   },
@@ -3462,7 +3581,8 @@
      -0.0168
     ],
     "giro": -27.79,
-    "elevacion": 0.104
+    "elevacion": 0.104,
+    "apoyo": 1
    },
    "resorteos": 0
   }

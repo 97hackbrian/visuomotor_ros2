@@ -24,20 +24,20 @@
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
   - **Evaluador de políticas: LISTO** (`tools/sim/celda_xarm5/evaluar.sh`; diseño fijado en `docs/plans/plan_evaluacion_simulada_5_herramientas.md`). **Las posiciones v4 y v4_b ya no
-    valen** (cambió el agarre del recolector): las v5 y v5_b se sortean con el mundo final, cuando entren los dos modelos nuevos.
+    valen** (cambiaron los agarres): **las definitivas son v6 y v6_b**, sorteadas con el mundo `05a29239f9eda66e`.
   - **Agarres (`experiments/celda_xarm5/2026-12-31_agarres/`, §8 lo vigente):** forma de choque sin inflar (`colision.py`), herramienta entera sobre la mesa, sorteo que no ata factores
     (`sorteo.py`). **Recolector (usuario): boca arriba, rodado al azar, la cámara siempre en el mismo ángulo, su punto exacto y la garra abierta del todo desde el inicio.**
     **El brazo llega, se queda quieto y recién entonces cierra** (usuario, 2026-12-31): la garra lo toma girada 6° del frente de la boca para librar el gancho. Que la herramienta ruede un
     poco al cerrar está bien: es realismo (usuario). **Experto: 200 de 200** (`evaluaciones/experto_cierre_quieto`), brazo ≤ 0,25 mm al cerrar.
   - **Tijera de fruta: LISTA** (`refinado_v6`, `rehacer_tijera_fruta.sh`; `experiments/escaneo_3d/2026-12-31_tijera_y_rociador/`). Agarre por los dos mangos: `2026-12-31_agarres/`, §11. Baja 6,5 mm más
-    que las otras (`despeje_m: 0.1785`), con ±1,5 mm de tolerancia. **Pendiente del usuario:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación) y probar
+    que las otras (`despeje_m: 0.1785`), con ±1,5 mm de tolerancia. Punto B del usuario: 5 mm más abajo que su marca. **40 de 40.** **Pendiente del usuario:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación) y probar
     si la garra real cierra la tijera (fuerza del resorte estimada).
-  - **Falta para el mundo final:** posiciones v5 y v5_b, 200 posiciones del experto, `check_ros_flow.py` con las cinco, `--ensayo`, paquete (nombre nuevo) y envío al escritorio.
-  - **Las dos tijeras y la hoz aparecen por sus dos caras, mitad y mitad** (usuario, 2026-12-31). Poda: 40 de 40; hoz: 38 de 38; fruta: en `evaluaciones/tijera_fruta_dos_mangos`.
+  - **Falta para el mundo final:** 200 posiciones del experto (`experto_mundo_final`, corriendo a las 15:30), `check_ros_flow.py` con las cinco, `--ensayo`, paquete (nombre nuevo) y envío al escritorio.
+  - **Las dos tijeras y la hoz aparecen por sus dos caras, mitad y mitad** (usuario, 2026-12-31). Poda: 40 de 40; hoz: 38 de 38; fruta: 40 de 40.
   - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
     Lo confirma el escritorio con otras 53 fotos (gana en 44). **Ni el splat ni TRELLIS lo mejoran: descartados** (`2026-12-31_splat_real/`, `2026-12-31_trellis_recolector/`).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - Reparto: la portátil, el mundo, el grabador y los push; el mundo de la portátil es `a449cfac7c7ef328`; el escritorio tiene el anterior (`496e…`) y recibe el final. CAD, fotos y renders en `misc/` y el mundo en
+  - Reparto: la portátil, el mundo, el grabador y los push; el mundo de la portátil es `05a29239f9eda66e`; el escritorio tiene el anterior (`496e…`) y recibe el final. CAD, fotos y renders en `misc/` y el mundo en
     `isaac_worlds/`: nunca a git. Conocimiento 27.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.

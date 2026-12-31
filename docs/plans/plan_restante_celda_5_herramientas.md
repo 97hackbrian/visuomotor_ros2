@@ -6,7 +6,7 @@ evaluador están listos. **El usuario no autoriza todavía grabar demostraciones
 **Hecho hoy (2026-12-31):** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
 cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11).
 
-**Sigue, en la portátil:** sortear las posiciones `evaluacion_sim_v5` y `v5_b`, las 200 del experto, `check_ros_flow.py` con las cinco, el ensayo del grabador, y el paquete para el escritorio.
+**Sigue, en la portátil:** las 200 del experto en las posiciones definitivas (`evaluacion_sim_v6`), `check_ros_flow.py` con las cinco, el ensayo del grabador, y el paquete para el escritorio.
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el
 artículo. Y decidir si el límite de altura del puente baja de 0,205 a 0,198 m, que es lo que pide el agarre por los dos mangos.

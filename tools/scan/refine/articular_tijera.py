@@ -12,7 +12,8 @@
 
 El ángulo de cierre es el que cruza las hojas, y también el que deja las puntas de los mangos dentro de la correa, que en la tijera real los abraza cerrados. **La fuerza del resorte es una
 estimación** (alambre de 0,9 mm, 8 mm de diámetro y 24 vueltas; no hay cómo medirla aún): unos 2 N en el punto de sujeción para empezar a cerrarla y 13 al terminar; la garra da 30.
-El punto de sujeción es el que marcó el usuario entre los dos mangos (``sujecion_dos_mangos.json``).
+El punto de sujeción es el que marcó el usuario entre los dos mangos (``sujecion_dos_mangos.json``), 5 mm más hacia los mangos (``BAJA_M``): lo eligió sobre una imagen a escala con
+cuatro opciones (2026-12-31).
 """
 import json
 import sys
@@ -31,6 +32,7 @@ from resorte_tijera import B as RESORTE_BRAZO  # noqa: E402
 
 CIERRE_DEG = 40.0
 RIGIDEZ, PRECARGA_DEG, FRENO = 0.0095, 8.0, 0.0004                             # N·m por grado; grados que el resorte empuja más allá del tope abierto; N·m por grado/s
+BAJA_M = 0.005                                                                 # más abajo que la marca: opción B del usuario. A 8 mm quedan 2,5 mm por lado; de lleno en la curva no entra
 REPARTO_MASA = {"cuerpo": 0.52, "brazo": 0.48}                                 # la correa va en el cuerpo
 MITADES = {"cuerpo": "forma_b.ply", "brazo": "forma_a.ply", "resorte": "resorte.ply"}
 CHOQUE = {"cuerpo": "choque_b.ply", "brazo": "choque_a.ply"}
@@ -91,13 +93,14 @@ def main():
     y = np.array([-x[1], x[0], 0.0])
     if y[0] < 0:                                                               # hacia las hojas (+x del modelo)
         x, y = -x, -y
+    p[:2] -= y[:2] * BAJA_M
     todo = np.vstack([np.asarray(o3d.io.read_triangle_mesh(str(pz / q)).vertices) for q in CHOQUE.values()]) - p
-    cerca = np.abs(todo[:, :2] @ y[:2]) < 0.0125                               # lo que cubren los dedos
+    cerca = np.abs(todo[:, :2] @ y[:2]) < 0.0148                               # lo que cubren los dedos: 29,5 mm
     lado = todo[cerca][:, :2] @ x[:2]
     p[:2] += x[:2] * (lado.max() + lado.min()) / 2                             # al centro exacto entre los dos bordes (menos de 1 mm)
     ancho, giro = float(np.ptp(lado)), float(np.arctan2(x[1], x[0]))
     q = [float(np.cos(giro / 2)), 0.0, 0.0, float(np.sin(giro / 2))]
-    rep["punto_de_sujecion"] = {"centro": p.round(5).tolist(), "quat_wxyz": q, "ancho_m": ancho, "pasada": "marcado por el usuario entre los dos mangos", "supera_apertura": ancho > 0.084}
+    rep["punto_de_sujecion"] = {"centro": p.round(5).tolist(), "quat_wxyz": q, "ancho_m": ancho, "pasada": f"marcado por el usuario entre los dos mangos, y {1000 * BAJA_M:.0f} mm hacia ellos (su elección)", "supera_apertura": ancho > 0.084}
 
     choque, masa = {}, float(rep["fisica"]["masa_kg"])
     for k, n in CHOQUE.items():

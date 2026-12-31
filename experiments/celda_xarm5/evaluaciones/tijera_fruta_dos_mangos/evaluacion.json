@@ -1,7 +1,7 @@
 {
- "mundo_sha256": "a449cfac7c7ef32864a547cee32ea86a8f6c86ad1cee9c32a8cb405efa8885db",
+ "mundo_sha256": "05a29239f9eda66ea04c9cf76c1b9d0fd00b14f28746bee5dd55ba7b529b5eb7",
+ "posiciones_sha256": "c6553da794bce8103ce3cc74a684762373fd650604426453ce812d1fd5e806dd",
  "posiciones": "/workspace/isaac_worlds/evaluaciones/tijera_fruta_dos_mangos.posiciones.json",
- "posiciones_sha256": "a562e51eb31c39a88ea586fefbacb7095d8521337cd67fb49ecf8a2142d3d9bf",
  "politica": {
   "politica": "experto"
  },
@@ -31,5 +31,5 @@
   "umbral_del_puente": -0.005,
   "histeresis": 0.004
  },
- "creado_utc": "2026-12-31T17:44:06Z"
+ "creado_utc": "2026-12-31T18:24:45Z"
 }

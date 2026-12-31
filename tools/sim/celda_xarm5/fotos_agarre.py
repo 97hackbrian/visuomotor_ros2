@@ -6,6 +6,7 @@ Cada herramienta queda con las hojas hacia adelante (el rociador, con el mango h
 Las vistas de afuera muestran el acople del usuario: no se suben a git.
 """
 import argparse
+import json
 import math
 import sys
 import traceback
@@ -20,6 +21,7 @@ ap.add_argument("--escenario", default="mesa_real")
 ap.add_argument("--elevacion", type=float, default=0.0)
 ap.add_argument("--xy", type=float, nargs=2, default=[0.52, 0.0])
 ap.add_argument("--apoyos", nargs="?", const="todos", help="de la que rueda, una foto por cada posición natural, o solo las indicadas: 1,6")
+ap.add_argument("--corre-mm", type=float, default=0.0, help="prueba el punto de sujeción corrido a lo largo de la parte: + hacia las hojas, - hacia el mango. No cambia el modelo")
 ap.add_argument("--instancia", type=int, default=1, help="IP de la caja virtual: otra que la de un simulador que ya corra")
 ap.add_argument("--params", default=str(HERE / "grabacion_params.yaml"))
 ap.add_argument("--puente", nargs="+", default=[str(HERE / "xarm5_real_params.yaml"), str(HERE / "xarm5_wrist_v2_params.yaml")])
@@ -62,12 +64,18 @@ def shoot(tool, when, cmd, closed, frames):
     for name, (_, an) in CAMS.items():
         cv2.imwrite(f"{a.out}/{tool}_{when}_{name}.jpg", np.asarray(an.get_data())[:, :, 2::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
     cv2.imwrite(f"{a.out}/{tool}_{when}_muneca.jpg", frames[-1][1][:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
+    cuerpos = [x[c.AMB.ep.herramienta] for x in (c.AMB.cuerpos, c.AMB.brazos) if c.AMB.ep.herramienta in x]
+    poses = [[list(map(float, p)), [q.GetReal(), *q.GetImaginary()]] for p, q in map(c.G["_pose"], cuerpos)]           # para dibujar la garra sobre el modelo
+    Path(f"{a.out}/{tool}_{when}.json").write_text(json.dumps({"brida": c.brida().tolist(), "base": BASE.tolist(), "cuerpos": poses, "bisagra_deg": c.bisagra(), "apertura": c.apertura()}))
 
 
 try:
     Path(a.out).mkdir(parents=True, exist_ok=True)
     todo = [(t, k) for t in c.herramientas() if not a.solo or t in a.solo.split(",") for k in range(len(c.info_herramienta(t).get("apoyos") or [0]))
             if (k == 0 if not a.apoyos else a.apoyos == "todos" or str(k) in a.apoyos.split(","))]
+    for tool in {t for t, _ in todo} if a.corre_mm else ():
+        info = c.info_herramienta(tool)
+        info["agarre"] = (np.array(info["agarre"]) + np.array(info["eje"]) * a.corre_mm / 1000).tolist()
     for tool, k in todo:
         q = {"apoyo": k, "semilla": 700001, "escenario": a.escenario, "nivel": None, "herramienta": tool, "xy": list(a.xy), "giro": 0.0, "elevacion": a.elevacion}
         ax = c.prever(q)["eje"]

@@ -46,7 +46,7 @@ celda:
     # Las dos tijeras y la hoz se dejan sobre cualquiera de sus dos caras: aparecen mitad y mitad (usuario, 2026-12-31; apoyos.json, asentar_herramienta.py).
     - {nombre: tijera_poda, usd: celda_xarm5/herramientas/tijera_poda/herramienta.usda, posicion_xy_m: [0.60, 0.05], giro_deg: 180.0, friccion: 0.9}
     # Se toma por los dos mangos y se cierra al cerrar la garra, con su bisagra y su resorte (usuario, 2026-12-31; articular_tijera.py). La garra apenas la abarca (75 mm de 85) y, tan abierta,
-    # sus puntas quedan 1 cm más arriba que cerradas: por eso baja 6,5 mm más que en las otras. Tolerancia: 1,5 mm de altura (a 180,5 mm se escapa; a 177, los dedos tocan la mesa) y 4 de costado
+    # sus puntas quedan 1 cm más arriba que cerradas: por eso baja 6,5 mm más que en las otras. Tolerancia: 1,5 mm de altura (a 181 mm se escapa; a 177, los dedos tocan la mesa) y 3 de costado
     # (experiments/celda_xarm5/2026-12-31_agarres, sección 11).
     - {nombre: tijera_fruta, usd: celda_xarm5/herramientas/tijera_fruta/herramienta.usda, posicion_xy_m: [0.60, 0.05], giro_deg: 180.0, friccion: 0.9, despeje_m: 0.1785}
     # Se toma con la boca hacia la cámara, a la vista, y la cámara termina siempre en el mismo ángulo respecto de ella (usuario, 2026-12-31). Rueda, así que descansa inclinado; solo
