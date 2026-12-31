@@ -121,6 +121,8 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
   posiciones naturales de descanso.
 - **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
 - Se turnan todas las herramientas del mundo: 500 demostraciones son 100 de cada una.
+- **Para probar el grabador sin grabar:** `record_demos.py … --ensayo` hace todo el recorrido y no guarda nada; `tests/test_build_sim_dataset.py` comprueba el resto de la cadena (del
+  experto al dataset) sin abrir Isaac. Correr los dos después de tocar el experto, el grabador o el armado del dataset.
 - Si se corta, el mismo comando sigue donde quedó. Parámetros: `grabacion_params.yaml`.
 
 ## Qué se parece a lo real y qué no

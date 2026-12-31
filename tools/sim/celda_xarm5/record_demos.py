@@ -34,6 +34,7 @@ ap.add_argument("--herramientas", default="", help="nombres separados por comas;
 ap.add_argument("--elevada", type=float, default=0.0, help="fracción de demostraciones con la mesa 10,4 cm más alta")
 ap.add_argument("--semilla", type=int, default=10000, help="semilla del ambiente de la demostración 0")
 ap.add_argument("--comparar", action="store_true", help="posiciones y semillas de run_experts.py, sin variación del inicio")
+ap.add_argument("--ensayo", action="store_true", help="hace todo el recorrido y no guarda nada: ni imágenes ni episodios ni resumen. Para probar el grabador")
 ap.add_argument("--instancia", type=int, default=0, help="para correr varios a la vez: cada uno con su dirección local")
 ap.add_argument("--app", default="isaacsim.exp.base.zero_delay.kit", help="configuración de Isaac; esta entrega cada imagen en su propio ciclo")
 ap.add_argument("--turnos", action="store_true", help="varios simuladores con el mismo rango: cada uno toma la siguiente demostración libre (grabar.sh)")
@@ -280,8 +281,19 @@ def demo(i, attempt):
     return r, data
 
 
+def still_time(r, data):
+    """Segundos finales con la garra ya cerrada y el brazo quieto: lo que build_sim_dataset.py marcará como término (``done``)."""
+    if "t_cierre" not in r:
+        return 0.0
+    t, g = data[0][:, 0], -0.01 * data[0][:, 6] / bridge.closed
+    xyz = np.array([B.forward(list(q))[:3] for q in data[0][:, 1:6]])
+    ok = (t > r["t_cierre"] + 0.3) & (np.abs(g - g[-1]) < 2e-4) & (np.linalg.norm(xyz - xyz[-1], axis=1) < 5e-4)
+    first = 0 if ok.all() else len(t) - int(np.argmin(ok[::-1]))
+    return round(float(t[-1] - t[min(first, len(t) - 1)]), 2)
+
+
 # ----------------------------------------------------------------------------------------------- escritura, en otro proceso (demo_writer.py)
-out = Path(a.out)
+out = Path(tempfile.mkdtemp(prefix="ensayo_") if a.ensayo else a.out)       # en un ensayo, una carpeta vacía que se borra al terminar
 out.mkdir(parents=True, exist_ok=True)
 os.chmod(out, 0o777)
 WORLD_SHA = hashlib.sha256(Path(a.world).read_bytes()).hexdigest()
@@ -346,23 +358,28 @@ for i in range(*map(int, a.demos.split(":"))):
         lost = int(np.rint(np.diff([x[0] for x in data[3]]) * FPS - 1).sum())
         r.update(imagenes=len(data[3]), intento=attempt, reloj_s=round(time.monotonic() - w, 2), simulado_s=round(sim_time() - s, 2))
         r["motivo"] = r["motivo"] or (f"faltan {lost} imágenes" if lost else "")
-        if not r["motivo"]:
+        if a.ensayo:
+            r["quieto_al_final_s"] = still_time(r, data)
+        elif not r["motivo"]:
             save(stem, r, data)
-            good += 1
-        with open(out / "resumen.jsonl", "a") as f:                        # también los fallidos: dicen cuánto falla el experto y dónde
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "intento", "motivo", "aproximacion_s", "error_xy_mm", "garra", "subio_mm", "resorteos", "imagenes", "reloj_s")}, ensure_ascii=False), flush=True)
+        good += not r["motivo"]
+        if not a.ensayo:
+            with open(out / "resumen.jsonl", "a") as f:                    # también los fallidos: dicen cuánto falla el experto y dónde
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "intento", "motivo", "aproximacion_s", "error_xy_mm", "garra", "subio_mm", "resorteos", "imagenes", "reloj_s", "quieto_al_final_s") if k in r}, ensure_ascii=False), flush=True)
         if not r["motivo"]:
             break
 wait_writer(0)
 writer.stdin.close()
 writer.wait(30)
 spool.rmdir()
+if a.ensayo:
+    out.rmdir()                                                            # falla si algo se guardó
 wall = time.monotonic() - wall
 if a.perfil:
     prof.disable()
     st, frames = pstats.Stats(prof).stats, max(1, (S["k"] * FPS) / PHYS_HZ)
     for (file, _, fn), (_, calls, own, cum, _) in sorted(st.items(), key=lambda x: -x[1][2])[:22]:
         print(f"PERFIL {1000 * own / frames:6.2f} ms/cuadro propios | {1000 * cum / frames:6.2f} acumulados | {calls / frames:5.1f} llamadas | {Path(file).name}:{fn}"[:150], flush=True)
-print(f"TOTAL guardadas {good} | {wall:.0f} s de reloj | {(sim_time() - s0) / wall:.2f} veces el tiempo real | {3600 * good / wall:.0f} demostraciones por hora", flush=True)
+print(f"TOTAL {'ensayadas sin guardar' if a.ensayo else 'guardadas'} {good} | {wall:.0f} s de reloj | {(sim_time() - s0) / wall:.2f} veces el tiempo real | {3600 * good / wall:.0f} demostraciones por hora", flush=True)
 app.close()

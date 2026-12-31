@@ -29,6 +29,9 @@ Los commits quedan locales y vuelven a la portátil por `git bundle`: los push s
 
 ## B. Cuando el usuario lo autorice: grabar
 
+Ensayado el 2026-12-31 con el mundo definitivo y sin guardar nada (`--ensayo`): 20 recorridos de 20, cuatro por herramienta, con 2 s o más de señal de término; 620 por hora con dos
+simuladores en la portátil.
+
 - 500 demostraciones, 100 por herramienta, con el experto de campo; mitad mesa real y mitad exterior; 30 % con la mesa elevada.
 - Repartidas: `DESDE=0 grabar.sh demonstrations_sim_v1 250 --elevada 0.3` en la portátil y `DESDE=250 INSTANCIAS=3 grabar.sh demonstrations_sim_v1 250 --elevada 0.3` en el escritorio:
   unos 25–30 minutos. Los números de episodio no se pisan; las carpetas se juntan por croc.
