@@ -239,3 +239,23 @@ hasta 12 mm hacia adelante al cerrarse. Cuatro intentos por caso:
 
 **Para el artículo: a la altura del agarre las dos tijeras miden lo mismo,** 75 mm entre los bordes de afuera (la garra abre 85). La roja solo es más ancha en la punta de los mangos (140 contra
 115 mm). «La roja no entra» no se sostiene con esas medidas; lo que puede distinguirlas es la fuerza de cierre, y hay que medirla con la garra real.
+
+## 12. El mundo final, comprobado de punta a punta (2026-12-31, mundo `05a29239f9eda66e`)
+
+- **Experto: 200 de 200** en `evaluacion_sim_v6` (`../evaluaciones/experto_mundo_final/`), 40 de 40 por herramienta, por todas sus caras y posiciones de descanso.
+- **Con ROS** (driver oficial y puente real): 90 comprobaciones de 90, en diez casos: las cinco herramientas con las dos alturas de mesa. Para la tijera de fruta, con el límite de altura en 0,198 m
+  en un archivo temporal; el del repositorio sigue en 0,205.
+- **Ensayo del grabador, sin guardar nada:** 10 recorridos de 10, dos por herramienta. La garra empieza abierta del todo y termina cerrada, con 2,0 s o más de señal de término, y el brazo se mueve
+  0,33 mm como máximo al cerrar.
+- **Realismo:** `lamina_realismo.py` pone cada herramienta desde el mismo punto que cinco fotos del usuario sobre el mantel. Luz del color de cada una respecto del blanco de al lado:
+
+  | | Teléfono | Cámara del robot (D435i) | Isaac |
+  |---|---|---|---|
+  | mango rojo, tijera de poda | 0,12 | 0,08 | 0,13 |
+  | mango naranja, tijera de fruta | 0,23 | 0,18 | 0,24 |
+  | recolector | 0,43 | 0,33 | 0,36 |
+  | tanque verde, rociador | 0,42 | 0,13 | 0,15 |
+  | mango de madera, hoz | 0,62 | 0,30 | 0,42 |
+
+  Isaac queda más cerca de la cámara del robot que del teléfono en el recolector, el rociador y la hoz; en las tijeras, igual que el teléfono. De cerca, la más floja es la tijera de poda (hojas
+  redondeadas, resorte como una barra); después, los bordes del recolector.

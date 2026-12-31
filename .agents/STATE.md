@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-31, 15:15 (tijera de fruta rehecha por piezas y con bisagra: se toma por los dos mangos y se cierra; hoz y tijeras salen por sus dos caras;
+> **Última actualización:** 2026-12-31, 17:10 (mundo final comprobado de punta a punta; tijera de fruta rehecha por piezas y con bisagra: se toma por los dos mangos y se cierra; hoz y tijeras salen por sus dos caras;
 > **el usuario repitió hoy que aún no se graben demostraciones**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
@@ -32,7 +32,8 @@
   - **Tijera de fruta: LISTA** (`refinado_v6`, `rehacer_tijera_fruta.sh`; `experiments/escaneo_3d/2026-12-31_tijera_y_rociador/`). Agarre por los dos mangos: `2026-12-31_agarres/`, §11. Baja 6,5 mm más
     que las otras (`despeje_m: 0.1785`), con ±1,5 mm de tolerancia. Punto B del usuario: 5 mm más abajo que su marca. **40 de 40.** **Pendiente del usuario:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación) y probar
     si la garra real cierra la tijera (fuerza del resorte estimada).
-  - **Mundo final: experto 200 de 200** en `evaluacion_sim_v6` (`evaluaciones/experto_mundo_final`). Falta `check_ros_flow.py` con las cinco, `--ensayo`, paquete (nombre nuevo) y envío al escritorio.
+  - **Mundo final `05a29239f9eda66e`: experto 200 de 200** en `evaluacion_sim_v6`, ROS 90 de 90, ensayo del grabador 10 de 10 (`2026-12-31_agarres/`, §12). Falta el paquete (nombre nuevo) y el envío
+    al escritorio. **Preguntado al usuario (17:05), sin respuesta:** rehacer la tijera de poda por piezas y limpiar el recolector antes de grabar (obligaría a repetir esas pruebas y las 200).
   - **Las dos tijeras y la hoz aparecen por sus dos caras, mitad y mitad** (usuario, 2026-12-31). Poda: 40 de 40; hoz: 38 de 38; fruta: 40 de 40.
   - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
     Lo confirma el escritorio con otras 53 fotos (gana en 44). **Ni el splat ni TRELLIS lo mejoran: descartados** (`2026-12-31_splat_real/`, `2026-12-31_trellis_recolector/`).
