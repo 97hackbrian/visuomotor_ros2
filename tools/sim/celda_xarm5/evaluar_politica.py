@@ -89,7 +89,7 @@ def preparar():
                     order = np.random.default_rng([a.semilla, n, 11]).permutation(len(info["apoyos"]))
                     q["apoyo"] = int(order[j % len(order)])
                 s = c.prever(q)
-                g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"])
+                g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
                 if s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]:
                     continue
                 if c.sobra(q) >= P["margen_mesa_m"] and c.bridge.reachable(g):

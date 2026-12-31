@@ -47,7 +47,9 @@ celda:
     - {nombre: tijera_fruta, usd: celda_xarm5/herramientas/tijera_fruta/herramienta.usda, posicion_xy_m: [0.60, 0.05], giro_deg: 180.0, friccion: 0.9}
     # Se toma con la boca hacia la cámara, a la vista, y la cámara termina siempre en el mismo ángulo respecto de ella (usuario, 2026-12-31). Rueda, así que descansa inclinado; solo
     # aparece en las posiciones que el robot puede alinear sin que un dedo toque la mesa: la boca a menos de mira_max_deg de la vertical (7, 34 y 36 grados; a 41 quedan 2 mm).
-    - {nombre: recolector, usd: celda_xarm5/herramientas/recolector/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 90.0, friccion: 0.9, mira_max_deg: 37}
+    # El punto es el que marcó el usuario, junto a la jaula. Ahí un dedo bajaría sobre el gancho (que está donde muestran las fotos, a 1,5 mm): con la brida a 0,174 m pasa por encima
+    # (2,8 mm) y sujeta. A 0,172 ya lo roza y a 0,176 toma tan arriba del cuello que se suelta.
+    - {nombre: recolector, usd: celda_xarm5/herramientas/recolector/herramienta.usda, posicion_xy_m: [0.60, 0.0], giro_deg: 90.0, friccion: 0.9, mira_max_deg: 37, brida_m: 0.174}
     # Se toma por el tubo del mango, con la garra perpendicular a él (usuario, 2026-12-30). El xArm5 solo se inclina en su propio plano: el mango tiene que mirar al robot,
     # derecho hacia él para que la garra llegue de frente y no en diagonal (usuario; 5 grados de variación, lo que cambia al ponerlo a mano), y quedar a 43 cm o más de
     # la base (más cerca, el codo se pliega de más: ensayo_numerico.py --inclinado 19.4).

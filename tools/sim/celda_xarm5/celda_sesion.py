@@ -106,7 +106,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     def meta(yaw):
         """Pose de cierre del experto con la herramienta donde está ahora."""
         p, close, o, axis = sujecion()
-        return E.make_goal(p, close, yaw, axis, AMB.ep.sujecion["mesa_m"], E.mira_de(o) if AMB.ep.sujecion["mira"] else None)
+        return E.make_goal(p, close, yaw, axis, AMB.ep.sujecion["mesa_m"], E.mira_de(o) if AMB.ep.sujecion["mira"] else None, AMB.ep.sujecion["brida_m"])
 
     def orden_pose(xyz, quat, cerrar):
         """Una orden al puente (posición de la brida y cuaternión en link_base) y un cuadro: 20 por segundo, como la política."""

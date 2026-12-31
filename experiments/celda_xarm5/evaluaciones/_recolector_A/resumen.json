@@ -1,0 +1,8 @@
+{
+ "intentos": 40,
+ "validos": 40,
+ "exitos": 26,
+ "por_herramienta": {
+  "recolector": "26/40"
+ }
+}

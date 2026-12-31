@@ -20,6 +20,7 @@ ap.add_argument("--apoyos", default="0")
 ap.add_argument("--escenario", default="mesa_real")
 ap.add_argument("--elevacion", type=float, default=0.0)
 ap.add_argument("--xy", type=float, nargs=2, default=[0.52, 0.0])
+ap.add_argument("--abierta-rad", type=float, default=0.0, help="cuánto cerrada viaja la garra: 0 = abierta del todo (89 mm); 0.36 = 55 mm")
 ap.add_argument("--desde-m", type=float, default=0.16, help="empieza a grabar cuando a la garra le falta esto para llegar")
 ap.add_argument("--instancia", type=int, default=1)
 ap.add_argument("--params", default=str(HERE / "grabacion_params.yaml"))
@@ -29,6 +30,7 @@ sys.path.insert(0, str(HERE))
 from celda_sesion import abrir  # noqa: E402
 
 c = abrir(a.world, a.params, a.puente, instancia=a.instancia)
+c.bridge.opened = a.abierta_rad
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 import omni.replicator.core as rep  # noqa: E402
@@ -63,7 +65,7 @@ try:
 
         def falta(turn):
             s = c.prever({**q, "giro": float(turn)})
-            g = E.make_goal(s["xyz_m"], 0.0, axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"])
+            g = E.make_goal(s["xyz_m"], 0.0, axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
             return (E.desvio(g, s["mira"]) if s["mira"] else 0) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
 
         q["giro"] = float(min(range(-180, 180, 5), key=falta))
@@ -91,7 +93,7 @@ try:
             log.append({"fase": fase, "corrida_mm": round(1000 * float(np.linalg.norm((p - p0)[:2] if fase != "sube" else 0)), 1), "alto_mm": round(1000 * float(p[2] - p0[2]), 1),
                         "apertura": round(c.apertura(), 5)})
 
-        for _ in range(10):
+        for _ in range(10 + int(20 * min(a.abierta_rad, 1))):
             c.orden(cmd, False)
         for _ in range(400):
             goal = c.meta(cmd[4])

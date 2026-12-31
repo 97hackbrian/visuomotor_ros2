@@ -206,6 +206,7 @@ def _prever_sujecion(e):
             "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2), "ancho_m": round(b["ancho_m"], 4),
             "mesa_m": round(_AMB.c["mesa_z"] + e.elevacion - _AMB.c["base_z"], 4),
             "eje": [round(v, 4) for v in (ex * math.cos(g) - ey * math.sin(g), ex * math.sin(g) + ey * math.cos(g), ez)],
+            "brida_m": b.get("brida_m"),
             "mira": b.get("mira") and [round(v, 4) for v in (b["mira"][0] * math.cos(g) - b["mira"][1] * math.sin(g), b["mira"][0] * math.sin(g) + b["mira"][1] * math.cos(g), b["mira"][2])]}
 
 

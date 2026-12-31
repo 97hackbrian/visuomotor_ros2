@@ -151,7 +151,7 @@ def trial(i, name):
 
     def approach():
         p, close, axis = S["grasp"]
-        q, done = expert.step(cmd[0], E.make_goal(p, close, cmd[0][4], axis, S["env"]["sujecion"]["mesa_m"], S["mira"] if S["env"]["sujecion"]["mira"] else None), p)
+        q, done = expert.step(cmd[0], E.make_goal(p, close, cmd[0][4], axis, S["env"]["sujecion"]["mesa_m"], S["mira"] if S["env"]["sujecion"]["mira"] else None, S["env"]["sujecion"]["brida_m"]), p)
         cmd[0] = q
         send(q, False, 0)
         return done or S["err"] != 0
@@ -159,7 +159,7 @@ def trial(i, name):
     arrived = spin(22.0, approach) and S["err"] == 0
     spin(0.3, lambda: send(cmd[0], False, 0))
     p, close, axis = S["grasp"]
-    q, goal = S["robot"], E.make_goal(p, close, S["robot"][4], axis, S["env"]["sujecion"]["mesa_m"], S["mira"] if S["env"]["sujecion"]["mira"] else None)
+    q, goal = S["robot"], E.make_goal(p, close, S["robot"][4], axis, S["env"]["sujecion"]["mesa_m"], S["mira"] if S["env"]["sujecion"]["mira"] else None, S["env"]["sujecion"]["brida_m"])
     r.update(duracion_s=round(now() - t0, 2), empuje_mm=round(1000 * float(np.linalg.norm(p - start[0])), 2), error_xy_mm=round(1000 * float(np.linalg.norm(q[:2] - goal[:2])), 2),
              error_z_mm=round(1000 * float(q[2] - goal[2]), 2), error_giro_deg=round((math.degrees(q[4] - goal[4]) + 180) % 360 - 180, 2), ancho_mm=round(1000 * S["env"]["sujecion"]["ancho_m"], 1))
     if not arrived:

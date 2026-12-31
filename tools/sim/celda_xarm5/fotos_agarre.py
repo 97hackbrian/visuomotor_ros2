@@ -77,7 +77,7 @@ try:
         if c.prever(q)["mira"]:                                             # atravesada, para que el brazo pueda alinearse con hacia dónde mira
             def falta(turn):
                 s = c.prever({**q, "giro": float(turn)})
-                g = E.make_goal(s["xyz_m"], 0.0, axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"])
+                g = E.make_goal(s["xyz_m"], 0.0, axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
                 return E.desvio(g, s["mira"]) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
             q["giro"] = float(min(range(-180, 180, 5), key=falta))
         c.CAM.grabar = None

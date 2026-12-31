@@ -35,7 +35,7 @@ class Bridge:
         self.reach = I.ReachLimit(g["workspace_shoulder_xyz_m"], g["workspace_wrist_offset_m"], g["workspace_max_reach_m"], g["workspace_min_reach_m"])
         self.pitch, self.yaw = (g["arm_plane_pitch_min"], g["arm_plane_pitch_max"]), (g["yaw_min"], g["yaw_max"])
         self.hz, self.far, self.home = g["control_rate_hz"], g["max_target_distance_m"], g["home3_joints_rad"]
-        self.closed = g["xarm_gripper_joint_closed"]
+        self.closed, self.opened = g["xarm_gripper_joint_closed"], 0.0        # rad de la garra: cerrada y abierta (0 = del todo, 89 mm)
         self.rpm, self.target, self.on = g["xarm_gripper_speed"], None, False
         self.limits, self.box = limits, box
 
@@ -60,7 +60,7 @@ class Bridge:
 
     def grip(self, close):
         with self.box.lock:
-            self.box.grip_goal = B.G_OPEN - 1000.0 * (self.closed if close else 0.0)
+            self.box.grip_goal = B.G_OPEN - 1000.0 * (self.closed if close else self.opened)
 
     def tick(self):
         if not self.on or self.target is None:

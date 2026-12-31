@@ -138,7 +138,7 @@ def grasp():
 def meta(yaw):
     """Pose de cierre del experto con la herramienta donde está ahora."""
     p, close, o, axis = grasp()
-    return E.make_goal(p, close, yaw, axis, AMB.ep.sujecion["mesa_m"], E.mira_de(o) if AMB.ep.sujecion["mira"] else None)
+    return E.make_goal(p, close, yaw, axis, AMB.ep.sujecion["mesa_m"], E.mira_de(o) if AMB.ep.sujecion["mira"] else None, AMB.ep.sujecion["brida_m"])
 
 
 def order(q, close):
@@ -206,7 +206,7 @@ def pick(i, attempt=0):
             q["apoyo"] = roll
         ep = G["_episodio"](q["semilla"], q["escenario"], q["nivel"], herramienta=q["herramienta"], xy=q["xy"], giro=q["giro"], elevacion=q["elevacion"], apoyo=q.get("apoyo"))
         s = G["_prever_sujecion"](ep)
-        g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"])
+        g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
         if G["_sobra_en_la_mesa"](ep) >= P["margen_mesa_m"] and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) and bridge.reachable(g):
             return q, k
         u = np.r_[rng.uniform(size=4), u[4]]                              # cómo está rodada no cambia: si no, las posiciones fáciles saldrían más

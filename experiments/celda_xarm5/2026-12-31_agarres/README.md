@@ -4,8 +4,8 @@ Salió de revisar los tres fallos del experto en la evaluación del escritorio (
 **No se grabó ninguna demostración.** Todo se comprobó con el evaluador, que no guarda episodios.
 
 **Resultado:** con todo corregido, el experto logra **200 de 200** en `evaluacion_sim_v2` (`../evaluaciones/experto_campo_v2/`): 40 de 40 con cada herramienta, 100 de 100 con la
-mesa baja y 100 de 100 con la elevada, siempre con las hojas adelante y sin intentos inválidos. El recolector, boca arriba y alineado, se mueve 0,8 mm como máximo antes de cerrar. Mundo de
-la prueba: `isaac_worlds/celda_rec_16.usda` (el oficial, con el punto del recolector corrido 16 mm: §7).
+mesa baja y 100 de 100 con la elevada, siempre con las hojas adelante y sin intentos inválidos. El recolector, con el punto corrido 16 mm (mundo `celda_rec_16.usda`), se mueve
+0,8 mm como máximo antes de cerrar. El punto definitivo está por decidir (§7).
 
 ## 1. La forma de choque estaba inflada
 
@@ -70,18 +70,26 @@ En 41 de las 200 posiciones de la evaluación v1 (48 de la v1_b) la herramienta 
 hoz se volcaba más de 60°. El control solo miraba cuánto se corría el punto de sujeción (15 mm), así que una herramienta volcada podía pasar. Ahora el grabador y el evaluador exigen
 que la herramienta entera quede a 1 cm o más del borde (`_sobra_en_la_mesa`, con su contorno real en cada posición) y rechazan las inclinadas más de 12° (`_volcada`).
 
-## 7. El gancho del recolector y el punto de sujeción (lo decide el usuario)
+## 7. El gancho del recolector y el punto del usuario
 
-Los dedos miden 29 mm de ancho y el punto marcado está a 5 mm de la jaula. Con la boca hacia la cámara, el gancho queda justo del lado en que baja un dedo, a 46–53 mm del eje, y la garra
-abierta llega a 44,5. Medido con la malla de la garra, en las tres posiciones:
+Los dedos miden 29 mm de ancho y el punto marcado está a 5 mm de la jaula. Con la boca hacia la cámara, el gancho queda justo del lado en que baja un dedo, a 40–53 mm del eje del cuello, y
+la garra abierta llega a 44,5. A la profundidad de las demás herramientas el dedo lo pisaba y arrastraba el recolector hasta 55 mm antes de cerrar.
 
-| Punto de sujeción | Espacio libre hasta el gancho |
-|---|---|
-| El que marcó el usuario | 0 mm: el dedo cae encima |
-| 12 mm hacia el extremo del cuello | 3,4 mm |
-| 16 mm | 7,2 mm |
+- **No es un error del escaneo** (sospecha del usuario): se proyectó la línea central del gancho sobre 213 fotos de las dos pasadas; está a 1,5 mm como mucho de donde lo muestran.
+- **Se propuso correr el punto 12 o 16 mm** hacia el extremo del cuello. El usuario vio el video de las tres opciones y prefirió su punto.
+- **Con su punto exacto, tomar menos profundo no basta.** Con la brida a 0,174 m del punto (12 mm menos) el dedo pasa por encima del gancho y sujeta en las tres posiciones de frente, pero en
+  las 40 de la evaluación solo 26: tan arriba, los dedos cierran sobre el arranque de la jaula, que es más ancho e inclinado, y resbalan.
+- **Dos salidas que sí funcionan.** Diez posiciones variadas de `evaluacion_sim_v2`, con la mesa baja y elevada:
 
-Con el punto del usuario la garra empuja el recolector 6–9 mm antes de cerrar; con 16 mm, 0,5 mm o menos. Con la garra siempre vertical (antes de alinearla), la misma comparación en 40
-posiciones dio 17 empujones de más de 5 mm (hasta 78) contra 1 con 12 mm: `../evaluaciones/recolector_marca_usuario/` y `recolector_cuello_12mm/`.
+  | Punto | Brida al punto | La garra baja abierta a | Sujeta | Empuje mediano / máximo |
+  |---|---|---|---|---|
+  | **el del usuario** | 0,162 m | **55 mm** (pasa entre el cuello y el gancho) | 10 de 10 | 0 / 0 mm |
+  | **corrido 6 mm** | **0,174 m** | 89 mm | 10 de 10 | 0 / 1,5 mm |
+  | corrido 6 mm | 0,170 m | 89 mm | 10 de 10 | 1,9 / 36 mm |
+  | corrido 8 mm | 0,170 m | 89 mm | 10 de 10 | 0,5 / 36 mm |
+  | corrido 10 mm | 0,170 m | 89 mm | 10 de 10 | 0 / 0,2 mm |
+  | corrido 16 mm | 0,162 m | 89 mm | 10 de 10 (40 de 40 en la evaluación) | 0 / 0 mm |
 
-La evaluación de abajo usa el punto corrido 16 mm, en un mundo aparte (`celda_rec_16.usda`). El mundo oficial espera la decisión del usuario.
+  La primera respeta el punto exacto, pero obliga a que la garra viaje a medio abrir con todas las herramientas: en el robot real perdona menos error (9 mm a cada lado del cuello en vez de
+  26). La segunda queda dentro de lo que cubren los dedos (29 mm). Elige el usuario.
+- La comparación con la garra siempre vertical (antes de alinearla con la boca) está en `../evaluaciones/recolector_marca_usuario/` y `recolector_cuello_12mm/`.

@@ -39,6 +39,7 @@ ap.add_argument("--elevacion", type=float, default=0.0, help="metros que sube la
 ap.add_argument("--herramienta", default="", help="con --semilla: cuál se usa (vacío = la primera del mundo)")
 ap.add_argument("--xy", type=float, nargs=2, default=[0.55, 0.0], help="con --semilla: dónde se apoya, en link_base, antes de correr la mesa")
 ap.add_argument("--giro", type=float, default=0.0, help="con --semilla: giro de la herramienta (grados)")
+ap.add_argument("--apoyo", type=int, help="con --semilla: posición de descanso de la que rueda (recolector); sin esto, la que toque por la semilla")
 args = ap.parse_args()
 rclpy.init()
 n = rclpy.create_node("check_ros_flow", parameter_overrides=[Parameter("use_sim_time", value=True)])
@@ -132,14 +133,14 @@ if args.semilla >= 0:                                                # la mesa s
     call("go_home3")                                                 # con el brazo abajo, la herramienta caería sobre el gripper
     spin(1.0)
     pub_env.publish(String(data=json.dumps({"semilla": args.semilla, "escenario": args.escenario, "nivel": args.nivel, "elevacion": args.elevacion, "xy": args.xy, "giro": args.giro,
-                                          **({"herramienta": args.herramienta} if args.herramienta else {})})))
+                                          **({"herramienta": args.herramienta} if args.herramienta else {}), **({"apoyo": args.apoyo} if args.apoyo is not None else {})})))
     spin(4.0)
     e = env[0]
     done = bool(e and e["semilla"] == args.semilla and e["listo"])
     report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
     if done:
         s = e["sujecion"]                                            # vertical, o perpendicular a la parte que se toma si está parada (mango del rociador)
-        GOAL = experts.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s.get("eje"), mesa=s["mesa_m"], mira=s["mira"])
+        GOAL = experts.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s.get("eje"), mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
 if GOAL is None:                                                     # sin --semilla: la herramienta que está en la mesa, donde esté
     seen = []
     n.create_subscription(PoseStamped, "/sim/herramienta/sujecion", seen.append, 10)
