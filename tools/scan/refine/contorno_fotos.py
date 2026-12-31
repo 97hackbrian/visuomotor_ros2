@@ -3,7 +3,7 @@
 
 La D435i ve cada material a otra profundidad (el plástico negro del rociador, 2–3 mm hundido). El borde de la herramienta contra el mantel no depende de eso: en cada foto se
 recorre el borde del modelo y se busca, en la dirección perpendicular, dónde cambia de verdad el color. Un punto que está en el borde se ve de canto, así que lo que falta en la
-imagen es lo que falta a lo largo de su normal. Solo cuentan los bordes con contraste claro (negro o verde contra blanco, negro contra verde).
+imagen es lo que falta a lo largo de su normal. Solo cuentan los bordes con contraste claro (se elige el canal que mejor separa).
 
     from contorno_fotos import medir, desplazar
     m = medir(malla, pasadas, T_tool_A)          # por borde: punto, normal, mm que faltan (positivo: la foto muestra más herramienta), foto
@@ -16,6 +16,9 @@ import numpy as np
 import open3d as o3d
 
 
+LUZ = ((np.arange(256) / 255) ** 2.2).astype(np.float32)                                         # del valor guardado a luz
+
+
 def escena(mesh):
     s = o3d.t.geometry.RaycastingScene()
     s.add_triangles(o3d.core.Tensor(np.asarray(mesh.vertices).astype(np.float32)), o3d.core.Tensor(np.asarray(mesh.triangles).astype(np.uint32)))
@@ -25,7 +28,7 @@ def escena(mesh):
 def _una(s, p, fr, T_cam_tool, alcance, cada):
     k, im = p.Kc, p.color(fr["i"])
     W, H = k["w"], k["h"]
-    K = np.array([[k["fx"], 0, k["cx"]], [0, k["fy"], k["cy"]], [0, 0, 1.0]])
+    K = np.array([[k["fx"], 0, k["cx"] + 0.5], [0, k["fy"], k["cy"] + 0.5], [0, 0, 1.0]])               # Open3D pone el centro del píxel en +0,5; OpenCV, en el entero
     r = o3d.t.geometry.RaycastingScene.create_rays_pinhole(o3d.core.Tensor(K), o3d.core.Tensor(T_cam_tool), W, H)
     h = s.cast_rays(r)
     th, n, r = h["t_hit"].numpy(), h["primitive_normals"].numpy(), r.numpy()
@@ -48,26 +51,35 @@ def _una(s, p, fr, T_cam_tool, alcance, cada):
     canto = np.abs((N * r[v, u, 3:]).sum(1) / np.linalg.norm(r[v, u, 3:], axis=1))
     t = np.arange(-alcance, alcance + 0.01, 0.5)
     x, y = (u[:, None] + g[:, :1] * t).astype(np.float32), (v[:, None] + g[:, 1:] * t).astype(np.float32)
-    im = cv2.GaussianBlur(im, (3, 3), 0)
+    im = 255 * cv2.GaussianBlur(LUZ[im], (3, 3), 0) ** (1 / 2.2)                                    # se suaviza en luz, como desenfoca una lente
     col = np.stack([cv2.remap(im[..., c], x, y, cv2.INTER_LINEAR) for c in range(3)], -1).astype(np.float32)
     zp = cv2.remap(z, x, y, cv2.INTER_NEAREST)
     ad, af = t < -alcance * 0.45, t > alcance * 0.45
     dentro = np.median(col[:, ad], 1)
     verde = (dentro.max(1) - dentro.min(1) > 45) & (dentro.argmax(1) == 1)
-    f = np.where(verde[:, None], col.min(-1), col.max(-1))                                         # verde contra blanco: canal mínimo; negro contra lo que sea: el máximo
-    a, b = np.median(f[:, ad], 1), np.median(f[:, af], 1)
+    # el canal que mejor separa: el más claro (negro contra blanco o verde; naranja contra negro) o el más oscuro (un color contra blanco)
+    c = [col.max(-1), col.min(-1)]
+    ab = [(np.median(q[:, ad], 1), np.median(q[:, af], 1)) for q in c]
+    otro = np.abs(ab[1][1] - ab[1][0]) > np.abs(ab[0][1] - ab[0][0])
+    f, a, b = np.where(otro[:, None], c[1], c[0]), np.where(otro, ab[1][0], ab[0][0]), np.where(otro, ab[1][1], ab[0][1])
     ruido = np.percentile(f[:, ad], 90, axis=1) - np.percentile(f[:, ad], 10, axis=1) + np.percentile(f[:, af], 90, axis=1) - np.percentile(f[:, af], 10, axis=1)
-    medio = (a + b) / 2
-    arriba = f > medio[:, None]
+    # el borde está a mitad de camino en luz, no en el valor guardado (gamma 2,2): con el valor, lo claro se ensancha ~0,4 mm a costa de lo oscuro
+    medio = 255 * (((a / 255) ** 2.2 + (b / 255) ** 2.2) / 2) ** (1 / 2.2)
+    f, contraste = np.sign(b - a)[:, None] * (f - medio[:, None]), np.abs(b - a)                      # < 0 adentro, > 0 afuera
+    arriba = f > 0
     cruces = (np.diff(arriba.astype(np.int8), axis=1) != 0).sum(1)
     i = arriba.argmax(1)
-    ok = (b - a > 55) & (ruido < 0.45 * (b - a)) & (cruces == 1) & (canto < 0.45) & (i > 2) & (i < len(t) - 2)
+    ok = (contraste > 55) & (ruido < 0.45 * contraste) & (cruces == 1) & (canto < 0.45) & (i > 2) & (i < len(t) - 2)
+    # dónde termina el modelo en esa línea: el centro del píxel de borde queda ~medio píxel adentro
+    fuera = (zp - z[v, u, None] > 0.006) & (t >= 0)
+    tm = t[fuera.argmax(1)] - 0.25
+    ok &= fuera.any(1) & (tm < 3)
     # adentro tiene que haber herramienta en todo el tramo que se usó de referencia, y afuera nada cercano
     ok &= (np.abs(zp[:, ad] - z[v, u, None]) < 0.03).mean(1) > 0.8
     ok &= (zp[:, af] - z[v, u, None] > 0.006).mean(1) > 0.9
     f0, f1 = np.take_along_axis(f, np.maximum(i - 1, 0)[:, None], 1)[:, 0], np.take_along_axis(f, i[:, None], 1)[:, 0]
-    tc = t[np.maximum(i - 1, 0)] + 0.5 * (medio - f0) / np.maximum(f1 - f0, 1e-3)
-    return P[ok], N[ok], 1000 * (tc * z[v, u] / k["fx"])[ok], np.full(ok.sum(), fr["i"]), verde[ok]
+    tc = t[np.maximum(i - 1, 0)] - 0.5 * f0 / np.maximum(f1 - f0, 1e-3)
+    return P[ok], N[ok], 1000 * ((tc - tm) * z[v, u] / k["fx"])[ok], np.full(ok.sum(), fr["i"]), verde[ok]
 
 
 def medir(mesh, vistas, T_tool_A, alcance=24, cada=3, hilos=4):
@@ -109,3 +121,4 @@ def desplazar(mesh, m, **kw):
     out = o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(V + N * d[:, None] / 1000), mesh.triangles)
     out.compute_vertex_normals()
     return out, d, n
+
