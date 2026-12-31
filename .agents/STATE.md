@@ -1,7 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-31, 13:45 (rociador final en el mundo, 40 de 40; la hoz sale por sus dos caras, 38 de 38; la tijera de fruta, en curso en la PC de escritorio;
-> **el usuario repitió hoy, a las 13:20, que aún no se graben demostraciones**; opción B de DPPO en pausa).
+> **Última actualización:** 2026-12-31, 15:15 (tijera de fruta rehecha por piezas y con bisagra: se toma por los dos mangos y se cierra; hoz y tijeras salen por sus dos caras;
+> **el usuario repitió hoy que aún no se graben demostraciones**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
@@ -17,9 +17,9 @@
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
   - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): 50 % `mesa_real` (fiel a las fotos; usuario) y 50 % `exterior`, con la mesa baja o +10,4 cm.
   - **Escaneo de las 5 herramientas: HECHO** (2026-12-30): `experiments/escaneo_3d/2026-12-30_cinco_herramientas/`. Modelos en `datasets/scans/`: `tijera_poda/refinado_v9`,
-    `tijera_fruta/refinado_v4` (v5 en curso), `recolector/refinado_v3`, `rociador/refinado_v3`, `hoz/refinado_v2` (con `apoyos.json`: sale por las dos caras). Todo corre en la portátil (`visuomotor_scan_refine:v1`). Pesos estimados.
+    `tijera_fruta/refinado_v6` (con bisagra), `recolector/refinado_v3`, `rociador/refinado_v3`, `hoz/refinado_v2` (con `apoyos.json`: sale por las dos caras). Todo corre en la portátil (`visuomotor_scan_refine:v1`). Pesos estimados.
   - **Agarre (usuario):** los puntos los marca el usuario (`run_capture.sh agarre`), no cambiarlos sin avisarle; hojas siempre adelante; rociador de frente, con la garra
-    perpendicular al mango y cerca del cabezal (centro 64,8; 2,6; 184,3 mm: su segunda marca, 2026-12-31). **Tijeras por un solo mango (decidido el 2026-12-30)**; su marca de dos mangos quedó en `sujecion_dos_mangos.json`.
+    perpendicular al mango y cerca del cabezal (centro 64,8; 2,6; 184,3 mm: su segunda marca, 2026-12-31). **Tijera roja por un solo mango; naranja por los dos, con bisagra** (usuario, 2026-12-31). En todas, la garra empieza abierta del todo y termina cerrada.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
@@ -29,15 +29,15 @@
     (`sorteo.py`). **Recolector (usuario): boca arriba, rodado al azar, la cámara siempre en el mismo ángulo, su punto exacto y la garra abierta del todo desde el inicio.**
     **El brazo llega, se queda quieto y recién entonces cierra** (usuario, 2026-12-31): la garra lo toma girada 6° del frente de la boca para librar el gancho. Que la herramienta ruede un
     poco al cerrar está bien: es realismo (usuario). **Experto: 200 de 200** (`evaluaciones/experto_cierre_quieto`), brazo ≤ 0,25 mm al cerrar.
-  - **EN CURSO: `tijera_fruta/refinado_v5`** (`experiments/escaneo_3d/2026-12-31_tijera_y_rociador/`). La portátil ya hizo la correa (`correa_lazo.py`), las hojas (`hojas_tijera.py`; el usuario
-    confirmó que las puntas bajan) y la unión corregida de las dos caras; el escritorio talla cuerpo y mangos y junta todo. Al recibirla: medir por cara con `contorno_fotos.py`, lámina
-    foto | antes | después al usuario, altura del punto de sujeción (`poner_sujecion.py`), `agregar_herramienta.sh`, rehacer el mundo, posiciones v5 y v5_b, 200 posiciones,
-    `check_ros_flow.py`, `--ensayo`, paquete (nombre nuevo) y envío al escritorio.
-  - **Las dos tijeras y la hoz aparecen por sus dos caras, mitad y mitad** (usuario, 2026-12-31). Poda: 40 de 40. Fruta: al llegar su modelo, `asentar_herramienta.py` y probar.
+  - **Tijera de fruta: LISTA** (`refinado_v6`, `rehacer_tijera_fruta.sh`; `experiments/escaneo_3d/2026-12-31_tijera_y_rociador/`). Agarre por los dos mangos: `2026-12-31_agarres/`, §11. Baja 6,5 mm más
+    que las otras (`despeje_m: 0.1785`), con ±1,5 mm de tolerancia. **Pendiente del usuario:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación) y probar
+    si la garra real cierra la tijera (fuerza del resorte estimada).
+  - **Falta para el mundo final:** posiciones v5 y v5_b, 200 posiciones del experto, `check_ros_flow.py` con las cinco, `--ensayo`, paquete (nombre nuevo) y envío al escritorio.
+  - **Las dos tijeras y la hoz aparecen por sus dos caras, mitad y mitad** (usuario, 2026-12-31). Poda: 40 de 40; hoz: 38 de 38; fruta: en `evaluaciones/tijera_fruta_dos_mangos`.
   - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
     Lo confirma el escritorio con otras 53 fotos (gana en 44). **Ni el splat ni TRELLIS lo mejoran: descartados** (`2026-12-31_splat_real/`, `2026-12-31_trellis_recolector/`).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - Reparto: la portátil, el mundo, el grabador y los push; el mundo de la portátil es `504fdfc4e35c2634` (provisorio, hasta que entre la tijera); el escritorio tiene el anterior (`496e…`) y recibe el final. CAD, fotos y renders en `misc/` y el mundo en
+  - Reparto: la portátil, el mundo, el grabador y los push; el mundo de la portátil es `a449cfac7c7ef328`; el escritorio tiene el anterior (`496e…`) y recibe el final. CAD, fotos y renders en `misc/` y el mundo en
     `isaac_worlds/`: nunca a git. Conocimiento 27.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.

@@ -2,10 +2,11 @@
 """Une piezas cerradas (chapas, mangos, hojas, correa, resorte) en una sola malla, por la distancia con signo a cada una.
 
     docker run --rm --gpus all -u 1000:1000 -e HOME=/tmp -v "$PWD":/ros -w /ros --entrypoint python3 visuomotor_scan_refine:v1 -B tools/scan/refine/unir_piezas.py SALIDA.ply PIEZA.ply … \\
-        [--voxel-mm 0.3] [--alisa-mm 0.18] [--tablero datasets/scans/<h>/<refinado>/marcos.json]
+        [--voxel-mm 0.3] [--alisa-mm 0.18] [--agregar OTRA.ply …] [--tablero datasets/scans/<h>/<refinado>/marcos.json]
 
 Las piezas pueden cruzarse, y una pieza puede traer varias partes: cada parte cerrada se mide aparte, porque el signo falla donde dos se superponen. ``--tablero``: las piezas están en el marco de
-la herramienta y la salida va al del tablero de la primera pasada, que es lo que pide ``refine.py --malla``.
+la herramienta y la salida va al del tablero de la primera pasada, que es lo que pide ``refine.py --malla``. ``--agregar``: mallas que van en el mismo archivo sin unirse, porque se mueven
+(la otra mitad de una tijera, el resorte).
 """
 import argparse
 import json
@@ -48,9 +49,13 @@ def main():
     ap.add_argument("piezas", nargs="+")
     ap.add_argument("--voxel-mm", type=float, default=0.3)
     ap.add_argument("--alisa-mm", type=float, default=0.18, help="desviación del suavizado: borra las aristas de la unión sin redondear una chapa de 2 mm")
+    ap.add_argument("--agregar", nargs="*", default=[], help="mallas que se suman sin unirlas")
     ap.add_argument("--tablero", type=Path, default=None, help="marcos.json: escribe en el marco del tablero de la primera pasada")
     a = ap.parse_args()
     m = unir([trimesh.load(q, process=True) for q in a.piezas], a.voxel_mm / 1000, a.alisa_mm / 1000)
+    for q in a.agregar:
+        m += o3d.io.read_triangle_mesh(q)
+    m.compute_vertex_normals()
     caja = (1000 * np.r_[np.array(m.get_min_bound()), np.array(m.get_max_bound())]).round(1).tolist()
     if a.tablero:
         m.transform(np.linalg.inv(np.array(json.loads(a.tablero.read_text())["T_herramienta_tableroA"])))

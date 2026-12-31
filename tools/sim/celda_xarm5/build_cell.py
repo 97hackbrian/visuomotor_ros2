@@ -393,7 +393,9 @@ def add_tool(stage, isaac_dir, t, top):
         k.AddTranslateOp().Set(Gf.Vec3d(*t["punto_de_sujecion_m"]))
         k.AddRotateZOp().Set(float(t["cierre_deg"]))
         k.GetPrim().SetCustomDataByKey("ancho_m", float(t["ancho_m"]))
-    body, mass = UsdPhysics.RigidBodyAPI(g.GetPrim()), UsdPhysics.MassAPI(g.GetPrim()).GetMassAttr().Get()
+    hinge = g.GetPrim().GetCustomDataByKey("bisagra")                                        # una tijera con bisagra son dos cuerpos (tools/scan/refine/articular_tijera.py)
+    parts = [stage.GetPrimAtPath(f"{path}/{k}") for k in ("cuerpo", "brazo")] if hinge else [g.GetPrim()]
+    body, mass = all(p.HasAPI(UsdPhysics.RigidBodyAPI) for p in parts), sum(UsdPhysics.MassAPI(p).GetMassAttr().Get() or 0 for p in parts)
     grasp = stage.GetPrimAtPath(path + "/punto_de_sujecion")
     solid = [p for p in Usd.PrimRange(g.GetPrim()) if p.HasAPI(UsdPhysics.CollisionAPI)]
     assert body and mass and solid and grasp, f"{t['usd']}: falta cuerpo rígido, masa ({mass}), colisión ({len(solid)}) o punto_de_sujecion"
@@ -415,9 +417,10 @@ def add_tool(stage, isaac_dir, t, top):
         r["huella"] = footprint(stage, path, r)
         if mira:
             r["mira"] = [float(v) for v in Gf.Rotation(Gf.Quatd(*r["cuat_apoyo"])).TransformDir(mira)]
-    return path, {"apoyos": rolls, "huella": footprint(stage, path), "mira": mira and [float(v) for v in mira], "pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
+    hinge = hinge and {k: list(v) if hasattr(v, "__len__") else float(v) for k, v in hinge.items()}
+    return path, {"apoyos": rolls, "bisagra": hinge or None, "huella": footprint(stage, path), "mira": mira and [float(v) for v in mira], "pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
                   "cierre_deg": math.degrees(math.atan2(x[1], x[0])), "eje": [float(v) for v in y], "cuat": [float(q.GetReal()), *map(float, q.GetImaginary())],
-                  "giro_robot_deg": t.get("giro_robot_deg"), "brida_m": t.get("brida_m"), "x_min_m": t.get("x_min_m"), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
+                  "giro_robot_deg": t.get("giro_robot_deg"), "brida_m": t.get("brida_m"), "despeje_m": t.get("despeje_m"), "x_min_m": t.get("x_min_m"), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
 
 
 def build_lights(stage, c):

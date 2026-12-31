@@ -123,3 +123,6 @@ el mismo para todos los modelos y se excluye de todos los pares.
 - **2026-12-31, 13:35, también antes de grabar, de evaluar ningún modelo y de sortear la v5.** La hoz y las dos tijeras aparecen por sus dos caras, mitad y mitad (usuario): en la evaluación, 20 de
   las 40 posiciones de cada una por cara, anotada en `posiciones.json` como `apoyo`. El experto toma igual de bien por las dos: hoz, 21 de 21 y 17 de 17; tijera de poda, 19 de 19 y 21 de 21
   (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §10).
+
+- **2026-12-31, 15:15, también antes de grabar, de evaluar ningún modelo y de sortear la v5.** La tijera de fruta se toma por los dos mangos y se cierra con su bisagra al cerrar la garra (decisión del
+  usuario); la de poda sigue por un solo mango. Medida nueva por intento: cuántos grados se cerró (`bisagra_deg`). La sujeción se juzga igual que en las demás.

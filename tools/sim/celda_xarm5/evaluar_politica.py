@@ -225,7 +225,7 @@ def intento(item, pol, salida):
     p, f = c.sujecion()[0], c.brida()
     r.update(valido=True, pasos_politica=n_pasos, cerro=t_close is not None, t_cierre_s=None if t_close is None else round(t_close, 2),
              paro_solo=t_stop is not None, t_termino_s=None if t_stop is None else round(t_stop, 2), done_max=round(done_max, 3), error_caja=err,
-             empuje_mm=round(1000 * float(np.linalg.norm(p - p0)), 1), apertura_final=round(c.apertura(), 5), brazo_al_cerrar_mm=None if b_cierre is None else round(mueve, 2), **{k + "_al_cerrar": v for k, v in (cierre or {}).items()},
+             empuje_mm=round(1000 * float(np.linalg.norm(p - p0)), 1), apertura_final=round(c.apertura(), 5), bisagra_deg=None if c.bisagra() is None else round(c.bisagra(), 1), brazo_al_cerrar_mm=None if b_cierre is None else round(mueve, 2), **{k + "_al_cerrar": v for k, v in (cierre or {}).items()},
              **{k + "_final": v for k, v in error_cierre(f, c.meta(f[4])).items()})
     subio = 0.0
     if not err:                                                            # la prueba de record_demos.py, con el gripper como lo dejó la política
@@ -244,7 +244,7 @@ def intento(item, pol, salida):
 
 
 CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
-          "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "brazo_al_cerrar_mm", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
+          "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "bisagra_deg", "brazo_al_cerrar_mm", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
           "error_giro_deg_al_cerrar", "hojas_adelante_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
 
 

@@ -8,7 +8,7 @@ qué se decidió, por qué, y en qué se falló.
 - **Tarea:** aproximarse y cerrar la garra en el punto de sujeción. **No se levanta.** La subida de 4 cm del evaluador y del grabador es una comprobación oculta que nunca se guarda.
 - **Herramientas:** `tijera_poda`, `tijera_fruta`, `recolector`, `rociador`, `hoz`. El usuario marca los puntos de sujeción; no se cambian sin avisarle.
 - **El brazo llega, se queda quieto y recién entonces cierra la garra.** Nada de movimientos mientras cierra.
-- **Agarres:** hojas siempre adelante en la imagen; tijeras por un solo mango; rociador de frente, perpendicular al mango y cerca del cabezal (su segunda marca, 2026-12-31); recolector boca arriba, rodado al azar, con la cámara siempre en
+- **Agarres:** hojas siempre adelante en la imagen; tijera roja por un solo mango y naranja por los dos, con bisagra (usuario, 2026-12-31); rociador de frente, perpendicular al mango y cerca del cabezal (su segunda marca, 2026-12-31); recolector boca arriba, rodado al azar, con la cámara siempre en
   el mismo ángulo respecto de él, en su punto exacto y con la garra abierta del todo desde el inicio.
 - **Ambiente:** mitad `mesa_real` (fiel a las fotos) y mitad `exterior`; mesa baja o +10,4 cm; corrida hasta 7 cm; ArUco tapados al azar; la cámara no se mueve.
 - **Experto:** el campo autónomo (`experts.Campo`). El PID, solo para un estudio secundario chico.
@@ -55,6 +55,10 @@ qué se decidió, por qué, y en qué se falló.
    las puntas en 3D por separado en cada cara: dentro de una cara cierran a 0,2–0,5 mm, y entre caras no (`experiments/escaneo_3d/2026-12-31_tijera_y_rociador/`).
 7. **Un medidor también se calibra.** El de bordes (`contorno_fotos.py`) tenía dos sesgos de ~0,25 mm que se cancelaban en lo negro sobre blanco y se sumaban en lo naranja sobre negro.
    Se destapó con una foto sintética de medida conocida (`tests/test_contorno_fotos.py`).
+8. **Una pieza conocida se modela como lo que es.** Votar vóxel por vóxel dejó los mangos de la tijera con escalones; un tubo suave ajustado a las tangentes de las fotos, no. Igual las hojas (placas
+   curvas), el resorte (hélice) y la correa (cinta). Como quedan piezas sueltas, separar la tijera en dos mitades con bisagra fue directo (`articular_tijera.py`).
+9. **Agarre de una tijera por los dos mangos:** muy abiertos, los dedos quedan 1 cm más arriba que cerrados, así que tienen que entrar por debajo de la mitad del mango y no tocar la mesa al
+   terminar. Eso deja ±1,5 mm de altura (`experiments/celda_xarm5/2026-12-31_agarres`, §11).
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 

@@ -12,7 +12,7 @@ import types
 import carb
 import numpy as np
 import omni.usd
-from pxr import Gf, Sdf, Usd, Vt
+from pxr import Gf, Sdf, Usd, UsdGeom, Vt
 
 _AMB = types.SimpleNamespace(p=None, nodo=None, ep=None, t=0.0, cuadro=0, cache={})
 _DIMS = ("escenario nivel cielo giro altura nubosidad tinte luz_lab temp_lab follaje follaje_c persona oclusion oclusion_n delante viento viento_az "
@@ -206,7 +206,7 @@ def _prever_sujecion(e):
             "cierre_deg": round((b["cierre_deg"] + e.pose_giro + e.giro_mesa + 90) % 180 - 90, 2), "ancho_m": round(b["ancho_m"], 4),
             "mesa_m": round(_AMB.c["mesa_z"] + e.elevacion - _AMB.c["base_z"], 4),
             "eje": [round(v, 4) for v in (ex * math.cos(g) - ey * math.sin(g), ex * math.sin(g) + ey * math.cos(g), ez)],
-            "brida_m": b.get("brida_m"),
+            "brida_m": b.get("brida_m"), "despeje_m": b.get("despeje_m"),
             "mira": b.get("mira") and [round(v, 4) for v in (b["mira"][0] * math.cos(g) - b["mira"][1] * math.sin(g), b["mira"][0] * math.sin(g) + b["mira"][1] * math.cos(g), b["mira"][2])]}
 
 
@@ -329,10 +329,44 @@ def _cuerpos():
     """Los cuerpos rígidos de TODAS las herramientas, antes de mover ninguna: crear uno hace que PhysX relea la escena y devuelva las demás a la pose del
     archivo. Con varias herramientas, la primera orden dejaba la suya sin mover (y la mesa, al subir, la atravesaba)."""
     from isaacsim.core.experimental.prims import RigidPrim
-    for ruta in _AMB.c["herramientas"]:
+    for ruta, d in _AMB.c["herramientas"].items():
         if ruta not in _AMB.cuerpos:
-            _AMB.cuerpos[ruta] = RigidPrim(ruta)
+            _AMB.cuerpos[ruta] = RigidPrim(ruta + "/cuerpo" if d.get("bisagra") else ruta)
+            if d.get("bisagra"):                          # una tijera con bisagra son dos cuerpos: abierta, los dos tienen la misma pose
+                _AMB.brazos[ruta] = RigidPrim(ruta + "/brazo")
     return _AMB.cuerpos
+
+
+def _pose(cuerpo):
+    """Posición (Gf.Vec3d) y orientación (Gf.Quatd) de un cuerpo rígido, ahora."""
+    p, q = (np.asarray(v.numpy() if hasattr(v, "numpy") else v, float)[0] for v in cuerpo.get_world_poses())
+    return Gf.Vec3d(*p.tolist()), Gf.Quatd(*q.tolist())
+
+
+def _bisagra(e):
+    """Cuántos grados se cerró la tijera desde abierta. ``None`` si la herramienta no tiene bisagra."""
+    if not (e.herramienta and e.b.get("bisagra")):
+        return None
+    (_, a), (_, b) = _pose(_cuerpos()[e.herramienta]), _pose(_AMB.brazos[e.herramienta])
+    return 2 * math.degrees(math.acos(min(abs((a.GetInverse() * b).GetReal()), 1.0)))
+
+
+def _resorte(e):
+    """El resorte de una tijera con bisagra, estirado entre sus dos mitades. Solo se ve: la fuerza la hace la bisagra."""
+    b, ruta = e.b["bisagra"], e.herramienta
+    (pc, qc), (pb, qb) = _pose(_cuerpos()[ruta]), _pose(_AMB.brazos[ruta])
+    a0, b0 = np.array(b["resorte_cuerpo_m"]), np.array(b["resorte_brazo_m"])
+    a1 = np.array(pc + Gf.Rotation(qc).TransformDir(Gf.Vec3d(*a0.tolist())))
+    b1 = np.array(pb + Gf.Rotation(qb).TransformDir(Gf.Vec3d(*b0.tolist())))
+    base = lambda u, z: np.stack([u, np.cross(z, u), z])                       # filas: a lo largo, de costado, arriba
+    l0, l1 = np.linalg.norm(b0 - a0), np.linalg.norm(b1 - a1)
+    u1, z1 = (b1 - a1) / l1, np.array(Gf.Rotation(qc).TransformDir(Gf.Vec3d(0, 0, 1)))
+    z1 = z1 - u1 * (z1 @ u1)
+    m = np.eye(4)
+    m[:3, :3] = base((b0 - a0) / l0, np.array([0.0, 0.0, 1.0])).T @ np.diag([l1 / l0, 1.0, 1.0]) @ base(u1, z1 / np.linalg.norm(z1))
+    m[3, :3] = a1 - a0 @ m[:3, :3]
+    raiz = UsdGeom.XformCache().GetLocalToWorldTransform(omni.usd.get_context().get_stage().GetPrimAtPath(ruta))
+    _pon(ruta + "/resorte", "xformOp:transform", Gf.Matrix4d(*m.flatten().tolist()) * raiz.GetInverse())
 
 
 def _mover_herramienta(ruta, pos, giro_deg, apoyo=(1.0, 0.0, 0.0, 0.0)):
@@ -341,9 +375,9 @@ def _mover_herramienta(ruta, pos, giro_deg, apoyo=(1.0, 0.0, 0.0, 0.0)):
     q = Gf.Quatd(math.cos(h), 0.0, 0.0, math.sin(h)) * Gf.Quatd(*map(float, apoyo))
     giro = [q.GetReal(), *q.GetImaginary()]
     try:
-        c = _cuerpos()[ruta]
-        c.set_world_poses(np.array([pos], np.float32), np.array([giro], np.float32))
-        c.set_velocities(np.zeros((1, 3), np.float32), np.zeros((1, 3), np.float32))
+        for c in filter(None, (_cuerpos()[ruta], _AMB.brazos.get(ruta))):
+            c.set_world_poses(np.array([pos], np.float32), np.array([giro], np.float32))
+            c.set_velocities(np.zeros((1, 3), np.float32), np.zeros((1, 3), np.float32))
     except Exception:  # noqa: BLE001 - sin física lista
         _pon(ruta, "xformOp:translate", Gf.Vec3d(*pos))
 
@@ -417,13 +451,13 @@ def _continuo(e, t):
 
 
 def _sujecion_ahora(e):
-    """Dónde está AHORA el punto de sujeción (la herramienta puede moverse): posición en link_base y cuaternión. x = hacia donde cierran los dedos; y = eje de la parte."""
-    c = _cuerpos()[e.herramienta]
-    p, q = (np.asarray(v.numpy() if hasattr(v, "numpy") else v, float)[0] for v in c.get_world_poses())
-    b = e.b
-    r = Gf.Rotation(Gf.Quatd(*q.tolist()))
-    p = Gf.Vec3d(*p.tolist()) + r.TransformDir(Gf.Vec3d(*b["agarre"]))
-    o = Gf.Quatd(*q.tolist()) * Gf.Quatd(*b["cuat"])
+    """Dónde está AHORA el punto de sujeción (la herramienta puede moverse): posición en link_base y cuaternión. x = hacia donde cierran los dedos; y = eje de la parte.
+    En una tijera con bisagra, a medio camino entre las dos mitades: al cerrarla giran al revés una de la otra y ese punto no se mueve."""
+    b, L = e.b, [_pose(c) for c in (_cuerpos()[e.herramienta], _AMB.brazos.get(e.herramienta)) if c is not None]
+    p = sum((p + Gf.Rotation(q).TransformDir(Gf.Vec3d(*b["agarre"])) for p, q in L), Gf.Vec3d(0)) / len(L)
+    v = [np.array([q.GetReal(), *q.GetImaginary()]) for _, q in L]
+    q = sum(x if x @ v[0] >= 0 else -x for x in v)
+    o = Gf.Quatd(*(q / np.linalg.norm(q)).tolist()) * Gf.Quatd(*b["cuat"])
     return (p[0], p[1], p[2] - _AMB.c["base_z"]), o
 
 
@@ -456,7 +490,7 @@ def _publicar(e, listo):
 
 def setup(db):
     _AMB.p, _AMB.c = json.loads(db.inputs.parametros), json.loads(db.inputs.celda)
-    _AMB.cuerpos, _AMB.cache, _AMB.pedido = {}, {}, None
+    _AMB.cuerpos, _AMB.brazos, _AMB.cache, _AMB.pedido = {}, {}, {}, None
     raiz = omni.usd.get_context().get_stage().GetRootLayer()
     for q in _AMB.c["cielos"].values():
         q["archivo"] = raiz.ComputeAbsolutePath(q["archivo"])
@@ -497,6 +531,12 @@ def compute(db):
     _AMB.t += db.inputs.dt
     with _sesion():
         _continuo(e, _AMB.t)
+        if e.herramienta and e.b.get("bisagra") and _AMB.cuadro > 1:
+            try:
+                _resorte(e)
+            except Exception as x:  # noqa: BLE001 - en los primeros cuadros la física todavía no entrega poses
+                if _AMB.cuadro == int(db.inputs.cuadros_listo):
+                    print("[ambiente] el resorte no se mueve:", x, flush=True)
     if _AMB.nodo is not None and e.herramienta and _AMB.cuadro > 1:
         try:
             _publicar_sujecion(e)

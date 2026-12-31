@@ -63,7 +63,7 @@ try:
     grip, axis = np.array(info["agarre"]), np.array(info["eje"])
     side = np.cross(axis, UP)
     V = np.concatenate([np.array(UsdGeom.Mesh(p).GetPointsAttr().Get(), float) for p in Usd.PrimRange(stage.GetPrimAtPath(path)) if p.IsA(UsdGeom.Mesh) and p.GetName() == "visual"])
-    near = V[(np.abs((V - grip) @ axis) < 0.010) & (np.linalg.norm(np.cross(V - grip, axis), axis=1) < 0.030)]
+    near = V[(np.abs((V - grip) @ axis) < 0.010) & (np.linalg.norm(np.cross(V - grip, axis), axis=1) < max(0.030, info["ancho_m"] / 2 + 0.010))]
     c.colocar_brazo(c.bridge.home)
     c.pedir_ambiente({"semilla": 700001, "escenario": "mesa_real", "nivel": None, "herramienta": a.herramienta, "xy": [0.60, 0.0], "giro": 0.0, "elevacion": 0.0, "apoyo": 0})
     e, body, found, n = c.AMB.ep, c.G["_cuerpos"]()[path], [], round(360 / a.cada)

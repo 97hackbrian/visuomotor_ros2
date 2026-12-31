@@ -24,7 +24,7 @@ SHOULDER_Z, WRIST, SOFT_REACH = 0.267, (-0.076, 0.097), 0.52               # hom
 FX, FY, CX, CY = 606.76, 606.48, 321.99, 254.72
 
 
-def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=None):
+def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=None, despeje=None):
     """Pose de la brida para cerrar en ``p``. ``mesa``: altura de la superficie en link_base (con la mesa elevada hay que darla: si no, las puntas chocan con ella al cerrar).
 
     ``axis``: eje de la parte que se toma (vector en link_base), hacia las hojas. La garra es simétrica, pero la cámara no: las hojas quedan siempre adelante (arriba en la
@@ -34,12 +34,13 @@ def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=
     ``mira``: hacia dónde tiene que mirar la cámara al cerrar (hacia adentro de la boca del recolector). La garra llega en esa dirección, y así la cámara termina siempre en el
     mismo ángulo respecto de la herramienta (usuario, 2026-12-31). La brida no baja de ``mesa + CLEAR``: si hace falta, toma menos profundo y después se inclina
     menos. Tampoco puede alinear lo que se sale del plano del brazo. ``desvio`` dice cuánto falta, y el sorteo solo deja poses en que es poco.
-    ``brida``: distancia de la brida al punto de sujeción, si la herramienta pide otra (``brida_m`` de cell_params.yaml)."""
-    brida = brida or TOOL
+    ``brida``: distancia de la brida al punto de sujeción, si la herramienta pide otra (``brida_m`` de cell_params.yaml). ``despeje``: brida más baja sobre la mesa, si pide
+    otra (``despeje_m``): los dedos muy abiertos quedan 1 cm más arriba que cerrados, y la tijera que se toma por los dos mangos se escapaba por debajo."""
+    brida, bajo = brida or TOOL, despeje or CLEAR
     if mira is not None:
         phi = math.atan2(p[1], p[0])
         er, el = np.array([math.cos(phi), math.sin(phi), 0.0]), np.array([-math.sin(phi), math.cos(phi), 0.0])
-        t, up = math.atan2(float(np.dot(mira, er)), -float(mira[2])), mesa + CLEAR - p[2]
+        t, up = math.atan2(float(np.dot(mira, er)), -float(mira[2])), mesa + bajo - p[2]
         deep = min(max(up / math.cos(t), brida), max(brida, TOOL_MAX))
         if deep * math.cos(t) < up:
             t = math.copysign(math.acos(min(up / deep, 1.0)), t)
@@ -53,7 +54,7 @@ def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=
             yaw -= math.pi * round((yaw - yaw_now) / math.pi)
         else:
             yaw = min(max(math.atan2(axis[1], axis[0]), -YAW_MAX), YAW_MAX)
-        return np.array([p[0], p[1], max(p[2] + brida, mesa + CLEAR), 0.0, yaw])
+        return np.array([p[0], p[1], max(p[2] + brida, mesa + bajo), 0.0, yaw])
     phi = math.atan2(p[1], p[0])
     er, el, k = np.array([math.cos(phi), math.sin(phi), 0.0]), np.array([-math.sin(phi), math.cos(phi), 0.0]), np.asarray(axis, float) * math.copysign(1.0, axis[2])
     t = math.atan2(k[2], float(k @ er))
@@ -67,7 +68,7 @@ def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=
 def meta(s, yaw_now=0.0):
     """Pose de la brida para la sujeción ``s`` (el diccionario ``sujecion`` del ambiente). Es una sola: el brazo llega, se queda quieto y recién entonces cierra la garra
     (usuario, 2026-12-31: antes, con el recolector, terminaba de bajar mientras cerraba, y se veía como un empujón)."""
-    return make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), yaw_now, s["eje"], s["mesa_m"], s["mira"], s["brida_m"])
+    return make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), yaw_now, s["eje"], s["mesa_m"], s["mira"], s["brida_m"], s.get("despeje_m"))
 
 
 def mira_de(quat):

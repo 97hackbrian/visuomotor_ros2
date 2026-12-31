@@ -137,3 +137,10 @@ def test_hay_una_sola_pose_para_cerrar():
     """El brazo llega y se queda quieto; recién entonces cierra la garra (usuario, 2026-12-31). Bajar mientras cierra se veía como un empujón."""
     assert not hasattr(E, "Cierre") and not hasattr(E, "metas")
     assert E.meta(_sujecion(7, E.MESA)).shape == (5,)
+
+
+def test_despeje_propio_de_una_herramienta():
+    """La tijera que se toma por los dos mangos baja más que las otras; sin ``despeje_m``, la brida no baja de mesa + CLEAR."""
+    s = {"xyz_m": [0.60, 0.0, E.MESA + 0.0075], "cierre_deg": 90.0, "eje": [1.0, 0.0, 0.0], "mesa_m": E.MESA, "mira": None, "brida_m": None}
+    assert abs(E.meta(s)[2] - (E.MESA + E.CLEAR)) < 1e-9
+    assert abs(E.meta({**s, "despeje_m": 0.1785})[2] - (E.MESA + 0.1785)) < 1e-9

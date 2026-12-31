@@ -165,7 +165,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
         return -0.01 * float(S["q"][grip]) / bridge.closed
 
     c.__dict__.update(cuadro=cuadro, brida=brida, sujecion=sujecion, orden=orden, orden_pose=orden_pose, colocar_brazo=colocar_brazo, pedir_ambiente=pedir_ambiente,
-                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, volcada=lambda: G["_volcada"](AMB.ep),
+                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, volcada=lambda: G["_volcada"](AMB.ep), bisagra=lambda: G["_bisagra"](AMB.ep),
                       estado_ambiente=lambda: G["_estado"](AMB.ep, True))
     return c
 

@@ -1,11 +1,15 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2026-12-31, 11:50. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200**. El grabador y el
+Estado al 2026-12-31, 15:15. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200**. El grabador y el
 evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió hoy).
 
-**En curso, en la PC de escritorio (pedido del usuario, 2026-12-31):** rehacer lo que se ve flojo de la tijera de fruta (puntas, bordes, correa) y del rociador (flecos, letras), con las mismas
-fotos. Al recibirlos, en la portátil: revisar la lámina, ponerlos en el mundo, sortear las posiciones `evaluacion_sim_v5` y `v5_b`, y repetir las 200 del experto, `check_ros_flow.py` con las
-cinco y el ensayo del grabador. Después, paquete y envío al escritorio.
+**Hecho hoy (2026-12-31):** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
+cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11).
+
+**Sigue, en la portátil:** sortear las posiciones `evaluacion_sim_v5` y `v5_b`, las 200 del experto, `check_ros_flow.py` con las cinco, el ensayo del grabador, y el paquete para el escritorio.
+
+**Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el
+artículo. Y decidir si el límite de altura del puente baja de 0,205 a 0,198 m, que es lo que pide el agarre por los dos mangos.
 
 ## A. En la PC de escritorio: hecho la noche del 2026-12-30, salvo el punto 5
 

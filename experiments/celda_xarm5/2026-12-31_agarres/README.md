@@ -186,3 +186,44 @@ Dos posiciones de la hoz no contaron: se habían sorteado para la cara de siempr
 
 **El primer intento con el rociador nuevo falló 1 de 40**, y en ocho quedó corrido de 2 a 8 mm antes de cerrar. La garra no lo tocaba (pasa a más de 1 cm): se balanceaba solo, con el brazo
 quieto, porque su base tenía 0,3 mm de desnivel (1,7° y hasta 6 mm en el mango). Con la base plana en la forma de choque se mueve 0,0 mm en 12 s.
+
+## 11. La tijera de fruta por los dos mangos, con bisagra (decisión del usuario, 2026-12-31)
+
+Los revisores preguntarán por qué se toma un solo mango. Decisión del usuario: la **roja** (`tijera_poda`), por un solo mango; la **naranja** (`tijera_fruta`), por los dos, y al cerrar la garra
+la tijera se cierra. En todas, la garra empieza abierta del todo y termina cerrada.
+
+**El modelo** (`tools/scan/refine/articular_tijera.py`): dos cuerpos rígidos unidos en el eje, y el resorte, que solo se ve y se comprime entre los dos. Cierra 40°: el ángulo que cruza las
+hojas, y también el que deja la punta del otro mango dentro de la correa, que en la tijera real abraza los dos mangos cerrados. Sola y abierta, no se mueve (0,00 mm en 3 s).
+
+**El punto es el que marcó el usuario** entre los dos mangos. Correrlo 10, 15 o 20 mm hacia las hojas no da más tolerancia (0 de 12 a 181–183 mm).
+
+**Altura.** Muy abiertas, las puntas de los dedos quedan 1 cm más arriba que cerradas. Tienen que pasar por debajo de la mitad del mango (9 mm sobre la mesa) y no tocar la mesa al terminar:
+
+| Brida sobre la mesa | Se cierra | Sujeta |
+|---|---|---|
+| 185 mm (la de las demás herramientas) | 2–3° | 0 de 4 |
+| 182 y 181 mm | 4–11° | 0 de 8 |
+| 180 mm | 40° | 38 de 40 (los dos fallos, con la mesa baja) |
+| 178 y 179 mm | 40° | 12 de 12 |
+| 176 y 177 mm | 22–30°: los dedos tocan la mesa; termina de cerrarse al subir | 8 de 8 |
+
+Queda en 178,5 mm (`despeje_m` en `cell_params.yaml`), con **±1,5 mm de tolerancia en altura**. **A esa altura, 40 de 40** en las posiciones de la evaluación, por las dos caras y con las dos
+alturas de mesa (`../evaluaciones/tijera_fruta_dos_mangos/`): la tijera se cierra entre 38 y 41° en todas, el brazo se mueve 0,56 mm como máximo mientras la garra cierra, y la tijera se corre
+hasta 12 mm hacia adelante al cerrarse. Cuatro intentos por caso:
+
+| Cambio | Sujeta |
+|---|---|
+| resorte con la mitad de fuerza | 4 de 4 |
+| resorte con el doble de fuerza (27 N por dedo al terminar) | 2 de 4: la garra se queda a 16–22° |
+| roce 0,6 en vez de 0,9 | 4 de 4 |
+| garra corrida 3 y 5 mm hacia un lado | 8 de 8 |
+| garra corrida 4 mm hacia el otro | 3 de 4 |
+
+**Lo que falta comprobar en la tijera real**
+
+- **La fuerza del resorte es una estimación** (2 N por dedo al empezar y 14 al terminar). Basta cerrar la garra real sobre la tijera: si no la cierra, este agarre no sirve.
+- **El límite de altura del puente real es 205 mm** (`xarm5_wrist_v2_params.yaml`: 5 mm entre la punta cerrada y la mesa) y haría falta 198. Solo la simulación usa 198
+  (`brida_z_min_m` en `grabacion_params.yaml`): cambiar el del robot lo decide el usuario. A 198, la garra cerrada sin nada llega a la mesa.
+
+**Para el artículo: a la altura del agarre las dos tijeras miden lo mismo,** 75 mm entre los bordes de afuera (la garra abre 85). La roja solo es más ancha en la punta de los mangos (140 contra
+115 mm). «La roja no entra» no se sostiene con esas medidas; lo que puede distinguirlas es la fuerza de cierre, y hay que medirla con la garra real.

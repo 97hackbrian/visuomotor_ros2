@@ -88,7 +88,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo
 `tools/scan/refine/poner_sujecion.py <carpeta> --centro x y z --cierre-deg 90`. Su marco tiene x = cierre de los dedos, y = hacia las hojas, z = hacia donde se retira la garra.
 
 - **Las hojas quedan siempre adelante** (arriba en la imagen de la muñeca), como en las demostraciones reales, aunque la muñeca tenga que girar hasta 177°.
-- **Dónde conviene:** en una parte rígida, de menos de 5 cm y cerca del centro de masa. Las dos tijeras se toman por un solo mango: 9 de 9 cierres aguantaron, contra
+- **Dónde conviene:** en una parte rígida, de menos de 5 cm y cerca del centro de masa. La tijera de poda se toma por un solo mango: 9 de 9 cierres aguantaron, contra
   1 de 23 cruzando los dos (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`).
 - **Una herramienta con boca** (el recolector): `--mira x y z` dice hacia dónde tiene que mirar la cámara al cerrar, hacia adentro de la boca. La garra llega en esa dirección y la
   cámara termina siempre en el mismo ángulo respecto de la herramienta. Con `mira_max_deg` en `cell_params.yaml` solo aparece en las posiciones de descanso que el robot puede alinear.
@@ -137,7 +137,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
 | Gripper | 30 N como máximo (manual). La velocidad está sin medir en el real. Al empujar la mesa con las puntas, la garra queda en su tope y cede el brazo, como en el real (`check_gripper_stop.py`). Para eso las seis juntas de la garra llevan armadura de 0,005 kg·m² (`GRIPPER_ARMATURE` en `build_robot.py`): sin ella, sus eslabones de 23–48 g no sostienen los topes y la garra se abría hasta 0,6 rad más allá de 0 |
 | Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |
 | Colores | Ajustados con fotos reales; acople negro. La curva de tono es lineal (la del simulador, ACES, oscurecía hasta 3 veces los tonos oscuros). Las patas de la mesa son aproximadas: la cámara no las ve |
-| Herramienta | Las cinco del laboratorio, escaneadas (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`). Rígidas: el resorte de las tijeras no cede. Masas estimadas |
+| Herramienta | Las cinco del laboratorio, escaneadas (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`). Rígidas, salvo la tijera de fruta, que tiene bisagra y resorte. Masas y fuerza del resorte, estimadas |
 
 ## En otro PC
 

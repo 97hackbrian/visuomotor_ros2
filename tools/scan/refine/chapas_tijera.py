@@ -6,7 +6,8 @@
 La profundidad ve bien la altura del metal, pero redondea los bordes 3 o 4 mm y tapa el hueco entre las chapas con el resorte. En la foto 0 (cara 1, 81° de elevación), enderezada al plano
 z = 11,4 mm con 20 píxeles por mm, el borde se lee directo; en la 389 cae en el mismo lugar a 0,5 mm. ``BASE.ply``: salida de caras.py con la unión corregida (marco del tablero A).
 
-Escribe ``chapas.ply``, cerrada, en el marco de ``refinado_v4`` (z sin bajar). Entra 6 mm en cada mango y llega a 8 mm del eje por el lado de las hojas, para unirse con esas piezas.
+Escribe ``chapa_a.ply`` y ``chapa_b.ply``, cerradas, en el marco de ``refinado_v4`` (z sin bajar): son dos piezas que giran alrededor del eje (``EJE``). La A pasa por arriba y va del
+hombro derecho a la hoja izquierda; la B, por abajo, del hombro izquierdo a la hoja derecha. Cada una entra 6 mm en su mango y llega a la base de su hoja.
 """
 import json
 import sys
@@ -29,6 +30,24 @@ CONTORNO = [(152, 135), (612, 135), (650, 268), (740, 330), (840, 365), (900, 35
             (130, 820), (190, 720), (235, 650), (280, 632), (300, 570), (330, 500), (360, 400), (310, 330), (250, 260)]
 
 
+EJE, ENTRE, JUEGO = (0.0427, 0.0330), 0.01115, 0.00015                         # el eje, en planta; altura del plano entre las dos chapas donde se cruzan, y medio juego
+# Dónde está cada una, con las mismas unidades que CONTORNO. Lo que tapa la otra se sigue en línea recta
+PIEZA_A = [(100, 60), (500, 60), (650, 268), (740, 330), (900, 340), (1160, 390), (1330, 480), (1560, 700), (1400, 980), (1260, 830), (1200, 700), (1040, 600), (870, 700), (740, 550), (690, 495),
+           (640, 478), (540, 500), (470, 490), (420, 465), (360, 400), (310, 330), (250, 260), (100, 120)]
+PIEZA_B = [(388, 60), (640, 60), (625, 200), (640, 265), (610, 380), (548, 503), (500, 545), (470, 590), (480, 650), (510, 790), (480, 845), (300, 900), (290, 1140), (400, 1400), (60, 1380), (20, 1050),
+           (120, 800), (235, 640), (280, 632), (300, 570), (330, 500), (360, 400), (372, 260)]
+
+
+def plano(q, lo, n, f=4):
+    """Distancia con signo (negativa adentro) al polígono ``q``, en cada columna de la grilla."""
+    q = np.array(q, float)
+    xy = np.c_[60 - q[:, 1] / 20, 58 - q[:, 0] / 20] / 1000
+    im = np.zeros((n[0] * f, n[1] * f), np.uint8)
+    cv2.fillPoly(im, [np.round((((xy - lo[:2]) / VOXEL * f + (f - 1) / 2)[:, ::-1]) * 16).astype(np.int32)], 1, shift=4)
+    d = (cv2.distanceTransform(1 - im, cv2.DIST_L2, 5) - cv2.distanceTransform(im, cv2.DIST_L2, 5)) * VOXEL / f
+    return d.reshape(n[0], f, n[1], f).mean((1, 3))[:, :, None]
+
+
 def main():
     from forma_por_fotos import malla_de
     base, marcos, out = sys.argv[1], json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3])
@@ -45,18 +64,14 @@ def main():
     r = int(round(ENSANCHA / VOXEL))
     y, x = np.mgrid[-r:r + 1, -r:r + 1]
     D = nd.minimum_filter(D, footprint=(x ** 2 + y ** 2 <= r * r + 1)[:, :, None])
-    # distancia con signo al contorno en planta (negativa adentro), con un cuarto de vóxel de detalle
-    f = 4
-    im = np.zeros((n[0] * f, n[1] * f), np.uint8)
-    p = ((xy - lo[:2]) / VOXEL * f + (f - 1) / 2)[:, ::-1]
-    cv2.fillPoly(im, [np.round(p * 16).astype(np.int32)], 1, shift=4)
-    d = (cv2.distanceTransform(1 - im, cv2.DIST_L2, 5) - cv2.distanceTransform(im, cv2.DIST_L2, 5)) * VOXEL / f
-    d = d.reshape(n[0], f, n[1], f).mean((1, 3))
-    F = nd.gaussian_filter(np.maximum(D, d[:, :, None]), 0.7)
+    D = np.maximum(D, plano(CONTORNO, lo, n))
+    a, b, z = plano(PIEZA_A, lo, n), plano(PIEZA_B, lo, n), G[..., 2]
     out.mkdir(parents=True, exist_ok=True)
-    g = malla_de(F, lo, VOXEL)
-    o3d.io.write_triangle_mesh(str(out / "chapas.ply"), g)
-    print("chapas: caja mm", (1000 * np.array(g.get_min_bound())).round(1).tolist(), (1000 * np.array(g.get_max_bound())).round(1).tolist(), len(g.triangles), "caras")
+    for nombre, propia, otra, lado in (("a", a, b, z - (ENTRE + JUEGO)), ("b", b, a, (ENTRE - JUEGO) - z)):          # donde se cruzan, cada una se queda de su lado
+        F = np.maximum.reduce([D, np.broadcast_to(propia, D.shape), -np.maximum(np.broadcast_to(otra, D.shape) - 0.0003, lado * 1.0)])
+        g = malla_de(nd.gaussian_filter(F, 0.7), lo, VOXEL)
+        o3d.io.write_triangle_mesh(str(out / f"chapa_{nombre}.ply"), g)
+        print(f"chapa {nombre}: caja mm", (1000 * np.array(g.get_min_bound())).round(1).tolist(), (1000 * np.array(g.get_max_bound())).round(1).tolist(), len(g.triangles), "caras")
 
 
 if __name__ == "__main__":

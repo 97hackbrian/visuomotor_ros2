@@ -24,13 +24,14 @@ def quat_of(q):
 
 
 class Bridge:
-    """``files``: YAML de xarm5_bridge, el último manda. ``limits``: ``lineal_m_s`` y ``angular_rad_s``. ``tick()`` se llama ``hz`` veces por segundo."""
+    """``files``: YAML de xarm5_bridge, el último manda. ``limits``: ``lineal_m_s``, ``angular_rad_s`` y, si la simulación usa otra, ``brida_z_min_m``. ``tick()`` se llama ``hz`` veces por segundo."""
 
     def __init__(self, files, limits, box):
         g = {}
         for f in files:
             with open(f) as h:
                 g.update(yaml.safe_load(h)["xarm5_bridge"]["ros__parameters"])
+        g["workspace_z_min"] = limits.get("brida_z_min_m", g["workspace_z_min"])
         self.boxed = I.WorkspaceLimits(*(g[f"workspace_{k}"] for k in ("x_min", "x_max", "y_min", "y_max", "z_min", "z_max", "min_radius_xy", "max_radius_xy")))
         self.reach = I.ReachLimit(g["workspace_shoulder_xyz_m"], g["workspace_wrist_offset_m"], g["workspace_max_reach_m"], g["workspace_min_reach_m"])
         self.pitch, self.yaw = (g["arm_plane_pitch_min"], g["arm_plane_pitch_max"]), (g["yaw_min"], g["yaw_max"])
