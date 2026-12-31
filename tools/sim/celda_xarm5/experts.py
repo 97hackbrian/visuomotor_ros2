@@ -34,7 +34,7 @@ def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=
     ``mira``: hacia dónde tiene que mirar la cámara al cerrar (hacia adentro de la boca del recolector). La garra llega en esa dirección, y así la cámara termina siempre en el
     mismo ángulo respecto de la herramienta (usuario, 2026-12-31). La brida no baja de ``mesa + CLEAR``: si hace falta, toma menos profundo y después se inclina
     menos. Tampoco puede alinear lo que se sale del plano del brazo. ``desvio`` dice cuánto falta, y el sorteo solo deja poses en que es poco.
-    ``brida``: distancia de la brida al punto de sujeción, si la herramienta pide otra (el recolector, para que un dedo pase por encima de su gancho)."""
+    ``brida``: distancia de la brida al punto de sujeción, si la herramienta pide otra (``metas``)."""
     brida = brida or TOOL
     if mira is not None:
         phi = math.atan2(p[1], p[0])
@@ -62,6 +62,18 @@ def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=
     r = math.atan2(float(c @ u), -float(c @ el))
     yaw = phi + r - math.pi * round(r / math.pi)                           # con la cámara arriba
     return np.array([*(np.asarray(p, float) - brida * a), t, yaw])
+
+
+def metas(s, yaw_now=0.0):
+    """Las dos poses de la brida para la sujeción ``s`` (el diccionario ``sujecion`` del ambiente): donde empieza a cerrar y donde termina. Son la misma, salvo que la
+    herramienta pida terminar de bajar mientras la garra cierra (``brida_cerrada_m``; ver ``Cierre``): entonces la primera está más atrás, a ``brida_m`` del punto, con
+    la misma inclinación y el mismo giro."""
+    fin = make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), yaw_now, s["eje"], s["mesa_m"], s["mira"], s.get("brida_cerrada_m") or s["brida_m"])
+    if not s.get("brida_cerrada_m"):
+        return fin, fin
+    antes = fin.copy()
+    antes[:3] += max(s["brida_m"] - float(np.linalg.norm(fin[:3] - np.asarray(s["xyz_m"], float))), 0.0) * retreat(fin)
+    return antes, fin
 
 
 def mira_de(quat):
@@ -179,6 +191,23 @@ class Campo:
         ok = side < 0.002 and abs(h) < 0.002 and abs(q[3] - goal[3]) < 0.02 and abs(q[4] - goal[4]) < 0.02
         self.calm = self.calm + DT if ok else 0.0
         return q + self.vel * DT, self.calm >= 0.4
+
+
+class Cierre:
+    """Orden de la brida mientras la garra cierra: quieta, o terminando de bajar si las dos ``metas`` son distintas.
+
+    Es para el recolector: el gancho está al lado del cuello y, con la garra abierta del todo, un dedo bajaría justo sobre él. La garra llega hasta quedar por encima, empieza
+    a cerrar y, cuando ese dedo ya está del lado de adentro del gancho, baja lo que falta (usuario, 2026-12-31: su punto exacto y la garra abierta desde el inicio)."""
+    DESDE, V = 0.0025, 0.12                                                # apertura (0 abierta, -0,01 cerrada) desde la que baja, y a qué velocidad (m/s)
+
+    def __init__(self, q, metas):
+        self.q, self.falta, self.u = np.array(q, float), metas[1] - metas[0], 0.0
+
+    def step(self, apertura):
+        largo = float(np.linalg.norm(self.falta[:3]))
+        if apertura <= -self.DESDE and largo > 1e-6:
+            self.u = min(self.u + self.V * DT / largo, 1.0)
+        return self.q + self.u * self.falta
 
 
 EXPERTS = {"pid": Pid, "campo": Campo}

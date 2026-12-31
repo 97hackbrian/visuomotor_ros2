@@ -46,6 +46,7 @@ método con GPU que no corre en tiempo real es admisible. Además, se puede repr
 
 ### 2.2 Datos
 - **Bags MCAP:** `datasets/vio_bags/` (5,5 GB; git los ignora).
+  Desde el 2026-12-31, estos bags y `datasets/vio_frames/` están en el disco WD: `experiments/dataset_archive/2026-12-31/README.md` dice cómo restaurarlos.
   - Color JPEG 640×480 a 30 Hz y profundidad alineada en PNG de 16 bits.
   - IMU unificado a 200 Hz, giróscopo y acelerómetro crudos.
   - Odometría en vivo, `odom_info` y `tf_static`.

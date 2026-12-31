@@ -19,6 +19,18 @@ datasets con que se entrenaron**.
 | Paquetes de la celda que se pasaron al escritorio, 0,45 GB | `isaac_respaldos/paquetes_celda/` | sha256 de 42 archivos |
 | `celda_xarm5_antes_del_escaneo.usda` | `isaac_respaldos/` | sha256 |
 | Imagen del contenedor de Isaac de la portátil, 23 GB | `isaac_respaldos/isaac-sim-celda_2026-12-31.tar.zst` | sha256 y lectura completa. `zstd -dc … \| docker load` |
+| `datasets/vio_bags` (18 archivos, 5,5 GB): bags de la medición de odometría contra el xArm5 | `visuomotor_ros2_archivo_2026-12-31/vio_bags.tar` | comparado con el original archivo por archivo, leyendo del disco (`tar -d`); `SHA256SUMS` |
+| `datasets/vio_frames` (562 273 archivos, 28 GB): cuadros sacados de esos bags y de las demos v8 y v9 (caché de DROID-SLAM) | `visuomotor_ros2_archivo_2026-12-31/vio_frames.tar` | ídem |
+
+La copia local de `vio_bags` y `vio_frames` se borró después de esa comprobación (34 GB). Los bags crudos de las demostraciones (`datasets/raw_bags/`) siguen aquí. Para volver a usarlos
+(rehacer un dataset v8/v9 con `make_v8_training_set.sh`, o los experimentos de odometría):
+
+```bash
+W=/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-31
+(cd $W && sha256sum -c SHA256SUMS)
+tar -C datasets -xf $W/vio_bags.tar
+tar -C datasets -xf $W/vio_frames.tar                                         # todo, o solo una parte: … vio_frames/demonstrations_real_v8
+```
 
 ## Borrado, con el visto bueno del usuario
 

@@ -4,7 +4,7 @@
     python3 tools/sim/celda_xarm5/build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/demonstrations_sim_v1 [...] [--forward]
 Un cuadro por imagen (20 por segundo exactos, así que no hay que remuestrear imágenes); la pose del brazo se interpola al sello de cada una.
   state (8)  posición de la brida respecto de HOME3, cuaternión (hemisferio de HOME3) y apertura medida del gripper (0 abierto, -0,01 cerrado)
-  action (9) lo mismo, con la ORDEN del gripper en vez de la apertura, y ``done`` = 1 desde que el gripper terminó de cerrar
+  action (9) lo mismo, con la ORDEN del gripper en vez de la apertura, y ``done`` = 1 desde que el gripper terminó de cerrar y el brazo está quieto
 Agrega depth, cam_pose_base (lo que pide build_geometry_targets.py --from-dataset), joints y grasp_pose_base (punto de sujeción real; no es entrada).
 Escribe en una carpeta temporal, verifica y recién entonces reemplaza al derivado anterior. No toca los crudos.
 """
@@ -62,7 +62,8 @@ def episode(npz, meta):
     quat *= np.where(quat @ q_ref < 0, -1.0, 1.0)[:, None]
     grip = at(z["gripper"])
     order = z["command_gripper"][np.clip(np.searchsorted(z["command_stamp"], t, side="right") - 1, 0, None)]
-    closed = (t > meta["t_cierre"] + 0.3) & (np.abs(grip - grip[-1]) < 2e-4)                                # la apertura ya no cambia
+    # la apertura ya no cambia y el brazo ya está en su lugar (con el recolector termina de bajar mientras cierra)
+    closed = (t > meta["t_cierre"] + 0.3) & (np.abs(grip - grip[-1]) < 2e-4) & (np.linalg.norm(xyz - xyz[-1], axis=1) < 5e-4)
     first = n - int(np.argmin(closed[::-1])) if not closed.all() else 0
     done = np.arange(n) >= first
     state = np.c_[xyz - np.array(home[:3]), quat, grip].astype(np.float32)

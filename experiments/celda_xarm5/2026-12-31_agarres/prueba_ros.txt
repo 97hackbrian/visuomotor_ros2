@@ -1,0 +1,77 @@
+== recolector, mesa +0.0, posición 0
+[OK ] estado del driver: 100 Hz simulados; la simulación va a 1.13 veces el tiempo real
+[OK ] ambiente: semilla 700080, mesa_real nivel 3, cielo None, mesa [0.009, -0.0092] m, ArUco ['parcial', 'libre']
+[OK ] HOME1 bloqueada con el gripper: HOME1 REJECTED: it is blocked while a tool is mounted (gripper_type=xarm_gripper
+[OK ] HOME3: HOME3 reached.
+[OK ] armar: ARMED (servo mode, sending commands)
+[OK ] llega al punto de sujeción: error 0.13 mm, velocidad máxima 0.090 m/s
+[OK ] termina en el punto de sujeción: error 0.12 mm; bajó 8 mm mientras cerraba
+[OK ] cierra sobre la herramienta: apertura medida -0.0061 (0 abierto, -0.01 cerrado sin nada)
+[OK ] desarmar: DISARMED
+RESUMEN: 9/9
+== recolector, mesa +0.104, posición 4
+[OK ] estado del driver: 100 Hz simulados; la simulación va a 1.13 veces el tiempo real
+[OK ] ambiente: semilla 700091, mesa_real nivel 3, cielo None, mesa [0.015, 0.0169] m, ArUco ['libre', 'tapado']
+[OK ] HOME1 bloqueada con el gripper: HOME1 REJECTED: it is blocked while a tool is mounted (gripper_type=xarm_gripper
+[OK ] HOME3: HOME3 reached.
+[OK ] armar: ARMED (servo mode, sending commands)
+[OK ] llega al punto de sujeción: error 0.17 mm, velocidad máxima 0.105 m/s
+[OK ] termina en el punto de sujeción: error 0.16 mm; bajó 11 mm mientras cerraba
+[OK ] cierra sobre la herramienta: apertura medida -0.0061 (0 abierto, -0.01 cerrado sin nada)
+[OK ] desarmar: DISARMED
+RESUMEN: 9/9
+== rociador, mesa +0.0, posición -
+[OK ] estado del driver: 100 Hz simulados; la simulación va a 1.05 veces el tiempo real
+[OK ] ambiente: semilla 700120, mesa_real nivel 3, cielo None, mesa [0.0038, -0.0] m, ArUco ['parcial', 'tapado']
+[OK ] HOME1 bloqueada con el gripper: HOME1 REJECTED: it is blocked while a tool is mounted (gripper_type=xarm_gripper
+[OK ] HOME3: HOME3 reached.
+[OK ] armar: ARMED (servo mode, sending commands)
+[OK ] llega al punto de sujeción: error 0.13 mm, velocidad máxima 0.113 m/s
+[OK ] termina en el punto de sujeción: error 0.11 mm; bajó 0 mm mientras cerraba
+[OK ] cierra sobre la herramienta: apertura medida -0.0066 (0 abierto, -0.01 cerrado sin nada)
+[OK ] desarmar: DISARMED
+RESUMEN: 9/9
+== rociador, mesa +0.104, posición -
+[OK ] estado del driver: 100 Hz simulados; la simulación va a 1.10 veces el tiempo real
+[OK ] ambiente: semilla 700130, mesa_real nivel 3, cielo None, mesa [0.0154, 0.0174] m, ArUco ['parcial', 'libre']
+[OK ] HOME1 bloqueada con el gripper: HOME1 REJECTED: it is blocked while a tool is mounted (gripper_type=xarm_gripper
+[OK ] HOME3: HOME3 reached.
+[OK ] armar: ARMED (servo mode, sending commands)
+[OK ] llega al punto de sujeción: error 0.12 mm, velocidad máxima 0.086 m/s
+[OK ] termina en el punto de sujeción: error 0.10 mm; bajó 0 mm mientras cerraba
+[OK ] cierra sobre la herramienta: apertura medida -0.0066 (0 abierto, -0.01 cerrado sin nada)
+[OK ] desarmar: DISARMED
+RESUMEN: 9/9
+== tijera_poda, mesa +0.104, posición -
+[OK ] estado del driver: 100 Hz simulados; la simulación va a 1.13 veces el tiempo real
+[OK ] ambiente: semilla 700010, mesa_real nivel 3, cielo None, mesa [0.0043, 0.0309] m, ArUco ['libre', 'libre']
+[OK ] HOME1 bloqueada con el gripper: HOME1 REJECTED: it is blocked while a tool is mounted (gripper_type=xarm_gripper
+[OK ] HOME3: HOME3 reached.
+[OK ] armar: ARMED (servo mode, sending commands)
+[OK ] llega al punto de sujeción: error 0.19 mm, velocidad máxima 0.104 m/s
+[OK ] termina en el punto de sujeción: error 0.22 mm; bajó 0 mm mientras cerraba
+[OK ] cierra sobre la herramienta: apertura medida -0.0084 (0 abierto, -0.01 cerrado sin nada)
+[OK ] desarmar: DISARMED
+RESUMEN: 9/9
+== tijera_fruta, mesa +0.0, posición -
+[OK ] estado del driver: 100 Hz simulados; la simulación va a 1.21 veces el tiempo real
+[OK ] ambiente: semilla 700040, mesa_real nivel 3, cielo None, mesa [0.0062, -0.0124] m, ArUco ['tapado', 'tapado']
+[OK ] HOME1 bloqueada con el gripper: HOME1 REJECTED: it is blocked while a tool is mounted (gripper_type=xarm_gripper
+[OK ] HOME3: HOME3 reached.
+[OK ] armar: ARMED (servo mode, sending commands)
+[OK ] llega al punto de sujeción: error 0.24 mm, velocidad máxima 0.113 m/s
+[OK ] termina en el punto de sujeción: error 0.20 mm; bajó 0 mm mientras cerraba
+[OK ] cierra sobre la herramienta: apertura medida -0.0087 (0 abierto, -0.01 cerrado sin nada)
+[OK ] desarmar: DISARMED
+RESUMEN: 9/9
+== hoz, mesa +0.104, posición -
+[OK ] estado del driver: 100 Hz simulados; la simulación va a 1.23 veces el tiempo real
+[OK ] ambiente: semilla 700170, mesa_real nivel 3, cielo None, mesa [0.0171, 0.0202] m, ArUco ['tapado', 'libre']
+[OK ] HOME1 bloqueada con el gripper: HOME1 REJECTED: it is blocked while a tool is mounted (gripper_type=xarm_gripper
+[OK ] HOME3: HOME3 reached.
+[OK ] armar: ARMED (servo mode, sending commands)
+[OK ] llega al punto de sujeción: error 0.15 mm, velocidad máxima 0.082 m/s
+[OK ] termina en el punto de sujeción: error 0.13 mm; bajó 0 mm mientras cerraba
+[OK ] cierra sobre la herramienta: apertura medida -0.0074 (0 abierto, -0.01 cerrado sin nada)
+[OK ] desarmar: DISARMED
+RESUMEN: 9/9

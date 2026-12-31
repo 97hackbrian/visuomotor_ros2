@@ -1,0 +1,99 @@
+{
+ "tomas_entrenamiento": 377,
+ "tomas_prueba": 42,
+ "gaussianas": 364821,
+ "iou_silueta": {
+  "mediana": 0.889,
+  "min": 0.7324
+ },
+ "psnr_en_silueta_dB": {
+  "mediana": 23.77,
+  "min": 17.9
+ },
+ "opacidad_en_silueta_mediana": 0.9999,
+ "opacidad_en_pixeles_oscuros_mediana": 0.9999,
+ "tomas_con_zonas_oscuras": 42,
+ "minutos": 3.86,
+ "gpu_pico_gib": 8.63,
+ "args": {
+  "tool_dir": "datasets/scans_2026-12-31/rociador",
+  "refinado": "datasets/scans_2026-12-31/rociador/refinado_v2",
+  "iters": 7000,
+  "lambda_depth": 20.0,
+  "lambda_normal": 0.05,
+  "lambda_dist": 100.0,
+  "lambda_alpha": 0.5,
+  "reg_start": 1500,
+  "max_scale": 0.004,
+  "max_init": 300000,
+  "seed": 0,
+  "out": "datasets/scans_2026-12-31/rociador/splat_real",
+  "ocluye_mm": 10.0
+ },
+ "log": [
+  {
+   "paso": 0,
+   "gaussianas": 260536,
+   "l_rgb": 0.0262,
+   "l_alfa": 0.0029,
+   "l_prof_mm": 20.218,
+   "min": 2.27
+  },
+  {
+   "paso": 1000,
+   "gaussianas": 271163,
+   "l_rgb": 0.01,
+   "l_alfa": 0.0029,
+   "l_prof_mm": 3.99,
+   "min": 2.5
+  },
+  {
+   "paso": 2000,
+   "gaussianas": 298083,
+   "l_rgb": 0.0026,
+   "l_alfa": 0.0025,
+   "l_prof_mm": 2.251,
+   "min": 2.72
+  },
+  {
+   "paso": 3000,
+   "gaussianas": 325273,
+   "l_rgb": 0.0037,
+   "l_alfa": 0.0024,
+   "l_prof_mm": 2.539,
+   "min": 2.91
+  },
+  {
+   "paso": 4000,
+   "gaussianas": 360213,
+   "l_rgb": 0.0062,
+   "l_alfa": 0.0106,
+   "l_prof_mm": 9.371,
+   "min": 3.12
+  },
+  {
+   "paso": 5000,
+   "gaussianas": 364821,
+   "l_rgb": 0.0085,
+   "l_alfa": 0.0137,
+   "l_prof_mm": 25.988,
+   "min": 3.33
+  },
+  {
+   "paso": 6000,
+   "gaussianas": 364821,
+   "l_rgb": 0.009,
+   "l_alfa": 0.0151,
+   "l_prof_mm": 6.957,
+   "min": 3.62
+  },
+  {
+   "paso": 6999,
+   "gaussianas": 364821,
+   "l_rgb": 0.0113,
+   "l_alfa": 0.0211,
+   "l_prof_mm": 11.16,
+   "min": 3.85
+  }
+ ]
+}

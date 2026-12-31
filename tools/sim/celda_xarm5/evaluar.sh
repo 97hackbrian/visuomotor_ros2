@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Evalúa una política en la celda simulada (evaluar_politica.py dentro de Isaac; la política en el contenedor de ROS 2). No graba demostraciones.
-#   tools/sim/celda_xarm5/evaluar.sh preparar experiments/celda_xarm5/evaluacion_sim_v1/posiciones.json --por-celda 10     # una vez
+#   tools/sim/celda_xarm5/evaluar.sh preparar experiments/celda_xarm5/evaluacion_sim_v4/posiciones.json --por-celda 10     # una vez
 #   tools/sim/celda_xarm5/evaluar.sh experto  experiments/.../posiciones.json <nombre>                       # «política perfecta»: ~100 %
 #   tools/sim/celda_xarm5/evaluar.sh quieta   experiments/.../posiciones.json <nombre>                       # no se mueve: 0 %
 #   tools/sim/celda_xarm5/evaluar.sh modelo   experiments/.../posiciones.json <nombre> <checkpoint>          # una política entrenada

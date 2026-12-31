@@ -79,17 +79,24 @@ la garra abierta llega a 44,5. A la profundidad de las demás herramientas el de
 - **Se propuso correr el punto 12 o 16 mm** hacia el extremo del cuello. El usuario vio el video de las tres opciones y prefirió su punto.
 - **Con su punto exacto, tomar menos profundo no basta.** Con la brida a 0,174 m del punto (12 mm menos) el dedo pasa por encima del gancho y sujeta en las tres posiciones de frente, pero en
   las 40 de la evaluación solo 26: tan arriba, los dedos cierran sobre el arranque de la jaula, que es más ancho e inclinado, y resbalan.
-- **Dos salidas que sí funcionan.** Diez posiciones variadas de `evaluacion_sim_v2`, con la mesa baja y elevada:
+- **Dos salidas que sujetan** en diez posiciones variadas de `evaluacion_sim_v2`: su punto exacto con la garra a medio abrir (55 mm, el dedo pasa entre el cuello y el gancho), o el punto
+  corrido 6 mm con la garra abierta y la brida a 0,174 m. **El usuario eligió su punto exacto con la garra abierta del todo desde el inicio** (2026-12-31).
+- **Cómo se cumplen las dos cosas** (`experts.Cierre`): la garra baja abierta hasta que la brida queda a 0,176 m del punto, por encima del gancho; empieza a cerrar y, al 25 % del cierre, cuando
+  el dedo ya está del lado de adentro del gancho, termina de bajar a 0,162 m (0,12 m/s, unos 0,15 s). Solo lo hace el recolector (`brida_cerrada_m`); las otras cuatro cierran quietas.
 
-  | Punto | Brida al punto | La garra baja abierta a | Sujeta | Empuje mediano / máximo |
-  |---|---|---|---|---|
-  | **el del usuario** | 0,162 m | **55 mm** (pasa entre el cuello y el gancho) | 10 de 10 | 0 / 0 mm |
-  | **corrido 6 mm** | **0,174 m** | 89 mm | 10 de 10 | 0 / 1,5 mm |
-  | corrido 6 mm | 0,170 m | 89 mm | 10 de 10 | 1,9 / 36 mm |
-  | corrido 8 mm | 0,170 m | 89 mm | 10 de 10 | 0,5 / 36 mm |
-  | corrido 10 mm | 0,170 m | 89 mm | 10 de 10 | 0 / 0,2 mm |
-  | corrido 16 mm | 0,162 m | 89 mm | 10 de 10 (40 de 40 en la evaluación) | 0 / 0 mm |
+  | Variante (punto exacto, garra abierta) | Sujeta | Empuje máximo | Se mueve al cerrar |
+  |---|---|---|---|
+  | baja al 45 % del cierre | 8 de 10 | 2,1 mm | 8,0 mm |
+  | baja al 35 % | 8 de 10 | 1,5 mm | 7,8 mm |
+  | baja al 25 % | 20 de 20 | 2,4 mm | 7,1 mm |
+  | ídem, dentro del experto, girando la muñeca al cerrar | 37 de 40 | — | — |
+  | **ídem, con la inclinación final desde antes** | **39 de 40** | **2,4 mm** | **1,9 mm** (26 posiciones ladeadas) |
 
-  La primera respeta el punto exacto, pero obliga a que la garra viaje a medio abrir con todas las herramientas: en el robot real perdona menos error (9 mm a cada lado del cuello en vez de
-  26). La segunda queda dentro de lo que cubren los dedos (29 mm). Elige el usuario.
+  Con la mesa baja y el recolector a más de 30° no se puede llegar a 0,162 m con toda la inclinación (piso del puente: 0,205 m): la garra se endereza 2–4° y termina a 0,170 m. La primera
+  versión hacía ese giro mientras cerraba, y ahí fallaba: un C24 y dos resbalones. La única falla que queda cerró bien, pero al levantarla (comprobación oculta) subió 29,7 mm de los 30
+  exigidos.
+- **Con el recolector rehecho** (`refinado_v3`, ver `experiments/escaneo_3d/2026-12-31_jaula_recolector/`) la única falla desaparece: **40 de 40**, empuje máximo 0,4 mm y sin resbalar al
+  levantarlo (`../evaluaciones/experto_recolector_v4/`). El arranque de la jaula ya no tiene astillas que separen los dedos.
+- **Con ROS** (driver oficial y puente real, `check_ros_flow.py`): 7 casos de 7 y 63 comprobaciones de 63, con las cinco herramientas; el recolector y el rociador, con las dos alturas de
+  mesa (`prueba_ros.txt`).
 - La comparación con la garra siempre vertical (antes de alinearla con la boca) está en `../evaluaciones/recolector_marca_usuario/` y `recolector_cuello_12mm/`.

@@ -41,30 +41,41 @@ from refine import K_of, Pasada  # noqa: E402
 dev = "cuda"
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("tool_dir")
-    ap.add_argument("--refinado", required=True)
-    ap.add_argument("--iters", type=int, default=7000)
-    ap.add_argument("--lambda-depth", type=float, default=20.0)
-    ap.add_argument("--lambda-normal", type=float, default=0.05)
-    ap.add_argument("--lambda-dist", type=float, default=100.0)
-    ap.add_argument("--lambda-alpha", type=float, default=0.5, help="opacidad = máscara de la malla")
-    ap.add_argument("--reg-start", type=int, default=1500)
-    ap.add_argument("--max-scale", type=float, default=0.004)
-    ap.add_argument("--max-init", type=int, default=300000)
-    ap.add_argument("--seed", type=int, default=0)
-    a = ap.parse_args()
-    torch.manual_seed(a.seed)
-    np.random.seed(a.seed)
-    t0 = time.time()
-    torch.cuda.reset_peak_memory_stats()
-    R = Path(a.refinado)
+def profundidad_color(p, i):
+    """La profundidad de la toma ``i`` vista desde la cámara de COLOR (z en metros, 0 = sin dato). Las imágenes de profundidad están en su propia
+    cámara, corrida respecto de la de color ~0,6° y 2 mm (``correccion/extrinseca.json``, ``T_color_profundidad``): refine.py la usa con
+    ``T_board_cam @ T_cd``. Aquí cada punto se lleva a la cámara de color y se vuelve a proyectar, con el más cercano por píxel."""
+    d = p.depth(i)
+    if np.allclose(p.T_cd, np.eye(4)):
+        return d
+    K = K_of(p.Kd)
+    v, u = np.nonzero(d > 0)
+    z = d[v, u]
+    P = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], 1) @ p.T_cd[:3, :3].T + p.T_cd[:3, 3]
+    uu = np.round(P[:, 0] / P[:, 2] * K[0, 0] + K[0, 2]).astype(np.int64)
+    vv = np.round(P[:, 1] / P[:, 2] * K[1, 1] + K[1, 2]).astype(np.int64)
+    h, w = d.shape
+    ok = (uu >= 0) & (vv >= 0) & (uu < w) & (vv < h) & (P[:, 2] > 0)
+    out = np.full(h * w, np.inf, np.float32)
+    np.minimum.at(out, vv[ok] * w + uu[ok], P[ok, 2].astype(np.float32))
+    out = out.reshape(h, w)
+    out[~np.isfinite(out)] = 0
+    # al volver a proyectar quedan grietas de un píxel: se llenan solo si los dos vecinos opuestos (izquierda y derecha, o arriba y abajo) tienen dato
+    for ax in (1, 0):
+        a_, b_ = np.roll(out, 1, ax), np.roll(out, -1, ax)
+        g = (out == 0) & (a_ > 0) & (b_ > 0) & (np.abs(a_ - b_) < 0.005)
+        out[g] = np.minimum(a_, b_)[g]
+    return out
+
+
+def cargar_tomas(tool: Path, R: Path, ocluye_m: float = 0.003):
+    """Las tomas de las pasadas en el marco de la herramienta. Cada pasada se busca primero por su nombre en ``tool`` y, si no está, en la ruta
+    de ``refinado.json``. -> (pasadas, malla, W, H, K, listas por toma: color RGB, profundidad, máscara de la malla, válido, T cámara->herramienta,
+    de prueba, (pasada, índice de foto)), refinado.json."""
     rep_ref = json.loads((R / "refinado.json").read_text())
     marcos = json.loads((R / "marcos.json").read_text())
     T_tool_A = np.array(marcos["T_herramienta_tableroA"])
-    tool = Path(a.tool_dir)
-    rutas = rep_ref.get("rutas_pasadas") or [str(tool / n) for n in rep_ref["pasadas"]]
+    rutas = [str(tool / Path(r).name) if (tool / Path(r).name).exists() else r for r in rep_ref.get("rutas_pasadas") or []] or [str(tool / n) for n in rep_ref["pasadas"]]
     solo = set(rep_ref.get("solo_forma", []))
     pas = []
     for r in rutas:
@@ -85,8 +96,7 @@ def main():
     corners_plate = np.array([[x, y, z] for x in (-h, h) for y in (-h, h) for z in (0.006, -thick - 0.006)])
     plates = [T_tool_A @ p.T_A @ Tm for p in pas for Tm, _, _ in p.markers.values()]
     W, H = kd["w"], kd["h"]
-    Kt = torch.tensor(K_of(kd), dtype=torch.float32, device=dev)
-    imgs, deps, masks, Ts, test, valid = [], [], [], [], [], []
+    imgs, deps, masks, Ts, test, valid, ids = [], [], [], [], [], [], []
     k = 0
     for p in pas:
         if p.solo_forma:
@@ -101,9 +111,9 @@ def main():
             Tinv = np.linalg.inv(T)
             zm = np.where(m, (r[..., :3] + np.where(m, th, 0)[..., None] * r[..., 3:]) @ Tinv[2, :3] + Tinv[2, 3], np.inf)
             c = cv2.cvtColor(cv2.resize(p.color(fr["i"]), (W, H), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
-            d = p.depth(fr["i"])
+            d = profundidad_color(p, fr["i"])
             # algo delante de la herramienta (el taco, la pieza, la mano): esos píxeles no se usan
-            occ = m & (d > 0) & (d < zm - 0.003)
+            occ = m & (d > 0) & (d < zm - ocluye_m)
             ign = occ.astype(np.uint8)
             for Tm in plates:                                    # la placa de la pieza (y lo que la sujeta), proyectada
                 Tcm = np.linalg.inv(T) @ Tm
@@ -119,7 +129,36 @@ def main():
             valid.append(torch.from_numpy(~ign))
             Ts.append(torch.tensor(T, dtype=torch.float32))
             test.append(k % 10 == 5)
+            ids.append((p, fr["i"]))
             k += 1
+    return pas, mesh, W, H, kd, dict(imgs=imgs, deps=deps, masks=masks, valid=valid, Ts=Ts, test=test, ids=ids), rep_ref
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("tool_dir")
+    ap.add_argument("--refinado", required=True)
+    ap.add_argument("--iters", type=int, default=7000)
+    ap.add_argument("--lambda-depth", type=float, default=20.0)
+    ap.add_argument("--lambda-normal", type=float, default=0.05)
+    ap.add_argument("--lambda-dist", type=float, default=100.0)
+    ap.add_argument("--lambda-alpha", type=float, default=0.5, help="opacidad = máscara de la malla")
+    ap.add_argument("--reg-start", type=int, default=1500)
+    ap.add_argument("--max-scale", type=float, default=0.004)
+    ap.add_argument("--max-init", type=int, default=300000)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default=None, help="carpeta de salida (por defecto, --refinado)")
+    ap.add_argument("--ocluye-mm", type=float, default=3.0, help="un píxel con la profundidad medida más cerca que la malla por más que esto es de algo que la tapa "
+                    "y no se usa (con la D435i real, el ruido de ±3–4 mm dejaba fuera ~30 %% del rociador: usar 10)")
+    a = ap.parse_args()
+    torch.manual_seed(a.seed)
+    np.random.seed(a.seed)
+    t0 = time.time()
+    torch.cuda.reset_peak_memory_stats()
+    R = Path(a.refinado)
+    pas, mesh, W, H, kd, L, rep_ref = cargar_tomas(Path(a.tool_dir), R, a.ocluye_mm / 1000)
+    imgs, deps, masks, valid, Ts, test = L["imgs"], L["deps"], L["masks"], L["valid"], L["Ts"], L["test"]
+    Kt = torch.tensor(K_of(kd), dtype=torch.float32, device=dev)
     imgs = torch.stack(imgs).to(dev).float() / 255
     deps = torch.stack(deps).to(dev)
     masks = torch.stack(masks).to(dev)
@@ -223,7 +262,8 @@ def main():
                 av = alpha[..., None].expand(-1, -1, 3)
                 row = torch.cat([imgs[j], pw, pb, av], 1)
                 panels.append((row.cpu().numpy() * 255).astype(np.uint8))
-    out = R
+    out = Path(a.out) if a.out else R
+    out.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(out / "revision_splat.jpg"), cv2.cvtColor(cv2.resize(np.vstack(panels), None, fx=0.5, fy=0.5), cv2.COLOR_RGB2BGR))
     with torch.no_grad():
         Pm = params["means"].cpu().numpy()

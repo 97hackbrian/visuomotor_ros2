@@ -10,7 +10,7 @@
 #     a una demo válida le falta la trayectoria, y la verificación exige las poses de DROID en cada episodio.
 #   - FUNCIONAL: para entrenar se congela una copia con fecha (tools/xarm5/freeze_training_set.sh) y se entrena con
 #     ella. Si un entrenamiento usó el nombre fijo y su contenido no está congelado, este script no lo reemplaza.
-#   - Caché de DROID (se conserva): datasets/vio_frames/<crudo>/ (cuadros de cada bag) y
+#   - Caché de DROID (en el disco WD desde el 2026-12-31; restaurarla antes: experiments/dataset_archive/2026-12-31/README.md): datasets/vio_frames/<crudo>/ (cuadros de cada bag) y
 #     experiments/v8_validation/<crudo>/droid/ (trayectorias). El intermedio con las poses de DROID se arma en
 #     datasets/_work_<crudo>/ y se borra al terminar (se rehace en segundos).
 #

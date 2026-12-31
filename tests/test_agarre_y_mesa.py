@@ -114,3 +114,45 @@ def test_sorteo_de_la_posicion_de_descanso():
     k = np.array([f(b, u) for u in (np.arange(6000) + 0.5) / 6000])
     assert np.allclose(np.bincount(k) / 6000, 0.5 * np.array([0.70, 0.25, 0.05]) + 0.5 / 3, atol=2e-3)
     assert f(b, 0.0) == 0 and f(b, 0.999999) == 2
+
+
+def _sujecion(rodado, mesa, giro_cuello=90, **extra):
+    """El diccionario ``sujecion`` del ambiente para un recolector rodado ``rodado`` grados, con el cuello a 46 mm de la mesa."""
+    p = [0.55, 0.05, mesa + 0.046]
+    _, mira, cuello = _recolector(rodado, giro_cuello, p, mesa)
+    return {"xyz_m": p, "cierre_deg": 0.0, "eje": cuello.tolist(), "mesa_m": mesa, "mira": mira.tolist(), "brida_m": 0.176, "brida_cerrada_m": 0.162, **extra}
+
+
+@pytest.mark.parametrize("mesa", [E.MESA, E.MESA + 0.104])
+@pytest.mark.parametrize("rodado", [-36, -7, 7, 34])
+def test_el_recolector_empieza_a_cerrar_mas_arriba_y_termina_mas_abajo(rodado, mesa):
+    s = _sujecion(rodado, mesa)
+    antes, fin = E.metas(s)
+    for g in (antes, fin):
+        assert g[2] >= mesa + E.CLEAR - 1e-9                           # ninguna de las dos baja del mínimo del puente
+        assert E.desvio(g, s["mira"]) < 8.0                            # y la cámara queda alineada con la boca en las dos
+    baja = float((antes[:3] - fin[:3]) @ E.retreat(antes))
+    assert 0.004 < baja < 0.0145                                       # inclinada baja menos: la mesa no deja más
+    assert np.array_equal(antes[3:], fin[3:])                          # al cerrar solo baja: girar de golpe pide a las juntas más velocidad de la que tienen (C24)
+
+
+def test_las_demas_herramientas_cierran_quietas():
+    s = {"xyz_m": [0.55, 0.05, 0.040], "cierre_deg": 20.0, "eje": [1.0, 0.2, 0.0], "mesa_m": E.MESA, "mira": None, "brida_m": None, "brida_cerrada_m": None}
+    antes, fin = E.metas(s)
+    assert np.array_equal(antes, fin)
+    q = antes + 0.001
+    c = E.Cierre(q, (antes, fin))
+    assert all(np.array_equal(c.step(a), q) for a in (0.0, -0.003, -0.006, -0.0062, -0.0062))
+
+
+def test_baja_solo_cuando_el_dedo_ya_paso_el_gancho():
+    antes, fin = E.metas(_sujecion(7, E.MESA))
+    c, q = E.Cierre(antes, (antes, fin)), antes
+    assert all(np.array_equal(c.step(a), antes) for a in (0.0, -0.001, -0.0024))
+    pasos = 0
+    while not np.allclose(q, fin, atol=1e-9):
+        nuevo = c.step(-0.0026)
+        assert np.linalg.norm(nuevo[:3] - q[:3]) <= E.Cierre.V * E.DT + 1e-9          # nunca más rápido que su tope
+        q, pasos = nuevo, pasos + 1
+        assert pasos < 10
+    assert np.allclose(c.step(-0.0062), fin) and np.allclose(c.step(0.0), fin)        # y ahí se queda

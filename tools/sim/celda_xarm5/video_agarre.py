@@ -65,7 +65,7 @@ try:
 
         def falta(turn):
             s = c.prever({**q, "giro": float(turn)})
-            g = E.make_goal(s["xyz_m"], 0.0, axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
+            g = E.metas(s)[0]
             return (E.desvio(g, s["mira"]) if s["mira"] else 0) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
 
         q["giro"] = float(min(range(-180, 180, 5), key=falta))
@@ -96,7 +96,7 @@ try:
         for _ in range(10 + int(20 * min(a.abierta_rad, 1))):
             c.orden(cmd, False)
         for _ in range(400):
-            goal = c.meta(cmd[4])
+            goal = c.metas(cmd[4])[0]
             cmd, ready = expert.step(cmd, goal, c.sujecion()[0])
             if np.linalg.norm(c.brida()[:3] - goal[:3]) < a.desde_m:
                 paso(cmd, False, "aproximacion")
@@ -108,8 +108,9 @@ try:
         push = 1000 * float(np.linalg.norm(c.sujecion()[0] - p0))
         for _ in range(int(P["antes_de_cerrar_s"] * c.FPS)):
             paso(cmd, False, "aproximacion")
+        cierre = E.Cierre(cmd, c.metas(cmd[4]))
         for _ in range(int((P["cierre_s"] + 0.3) * c.FPS)):
-            paso(cmd, True, "cierre")
+            paso(cierre.step(c.apertura()), True, "cierre")
         base, z0 = c.brida(), c.sujecion()[0][2]
         for i in range(40):
             paso(base + np.array([0, 0, 0.06 * min(1.0, (i + 1) / 30), 0, 0]), True, "sube")

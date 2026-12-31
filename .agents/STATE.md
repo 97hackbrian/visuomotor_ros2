@@ -1,7 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2026-12-31, madrugada (evaluador de políticas listo; agarres corregidos y recolector rodado al azar; grabar espera la
-> autorización del usuario; opción B de DPPO en pausa).
+> **Última actualización:** 2026-12-31, 05:00 (recolector rehecho y tomado en el punto exacto del usuario; todo listo para grabar, que espera la
+> autorización del usuario; TRELLIS en curso en el escritorio; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
@@ -17,19 +17,21 @@
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
   - **Ambiente por demostración** (`docs/plans/plan_ambiente_exterior_celda.md`): 50 % `mesa_real` (fiel a las fotos; usuario) y 50 % `exterior`, con la mesa baja o +10,4 cm.
   - **Escaneo de las 5 herramientas: HECHO** (2026-12-30): `experiments/escaneo_3d/2026-12-30_cinco_herramientas/`. Modelos en `datasets/scans/`: `tijera_poda/refinado_v9`,
-    `tijera_fruta/refinado_v4`, `recolector/refinado_v2`, `rociador/refinado_v2`, `hoz/refinado_v2`. Todo corre en la portátil (`visuomotor_scan_refine:v1`). Pesos estimados.
+    `tijera_fruta/refinado_v4`, `recolector/refinado_v3`, `rociador/refinado_v2`, `hoz/refinado_v2`. Todo corre en la portátil (`visuomotor_scan_refine:v1`). Pesos estimados.
   - **Agarre (usuario):** los puntos los marca el usuario (`run_capture.sh agarre`), no cambiarlos sin avisarle; hojas siempre adelante; rociador de frente y con la garra
     perpendicular al tubo del mango. **Tijeras por un solo mango (decidido el 2026-12-30)**; su marca de dos mangos quedó en `sujecion_dos_mangos.json`.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
-  - **Evaluador de políticas: LISTO** (`tools/sim/celda_xarm5/evaluar.sh`; diseño fijado en `docs/plans/plan_evaluacion_simulada_5_herramientas.md`; posiciones `evaluacion_sim_v2`).
-  - **2026-12-31 (`experiments/celda_xarm5/2026-12-31_agarres/`):** forma de choque sin inflar (`colision.py`), agarre con el centro de los dedos y según la altura de la mesa,
-    herramienta entera sobre la mesa y sorteo que no ata factores (`sorteo.py`). **Recolector (usuario): boca arriba, rodado al azar solo donde el robot alcanza, y la cámara siempre en el
-    mismo ángulo respecto de él.** Placa de la base, negra. **Experto: 200 de 200.**
+  - **Evaluador de políticas: LISTO** (`tools/sim/celda_xarm5/evaluar.sh`; diseño fijado en `docs/plans/plan_evaluacion_simulada_5_herramientas.md`). **Posiciones vigentes:
+    `evaluacion_sim_v4`** (las cuatro herramientas que no cambiaron son iguales a las de v3).
+  - **Agarres (`experiments/celda_xarm5/2026-12-31_agarres/`):** forma de choque sin inflar (`colision.py`), herramienta entera sobre la mesa, sorteo que no ata factores (`sorteo.py`),
+    placa de la base negra. **Recolector (usuario): boca arriba, rodado al azar, la cámara siempre en el mismo ángulo respecto de él, su punto exacto y la garra abierta del todo
+    desde el inicio.** Para no pisar el gancho, termina de bajar mientras cierra (`experts.Cierre`, `brida_cerrada_m`). **Experto: 40/40 por herramienta** (`experto_campo_v3`: 160/160
+    de las otras cuatro; `experto_recolector_v4`: 40/40).
+  - **Recolector rehecho** (`refinado_v3`, `lamina_jaula.py`; `experiments/escaneo_3d/2026-12-31_jaula_recolector/`): 91,6 % de parecido contra 90,8 %, sin barras cortadas ni astillas.
+    El splat no mejora ninguna (`2026-12-31_splat_real/`). **TRELLIS (usuario): en curso en el escritorio**; se acepta solo si supera a esta lámina.
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - **Espera al usuario:** ver el video y decidir si el punto del recolector se corre 16 mm (el dedo pisa el gancho); y TRELLIS en vez de Hunyuan3D (su licencia prohíbe entrenar otros
-    modelos con lo que genera). El mundo oficial se rehace y se pasa al escritorio después. Falta repetir `check_ros_flow.py`.
   - Reparto: la portátil lleva el mundo de la celda, el grabador y los push a GitHub; el escritorio, el refinado del escaneo. CAD, fotos y renders en `misc/`
     (privado, nunca a git). El mundo vive en `isaac_worlds/` (fuera de git). Respaldos: `/mnt/wdc/backup_bc/isaac_respaldos/`.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
@@ -37,9 +39,7 @@
   - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de
     v7 la base ya logra 25/30 y DPPO no la mejora.
   - `last/` con `rl_state.pt` está en los dos equipos: se puede reanudar cambiando `TRAIN_DEADLINE` e `ITERATIONS`.
-  - Opción B (DPPO desde la base en la escena reconstruida): aprobada el 2026-12-29 y puesta en pausa el mismo día.
-  - Se borran con registro cuando el usuario lo pida: `smoke_dppo_v2_20261217`, `smoke2_dppo_v2_20261217`. **No borrar**
-    `datasets/_tmp_v7_done_fixed_stride10.zarr`: tiene las acciones y estados completos de v7 (sirve sin el disco WD).
+  - Opción B (DPPO desde la base en la escena reconstruida): en pausa desde el 2026-12-29. **No borrar** `datasets/_tmp_v7_done_fixed_stride10.zarr` (acciones y estados de v7).
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
   Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
@@ -121,7 +121,8 @@
   en commits, PRs, documentación ni LaTeX/PDF; en Claude Code, `attribution` vacío en `.claude/settings.json`.
 - **Datos:** lo que no se usa o es de prueba se borra, pero dejando registro (informe, conocimiento y memoria); antes de
   borrar una copia congelada, comprobar que ningún `training_meta.json` la nombra.
-  - Nunca se borran los experimentos de VIO (`datasets/vio_bags`, `datasets/vio_frames`, `replay*`), porque son para el paper.
+  - Nunca se borran los experimentos de VIO (`replay*`, `vio_bags`, `vio_frames`), porque son para el paper. Los dos últimos están en el WD desde el 2026-12-31
+    (`experiments/dataset_archive/2026-12-31/README.md`).
 - **Recolección:** la voz dice la meta oficial de la sesión que fija el usuario (`V8_GOAL`); el crudo v8 se acumula
   entre días, y así se le explica al usuario al empezar.
 - **Alcance:** el xArm5 llega a 700 mm (±0,47 m laterales a la altura de la tarea), lo que no es lo mismo que la caja

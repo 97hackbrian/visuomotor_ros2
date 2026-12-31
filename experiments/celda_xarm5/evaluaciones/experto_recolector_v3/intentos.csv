@@ -1,0 +1,41 @@
+id,celda,herramienta,escenario,elevacion_m,semilla_ambiente,politica,valido,exito,motivo,cerro,sujeta,paro_solo,error_caja,t_cierre_s,t_termino_s,done_max,subio_mm,empuje_mm,apertura_final,error_xy_mm_al_cerrar,error_z_mm_al_cerrar,error_inclinacion_deg_al_cerrar,error_giro_deg_al_cerrar,hojas_adelante_al_cerrar,error_xy_mm_final,error_z_mm_final,error_inclinacion_deg_final,error_giro_deg_final,corrida_mm,pasos_politica,reloj_s,simulado_s
+80,recolector|mesa_real|baja,recolector,mesa_real,0.0,700080,experto,True,True,,True,True,True,0,5.75,7.45,1.0,40.5,1.4,-0.00593,0.13,-0.07,-0.02,-0.0,True,0.85,-0.04,0.45,-2.69,0.1,150,9.9,11.6
+81,recolector|mesa_real|baja,recolector,mesa_real,0.0,700081,experto,True,True,,True,True,True,0,12.75,14.45,1.0,40.5,13.0,-0.00613,0.8,-0.22,-0.06,-0.02,True,12.62,-1.17,3.5,-1.19,0.0,290,16.0,18.6
+82,recolector|mesa_real|baja,recolector,mesa_real,0.0,700082,experto,True,True,,True,True,True,0,6.1,7.8,1.0,43.3,0.1,-0.00579,0.01,-0.21,-0.02,0.0,True,0.04,-0.17,0.01,0.11,0.6,157,10.3,11.9
+83,recolector|mesa_real|baja,recolector,mesa_real,0.0,700083,experto,True,True,,True,True,True,0,5.95,7.65,1.0,41.1,1.2,-0.00591,0.02,-0.17,-0.02,-0.0,True,0.87,-0.14,0.16,-2.59,0.0,154,9.7,11.8
+84,recolector|mesa_real|baja,recolector,mesa_real,0.0,700084,experto,True,True,,True,True,True,0,6.6,8.3,1.0,43.2,0.1,-0.00581,0.01,-0.22,-0.02,-0.0,True,0.29,-0.16,-0.08,0.03,0.1,167,10.9,12.5
+85,recolector|mesa_real|baja,recolector,mesa_real,0.0,700085,experto,True,True,,True,True,True,0,5.6,7.3,1.0,43.5,0.1,-0.00579,0.02,-0.21,-0.02,0.0,True,0.11,-0.11,0.04,0.08,0.6,147,10.3,11.4
+86,recolector|mesa_real|baja,recolector,mesa_real,0.0,700086,experto,True,False,no quedó sujeta,True,False,True,0,6.5,8.2,1.0,24.4,1.4,-0.00592,0.23,0.11,-0.01,-0.0,True,1.04,0.1,0.43,-2.77,0.1,165,10.5,12.3
+87,recolector|mesa_real|baja,recolector,mesa_real,0.0,700087,experto,True,True,,True,True,True,0,8.55,10.25,1.0,39.3,1.3,-0.00589,0.94,0.01,-0.01,-0.0,True,4.53,-0.99,-1.47,0.0,0.0,206,12.5,14.4
+88,recolector|mesa_real|baja,recolector,mesa_real,0.0,700088,experto,True,True,,True,True,True,0,5.75,7.45,1.0,43.4,0.1,-0.00579,0.05,-0.27,-0.02,0.0,True,0.05,-0.14,0.01,0.01,0.1,150,10.1,11.6
+89,recolector|mesa_real|baja,recolector,mesa_real,0.0,700089,experto,True,False,error de la caja 24,True,False,False,24,7.3,,0.0,0.0,0.0,-0.00421,0.15,-0.22,-0.02,-0.0,True,11.12,-0.22,-3.06,0.29,0.1,157,8.1,9.7
+90,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700090,experto,True,True,,True,True,True,0,4.9,6.6,1.0,43.4,0.2,-0.00579,0.04,-0.19,-0.02,-0.01,True,0.2,-0.19,-0.01,0.06,0.6,133,8.6,10.8
+91,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700091,experto,True,True,,True,True,True,0,6.5,8.2,1.0,43.0,0.1,-0.00581,0.05,-0.24,-0.02,-0.0,True,0.21,-0.18,-0.05,0.04,0.1,165,10.1,12.4
+92,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700092,experto,True,True,,True,True,True,0,4.8,6.5,1.0,40.9,0.5,-0.00586,0.05,-0.22,-0.02,0.02,True,0.33,-0.22,0.21,-0.56,0.1,131,8.5,10.7
+93,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700093,experto,True,True,,True,True,True,0,5.7,7.4,1.0,43.3,0.2,-0.00579,0.05,-0.21,-0.02,0.0,True,0.19,-0.23,-0.01,0.07,0.6,149,9.7,11.5
+94,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700094,experto,True,True,,True,True,True,0,6.5,8.2,1.0,41.2,1.5,-0.00596,0.05,-0.28,-0.02,-0.0,True,1.56,-0.35,0.05,-2.59,0.0,165,10.5,12.3
+95,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700095,experto,True,True,,True,True,True,0,5.6,7.3,1.0,40.9,1.5,-0.00592,0.06,-0.22,-0.02,-0.0,True,1.22,-0.18,0.45,-2.86,0.1,147,9.5,11.5
+96,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700096,experto,True,True,,True,True,True,0,5.35,7.05,1.0,43.3,0.1,-0.00579,0.07,-0.21,-0.02,0.0,True,0.18,-0.21,-0.02,0.03,0.7,142,9.6,11.2
+97,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700097,experto,True,True,,True,True,True,0,6.85,8.55,1.0,42.6,0.5,-0.00584,0.05,-0.28,-0.02,-0.0,True,0.44,-0.26,0.03,-0.89,0.1,172,11.2,12.7
+98,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700098,experto,True,True,,True,True,True,0,5.5,7.2,1.0,40.7,1.4,-0.00592,0.04,-0.19,-0.02,0.0,True,0.93,-0.14,0.5,-2.65,0.1,145,9.6,11.3
+99,recolector|mesa_real|elevada,recolector,mesa_real,0.104,700099,experto,True,True,,True,True,True,0,5.4,7.1,1.0,43.3,0.1,-0.00579,0.06,-0.2,-0.02,0.0,True,0.17,-0.2,-0.02,0.04,0.6,143,9.5,11.2
+100,recolector|exterior|baja,recolector,exterior,0.0,700100,experto,True,True,,True,True,True,0,5.65,7.35,1.0,40.6,1.5,-0.00593,0.05,-0.12,-0.02,-0.0,True,1.06,-0.14,0.42,-2.71,0.1,148,9.8,11.5
+101,recolector|exterior|baja,recolector,exterior,0.0,700101,experto,True,True,,True,True,True,0,5.5,7.2,1.0,43.2,0.1,-0.00578,0.03,-0.24,-0.02,0.0,True,0.11,-0.1,0.04,0.06,0.7,145,10.0,11.4
+102,recolector|exterior|baja,recolector,exterior,0.0,700102,experto,True,True,,True,True,True,0,6.95,8.65,1.0,41.1,1.4,-0.00593,0.01,-0.28,-0.02,-0.0,True,1.31,0.03,-0.1,-2.56,0.1,174,11.0,12.8
+103,recolector|exterior|baja,recolector,exterior,0.0,700103,experto,True,True,,True,True,True,0,6.05,7.75,1.0,40.8,1.4,-0.00592,0.03,-0.17,-0.02,-0.0,True,0.92,-0.11,0.32,-2.85,0.1,156,10.2,11.9
+104,recolector|exterior|baja,recolector,exterior,0.0,700104,experto,True,True,,True,True,True,0,5.7,7.4,1.0,43.3,0.1,-0.00579,0.02,-0.2,-0.02,0.0,True,0.15,-0.14,-0.02,0.08,0.6,149,9.8,11.6
+105,recolector|exterior|baja,recolector,exterior,0.0,700105,experto,True,True,,True,True,True,0,7.5,9.2,1.0,43.3,0.3,-0.00583,0.03,-0.29,-0.02,-0.0,True,0.31,-0.23,-0.02,-0.52,0.0,185,11.6,13.3
+106,recolector|exterior|baja,recolector,exterior,0.0,700106,experto,True,False,no quedó sujeta,True,False,True,0,5.85,7.55,1.0,-1.6,1.4,-0.00593,0.01,-0.16,-0.02,-0.0,True,0.96,-0.1,0.36,-2.86,0.1,152,10.4,11.7
+107,recolector|exterior|baja,recolector,exterior,0.0,700107,experto,True,True,,True,True,True,0,5.7,7.4,1.0,43.3,0.2,-0.00579,0.01,-0.2,-0.02,0.0,True,0.17,-0.15,-0.02,0.06,0.6,149,10.1,11.5
+108,recolector|exterior|baja,recolector,exterior,0.0,700108,experto,True,True,,True,True,True,0,10.1,11.8,1.0,39.9,2.5,-0.00623,1.59,-0.48,0.2,-0.49,True,14.2,-1.63,3.67,-0.32,0.0,237,14.1,16.0
+109,recolector|exterior|baja,recolector,exterior,0.0,700109,experto,True,True,,True,True,True,0,5.6,7.3,1.0,38.7,1.2,-0.0059,0.01,-0.14,-0.02,-0.0,True,0.95,-0.11,0.08,-2.58,0.1,147,9.7,11.5
+110,recolector|exterior|elevada,recolector,exterior,0.104,700110,experto,True,True,,True,True,True,0,5.1,6.8,1.0,43.5,0.1,-0.00579,0.05,-0.19,-0.02,-0.01,True,0.0,-0.19,0.03,0.01,0.6,137,9.4,10.9
+111,recolector|exterior|elevada,recolector,exterior,0.104,700111,experto,True,True,,True,True,True,0,5.3,7.0,1.0,38.7,1.9,-0.00598,0.04,-0.18,-0.02,-0.0,True,1.71,-0.16,-0.02,-2.54,0.1,141,9.6,11.2
+112,recolector|exterior|elevada,recolector,exterior,0.104,700112,experto,True,True,,True,True,True,0,7.0,8.7,1.0,41.0,1.5,-0.00593,0.1,-0.26,-0.02,-0.0,True,5.72,0.43,1.57,-2.23,0.0,175,10.8,12.8
+113,recolector|exterior|elevada,recolector,exterior,0.104,700113,experto,True,True,,True,True,True,0,5.3,7.0,1.0,43.3,0.1,-0.00578,0.05,-0.19,-0.02,0.0,True,0.08,-0.17,0.04,0.05,0.7,141,10.1,11.1
+114,recolector|exterior|elevada,recolector,exterior,0.104,700114,experto,True,True,,True,True,True,0,5.2,6.9,1.0,40.6,1.4,-0.00592,0.06,-0.21,-0.02,0.0,True,0.87,-0.17,0.41,-2.76,0.1,139,9.7,11.1
+115,recolector|exterior|elevada,recolector,exterior,0.104,700115,experto,True,True,,True,True,True,0,8.75,10.45,1.0,37.6,1.1,-0.00589,1.05,-0.4,0.09,-0.1,True,6.03,-1.14,-2.14,0.97,0.1,210,12.4,14.6
+116,recolector|exterior|elevada,recolector,exterior,0.104,700116,experto,True,True,,True,True,True,0,5.85,7.55,1.0,43.1,0.1,-0.00578,0.05,-0.24,-0.02,0.0,True,0.09,-0.23,0.05,0.06,0.6,152,9.9,11.7
+117,recolector|exterior|elevada,recolector,exterior,0.104,700117,experto,True,True,,True,True,True,0,5.4,7.1,1.0,41.1,1.4,-0.00592,0.05,-0.19,-0.02,-0.0,True,0.98,-0.14,0.35,-2.93,0.1,143,10.0,11.2
+118,recolector|exterior|elevada,recolector,exterior,0.104,700118,experto,True,True,,True,True,True,0,5.7,7.4,1.0,39.9,1.3,-0.00596,1.5,0.45,-0.37,-0.01,True,2.14,-0.28,0.42,-2.7,0.0,149,9.8,11.6
+119,recolector|exterior|elevada,recolector,exterior,0.104,700119,experto,True,True,,True,True,True,0,5.35,7.05,1.0,43.2,0.1,-0.00577,0.06,-0.21,-0.02,-0.0,True,0.06,-0.21,0.02,-0.04,0.7,142,8.7,11.2

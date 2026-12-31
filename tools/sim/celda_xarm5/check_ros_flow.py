@@ -29,7 +29,7 @@ import experts
 from visuomotor_bringup.xarm5_interface import arm_azimuth, arm_plane_quat
 
 HOME, TILT = np.array([0.1493, 0.0, 0.6689]), -0.7792                 # HOME3 de la muñeca nueva (xarm5_wrist_v2_params.yaml)
-GOAL = None                                                          # pose de la brida para cerrar en el punto de sujeción (experts.make_goal)
+GOALS = None                                                         # pose de la brida para cerrar en el punto de sujeción (experts.make_goal)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--semilla", type=int, default=-1, help="pide ese ambiente antes de empezar (sin esto, el mundo queda como esté)")
@@ -140,22 +140,23 @@ if args.semilla >= 0:                                                # la mesa s
     report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
     if done:
         s = e["sujecion"]                                            # vertical, o perpendicular a la parte que se toma si está parada (mango del rociador)
-        GOAL = experts.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s.get("eje"), mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
-if GOAL is None:                                                     # sin --semilla: la herramienta que está en la mesa, donde esté
+        GOALS = experts.metas(s)
+if GOALS is None:                                                     # sin --semilla: la herramienta que está en la mesa, donde esté
     seen = []
     n.create_subscription(PoseStamped, "/sim/herramienta/sujecion", seen.append, 10)
     spin(1.0)
     if not seen:
         sys.exit("el mundo no publica /sim/herramienta/sujecion: no se mueve nada")
     p, o = seen[-1].pose.position, seen[-1].pose.orientation
-    GOAL = experts.make_goal([p.x, p.y, p.z], math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z)),
-                             axis=[2 * (o.x * o.y - o.w * o.z), 1 - 2 * (o.x * o.x + o.z * o.z), 2 * (o.y * o.z + o.w * o.x)])
+    GOALS = [experts.make_goal([p.x, p.y, p.z], math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z)),
+                               axis=[2 * (o.x * o.y - o.w * o.z), 1 - 2 * (o.x * o.x + o.z * o.z), 2 * (o.y * o.z + o.w * o.x)])] * 2
 good, msg = call("go_home1", 20)
 report("HOME1 bloqueada con el gripper", not good, msg[:80])
 good, msg = call("go_home3")
 report("HOME3", good, msg[:80])
 good, msg = call("arm")
 report("armar", good, msg[:80])
+GOAL = GOALS[0]
 grasp, PITCH, YAW = GOAL[:3], -GOAL[3], GOAL[4]
 hover = grasp + (0.115 if abs(PITCH) < 0.17 else 0.07) * experts.retreat(GOAL)
 state.clear()
@@ -167,8 +168,19 @@ err = math.dist(grasp * 1000, m.pose[:3])
 t = np.array([s[0] for s in state])[::10]
 v = np.linalg.norm(np.diff(np.array([s[1].pose[:3] for s in state])[::10], axis=0), axis=1) / 1000 / np.maximum(np.diff(t), 1e-6)
 report("llega al punto de sujeción", err < 2.0 and m.err == 0, f"error {err:.2f} mm, velocidad máxima {v.max():.3f} m/s")
-spin(3.0, lambda: send(grasp, PITCH, True, YAW))
-g = grip[0]
+close = experts.Cierre(GOAL, GOALS)
+
+
+def closing():
+    q = close.step(grip[0] or 0.0)                                       # quieto, o terminando de bajar mientras cierra (recolector)
+    send(q[:3], -q[3], True, q[4])
+
+
+spin(3.0, closing)
+g, end = grip[0], GOALS[1]
+m = state[-1][1]
+err = math.dist(end[:3] * 1000, m.pose[:3])
+report("termina en el punto de sujeción", err < 2.0 and m.err == 0, f"error {err:.2f} mm; bajó {1000 * np.linalg.norm(end[:3] - grasp):.0f} mm mientras cerraba")
 report("cierra sobre la herramienta", g is not None and -0.0095 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
 spin(1.0, lambda: send(grasp, PITCH, False, YAW))
 travel(grasp, hover, PITCH, PITCH, 2.0, YAW, YAW)                        # deja la herramienta suelta y el brazo arriba

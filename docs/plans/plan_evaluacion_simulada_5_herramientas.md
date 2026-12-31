@@ -21,8 +21,8 @@
 
 - **Celdas del diseño:** 5 herramientas × 2 ambientes (`mesa_real`, `exterior`) × 2 alturas de la mesa (baja y elevada +0,104 m) = 20 celdas.
 - **10 posiciones por celda: 200 intentos por modelo.** Se generan una vez con `evaluar.sh preparar` (semilla 20261230) y se guardan en
-  `experiments/celda_xarm5/evaluacion_sim_v2/posiciones.json` con su sha256. Todas las evaluaciones usan ese archivo (la v1 queda como registro: §9).
-- **El recolector, rodado y boca arriba:** en cada celda aparece por turnos en las tres posiciones naturales de descanso que el robot puede tomar con la cámara alineada a la boca, como
+  `experiments/celda_xarm5/evaluacion_sim_v4/posiciones.json` (sha256 `429deccc92f11692…`). Todas las evaluaciones usan ese archivo (las anteriores quedan como registro: §9).
+- **El recolector, rodado y boca arriba:** en cada celda aparece por turnos en las cinco posiciones naturales de descanso que el robot puede tomar con la cámara alineada a la boca, como
   en las demostraciones (pedido del usuario, 2026-12-31).
 - **Distintas de las de entrenamiento:** el grabador reparte lugar, giro, altura y posición de descanso por bloques (`sorteo.py`) y usa las semillas de ambiente 10000 a 14999;
   el evaluador sortea las posiciones con su propio generador y el ambiente desde la semilla 700000. Misma zona de la mesa (`grabacion_params.yaml`, `zona`) y mismas
@@ -75,7 +75,7 @@ el mismo para todos los modelos y se excluye de todos los pares.
   Holm. Detecta diferencias de unos 10–12 puntos. Las menores se informan con su IC, sin ordenar los modelos por ellas.
 - **Elección de época (S2):** se evalúan las épocas candidatas con las 200 posiciones y se elige la de más éxitos. Si dos difieren en menos de
   lo que detecta McNemar (p ≥ 0,05), se queda la más temprana. Al informar el éxito de la época elegida, se aclara que fue elegida con estas
-  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v2_b`,
+  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v4_b`,
   semilla 20261231), preparado ahora y sin mirar hasta entonces.
 - **Sensibilidad:** logística con efectos de herramienta, ambiente y altura, y sus interacciones con el modelo si hay dos modelos.
 
@@ -105,3 +105,8 @@ el mismo para todos los modelos y se excluye de todos los pares.
 
   Por eso las posiciones pasan a `evaluacion_sim_v2` y `evaluacion_sim_v2_b`: misma semilla y mismos ambientes, pero cambian de lugar 62 y 67 de 200, y se suma la posición de
   descanso del recolector. Todo lo demás del diseño queda igual. En ellas el experto logra 200 de 200 (`evaluaciones/experto_campo_v2/`): ese es el techo de cada informe.
+
+- **2026-12-31, 05:00, también antes de grabar y de evaluar ningún modelo.** Cambió el recolector: el usuario eligió tomarlo en su punto exacto con la garra abierta del todo desde el inicio, y
+  su modelo se rehízo (`refinado_v3`), con cinco posiciones de descanso boca arriba en vez de tres. Las posiciones vigentes son `evaluacion_sim_v4` y `evaluacion_sim_v4_b`: misma semilla y mismos
+  ambientes; solo cambian 38 y 36 de las 40 del recolector. **Techo del experto: 200 de 200** (`experto_campo_v3`: 160 de 160 con las otras cuatro herramientas, cuyas posiciones y modelos no
+  cambiaron; `experto_recolector_v4`: 40 de 40). La v3 usó el modelo viejo del recolector (39 de 40).

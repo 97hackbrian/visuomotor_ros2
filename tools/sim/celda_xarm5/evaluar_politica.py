@@ -89,10 +89,7 @@ def preparar():
                     order = np.random.default_rng([a.semilla, n, 11]).permutation(len(info["apoyos"]))
                     q["apoyo"] = int(order[j % len(order)])
                 s = c.prever(q)
-                g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
-                if s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]:
-                    continue
-                if c.sobra(q) >= P["margen_mesa_m"] and c.bridge.reachable(g):
+                if c.sobra(q) >= P["margen_mesa_m"] and all(c.bridge.reachable(g) and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) for g in E.metas(s)):
                     break
             else:
                 raise RuntimeError(f"{tool} {esc} {elev}: 200 posiciones seguidas fuera del alcance o de la mesa")
@@ -136,14 +133,16 @@ class Experto:
 
     def accion(self, _imagen, _estado, ctx):
         if self.fase == "aprox":
-            self.cmd, listo = self.e.step(self.cmd, c.meta(self.cmd[4]), c.sujecion()[0])
+            self.cmd, listo = self.e.step(self.cmd, c.metas(self.cmd[4])[0], c.sujecion()[0])
             if listo:
                 self.fase, self.t = "antes", 0.0
         else:
             self.t += 1.0 / FPS
             if self.fase == "antes" and self.t >= P["antes_de_cerrar_s"]:
-                self.fase, self.t = "cierre", 0.0
+                self.fase, self.t, self.cierre = "cierre", 0.0, E.Cierre(self.cmd, c.metas(self.cmd[4]))
         cerrar = self.fase == "cierre"
+        if cerrar:
+            self.cmd = self.cierre.step(c.apertura())
         done = cerrar and self.t >= P["cierre_s"] + 0.3                       # build_sim_dataset.py: done cuando la apertura ya no cambia
         return np.r_[self.cmd[:3] - HOME[:3], c.quat_of(self.cmd), -0.01 if cerrar else 0.0, 1.0 if done else 0.0]
 
@@ -203,7 +202,7 @@ def intento(item, pol, salida):
             cerrar = binar.update(float(accion[7]))
             if cerrar and t_close is None:
                 t_close = c.sim_time() - t0
-                cierre = error_cierre(c.brida(), c.meta(c.brida()[4]))
+                cierre = error_cierre(c.brida(), c.metas(c.brida()[4])[0])
             done_max = max(done_max, float(accion[8]))
             racha = racha + 1 if accion[8] >= thr else 0
             if racha >= pac:
@@ -226,7 +225,7 @@ def intento(item, pol, salida):
     r.update(valido=True, pasos_politica=n_pasos, cerro=t_close is not None, t_cierre_s=None if t_close is None else round(t_close, 2),
              paro_solo=t_stop is not None, t_termino_s=None if t_stop is None else round(t_stop, 2), done_max=round(done_max, 3), error_caja=err,
              empuje_mm=round(1000 * float(np.linalg.norm(p - p0)), 1), apertura_final=round(c.apertura(), 5), **{k + "_al_cerrar": v for k, v in (cierre or {}).items()},
-             **{k + "_final": v for k, v in error_cierre(f, c.meta(f[4])).items()})
+             **{k + "_final": v for k, v in error_cierre(f, c.metas(f[4])[1]).items()})
     subio = 0.0
     if not err:                                                            # la prueba de record_demos.py, con el gripper como lo dejó la política
         t, z0, base = P["prueba_de_agarre"], c.sujecion()[0][2], c.brida()

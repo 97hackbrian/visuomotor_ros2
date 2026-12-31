@@ -133,6 +133,7 @@ La regla literal del repo ("nunca sobrescribir ni borrar un dataset; cada correc
   - El ancla de inicio en el marco del robot sigue saliendo de los ArUco y el IMU: DROID solo da el movimiento relativo de la cámara.
 - **Funcional** (intocable): para entrenar, `tools/xarm5/freeze_training_set.sh` copia el oficial con fecha (`demonstrations_real_v8_xarm5_<AAAA-MM-DD>.zarr`, de solo lectura) y se entrena con esa copia. Así el `training_meta.json` del modelo nombra un dataset que no cambia. Si un entrenamiento usó el nombre fijo y su contenido no está congelado, `make_v8_training_set.sh` se niega a reemplazarlo.
 - **Caché de DROID** (se conserva):
+  - (En el disco WD desde el 2026-12-31: `experiments/dataset_archive/2026-12-31/README.md`.)
   - `datasets/vio_frames/demonstrations_real_v8/` (8,4 GB): cuadros, calibración e IMU exportados de cada bag, que usan DROID, la pose de inicio y el armado (`calib.json`);
   - `experiments/v8_validation/demonstrations_real_v8/droid/`: trayectorias TUM y registros.
 - **Trazabilidad:** cada episodio de entrenamiento guarda `raw_dataset`, `raw_episode` (su clave en el crudo) y `raw_bag`.

@@ -135,10 +135,16 @@ def grasp():
     return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w), np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)])
 
 
-def meta(yaw):
-    """Pose de cierre del experto con la herramienta donde está ahora."""
+def metas(yaw):
+    """Poses del experto con la herramienta donde está ahora: donde empieza a cerrar y donde termina."""
     p, close, o, axis = grasp()
-    return E.make_goal(p, close, yaw, axis, AMB.ep.sujecion["mesa_m"], E.mira_de(o) if AMB.ep.sujecion["mira"] else None, AMB.ep.sujecion["brida_m"])
+    s = AMB.ep.sujecion
+    return E.metas({**s, "xyz_m": p, "cierre_deg": math.degrees(close), "eje": axis, "mira": s["mira"] and E.mira_de(o)}, yaw)
+
+
+def opening():
+    """Apertura medida del gripper en la escala de la política: 0 abierto, -0,01 cerrado."""
+    return -0.01 * float(S["q"][grip]) / bridge.closed
 
 
 def order(q, close):
@@ -206,8 +212,7 @@ def pick(i, attempt=0):
             q["apoyo"] = roll
         ep = G["_episodio"](q["semilla"], q["escenario"], q["nivel"], herramienta=q["herramienta"], xy=q["xy"], giro=q["giro"], elevacion=q["elevacion"], apoyo=q.get("apoyo"))
         s = G["_prever_sujecion"](ep)
-        g = E.make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), axis=s["eje"], mesa=s["mesa_m"], mira=s["mira"], brida=s["brida_m"])
-        if G["_sobra_en_la_mesa"](ep) >= P["margen_mesa_m"] and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) and bridge.reachable(g):
+        if G["_sobra_en_la_mesa"](ep) >= P["margen_mesa_m"] and all(bridge.reachable(g) and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]) for g in E.metas(s)):
             return q, k
         u = np.r_[rng.uniform(size=4), u[4]]                              # cómo está rodada no cambia: si no, las posiciones fáciles saldrían más
     raise RuntimeError(f"demostración {i}: 40 posiciones seguidas fuera del alcance")
@@ -247,18 +252,19 @@ def demo(i, attempt):
         order(cmd, False)
     t0, done = sim_time(), False
     while not done and sim_time() - t0 < P["aproximacion_max_s"] and not BOX.err:
-        cmd, done = expert.step(cmd, meta(cmd[4]), grasp()[0])
+        cmd, done = expert.step(cmd, metas(cmd[4])[0], grasp()[0])
         order(cmd, False)
     r.update(aproximacion_s=round(sim_time() - t0, 2), empuje_mm=round(1000 * float(np.linalg.norm(grasp()[0] - p0)), 2), error_caja=BOX.err)
     if done:
         for _ in range(int(P["antes_de_cerrar_s"] * FPS)):
             order(cmd, False)
-        f, goal = flange(), meta(cmd[4])
+        f, goal = flange(), metas(cmd[4])[0]
         r.update(error_xy_mm=round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), inclinacion_deg=round(math.degrees(goal[3]), 1), error_giro_deg=round((math.degrees(f[4] - goal[4]) + 180) % 360 - 180, 2))
-        t_close = sim_time()
+        t_close, close = sim_time(), E.Cierre(cmd, metas(cmd[4]))
         for _ in range(int((P["cierre_s"] + P["quieto_final_s"]) * FPS)):
+            cmd = close.step(opening())
             order(cmd, True)
-        r.update(t_cierre=t_close, garra=round(-0.01 * float(S["q"][grip]) / bridge.closed, 5))
+        r.update(t_cierre=t_close, garra=round(opening(), 5))
     for _ in range(3):                                                     # la imagen llega uno o dos cuadros después
         frame()
     S["rec"], CAM.grabar = False, None

@@ -1,0 +1,35 @@
+{
+ "mundo_sha256": "496e5627e00b4d1e4d5fbc727e7ed542a26a7300b860a026744c65c507bb3188",
+ "posiciones": "/workspace/isaac_worlds/evaluaciones/experto_recolector_v4.posiciones.json",
+ "posiciones_sha256": "429deccc92f116921ecc6e712372df57cd223669de992b0adcd3bec3e94c3c71",
+ "politica": {
+  "politica": "experto"
+ },
+ "etiqueta": "experto",
+ "parametros_evaluacion": {
+  "escenarios": [
+   "mesa_real",
+   "exterior"
+  ],
+  "elevaciones_m": [
+   0.0,
+   0.104
+  ],
+  "semilla_ambiente_base": 700000,
+  "semilla_politica": 0,
+  "experto": "campo",
+  "quieto_inicio_s": 0.5,
+  "tiempo_max_s": 30.0,
+  "tras_termino_s": 1.0
+ },
+ "auto_stop": {
+  "umbral": 0.6,
+  "paciencia": 5
+ },
+ "gripper": {
+  "umbral": -0.005,
+  "umbral_del_puente": -0.005,
+  "histeresis": 0.004
+ },
+ "creado_utc": "2026-12-31T07:30:02Z"
+}
