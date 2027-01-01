@@ -41,8 +41,9 @@ Los commits quedan locales y vuelven a la portátil por `git bundle`: los push s
 
 ## B. Cuando el usuario lo autorice: grabar
 
-Ensayado el 2026-12-31 con el mundo definitivo y sin guardar nada (`--rehearsal`): 20 recorridos de 20, cuatro por herramienta, con 2 s o más de señal de término. Repetido el 2027-01-01 a 0,10 m/s: 12 de 12, 550 por hora con
-dos simuladores en la portátil.
+Ensayado el 2026-12-31 con el mundo definitivo y sin guardar nada (`--rehearsal`): 20 recorridos de 20, cuatro por herramienta, con 2 s o más de señal de término. Repetido el 2027-01-01 a
+0,10 m/s y con el brazo cuidando sus 15 mm: 60 de 60 al primer intento, 12 por herramienta, 520 por hora con dos simuladores en la portátil. Ahí se vio que la tijera de fruta tarda un poco más en asentarse
+(su bisagra tiene resorte): los 2 s finales se cuentan desde que la garra y el brazo dejan de moverse, y con menos de 40 imágenes así la demostración no se guarda.
 
 - A 0,10 m/s y 0,67 rad/s como máximo (usuario, 2027-01-01: una velocidad prudente para la Jetson; `experiments/celda_xarm5/2027-01-01_speed/`).
 - 500 demostraciones con el experto de campo y los porcentajes de `demo_recipe.yaml`: 100 por herramienta, mitad mesa real y mitad afuera, 30 % con la mesa elevada.

@@ -29,7 +29,7 @@ def sujecion(tool):
     return {"xyz_m": [0.55, 0.05, 0.030], "close_deg": 90.0, "axis": [1.0, 0.0, 0.0], "table_m": E.MESA, "facing": None, "flange_m": None}
 
 
-def grabar(tmp, i, tool):
+def grabar(tmp, i, tool, corto_s=0.0):
     """Lo que hace record_demos.demo(), con el brazo perfecto y la garra a velocidad constante. Deja la carpeta que espera demo_writer.py."""
     caja, k = N.Caja(), 0
     puente = N.Bridge(N.PUENTE, P["limites"], caja)
@@ -64,7 +64,7 @@ def grabar(tmp, i, tool):
     for _ in range(int(P["antes_de_cerrar_s"] * N.FPS)):
         orden(cmd, False)
     t_cierre = k / N.FISICA
-    for _ in range(int((P["cierre_s"] + P["quieto_final_s"]) * N.FPS)):
+    for _ in range(int((P["cierre_s"] + P["quieto_final_s"] - corto_s) * N.FPS)):
         orden(cmd, True)
     d = tmp / f"episode_{i:05d}"
     d.mkdir()
@@ -104,7 +104,7 @@ def test_termino_con_la_garra_cerrada_y_el_brazo_quieto(dataset, tool):
     done, cierra = int(np.argmax(action[:, 8] > 0.5)), int(np.argmax(action[:, 7] < -0.005))
     assert attrs["tool"] == tool and attrs["validation_verdict"] == "OK"
     assert (attrs["scene"], attrs["table"], attrs["lighting"], attrs["aruco_2"], attrs["aruco_2_cover"]) == ("real_table", "low", "normal", "covered", "cloth")
-    assert 0 < cierra < done and np.all(np.diff(action[:, 8]) >= 0) and action[done:, 8].sum() >= 30
+    assert 0 < cierra < done and np.all(np.diff(action[:, 8]) >= 0) and action[done:, 8].sum() >= 40      # 2 s
     assert np.abs(state[done:, 7] - state[-1, 7]).max() < 2.5e-4                           # la garra ya no se mueve
     assert np.linalg.norm(state[cierra:, :3] - state[-1, :3], axis=1).max() < 6e-4         # y el brazo está quieto desde que empezó a cerrar
     assert state[cierra - 1, 7] == pytest.approx(0.0, abs=1e-6)                            # viaja abierta del todo
@@ -116,3 +116,14 @@ def test_la_orden_del_brazo_no_cambia_al_cerrar(dataset, tool):
     _, action, _ = dataset[tool]
     cierra = int(np.argmax(action[:, 7] < -0.005))
     assert np.linalg.norm(action[cierra:, :3] - action[cierra, :3], axis=1).max() < 6e-4
+
+
+def test_un_final_corto_queda_afuera(tmp_path):
+    """Con menos de 2 s de garra cerrada y brazo quieto, la demostración no entra: es la señal de término que aprende el modelo."""
+    crudo, paso = tmp_path / "crudo", tmp_path / "paso"
+    crudo.mkdir()
+    paso.mkdir()
+    rutas = f"{grabar(paso, 0, 'pruning_shears')}\n{grabar(paso, 1, 'pruning_shears', corto_s=0.9)}\n"
+    subprocess.run([sys.executable, str(CELDA / "demo_writer.py"), str(crudo)], input=rutas, capture_output=True, text=True, check=True)
+    r = subprocess.run([sys.executable, str(CELDA / "build_sim_dataset.py"), str(tmp_path / "x.zarr"), str(crudo)], capture_output=True, text=True, cwd=REPO)
+    assert r.stdout.count("EXCLUIDO") == 1 and "done corto" in r.stdout, r.stdout + r.stderr[-1500:]

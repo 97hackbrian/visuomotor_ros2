@@ -81,7 +81,7 @@ def episode(npz, meta):
     bad = []
     if np.abs(dt - 0.05).max() > 1e-6:
         bad.append(f"imágenes no parejas: {dt.min():.4f} a {dt.max():.4f} s")
-    if done.sum() < 30 or not done[-1]:
+    if done.sum() < 20 * meta.get("recorder_params", {}).get("quieto_final_s", 2.0) or not done[-1]:
         bad.append(f"done corto: {int(done.sum())} cuadros")
     if step.max() > 0.15 * 0.05 * 1.35:
         bad.append(f"salto de {1000 * step.max():.1f} mm entre cuadros")

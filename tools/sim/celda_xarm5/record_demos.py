@@ -262,7 +262,9 @@ def demo(d, attempt):
         f, goal = flange(), goal_now(cmd[4])
         r.update(xy_error_mm=round(1000 * float(np.linalg.norm(f[:2] - goal[:2])), 2), tilt_deg=round(math.degrees(goal[3]), 1), yaw_error_deg=round((math.degrees(f[4] - goal[4]) + 180) % 360 - 180, 2))
         t_close, moved = sim_time(), 0.0
-        for _ in range(int((P["cierre_s"] + P["quieto_final_s"]) * FPS)):
+        for k in range(int((P["cierre_s"] + P["quieto_final_s"] + 1.5) * FPS)):
+            if k >= (P["cierre_s"] + P["quieto_final_s"]) * FPS and ending(t_close, robot)[0] >= P["quieto_final_s"]:
+                break                                                      # the final seconds count from when everything stopped: a hinge with its spring takes a little longer
             order(cmd, True)                                               # always the same order: the arm does not move while the gripper closes
             moved = max(moved, 1000 * float(np.linalg.norm(flange()[:3] - f[:3])))
         r.update(t_close=t_close, gripper=round(-0.01 * float(S["q"][grip]) / bridge.closed, 5), arm_while_closing_mm=round(moved, 2))
@@ -279,6 +281,9 @@ def demo(d, attempt):
         r["lift_mm"] = round(1000 * float(grasp()[0][2] - z0), 1)
     r.update(self_distance_mm=round(1000 * S["near"][0], 1), self_pair=f"{S['near'][1]} - {S['near'][2]}", made_room=bridge.made_room, slowed=bridge.slowed)
     r["problem"] = "did not arrive" if not done else "not held" if r["lift_mm"] < 1000 * t["minimo_m"] else ""
+    r["still_at_end_s"], r["done_images"] = ending(t_close, data[0], data[3]) if done else (0.0, 0)
+    if not r["problem"] and r["done_images"] < P["quieto_final_s"] * FPS:
+        r["problem"] = f"only {r['done_images']} images with everything still at the end"
     if not r["problem"] and r["arm_while_closing_mm"] > P["brazo_al_cerrar_max_mm"]:
         r["problem"] = f"the arm moved {r['arm_while_closing_mm']} mm while closing"
     if not r["problem"] and S["near"][0] < P["autochoque_min_m"]:
@@ -286,15 +291,16 @@ def demo(d, attempt):
     return r, data
 
 
-def still_time(r, data):
-    """Final seconds with the gripper closed and the arm still: what build_sim_dataset.py will mark as ``done``."""
-    if "t_close" not in r:
-        return 0.0
-    t, g = data[0][:, 0], -0.01 * data[0][:, 6] / bridge.closed
-    xyz = np.array([B.forward(list(q))[:3] for q in data[0][:, 1:6]])
-    ok = (t > r["t_close"] + 0.3) & (np.abs(g - g[-1]) < 2e-4) & (np.linalg.norm(xyz - xyz[-1], axis=1) < 5e-4)
-    first = 0 if ok.all() else len(t) - int(np.argmin(ok[::-1]))
-    return round(float(t[-1] - t[min(first, len(t) - 1)]), 2)
+def ending(t_close, samples, pictures=()):
+    """Final seconds with the gripper closed and the arm still, and how many images fall in them: what build_sim_dataset.py will mark as ``done``."""
+    x = np.array([s for s in samples if s[0] > t_close + 0.3], float)
+    if not len(x):
+        return 0.0, 0
+    t, g = x[:, 0], -0.01 * x[:, 6] / bridge.closed
+    xyz = np.array([B.forward(list(q))[:3] for q in x[:, 1:6]])
+    ok = (np.abs(g - g[-1]) < 2e-4) & (np.linalg.norm(xyz - xyz[-1], axis=1) < 5e-4)
+    since = t[0 if ok.all() else len(t) - int(np.argmin(ok[::-1]))]
+    return round(float(t[-1] - since), 2), sum(bool(since <= p[0] <= t[-1]) for p in pictures)
 
 
 # ----------------------------------------------------------------------------------------------- writing, in another process (demo_writer.py)
@@ -373,15 +379,13 @@ for d in PLAN["demonstrations"][slice(*map(int, a.demos.split(":"))) if a.demos 
         lost = int(np.rint(np.diff([x[0] for x in data[3]]) * FPS - 1).sum())
         r.update(images=len(data[3]), attempt=attempt, wall_s=round(time.monotonic() - w, 2), sim_s=round(sim_time() - s, 2))
         r["problem"] = r["problem"] or (f"{lost} images are missing" if lost else "")
-        if a.rehearsal:
-            r["still_at_end_s"] = still_time(r, data)
-        elif not r["problem"]:
+        if not a.rehearsal and not r["problem"]:
             save(stem, r, data)
         good += not r["problem"]
         if not a.rehearsal:
             with open(out / "attempts.jsonl", "a") as f:                   # the failed ones too: they tell how often the expert fails, and where
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "attempt", "problem", "approach_s", "xy_error_mm", "gripper", "arm_while_closing_mm", "self_distance_mm", "made_room", "lift_mm", "redraws", "images", "wall_s", "still_at_end_s") if k in r}, ensure_ascii=False), flush=True)
+        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "attempt", "problem", "approach_s", "xy_error_mm", "gripper", "arm_while_closing_mm", "self_distance_mm", "made_room", "lift_mm", "redraws", "images", "wall_s", "still_at_end_s", "done_images") if k in r}, ensure_ascii=False), flush=True)
         if not r["problem"]:
             break
 wait_writer(0)

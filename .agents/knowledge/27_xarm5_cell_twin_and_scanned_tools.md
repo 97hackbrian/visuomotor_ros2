@@ -40,7 +40,7 @@ qué se decidió, por qué, y en qué se falló.
 4. **El piso del puente también vale para el experto** (brida a 0,205 m con la mesa baja): con el recolector muy ladeado, la garra se endereza 2–4° y toma 8 mm menos profundo.
 5. **Un sorteo por turnos puede atar factores.** Con Halton y cinco herramientas, cada una veía un quinto de los giros. `pose_draw.py` reparte por bloques.
 6. **Una herramienta que rueda tiene pocas posiciones naturales.** Se encuentran soltándola en la física (`asentar_herramienta.py`) y se usan las que el robot puede alinear.
-7. **`done` = garra que ya no cambia y brazo quieto.**
+7. **`done` = garra que ya no cambia y brazo quieto.** Los 2 s finales se cuentan desde ahí, no desde la orden de cerrar: con la bisagra de la tijera de fruta la garra se asienta 0,13 s después y quedaban 38 imágenes. Con menos de 40, la demostración no se guarda ni entra al dataset.
 8. **El umbral de la garra está en dos lados** (`xarm5_real_params.yaml` y `jetson_policy_params.yaml`) y tiene que ser el mismo: cierra al 50 % y reabre bajo el 10 %.
 
 ## 4. Lo que se aprendió del escaneo (`experiments/escaneo_3d/`)
