@@ -148,3 +148,19 @@ def test_a_light_copy_gives_the_same_dataset(dataset, tmp_path):
     a, b = zarr.open_group(str(dataset["base"] / "sim_xarm5.zarr"), mode="r"), zarr.open_group(str(dst), mode="r")
     for e in ("episode_0", "episode_1"):
         assert sorted(a[e].array_keys()) == sorted(b[e].array_keys()) and all(np.array_equal(a[e][k][:], b[e][k][:]) for k in a[e].array_keys())
+
+
+def test_two_computers_build_the_same(dataset, tmp_path):
+    """--digests on one computer and --same-as on the other: identical passes, and a single changed number does not."""
+    raw, d = str(dataset["base"] / "crudo"), tmp_path / "digests.json"
+    run = lambda *x: subprocess.run([sys.executable, str(CELDA / "build_sim_dataset.py"), *map(str, x)], capture_output=True, text=True, cwd=REPO)
+    dst = tmp_path / "other_xarm5.zarr"
+    r = run(dst, raw, "--digests", d)
+    assert r.returncode == 0 and not dst.exists() and len(json.loads(d.read_text())) == 2, r.stdout + r.stderr[-800:]
+    r = run(dst, raw, "--same-as", d)
+    assert r.returncode == 0 and "2 demostraciones, 0 distintas" in r.stdout, r.stdout + r.stderr[-800:]
+    m = json.loads(d.read_text())
+    m[next(iter(m))]["state"] = "0" * 16
+    d.write_text(json.dumps(m))
+    r = run(tmp_path / "third_xarm5.zarr", raw, "--same-as", d)
+    assert r.returncode != 0 and "1 distintas" in r.stdout and not (tmp_path / "third_xarm5.zarr").exists()

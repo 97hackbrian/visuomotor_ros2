@@ -197,6 +197,8 @@ docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/sim/celda_xar
 
 - **Para validar:** el armado deja al lado `…_val_episodes.json`, una de cada diez demostraciones, con la misma mezcla que el resto; las dos grabaciones de una misma escena van siempre al mismo lado (`validation_split.py`). Se
   entrena con `train.py --val_episodes_file`. `…_episodes.csv` dice qué es cada episodio.
+- **Si el equipo que arma es la PC de escritorio** (procesador inestable): en la portátil, `build_sim_dataset.py <dst> <crudos> --digests huellas.json` calcula la huella de cada demostración sin armar nada; allá,
+  `--same-as huellas.json` exige que salgan iguales. Además, cada episodio se relee del disco después de escribirlo.
 - **Las mismas demostraciones sirven para todo:** con el selector en la visión, solo en las acciones, sin selector o con cinco modelos separados. Cada una lleva qué herramienta se pidió (`tool`, `selector`) y
   cuáles había en la mesa (`others`).
 - **Revisar lo grabado** (`check_catalogs.py`, en el host): vuelve a medir cada demostración desde sus datos, sin fiarse de lo que anotó el grabador: que la imagen y la pose sean del mismo instante (la mesa que ve la

@@ -11,6 +11,8 @@ Agrega depth, cam_pose_base (lo que pide build_geometry_targets.py --from-datase
 Escribe en una carpeta temporal, verifica y recién entonces reemplaza al derivado anterior. No toca los crudos.
 Al lado deja ``<dst>_episodes.csv`` (qué es cada episodio) y ``<dst>_val_episodes.json``: una de cada diez queda para validar, con la misma mezcla que el resto y sin repartir entre los dos lados las dos
 grabaciones de una misma escena (validation_split.py). Se entrena con ``train.py --val_episodes_file``.
+Cada episodio se relee del disco después de escribirlo. Para comprobar además que otro equipo lo armó igual (el procesador de la PC de escritorio es inestable): en un equipo, ``--digests huellas.json``, que no
+arma nada, solo calcula la huella de cada demostración; en el otro, ``--same-as huellas.json``. Da lo mismo partir de los crudos o de su copia liviana.
 """
 import argparse
 import csv
@@ -40,6 +42,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("dst")
 ap.add_argument("raw", nargs="+")
 ap.add_argument("--forward", action="store_true", help="además, un paso de entrenamiento en la GPU")
+ap.add_argument("--digests", type=Path, help="build nothing: write here the digest of each demonstration, to compare with a dataset built on another computer")
+ap.add_argument("--same-as", type=Path, nargs="*", default=[], help="files of --digests from another computer: the demonstrations they name have to be identical")
 ap.add_argument("--jobs", type=int, default=max((os.cpu_count() or 4) // 4, 2), help="how many demonstrations at once")
 a = ap.parse_args()
 # color óptico (x derecha, y abajo, z adelante) en la brida: D435i en el acople de 18 grados
@@ -126,14 +130,20 @@ def tilt_yaw(quat, xyz):
 
 dst = Path(a.dst)
 tmp = dst.with_name(dst.stem + ".tmp.zarr")
-if tmp.exists():
+if tmp.exists() and not a.digests:
     shutil.rmtree(tmp)
-root, report, k, home, q_ref = zarr.open_group(str(tmp), mode="w"), {}, 0, None, None
+root, report, k, home, q_ref = None if a.digests else zarr.open_group(str(tmp), mode="w"), {}, 0, None, None
 # El orden del selector: el de la receta con que se grabó, igual en todos los catálogos. Sin batch.json (ensayos), las herramientas que haya
 orders = {tuple(json.loads((Path(r) / "batch.json").read_text())["recipe"]["tools"]) for r in a.raw if (Path(r) / "batch.json").exists()}
 assert len(orders) <= 1, f"los crudos tienen distintas herramientas: {orders}"
 tools = list(orders.pop()) if orders else sorted({json.loads(f.read_text())["environment"]["tool"] for r in a.raw for f in Path(r).glob("episode_*.json")})
-root.attrs["tools"] = tools
+if root is not None:
+    root.attrs["tools"] = tools
+
+
+def digest(v):
+    v = np.ascontiguousarray(v)
+    return hashlib.sha256(f"{v.dtype.str}{v.shape}".encode() + v.tobytes()).hexdigest()[:16]
 
 
 def convert(js):
@@ -142,11 +152,15 @@ def convert(js):
     npz = js.with_suffix(".npz")
     assert hashlib.sha256(npz.read_bytes()).hexdigest() == meta["npz_sha256"], f"sha256 distinto: {npz}"
     arrays, attrs, info, h, qr, _ = episode(npz, meta, tools)
-    if not info["bad"]:
+    info["digests"] = {name: digest(arrays[name]) for name in ("image", "depth", "state", "action")}
+    if not info["bad"] and not a.digests:
         g = zarr.open_group(str(tmp / f"{js.parent.name}.{js.stem}"), mode="w")
         for name, v in arrays.items():
             g.create_dataset(name, data=v, chunks=(1, *v.shape[1:]) if name in ("image", "state", "action", "depth") else v.shape)
-        g.attrs.update({**attrs, "source_raw": js.parent.name})
+        g.attrs.update({**attrs, "source_raw": js.parent.name, "digests": info["digests"]})
+        back = zarr.open_group(str(tmp / f"{js.parent.name}.{js.stem}"), mode="r")
+        wrong = [name for name, d in info["digests"].items() if digest(back[name][:]) != d]
+        assert not wrong, f"{js}: what was written is not what was computed: {wrong}"
     return info, h, qr
 
 
@@ -159,11 +173,21 @@ with ProcessPoolExecutor(a.jobs, mp_context=multiprocessing.get_context("fork"))
             print("EXCLUIDO", js.parent.name, js.stem, info["bad"], flush=True)
             report[f"{js.parent.name}/{js.stem}"] = info
             continue
-        (tmp / f"{js.parent.name}.{js.stem}").rename(tmp / f"episode_{k}")
+        if not a.digests:
+            (tmp / f"{js.parent.name}.{js.stem}").rename(tmp / f"episode_{k}")
         report[f"episode_{k}"] = {**info, "raw": f"{js.parent.name}/{js.stem}"}
         k += 1
         if k % 200 == 0:
             print(f"   {k} de {len(files)}", flush=True)
+mine = {v.get("raw", n): v["digests"] for n, v in report.items()}
+if a.digests:
+    a.digests.write_text(json.dumps(mine, indent=0))
+    print(f"huellas de {len(mine)} demostraciones en {a.digests}; no se armó nada")
+    sys.exit(0)
+other = {n: d for f in a.same_as for n, d in json.loads(f.read_text()).items()}
+differ = [n for n, d in other.items() if mine.get(n) != d]
+if other:
+    print(f"comparadas con otro equipo: {len(other)} demostraciones, {len(differ)} distintas {differ[:5]}", flush=True)
 root.attrs.update({"xarm5_conversion": {"builder": "build_sim_dataset.py", "converter_version": 1, "relative_coordinates": True, "quaternion_hemisphere": "home", "quaternion_reference_xyzw": q_ref.tolist(),
                                         "orientation_mode": "arm_plane", "home_xyz_m": list(home[:3]), "home_rpy_rad": list(home[3:]), "source_raw": a.raw, "timestamp": time.time(),
                                         "note": "Simulación. HOME3 de la muñeca nueva (gripper y D435i a 18 grados): no mezclar con datos de la muñeca anterior sin revisar la home."}})
@@ -176,7 +200,7 @@ from verify_training_dataset import training_check  # noqa: E402  (la misma prue
 
 tr = training_check(str(tmp), [f"episode_{i}" for i in range(k)], a.forward, 8)
 print("   entrenamiento:", {x: tr[x] for x in ("windows", "action_offset", "batch_shapes", "forward_backward") if x in tr}, flush=True)
-good = k > 0 and (not a.forward or tr["forward_backward"]["finite"])
+good = k > 0 and not differ and (not a.forward or tr["forward_backward"]["finite"])
 if not good:
     sys.exit(f"no pasa la verificación: queda en {tmp}")
 if dst.exists():
