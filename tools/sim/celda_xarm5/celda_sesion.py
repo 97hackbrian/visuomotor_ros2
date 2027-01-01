@@ -193,12 +193,17 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     def info_herramienta(nombre):
         return next(v for k, v in ENV.c["tools"].items() if k.split("/")[-1] == nombre)
 
+    def other_tools():
+        """Las demás herramientas de la mesa: nombre, dónde está ahora su punto de sujeción, a cuántos mm de donde se pidió y cuántos grados se volcó."""
+        L = [(o, np.array(G["_grasp_now"](o)[0])) for o in ENV.ep.others]
+        return [(o.tool.split("/")[-1], p, 1000 * float(np.linalg.norm(p - o.grasp["xyz_m"])), G["_tipped_deg"](o)) for o, p in L]
+
     def apertura():
         """Apertura medida del gripper en la escala de la política: 0 abierto, -0,01 cerrado (demo_writer.py)."""
         return -0.01 * float(S["q"][grip]) / bridge.closed
 
     c.__dict__.update(cuadro=cuadro, esperar_imagen=esperar_imagen, brida=brida, sujecion=sujecion, orden=orden, orden_pose=orden_pose, colocar_brazo=colocar_brazo, pedir_ambiente=pedir_ambiente,
-                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, no_cabe=no_cabe, volcada=lambda: G["_tipped_deg"](ENV.ep), bisagra=lambda: G["_hinge_deg"](ENV.ep),
+                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, no_cabe=no_cabe, other_tools=other_tools, volcada=lambda: G["_tipped_deg"](ENV.ep), bisagra=lambda: G["_hinge_deg"](ENV.ep),
                       estado_ambiente=lambda: G["_state"](ENV.ep, True))
     return c
 

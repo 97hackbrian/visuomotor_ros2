@@ -2,7 +2,10 @@
 
 A demonstration asks for one through ``/sim/environment/command`` (JSON) and reads what was applied in ``/sim/environment/state``:
     {"seed": 12, "scene": "auto|outdoor|real_table|reference", "conditions": {"lighting": "low_sun", "aruco": ["covered", "uncovered"]},
-     "tool": "sickle", "xy": [0.55, 0.0], "yaw": 30.0, "raise_m": 0.104, "rest_pose": 1}
+     "tool": "sickle", "xy": [0.55, 0.0], "yaw": 30.0, "raise_m": 0.104, "rest_pose": 1,
+     "others": [{"tool": "sprayer", "xy": [0.7, 0.2], "yaw": 150.0, "rest_pose": null, "reach": true}]}
+``others``: more tools on the same table (asked for by the user, 2027-01-01). The robot goes to ``tool``; the others stay where they are. ``reach``: the same scene is also recorded going to that one, so
+what hangs or flies leaves both ways free. Whichever of the two is ``tool``, the scene is the same one, to the last leaf.
 ``conditions`` says which option of each group applies (demo_recipe.yaml has the groups); whatever is missing is drawn from the seed with the percentages of the recipe the world carries. The
 seed decides everything else: the tone of the cloth, when a cloud passes, where each leaf falls. The same request always gives the same environment, and nothing here changes the robot's state.
 Do not edit it inside the world: build_cell.py writes it (tools/sim/celda_xarm5/environment_node.py).
@@ -100,7 +103,7 @@ def _conditions(scene, u, asked):
     if scene == "reference":
         return {}
     r, asked = _ENV.p["recipe"], dict(asked or {})
-    groups = {"lighting": r["lighting"][scene], "aruco": r["aruco"], "aruco_cover": r["aruco_cover"][scene]}
+    groups = {"lighting": r["lighting"][scene], "aruco": r["aruco"][scene], "aruco_cover": r["aruco_cover"][scene]}
     if scene == "outdoor":
         groups |= {k: r[k] for k in ("leaves_on_tool", "wind", "dust", "branch", "passerby")}
     if extra := set(asked) - set(groups):
@@ -166,12 +169,17 @@ def _plan_light(e):
         t += a + b + z + _between(n["every_s"], rng.random())
 
 
-def _episode(seed, scene="auto", conditions=None, tool=None, xy=None, yaw=None, raise_m=0.0, rest_pose=None):
+def _path(tool):
+    path = next((r for r in _ENV.c["tools"] if r.split("/")[-1] == tool), None)
+    if path is None:
+        raise ValueError(f"there is no tool {tool}: {', '.join(r.split('/')[-1] for r in _ENV.c['tools'])}")
+    return path
+
+
+def _episode(seed, scene="auto", conditions=None, tool=None, xy=None, yaw=None, raise_m=0.0, rest_pose=None, others=None):
     """Everything about one demonstration except the covers and the leaves (``_plan_covers``, slower). It does not touch the scene."""
     p, c, u, tools = _ENV.p, _ENV.c, _draw(seed), _ENV.c["tools"]
-    path = next((r for r in tools if r.split("/")[-1] == tool), None) if tool else next(iter(tools), None)
-    if tool and path is None:
-        raise ValueError(f"there is no tool {tool}: {', '.join(r.split('/')[-1] for r in tools)}")
+    path = _path(tool) if tool else next(iter(tools), None)
     if scene == "auto":
         scene = _pick(p["recipe"]["scene"], u["scene"])
     if scene not in ("real_table", "outdoor", "reference"):
@@ -198,7 +206,26 @@ def _episode(seed, scene="auto", conditions=None, tool=None, xy=None, yaw=None, 
     e.target = 1.0 if e.ref else _between(p["real_table"]["exposure_target"] if e.real else p["camera"]["target"], u["target"])
     _plan_light(e)
     e.grasp = _predict_grasp(e)
+    e.others = [_other(e, **o) for o in others or []]
+    if len({t.tool for t in _on_table(e)}) <= len(e.others):
+        raise ValueError("there is only one of each tool")
     return e
+
+
+def _other(e, tool, xy, yaw, rest_pose=None, reach=False):
+    """Another tool on the table of ``e``, with what the functions below need from it."""
+    path = _path(tool)
+    if (rest_pose is None) != (not _ENV.c["tools"][path].get("rest_poses")):
+        raise ValueError(f"{tool}: say in which of its rest poses it is, if it has any")
+    o = types.SimpleNamespace(tool=path, pose_xy=[float(v) for v in xy], pose_yaw=float(yaw), rest_pose=rest_pose, b=_at_rest(_ENV.c["tools"][path], rest_pose), reach=bool(reach),
+                              table=e.table, table_yaw=e.table_yaw, raise_m=e.raise_m)
+    o.grasp = _predict_grasp(o)
+    return o
+
+
+def _on_table(e):
+    """Every tool on the table, always in the same order: whichever one the robot goes to, everything around comes out the same."""
+    return sorted([e, *e.others], key=lambda t: t.tool) if e.others else [e]
 
 
 def _carry(e):
@@ -245,19 +272,28 @@ def _plan_covers(e):
     """Where the paper, cloth or leaves over each ArUco go, and the loose leaves, on the table and on the tool. Nothing passes through anything, and nothing stays where the gripper closes (user,
     2026-12-31). ``e.misses``: what was asked for and does not fit with the tool in that pose; the recorder and the evaluator then draw another pose, and the percentages of the recipe hold."""
     p, c, r = _ENV.p, _ENV.c, np.random.default_rng([e.seed, 79])
-    q, carry, table, alone, body, arm = p["leaves"], _carry(e), HeightMap(), HeightMap(), None, None                  # ``alone``: only the tool
-    grip = swept = lambda X: np.zeros(len(X), bool)
-    if e.tool:
-        at = carry(e.pose_xy), math.radians(e.pose_yaw + e.table_yaw)
-        body = place(roof_points(e.b["roof"]), *at)
+    q, carry, table, alone, arm = p["leaves"], _carry(e), HeightMap(), HeightMap(), None                               # ``alone``: only the tools
+    T, grips, swept_by, where, mine = _on_table(e) if e.tool else [], [], [], [], alone                              # ``mine``: only the one the robot goes to
+    for t in T:
+        at = carry(t.pose_xy), math.radians(t.pose_yaw + t.table_yaw)
+        body = place(roof_points(t.b["roof"]), *at)
         table.paint(body)
         alone.paint(body)
-        g, a, z = np.array(e.grasp["xyz_m"][:2]), math.radians(e.grasp["close_deg"]), q["gripper_m"]
-        axes = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])                                   # across the open gripper, and along the part it holds
-        grip = lambda X: (np.abs(matmul(X[:, :2] - g, axes)) < z).all(1)  # noqa: E731
-        if e.b.get("hinge"):                          # shears sweep whatever lies between their handles when they close
-            swept, arm = lambda X: inside_hull(X, body), HeightMap()  # noqa: E731
-            arm.paint(place(roof_points(e.b["roof_arm"]), *at))
+        where.append((body, roof_hides(t.b["roof"]), at))
+        a = math.radians(t.grasp["close_deg"])
+        grips.append((np.array(t.grasp["xyz_m"][:2]), np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])))      # across the open gripper, and along the part it holds
+        if t.b.get("hinge"):                          # shears sweep whatever lies between their handles when they close
+            swept_by.append(body)
+        if t is e and len(T) > 1:
+            mine = HeightMap()
+            mine.paint(body)
+        if t is e and t.b.get("hinge"):
+            arm = HeightMap()
+            arm.paint(place(roof_points(t.b["roof_arm"]), *at))
+    body, owner = (np.concatenate([w[0] for w in where]), np.repeat(np.arange(len(where)), [len(w[0]) for w in where])) if where else (None, None)
+    grip = lambda X: sum(((np.abs(matmul(X[:, :2] - g, axes)) < q["gripper_m"]).all(1) for g, axes in grips), np.zeros(len(X), bool))  # noqa: E731
+    swept = lambda X: sum((inside_hull(X, w) for w in swept_by), np.zeros(len(X), bool))  # noqa: E731
+    over_tools = lambda X: max(under(X, hides, *at) for _, hides, at in where)  # noqa: E731
     (x0, x1), (y0, y1) = q["zone_m"]
     zone = np.array([carry(v) for v in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
     free = lambda X: inside_hull(X, zone).all() and not grip(X).any()  # noqa: E731
@@ -289,7 +325,7 @@ def _plan_covers(e):
                     break
         e.covers.append(cover)
         e.hidden.append(round(under(M, hides, *cover[1:]), 3) if cover else 0.0)
-        e.hidden_by_tool.append(round(under(M, roof_hides(e.b["roof"]), *at), 3) if e.tool else 0.0)
+        e.hidden_by_tool.append(round(over_tools(M), 3) if T else 0.0)
         if kind and not cover:
             e.misses.append(f"aruco_{i + 1} {state} with {kind}")
         if state != "covered":
@@ -300,24 +336,25 @@ def _plan_covers(e):
     n, total = c["loose_leaves"], wanted + (int(r.integers(q["on_table"][0], q["on_table"][1] + 1)) if e.outdoor else 0)
     kinds, length = r.integers(0, len(c["leaf_shapes"]), n), r.uniform(0.045, 0.075, n)
     pos, rot, scale, e.on_tool, e.on_table = np.zeros((n, 3)), np.tile([0.0, 0.0, 0.0, 1.0], (n, 1)), np.full(n, 1e-4), 0, 0
-    e.mounted, hidden = np.full(n, -1), np.zeros(len(body) if e.tool else 0, bool)                                    # ``mounted``: the part of the tool each one lies on; -1, none
+    e.mounted, hidden = np.full(n, -1), np.zeros(len(body) if T else 0, bool)                                         # ``mounted``: the part of the tool each one lies on; -1, none
     for i in range(min(n, total)):
         L, on = leaf_shape(**c["leaf_shapes"][kinds[i]])[0] * length[i], i < wanted
         for _ in range(80):
             spot = body[r.integers(len(body)), :2] + r.normal(0, 0.012, 2) if on else carry([r.uniform(x0, x1), r.uniform(y0, y1)])
             o = drop(table, L, spot, r.uniform(0, 2 * math.pi), r.random() < 0.3)
             # How much of the leaf is over the tool: a good part, or nothing. The maps are one cell larger on every side; what has to lie ON it is measured without that margin, or it may lie next to it
-            over = 0.0 if o is None else under(o[2][:, :2], roof_hides(e.b["roof"]), *at) if on else float((alone.height(o[2]) > 0).mean())
+            over = 0.0 if o is None else over_tools(o[2][:, :2]) if on else float((alone.height(o[2]) > 0).mean())
             if o is None or o[3] > q["tilt_max_deg"] or not free(o[2]) or (over < 0.15 if on else over > 0) or (not on and swept(o[2]).any()) or any(inside_hull(o[2], S).any() for S in bare):
                 continue
-            if on:                                    # the tool has to remain in view
+            if on:                                    # every tool has to remain in view
                 leaf = HeightMap()
                 leaf.paint(o[2])
                 now = hidden | (leaf.height(body) > 0)
-                if now.mean() > q["covers_max"]:
+                if any(now[owner == k].mean() > q["covers_max"] for k in range(len(T))):
                     continue
-                hidden = now
-                e.on_tool, e.mounted[i] = e.on_tool + 1, int(arm is not None and 2 * (arm.height(o[2]) > 0).sum() > (alone.height(o[2]) > 0).sum())
+                hidden, e.on_tool = now, e.on_tool + 1
+                part = (mine.height(o[2]) > 0).sum()  # on another tool, which nobody moves, the leaf stays where it is
+                e.mounted[i] = -1 if not part else int(arm is not None and 2 * (arm.height(o[2]) > 0).sum() > part)
             else:
                 e.on_table += 1
             table.paint(o[2])
@@ -329,7 +366,8 @@ def _plan_covers(e):
     _plan_air(e, alone)
     # What was laid and where, to 0.1 mm: if two computers, or two runs, give the same one for the same demonstration, they saw the same scene
     laid = [[k, *(np.round([*v, a], 4) + 0.0).tolist()] for k, v, a in filter(None, e.covers)] + (np.c_[pos, rot, scale][scale > 1e-3].round(4) + 0.0).tolist()
-    laid += [(np.round([*e.branch_pos, e.branch_turn], 4) + 0.0).tolist()] if e.branch else []
+    laid += [(np.round([*e.branch_pos, e.branch_turn], 4) + 0.0).tolist()] if e.branch and e.branch_pos is not None else []
+    laid += [[t.tool.split("/")[-1], *t.pose_xy, t.pose_yaw, t.rest_pose] for t in T] if e.others else []
     e.scene_sha = hashlib.sha256(json.dumps(laid).encode()).hexdigest()[:12]
 
 
@@ -337,17 +375,24 @@ def _plan_air(e, tool):
     """What hangs or flies over the table, away from the way of the robot (2027-01-01: the arm went through the branch in 4 of 10 demonstrations that had one). The gripper comes from the base and the camera
     goes 11 cm from its axis: the branch hangs on the other side of the robot's plane from the tool, and the leaf that flies past goes beyond the tool. ``tool``: its height map."""
     b, r = _ENV.p["branch"], np.random.default_rng([e.seed, 81])
-    g = np.array(e.grasp["xyz_m"][:2]) if e.grasp else np.array(_ENV.c["table_center"])
+    near = [np.array(t.grasp["xyz_m"][:2]) for t in _on_table(e) if t is e or t.reach] if e.grasp else [np.array(_ENV.c["table_center"])]      # where the gripper goes, in this demonstration or its twin
     blows = np.array([math.cos(e.wind_az), math.sin(e.wind_az)])
     across = np.array([-blows[1], blows[0]])
-    e.flight = g + b["clear_of_grasp_m"] * 1.2 * across * (1 if across[0] * g[0] + across[1] * g[1] >= 0 else -1)
+    if len(near) == 1:
+        g = near[0]
+        e.flight = g + b["clear_of_grasp_m"] * 1.2 * across * (1 if across[0] * g[0] + across[1] * g[1] >= 0 else -1)
+    else:                                             # beyond the farthest of them, across the wind
+        aside, along = ([v[0] * g[0] + v[1] * g[1] for g in near] for v in (across, blows))
+        way = 1 if sum(aside) >= 0 else -1
+        e.flight = blows * sum(along) / len(along) + across * way * (max(way * v for v in aside) + b["clear_of_grasp_m"] * 1.2)
+    sides = {math.copysign(1, g[1]) for g in near if abs(g[1]) >= 1e-3}
     e.branch_pos, e.branch_turn = None, 0.0
-    for _ in range(400 if e.branch else 0):
-        side = (1 if r.random() < 0.5 else -1) if abs(g[1]) < 1e-3 else -math.copysign(1, g[1])
+    for _ in range(400 if e.branch and len(sides) < 2 else 0):                                                        # with the gripper going to both sides there is no place for it
+        side = -next(iter(sides)) if sides else 1 if r.random() < 0.5 else -1
         at, turn = np.array([r.uniform(*b["x_m"]), side * r.uniform(*b["y_m"]), r.uniform(*b["over_table_m"])]), r.uniform(0, 2 * math.pi)
         L = place(np.array(_ENV.c["branch_leaves"]), at[:2], turn) + [0, 0, at[2]]                               # the centre of each of its leaves, over the table
         rim = np.concatenate([L + [b["leaf_m"] * math.cos(k), b["leaf_m"] * math.sin(k), 0.0] for k in np.arange(0, 6.2, 0.785)])
-        if np.hypot(L[:, 0] - g[0], L[:, 1] - g[1]).min() > b["clear_of_grasp_m"] and (tool.height(rim) < rim[:, 2] - b["leaf_m"]).all():
+        if all(np.hypot(L[:, 0] - g[0], L[:, 1] - g[1]).min() > b["clear_of_grasp_m"] for g in near) and (tool.height(rim) < rim[:, 2] - b["leaf_m"]).all():
             e.branch_pos, e.branch_turn = at + [0, 0, _ENV.c["table_z"] + e.raise_m], turn
             return
     if e.branch:
@@ -402,15 +447,17 @@ def _objects(e):
         _set(path, "xformOp:rotateZ", float(e.table_yaw))
     if not e.ref or _ENV.ep is not None:              # when the world opens the tool is already in its place
         _bodies()
+        here = {t.tool: t for t in _on_table(e)}
         for path, b in c["tools"].items():
-            if path == e.tool:
-                (x, y, z), yaw = _rest(e)
-                _move_tool(path, [x, y, z + 0.002], yaw, e.b["rest_quat"])
+            t = here.get(path)
+            if t:
+                (x, y, z), yaw = _rest(t)
+                _move_tool(path, [x, y, z + 0.002], yaw, t.b["rest_quat"])
             else:
                 _move_tool(path, b["waiting"], 0.0)
-            _show(path, path == e.tool)
-            if b.get("straps") and path == e.tool:
-                up = Gf.Rotation(Gf.Quatd(*map(float, e.b["rest_quat"])).GetInverse()).TransformDir(Gf.Vec3d(0, 0, 1))[2] > 0
+            _show(path, bool(t))
+            if b.get("straps") and t:
+                up = Gf.Rotation(Gf.Quatd(*map(float, t.b["rest_quat"])).GetInverse()).TransformDir(Gf.Vec3d(0, 0, 1))[2] > 0
                 for k, yes in zip(b["straps"], (up, not up)):
                     _show(k, yes)
     # Tablecloth: relief, tone and dirt
@@ -635,7 +682,8 @@ def _state(e, ready):
             "aruco_hidden": e.hidden, "aruco_hidden_by_tool": e.hidden_by_tool, "leaves": {"on_tool": e.on_tool, "on_table": e.on_table}, "sky": e.sky,
             "sun": None if e.sun_dir is None else {"elevation_deg": round(e.elevation, 1), "azimuth_deg": round(math.degrees(math.atan2(e.sun_dir[1], e.sun_dir[0])) % 360, 1), "sun_sky_ratio": round(e.sun_ratio, 2)},
             "clouds_s": [round(q[0], 1) for q in e.clouds if q[0] < 30], "passerby_s": round(e.passerby[3], 1) if e.passerby else None, "wind": round(e.wind, 2), "haze": round(e.haze, 3), "specks": e.specks,
-            "tablecloth": e.tablecloth, "draw": {k: round(v, 4) for k, v in e.u.items()}}
+            "tablecloth": e.tablecloth, "draw": {k: round(v, 4) for k, v in e.u.items()},
+            "others": [{"tool": t.tool.split("/")[-1], "xy": t.pose_xy, "yaw": t.pose_yaw, "rest_pose": t.rest_pose, "reach": t.reach, "grasp": t.grasp} for t in e.others]}
 
 
 def _publish(e, ready):
@@ -688,12 +736,13 @@ def compute(db):
     _ENV.t += db.inputs.dt
     with _session():
         _continuous(e, _ENV.t)
-        if e.tool and _ENV.frame > 1 and (e.b.get("hinge") or (e.mounted >= 0).any()):
+        hinged = [t for t in _on_table(e) if t.b.get("hinge")] if e.tool else []
+        if e.tool and _ENV.frame > 1 and (hinged or (e.mounted >= 0).any()):
             try:
                 if (e.mounted >= 0).any():
                     _carry_leaves(e)
-                if e.b.get("hinge"):
-                    _spring(e)
+                for t in hinged:
+                    _spring(t)
             except Exception as x:  # noqa: BLE001 - in the first frames the physics gives no poses yet
                 if _ENV.frame == int(db.inputs.ready_frames):
                     print("[environment] the spring or the leaves do not move:", x, flush=True)

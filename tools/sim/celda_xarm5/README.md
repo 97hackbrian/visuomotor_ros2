@@ -40,12 +40,13 @@ ros2 topic pub --once /sim/environment/command std_msgs/msg/String '{data: "{\"s
 | `scene` | `auto` (según la receta: 50 % y 50 %), `real_table`, `outdoor` o `reference` |
 | `conditions` | Opcional: qué opción de cada grupo (tabla de abajo). Lo que falte lo sortea la semilla con los porcentajes de la receta |
 | `tool`, `xy`, `yaw`, `rest_pose` | Opcionales: cuál se usa, dónde (link_base, grados), antes de correr la mesa, y sobre qué cara o posición natural. Las demás esperan escondidas |
+| `others` | Opcional: más herramientas en la misma mesa, cada una con `tool`, `xy`, `yaw`, `rest_pose` y `reach`. El robot va a `tool`; las otras se quedan donde están. Con `reach: true`, la misma escena se graba también yendo a esa: la escena sale igual vista desde cualquiera de las dos, hasta la última hoja |
 | `raise_m` | Opcional: metros que sube la mesa. `0.104` es la elevada de v9; sin este campo, la baja (44,5 cm del suelo) |
 
 - **`real_table`**: la mesa del laboratorio como la ve la D435i real. Mantel sacado de las fotos, posición y giro medidos con el brazo, y los
   defectos de color de la cámara. La mesa se mueve ~1 cm, como en la realidad. El suelo es el verde del mundo anterior (pedido del usuario).
 - **`outdoor`**: otros cielos y soles, sombras de hojas, viento, polvo y la mesa corrida hasta 7 cm.
-- Los ArUco se tapan en los dos, a medias o del todo, con papel, con un trapo o, afuera, con hojas.
+- Los ArUco se pueden tapar en los dos, a medias o del todo, con papel, con un trapo o, afuera, con hojas. En las demostraciones, la mesa real va limpia (usuario, 2027-01-01).
 
 Todo está en un solo archivo, `celda_xarm5.usda`: las escenas son del nodo `/World/Control/environment`, no mundos distintos.
 
@@ -54,36 +55,48 @@ Todo está en un solo archivo, `celda_xarm5.usda`: las escenas son del nodo `/Wo
 Lo aplicado se lee en `/sim/environment/state`: las condiciones, cuánto quedó tapado de cada ArUco, el corrimiento de la mesa y `grasp` (punto en link_base, dirección de cierre y ancho de la
 herramienta elegida). `/sim/tool/grasp` publica dónde está ese punto **ahora**, medido en la física: es a donde debe ir el experto. Prueba: `check_environment.py`.
 
-## La receta: qué porcentaje de cada cosa
+## Los catálogos: qué se graba y qué porcentaje de cada cosa
 
-`demo_recipe.yaml` dice cuántas demostraciones tocan de cada opción, en porcentajes (pedido del usuario, 2026-12-31). Se edita ese archivo, o una copia. Qué significa cada opción (qué tan alto
-está el sol en `low_sun`, cuánto tapa `partial`) está en `environment_params.yaml`; esos rangos van dentro del mundo, así que después de cambiarlos hay que rehacerlo (si no, el grabador se niega).
-La receta se cambia sin rehacer nada.
+Hay **un catálogo por herramienta, de 400 demostraciones** (usuario, 2027-01-01). Los cinco llevan los mismos porcentajes, los de `demo_recipe.yaml`, y cada uno los cumple por su cuenta. En cada catálogo:
+
+| | Solo su herramienta | Las cinco en la mesa | Total |
+|---|---|---|---|
+| Como la mesa real | 130 | 70 | 200 |
+| Al aire libre | 130 | 70 | 200 |
+| **Total** | **260** | **140** | **400** |
+
+**Con las cinco en la mesa, el robot va a la de su catálogo.** Siempre quedan dos al alcance del brazo, y la misma escena se graba dos veces, para los dos catálogos (`shared`, `twin`): lo único que cambia es
+cuál se pide. Así un modelo no puede prescindir del selector ni aprender a ir a la más cercana, que acertaría el 41 % de las veces. Son 350 escenas, y cada pareja de herramientas aparece 35 veces.
 
 ```bash
-python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500                            # cuántas tocan de cada cosa, sin abrir Isaac ni grabar
-python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500 --csv lote.csv             # el lote entero, una fila por demostración
-python3 tools/sim/celda_xarm5/demo_recipe.py --report datasets/raw_sim/<nombre>     # lo que se grabó de verdad, contra lo pedido
+python3 tools/sim/celda_xarm5/demo_recipe.py --per-tool 400                                   # cuántas tocan de cada cosa en cada catálogo, sin abrir Isaac ni grabar
+tools/sim/celda_xarm5/plan_catalogs.sh demos experiments/celda_xarm5/catalogs_v1              # el plan: qué le toca a cada una y dónde va cada herramienta. Una vez; lo siguen los dos equipos
+tools/sim/celda_xarm5/demo_catalog.sh experiments/celda_xarm5/catalogs_v1 <carpeta>           # en papel: cada caso con su imagen, y cada catálogo (PDF y CSV)
+python3 tools/sim/celda_xarm5/demo_recipe.py --report datasets/raw_sim/catalogs_v1_sickle     # lo que se grabó de verdad, contra lo pedido
 ```
 
 | Grupo | Opciones | Con la receta actual |
 |---|---|---|
-| `tool` | las cinco | 20 % cada una |
+| `tools_on_table` | `one`, `all` | 65 y 35 %, en cada escena |
 | `table` | `low`, `raised` | 70 y 30 % |
 | `scene` | `real_table`, `outdoor` | 50 y 50 % |
-| `aruco` (cada uno de los dos) | `uncovered`, `partial` (30 a 70 % del marcador), `covered` (entero, con su borde) | 60, 30 y 10 % |
-| `aruco_cover` | `paper`, `cloth`, `leaves` (solo afuera) | adentro 40 y 60 %; afuera 30, 45 y 25 % |
+| `aruco` (cada uno de los dos) | `uncovered`, `partial` (30 a 70 % del marcador), `covered` (entero, con su borde) | adentro, siempre a la vista; afuera 60, 30 y 10 % |
+| `aruco_cover`, afuera | `paper`, `cloth`, `leaves` | 30, 45 y 25 % |
 | `lighting`, adentro | `normal`, `dim`, `bright` | 100, 0 y 0 % |
 | `lighting`, afuera | `full_sun`, `sun_and_clouds`, `leaf_shadow`, `low_sun`, `overcast` | 30, 15, 25, 15 y 15 % |
-| `leaves_on_tool`, afuera | `none`, `one`, `several` (2 a 5) | 40, 30 y 30 % |
+| `leaves_on_tool`, afuera | `none`, `one`, `several` (2 a 5); con las cinco en la mesa caen sobre cualquiera | 40, 30 y 30 % |
 | `wind`, `dust`, `branch`, `passerby`, afuera | | 30/40/30, 50/50, 70/30 y 75/25 % |
 
-- **Exactos, no en promedio:** el 10 % de 500 son 50. Los de afuera son porcentajes de las demostraciones de afuera: `full_sun` son 75 de 250, el 15 % del total.
-- **Parejos:** cada herramienta recibe la misma proporción de cada cosa, y también cada mitad del lote.
-- **Repetible:** la misma receta, la misma semilla y la misma cantidad dan siempre el mismo lote, y cada demostración la misma escena en cualquier equipo. `scene_sha` (en cada demostración y en cada intento
+- **Exactos, no en promedio:** el 30 % de 400 son 120. Los de afuera son porcentajes de las demostraciones de afuera: `full_sun` son 60 de 200, el 15 % del catálogo.
+- **Parejos a lo largo del catálogo**, por si se corta o se reparte entre dos equipos.
+- **Repetible:** la misma receta, la misma semilla y la misma cantidad dan siempre el mismo plan, y cada demostración la misma escena en cualquier equipo. `scene_sha` (en cada demostración y en cada intento
   de evaluación) resume qué quedó puesto y dónde: si dos equipos dan el mismo, vieron la misma escena.
-- **Si lo que tapa no cabe** con la herramienta en ese lugar, se vuelve a sortear el lugar de la herramienta. El porcentaje no cambia.
-- `aruco` habla de lo que se pone encima. En una de cada cinco posiciones la propia herramienta cae sobre parte de un ArUco: eso queda anotado aparte (`aruco_hidden_by_tool`).
+- **Si algo no cabe** (un papel, la rama, otra herramienta), se vuelven a sortear los lugares. El porcentaje no cambia.
+- **Reglas del lugar con las cinco** (`several_tools`, en `grabacion_params.yaml`): 3 cm entre herramientas, 2 cm libres para la garra y la cámara en toda la bajada, las dos al alcance enteras a la vista desde
+  HOME3, y las otras también (con la mesa elevada, al menos la mitad: la cámara queda más cerca).
+- `aruco` habla de lo que se pone encima. A veces la propia herramienta cae sobre parte de un ArUco: eso queda anotado aparte (`aruco_hidden_by_tool`).
+- **Cambiar los porcentajes:** editar `demo_recipe.yaml` (o una copia, con `--recipe`) y hacer otro plan. Qué significa cada opción (qué tan alto está el sol en `low_sun`, cuánto tapa `partial`) está en
+  `environment_params.yaml`; esos rangos van dentro del mundo, así que después de cambiarlos hay que rehacerlo (si no, el grabador se niega).
 
 **Cuánto se parece `real_table` a las fotos** (302 fotos reales; `real/compare_real.py`; detalle en
 `experiments/celda_xarm5/2026-12-30_mesa_real/README.md`):
@@ -133,34 +146,54 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo
 **Para ver cómo la toma:** `fotos_agarre.py` cierra la garra sobre cada herramienta y saca fotos desde afuera y con la cámara de la muñeca (`--apoyos`: una por cada posición
 de la que rueda). Las de afuera muestran el acople del usuario: no subirlas a git. Sin simulador, `tools/scan/refine/ver_agarre.py` dibuja la garra sobre el modelo.
 
-**Para ensayar sin tocar el mundo oficial:** `build_cell.py --params <otro.yaml> --out celda_ensayo.usda`, y después `MUNDO=celda_ensayo.usda grabar.sh …` o
+**Para ensayar sin tocar el mundo oficial:** `build_cell.py --params <otro.yaml> --out celda_ensayo.usda`, y después `WORLD=celda_ensayo.usda record_catalogs.sh …` o
 `CELL_WORLD=<ruta en el contenedor> run_cell.sh headless`.
 
 ## Grabar demostraciones
 
+**Solo cuando el usuario lo diga.** Cada equipo graba su parte de los cinco catálogos, sin ROS ni `run_cell.sh`:
+
 ```bash
-tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500                     # el lote de la receta, con dos simuladores a la vez; sin ROS ni run_cell.sh
-RECIPE=otra.yaml tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v2 300    # con otros porcentajes
-ONLY=250:500 tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500        # la segunda mitad del mismo lote, en otro equipo
-docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_sim_dataset.py \
-    datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/demonstrations_sim_v1 --forward
+COMPUTER=laptop  tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1     # en la portátil: 288 de cada catálogo
+COMPUTER=desktop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1     # en la PC de escritorio: las otras 112
+tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1 sickle               # un solo catálogo, entero
+PART=0:10 REHEARSAL=1 ONLY=all tools/sim/celda_xarm5/record_catalogs.sh …                         # ensayo: lo recorre todo y no guarda nada
+docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/sim/celda_xarm5/build_sim_dataset.py \
+    datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward"           # los cinco en un dataset
 ```
 
+- **Las mismas demostraciones sirven para todo:** con el selector en la visión, solo en las acciones, sin selector o con cinco modelos separados. Cada una lleva qué herramienta se pidió (`tool`, `selector`) y
+  cuáles había en la mesa (`others`).
+- Cada catálogo queda en `datasets/raw_sim/catalogs_v1_<herramienta>/`, y se reparte entre los dos equipos para que ninguna herramienta quede asociada a uno.
 - **Más rápido que el tiempo real, pero con la hora de la simulación.** Todo lleva el tiempo simulado: 20 imágenes por segundo exactas y el brazo a 120 Hz.
   El archivo es el mismo si el equipo va rápido o lento.
 - **La cadena es la del robot** (experto a 20 Hz, límites del puente a 30 Hz, caja de control y física a 120 Hz), con las mismas funciones, pero sin red.
   Contra el driver y el puente reales, el brazo difiere 0,3 mm en la mediana y 3,8 mm en el peor instante (5 recorridos).
-- **Cada demostración:** HOME3 con una variación pequeña, lo que le toca por la receta, un lugar sorteado en la mesa, aproximación, cierre y 2 s quieto. Después, sin grabar, levanta la
-  herramienta 4 cm: si no sube con la garra, no se guarda. Las posiciones fuera del alcance del brazo se sortean de nuevo.
+- **Cada demostración:** HOME3 con una variación pequeña, la escena del plan, aproximación, cierre y 2 s quieto. Después, sin grabar, levanta la herramienta 4 cm: si no sube con la garra, no se guarda y se
+  repite, en otro lugar si estaba sola. Con las cinco en la mesa se repite en el mismo, porque la escena es también de otro catálogo.
+- **Las otras herramientas no se tocan:** si el brazo mueve alguna más de 3 mm (`others_moved_max_mm`), la demostración no se guarda.
 - **La herramienta cabe entera en la mesa** (`margen_mesa_m`), y antes de grabar comprueba que esté donde se pidió (`herramienta_corrida_max_mm`) y sin volcarse
   (`herramienta_volcada_max_deg`): si no, no graba y repite en otro lugar.
 - **Nada queda atado a nada:** cada herramienta recorre todos los lugares y giros (`pose_draw.py`) y todos los ambientes (`demo_recipe.py`). El recolector aparece rodado, en cada una de sus
   posiciones naturales de descanso por igual.
-- **La receta queda con los datos:** `batch.json` (receta y plan del lote) y `recipe_report.txt` (lo grabado contra lo pedido). En esa carpeta no se puede seguir con otra receta.
+- **El plan queda con los datos:** `batch.json` (receta y plan del catálogo) y `recipe_report.txt` (lo grabado contra lo pedido). En esa carpeta no se puede seguir con otro plan.
+- **Peso:** unos 55 MB por demostración.
 - **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
-- **Para probar el grabador sin grabar:** `record_demos.py … --rehearsal` hace todo el recorrido y no guarda nada; `tests/test_build_sim_dataset.py` comprueba el resto de la cadena (del
+- **Para probar el grabador sin grabar:** `REHEARSAL=1` hace todo el recorrido, no guarda nada y dice cuánto pesaría; `tests/test_build_sim_dataset.py` comprueba el resto de la cadena (del
   experto al dataset) sin abrir Isaac. Correr los dos después de tocar el experto, el grabador o el armado del dataset.
 - Si se corta, el mismo comando sigue donde quedó. Parámetros: `grabacion_params.yaml`.
+
+## Evaluar un modelo
+
+Las dos evaluaciones del artículo (usuario, 2027-01-01), con 200 intentos cada una y las mismas escenas, así que se comparan por pares (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`):
+
+```bash
+INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh modelo experiments/celda_xarm5/evaluation_v11/all_tools.json <nombre> <checkpoint>     # las cinco en la mesa: ¿va a la que se le pide?
+INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh modelo experiments/celda_xarm5/evaluation_v11/one_tool.json  <nombre> <checkpoint>     # solo la pedida
+```
+
+Cada intento anota a cuál fue (`went_to`), si era la pedida (`right_tool`) y cuánto movió las otras (`others_moved_mm`). Los intentos 2k y 2k+1 son la misma escena pidiendo cada una de las dos que están al
+alcance: si el modelo obedece, cambia de destino. `experto` en lugar de `modelo` da el techo. `evaluation_v11_b` queda reservada para la época elegida: no usarla antes.
 
 ## Qué se parece a lo real y qué no
 
@@ -213,19 +246,20 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py`, `leaves.py` | caja de control, cámara, ambiente y hojas que se apoyan; se copian dentro del USD |
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
 | `check_collision.py`, `check_gripper_stop.py` | choque C31 y tope de la garra |
-| `demo_recipe.py` + `.yaml`, `environment_params.yaml`, `pose_draw.py` | qué le toca a cada demostración, qué significa cada opción y dónde va la herramienta |
+| `demo_recipe.py` + `.yaml`, `environment_params.yaml`, `pose_draw.py` | qué le toca a cada demostración, qué significa cada opción y dónde va la herramienta que está sola |
+| `plan_catalogs.sh` (`plan_catalogs.py`) | el plan de los catálogos y las posiciones de las evaluaciones, con el lugar de cada herramienta. No abre Isaac ni graba |
 | `check_leaves.py` | que ninguna hoja, papel ni trapo atraviese la herramienta, otra hoja, la mesa o el lugar de la garra, y que cada ArUco quede tan tapado como se pidió |
 | `speed_study.py`, `jetson_loop.py` | a qué velocidad mover las demostraciones, y los retardos de la Jetson medidos en el robot real |
 | `ros_policy_trials.sh`, `ros_policy_trials.py` | un modelo por toda la cadena del robot real (`policy_node`, filtro, puente y driver) contra el robot simulado. Con `DECEMBER=1`, uno entrenado con la muñeca de diciembre de 2026 (T1 a T7) |
 | `try_real_model.sh` (`try_real_model.py`, `december_wrist.py`) | un modelo entrenado con el robot real, en la celda simulada: cuánto se parece la simulación a la realidad. La cámara cambió de lugar en la brida, así que sus poses se convierten; el mundo no se toca |
 | `check_clearance.py` | que el robot no atraviese la rama ni la hoja que vuela, en todo su camino |
-| `demo_catalog.sh` (`demo_plan.py`, `demo_catalog.py`) | el catálogo de un lote antes de grabarlo: cada caso con su nombre, su imagen y su porcentaje del total, y todas las combinaciones (PDF y CSV). Con otra receta: `RECIPE=otra.yaml`. No graba; la carpeta va fuera de git |
+| `demo_catalog.sh` (`demo_catalog.py`) | los catálogos en papel antes de grabarlos: cada caso con su nombre, su imagen y su porcentaje, una página por catálogo y todas las combinaciones (PDF y CSV). No graba; la carpeta va fuera de git |
 | `outside_view.py` | una cámara afuera del robot, solo para la sesión, para filmar |
 | `showcase.sh` (`showcase.py`, `showcase_compose.py`) | videos y láminas para mostrar, pegados a la muñeca y con la distancia del brazo a sí mismo: cada herramienta por cada cara y hacia cada lado, el experto en cada escena, antes y ahora; nunca a git |
 | `check_self_contact.py` | si la cinemática fallara, el brazo simulado choca de verdad consigo mismo y la caja lo detiene (C31) |
 | `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con los archivos que usa (la misma en todos los equipos) |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
-| `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
+| `record_catalogs.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
 | `simulated_bridge.py` | lo que hace `xarm5_bridge`, sin ROS: lo comparten el grabador y el ensayo sin simulador |
 | `tools/xarm5/collision/` | el brazo contra sí mismo: la cinemática inversa que conoce el acople, la cámara y la garra, y sus comprobaciones (15 mm como mínimo; la usan el experto y los dos puentes) |
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |

@@ -4,8 +4,8 @@ height map they rest on (leaves.py).
 
     docker run --rm -u 1000:1000 -v "$PWD":/ros:ro -w /ros --entrypoint python3 visuomotor_scan_refine:v1 -B tools/sim/celda_xarm5/check_leaves.py isaac_worlds/celda_xarm5.usda \\
         experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json [--seeds 3] [--jobs 8]
-It runs the script that the world carries inside (the environment node), without opening Isaac, at the given positions: first with their own conditions and then with others drawn from the recipe. Half a
-second per scene and process.
+It runs the script that the world carries inside (the environment node), without opening Isaac, at the given positions: first with their own conditions and then with others drawn from the recipe. It also
+takes the plan of the catalogues (plan.json): with all the tools on the table, each scene once and with its own conditions, and every tool is looked at. Half a second per scene and process.
 """
 import argparse
 import collections
@@ -25,6 +25,14 @@ ap.add_argument("--every", type=int, default=1, help="one of every so many posit
 ap.add_argument("--jobs", type=int, default=8)
 ap.add_argument("--tolerance-mm", type=float, default=0.3)
 a = ap.parse_args()
+
+
+def trials(path):
+    """The requests of a file of positions or of a plan of catalogues. In a plan, the scenes that two catalogues share come once."""
+    P = json.load(open(path))
+    if "trials" in P:
+        return P["trials"]
+    return list({(d["shared"] if d["shared"] is not None else (t, d["demo"])): {"id": f"{t} {d['demo']}", "request": d["request"]} for t, C in P["catalogs"].items() for d in C}.values())
 
 
 def rotation(w, x, y, z):
@@ -71,8 +79,8 @@ def share(job):
         return np.where(np.isfinite(t), 1.0 - t, 0.0)
 
     tol, bad, C, visible, hidden = a.tolerance_mm / 1000, [], collections.Counter(), [], []
-    for it in json.load(open(a.positions))["trials"][:: a.every][job :: a.jobs]:
-        for n in range(a.seeds):
+    for it in trials(a.positions)[:: a.every][job :: a.jobs]:
+        for n in range(1 if it["request"].get("others") else a.seeds):
             q = dict(it["request"]) if n == 0 else {**it["request"], "seed": it["request"]["seed"] + 100000 * n, "scene": "real_table" if n % 3 == 2 else "outdoor", "conditions": None}
             e = G["_episode"](**q)
             G["_plan_covers"](e)
@@ -82,9 +90,12 @@ def share(job):
                 if n == 0:
                     bad.append((it["id"], q["seed"], "scene", "its conditions do not fit", e.misses))
                 continue
-            spot, yaw = G["_carry"](e)(e.pose_xy), math.radians(e.pose_yaw + e.table_yaw)
-            R = rotation(*e.b["rest_quat"])
-            tool = solid((e.tool, e.rest_pose), st.GetPrimAtPath(e.tool), ("correa_abajo" if R[2, 2] > 0 else "correa_arriba",), R, np.array(e.b["shift"], float), e.rest_pose is None)
+            T = []                                                             # every tool on the table: its meshes, where it is, its yaw
+            for t in G["_on_table"](e):
+                R = rotation(*t.b["rest_quat"])
+                T.append((solid((t.tool, t.rest_pose), st.GetPrimAtPath(t.tool), ("correa_abajo" if R[2, 2] > 0 else "correa_arriba",), R, np.array(t.b["shift"], float), t.rest_pose is None),
+                          G["_carry"](e)(t.pose_xy), math.radians(t.pose_yaw + t.table_yaw), t))
+            C["tools"] += len(T)
             pos, rot, scale, kinds = e.loose
             things = [("leaf", (G["leaf_shape"](97, 41, **ENV.c["leaf_shapes"][kinds[i]])[0] * scale[i]) @ rotation(rot[i][3], *rot[i][:3]).T + pos[i]) for i in np.flatnonzero(scale > 1e-3)]
             for i, (corners, state, cover) in enumerate(zip(ENV.c["aruco_corners"], e.conditions["aruco"], e.covers)):
@@ -105,17 +116,19 @@ def share(job):
                 square = S.mean(0) + (S - S.mean(0)) * (1 + 2 * ENV.c["aruco_border_m"] / np.linalg.norm(S[1] - S[0]))
                 if state != "covered" and any(G["inside_hull"](X, square).any() for t, X in things if t == "leaf"):
                     bad.append((it["id"], q["seed"], "leaf", f"on an ArUco that should be {state}", i))
-            g, ang, on_tool = np.array(e.grasp["xyz_m"][:2]), math.radians(e.grasp["close_deg"]), 0
+            on_tool = 0
             for t, X in things:
-                h = height(tool, X, spot, yaw)
-                on_tool += t == "leaf" and bool((h > 0).any())
-                if (X[:, 2] < h - tol)[h > 0].any():
-                    bad.append((it["id"], q["seed"], t, "goes through the tool", round(1000 * float((h - X[:, 2])[h > 0].max()), 2)))
+                H = [height(tool, X, spot, yaw) for tool, spot, yaw, _ in T]
+                on_tool += t == "leaf" and any((h > 0).any() for h in H)
                 if X[:, 2].min() < -tol:
                     bad.append((it["id"], q["seed"], t, "below the table", round(1000 * float(X[:, 2].min()), 2)))
-                u = (X[:, :2] - g) @ np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]])
-                if (np.abs(u) < [0.070, 0.025]).all(1).any():
-                    bad.append((it["id"], q["seed"], t, "where the gripper closes", 0))
+                for h, (_, _, _, o) in zip(H, T):
+                    if (X[:, 2] < h - tol)[h > 0].any():
+                        bad.append((it["id"], q["seed"], t, "goes through the tool", round(1000 * float((h - X[:, 2])[h > 0].max()), 2)))
+                    ang = math.radians(o.grasp["close_deg"])
+                    u = (X[:, :2] - np.array(o.grasp["xyz_m"][:2])) @ np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]])
+                    if (np.abs(u) < [0.070, 0.025]).all(1).any():
+                        bad.append((it["id"], q["seed"], t, "where the gripper closes", 0))
             for i in range(len(things)):                                       # two things that overlap in plan: one entirely above the other
                 for j in range(i):
                     A, B = things[i][1], things[j][1]
@@ -131,13 +144,10 @@ def share(job):
             want = {"none": (0, 0), "one": (1, 1), "several": tuple(ENV.p["leaves"]["several"])}[e.conditions.get("leaves_on_tool", "none")]
             if not want[0] <= on_tool <= want[1]:
                 bad.append((it["id"], q["seed"], "leaf", f"{on_tool} on the tool instead of {want}", 0))
-            P = G["place"](G["roof_points"](e.b["roof"]), spot, yaw)           # how much of the tool is seen from above
-            under = np.zeros(len(P), bool)
-            for t, X in things:
-                if t == "leaf":
-                    c = set(map(tuple, np.floor(X[:, :2] / 0.0025).astype(int)))
-                    under |= np.array([v in c for v in map(tuple, np.floor(P[:, :2] / 0.0025).astype(int))])
-            visible.append(float(1 - under.mean()))
+            taken = set().union(*(map(tuple, np.floor(X[:, :2] / 0.0025).astype(int)) for t, X in things if t == "leaf"))
+            for _, spot, yaw, o in T:                                          # how much of each tool is seen from above
+                P = G["place"](G["roof_points"](o.b["roof"]), spot, yaw)
+                visible.append(1 - float(np.mean([v in taken for v in map(tuple, np.floor(P[:, :2] / 0.0025).astype(int))])))
             C["leaves"] += sum(t == "leaf" for t, _ in things)
             C["leaves on the tool"] += on_tool
     return C, bad, visible, hidden

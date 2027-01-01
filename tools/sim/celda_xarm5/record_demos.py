@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Records the expert's demonstrations in the simulated cell, as fast as the computer allows and on the simulation's clock.
 
-    cd /isaac-sim && ./python.sh record_demos.py WORLD.usda OUT --batch 500 [--recipe demo_recipe.yaml] [--demos 0:100] [--rehearsal]
-The recipe says what each demonstration of the batch gets: tool, table height, scene, lighting, covers over the ArUco… in exact percentages (demo_recipe.py). Only the place on the table is drawn here.
+    cd /isaac-sim && ./python.sh record_demos.py WORLD.usda OUT --plan plan.json --catalog sickle [--demos 0:100] [--rehearsal]
+The plan (plan_catalogs.py) says everything about each demonstration: the tool it goes to, the others on the table, their places, table height, scene, lighting, covers over the ArUco… A place is drawn
+here only for a second attempt with one tool on the table.
 Same chain as the robot, with the same functions and rates, but inside the simulator and with no network in between:
     expert (20 Hz) -> limits of xarm5_bridge (30 Hz) -> virtual control box and physics (120 Hz) -> wrist camera (20 images/s)
 so there are no ROS nodes to wait for. ``--compare`` repeats the poses of run_experts.py to check that the motion is the same.
@@ -27,15 +28,17 @@ HERE = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
 ap.add_argument("world")
 ap.add_argument("out")
-ap.add_argument("--recipe", default=str(HERE / "demo_recipe.yaml"))
-ap.add_argument("--batch", type=int, default=500, help="demonstrations in the whole batch: the percentages are exact over this number")
-ap.add_argument("--demos", default="", help="which ones of the batch, a:b; empty = all")
+ap.add_argument("--plan", default=str(HERE / "plan.json"), help="what plan_catalogs.py wrote")
+ap.add_argument("--catalog", default="", help="which catalogue of the plan: the tool of its demonstrations")
+ap.add_argument("--demos", default="", help="which ones of the catalogue, a:b; empty = all")
+ap.add_argument("--only", default="", choices=["", "one", "all"], help="only those with that many tools on the table, for a rehearsal")
 ap.add_argument("--expert", default="campo")
 ap.add_argument("--compare", action="store_true", help="poses and seeds of run_experts.py on the real table, without variation at the start")
-ap.add_argument("--rehearsal", action="store_true", help="goes through everything and keeps nothing: no images, episodes or summary. To try the recorder")
+ap.add_argument("--rehearsal", action="store_true", help="goes through everything and keeps nothing: no images, episodes or summary. To try the recorder; it tells how much they would weigh")
 ap.add_argument("--instance", type=int, default=0, help="to run several at once: each one with its own local address")
 ap.add_argument("--app", default="isaacsim.exp.base.zero_delay.kit", help="Isaac's configuration; this one delivers each image in its own cycle")
-ap.add_argument("--take-turns", action="store_true", help="several simulators with the same range: each one takes the next free demonstration (grabar.sh)")
+ap.add_argument("--take-turns", action="store_true", help="several simulators with the same range: each one takes the next free demonstration (record_catalogs.sh)")
+ap.add_argument("--share", default="0/1", help="k/n: in a rehearsal, where there are no turns to take, this simulator does one in every n")
 ap.add_argument("--kit", default="", help="extra arguments for Kit, for experiments")
 ap.add_argument("--profile", action="store_true", help="prints where the Python time goes")
 ap.add_argument("--params", default=str(HERE / "grabacion_params.yaml"))
@@ -44,7 +47,14 @@ a = ap.parse_args()
 sys.path.insert(0, str(HERE))
 import demo_recipe  # noqa: E402
 
-RECIPE = demo_recipe.load(a.recipe)                                        # a wrong recipe stops here, before opening Isaac
+if a.compare:
+    PLAN = {"catalog": "", "recipe": {"seed": 0}, "demonstrations": [{"demo": i} for i in range(40)]}
+else:                                                                      # a wrong plan stops here, before opening Isaac
+    whole = json.loads(Path(a.plan).read_text())
+    if whole.get("format") != "demonstration_catalogs" or a.catalog not in whole["catalogs"]:
+        sys.exit(f"{a.plan} has no catalogue {a.catalog!r}")
+    PLAN = {"catalog": a.catalog, "plan_sha256": hashlib.sha256(Path(a.plan).read_bytes()).hexdigest(), **{k: whole[k] for k in ("recipe", "recipe_sha256", "rest_poses", "rules")}, "demonstrations": whole["catalogs"][a.catalog]}
+RECIPE = PLAN["recipe"]
 from isaacsim import SimulationApp  # noqa: E402
 
 app = SimulationApp({"headless": True, "renderer": "RealTimePathTracing", "width": 640, "height": 480, "disable_viewport_updates": True,
@@ -61,7 +71,6 @@ import yaml  # noqa: E402
 from pxr import Usd  # noqa: E402
 
 import experts as E  # noqa: E402
-import pose_draw  # noqa: E402
 import virtual_control_box as B  # noqa: E402
 import xarm5_interface as I  # noqa: E402  (visuomotor_bringup: the very functions the bridge uses)
 from simulated_bridge import Bridge, quat_of  # noqa: E402
@@ -180,22 +189,24 @@ def halton(i, b):
 
 TOOLS = {k.split("/")[-1]: v for k, v in ENV.c["tools"].items()}
 HOME = B.forward(bridge.home)
-if missing := [t for t, share in RECIPE["tool"].items() if share and t not in TOOLS]:
-    sys.exit(f"the world has no {', '.join(missing)}; it has {', '.join(TOOLS)}")
+if not a.compare and PLAN["rest_poses"] != (now := {t: len(v.get("rest_poses") or []) for t, v in TOOLS.items()}):
+    sys.exit(f"the plan is for a world with other tools or other rest poses: {PLAN['rest_poses']}, and this one has {now}")
+if not a.compare and PLAN["rules"] != (now := json.loads(json.dumps({k: P[k] for k in PLAN["rules"]}))):
+    sys.exit(f"the plan was made with other rules than grabacion_params.yaml: {PLAN['rules']}, now {now}")
 if {k: v for k, v in ENV.p.items() if k != "recipe"} != json.loads(json.dumps(yaml.safe_load((HERE / "environment_params.yaml").read_text()))):
     sys.exit("environment_params.yaml is not the one this world was built with: rebuild the world first (README, «Rehacer el mundo»)")
-PLAN = {"recipe": RECIPE, "recipe_sha256": demo_recipe.fingerprint(RECIPE), "rest_poses": {t: len(v.get("rest_poses") or []) for t, v in TOOLS.items()}}
-PLAN["demonstrations"] = demo_recipe.batch(RECIPE, a.batch, PLAN["rest_poses"])
 
 
 def pick(d, attempt=0):
-    """The request for demonstration ``d`` (a row of the batch). What the recipe decided stays as it is; only the place of the tool is drawn again: if it hangs from the table, if the arm does not
-    reach, if it is a second attempt, or if what goes over an ArUco or on the tool does not fit with the tool there."""
+    """The request for demonstration ``d`` (a row of the catalogue): the one of the plan. In a second attempt with one tool on the table, another place for it, with everything else as it is. With all of them
+    the scene is also recorded for another catalogue, so it does not change: only how the arm starts does."""
+    if not a.compare and (attempt == 0 or d["tools_on_table"] == "all"):
+        return d["request"], d["redraws"]
     z, rng = P["zona"], np.random.default_rng([RECIPE["seed"], d["demo"], attempt])
     if a.compare:                                                          # the same poses as run_experts.py, with its default zone
         tool, u = list(TOOLS)[d["demo"] % len(TOOLS)], [halton(d["demo"] + 1, b) for b in (2, 3, 5)]
         return {"seed": 5000 + d["demo"], "scene": "real_table", "tool": tool, "xy": [0.48 + 0.18 * u[0], -0.22 + 0.44 * u[1]], "yaw": 60.0 * (2 * u[2] - 1)}, 0
-    info, u = TOOLS[d["tool"]], rng.uniform(size=3) if attempt else pose_draw.pose(RECIPE["seed"], sorted(RECIPE["tool"]).index(d["tool"]), d["turn"])
+    info, u = TOOLS[d["tool"]], rng.uniform(size=3)
     for k in range(200):
         x0 = max(z["x_m"][0], info.get("x_min_m") or 0.0)
         xy = [x0 + (z["x_m"][1] - x0) * u[0], z["y_m"][0] + (z["y_m"][1] - z["y_m"][0]) * u[1]]
@@ -237,6 +248,10 @@ def demo(d, attempt):
     assert CAM.brillo is not None and 0.8 < CAM.brillo < 1.25, f"the automatic exposure does nothing: the image is {CAM.brillo} times as bright as asked for, with {CAM.expo} s (camera_node.py, _exponer)"
     off = 1000 * float(np.linalg.norm(grasp()[0] - ENV.ep.grasp["xyz_m"]))
     r = {"demo": i, "expert": a.expert, "plan": None if a.compare else d, "request": q, "redraws": redrawn, "settled_off_mm": round(off, 1)}
+    others = [(o, o.tool.split("/")[-1], np.array(G["_grasp_now"](o)[0])) for o in ENV.ep.others]
+    for o, name, p in others:
+        if (far := 1000 * float(np.linalg.norm(p - o.grasp["xyz_m"]))) > P["herramienta_corrida_max_mm"] or G["_tipped_deg"](o) > P["herramienta_volcada_max_deg"]:
+            return {**r, "problem": f"{name}, one of the other tools, ended up {far:.0f} mm from its place, tipped {G['_tipped_deg'](o):.0f} degrees"}, [np.empty(0)] * 3 + [[]]
     if off > P["herramienta_corrida_max_mm"]:                              # it fell, rolled or did not move: what would be recorded is not what was asked for
         return {**r, "problem": f"the tool ended up {off:.0f} mm from its place"}, [np.empty(0)] * 3 + [[]]
     if (tilt := G["_tipped_deg"](ENV.ep)) > P["herramienta_volcada_max_deg"]:
@@ -273,6 +288,7 @@ def demo(d, attempt):
     S["rec"], CAM.grabar = False, None
     data = [np.array(b, float) for b in (robot, orders, grasps)] + [list(images)]
     r["environment"] = G["_state"](ENV.ep, True)
+    r["others_moved_mm"] = round(max([1000 * float(np.linalg.norm(G["_grasp_now"](o)[0] - p)) for o, _, p in others], default=0.0), 2)
     if done:                                                               # is it held? not recorded
         t, z0 = P["prueba_de_agarre"], grasp()[0][2]
         steps = int(t["segundos"] * FPS)
@@ -286,6 +302,8 @@ def demo(d, attempt):
         r["problem"] = f"only {r['done_images']} images with everything still at the end"
     if not r["problem"] and r["arm_while_closing_mm"] > P["brazo_al_cerrar_max_mm"]:
         r["problem"] = f"the arm moved {r['arm_while_closing_mm']} mm while closing"
+    if not r["problem"] and r["others_moved_mm"] > P["several_tools"]["others_moved_max_mm"]:
+        r["problem"] = f"another tool was moved {r['others_moved_mm']} mm"
     if not r["problem"] and S["near"][0] < P["autochoque_min_m"]:
         r["problem"] = f"the arm got to {r['self_distance_mm']} mm from itself ({r['self_pair']})"
     return r, data
@@ -316,7 +334,7 @@ if not a.rehearsal and not a.compare:                                      # the
         pass
     tmp.unlink()
     if json.loads((out / "batch.json").read_text()) != json.loads(json.dumps(PLAN)):
-        sys.exit(f"{out} holds another batch (recipe, number of demonstrations or world): use another name")
+        sys.exit(f"{out} holds another batch (another plan or another catalogue): use another name")
 WORLD_SHA, WORLD_FULL = hashlib.sha256(Path(a.world).read_bytes()).hexdigest(), world_fingerprint(a.world)
 spool = Path(tempfile.mkdtemp(prefix="demos_"))
 writer = subprocess.Popen(["bash", str(HERE / "usd_python.sh"), str(HERE / "demo_writer.py"), str(out)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -336,22 +354,28 @@ def wait_writer(most):
 assert CAM.t > 0, "the camera delivers no images: does the container see the GPU? (nvidia-smi)"
 
 
-def save(stem, r, data):
-    global pending
-    wait_writer(2)
-    d = spool / stem
-    d.mkdir()
-    for k, v in (("robot", data[0]), ("orders", data[1]), ("grasps", data[2]), ("t", np.array([x[0] for x in data[3]])), ("color", np.stack([x[1] for x in data[3]])),
-                 ("depth", np.stack([x[2] for x in data[3]]))):
-        np.save(d / f"{k}.npy", v)
+def raw_arrays(data):
+    return {"robot": data[0], "orders": data[1], "grasps": data[2], "t": np.array([x[0] for x in data[3]]), "color": np.stack([x[1] for x in data[3]]), "depth": np.stack([x[2] for x in data[3]])}
+
+
+def describe(stem, r):
     im = P["imagen"]
-    meta = {"format": "xarm5_sim_episode", "format_version": 2, "episode": stem, **r, "gripper_closed_rad": bridge.closed, "recipe_sha256": PLAN["recipe_sha256"], "batch_size": a.batch,
+    return {"format": "xarm5_sim_episode", "format_version": 2, "episode": stem, **r, "gripper_closed_rad": bridge.closed, "catalog": PLAN["catalog"], "plan_sha256": PLAN["plan_sha256"], "recipe_sha256": PLAN["recipe_sha256"], "batch_size": len(PLAN["demonstrations"]),
             "camera": {"width": 640, "height": 480, "K": [E.FX, 0.0, E.CX, 0.0, E.FY, E.CY, 0.0, 0.0, 1.0], "image_size": int(im["lado"]), "image_resize": "cv2.INTER_AREA",
                        "depth_resize": "cv2.INTER_NEAREST", "depth_unit_m": 0.001, "jpeg_quality": int(im["jpeg_calidad"])},
             "robot": {"pose_units": "mm_rad", "dof": 5, "pose": "flange (link_eef) in link_base", "home3_joints_rad": bridge.home}, "recorder_params": P,
             "rates_hz": {"images": FPS, "bridge": bridge.hz, "physics": PHYS_HZ}, "world_sha256": WORLD_SHA, "world_full_sha256": WORLD_FULL, "git_commit": os.environ.get("VISUOMOTOR_GIT_COMMIT", ""),
             "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
+
+
+def save(stem, r, data):
+    global pending
+    wait_writer(2)
+    d = spool / stem
+    d.mkdir()
+    for k, v in raw_arrays(data).items():
+        np.save(d / f"{k}.npy", v)
+    (d / "meta.json").write_text(json.dumps(describe(stem, r), ensure_ascii=False))
     writer.stdin.write(f"{d}\n")
     writer.stdin.flush()
     pending += 1
@@ -364,7 +388,9 @@ if a.profile:
     prof = cProfile.Profile()
     prof.enable()
 wall, s0, good = time.monotonic(), sim_time(), 0
-for d in PLAN["demonstrations"][slice(*map(int, a.demos.split(":"))) if a.demos else slice(None)]:
+sizes = []
+mine = [d for d in PLAN["demonstrations"][slice(*map(int, a.demos.split(":"))) if a.demos else slice(None)] if not a.only or d["tools_on_table"] == a.only]
+for d in mine[int(a.share.split("/")[0])::int(a.share.split("/")[1])] if a.rehearsal else mine:
     stem = f"episode_{d['demo']:05d}"
     if (out / f"{stem}.json").exists():
         continue
@@ -381,11 +407,14 @@ for d in PLAN["demonstrations"][slice(*map(int, a.demos.split(":"))) if a.demos 
         r["problem"] = r["problem"] or (f"{lost} images are missing" if lost else "")
         if not a.rehearsal and not r["problem"]:
             save(stem, r, data)
+        if a.rehearsal and not a.compare and not r["problem"] and len(sizes) < 2:      # how much it would weigh, without writing it
+            from demo_writer import contents, packed
+            sizes.append((len(packed(contents(describe(stem, r), raw_arrays(data)))) / 1e6, len(data[3])))
         good += not r["problem"]
         if not a.rehearsal:
             with open(out / "attempts.jsonl", "a") as f:                   # the failed ones too: they tell how often the expert fails, and where
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "attempt", "problem", "approach_s", "xy_error_mm", "gripper", "arm_while_closing_mm", "self_distance_mm", "made_room", "lift_mm", "redraws", "images", "wall_s", "still_at_end_s", "done_images") if k in r}, ensure_ascii=False), flush=True)
+        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "attempt", "problem", "approach_s", "xy_error_mm", "gripper", "arm_while_closing_mm", "self_distance_mm", "made_room", "others_moved_mm", "lift_mm", "redraws", "images", "wall_s", "still_at_end_s", "done_images") if k in r}, ensure_ascii=False), flush=True)
         if not r["problem"]:
             break
 wait_writer(0)
@@ -400,5 +429,6 @@ if a.profile:
     st, frames = pstats.Stats(prof).stats, max(1, (S["k"] * FPS) / PHYS_HZ)
     for (file, _, fn), (_, calls, own, cum, _) in sorted(st.items(), key=lambda x: -x[1][2])[:22]:
         print(f"PROFILE {1000 * own / frames:6.2f} ms/frame own | {1000 * cum / frames:6.2f} cumulative | {calls / frames:5.1f} calls | {Path(file).name}:{fn}"[:150], flush=True)
-print(f"TOTAL {'rehearsed, nothing saved' if a.rehearsal else 'saved'} {good} | {wall:.0f} s of wall clock | {(sim_time() - s0) / wall:.2f} times real time | {3600 * good / wall:.0f} demonstrations per hour", flush=True)
+print(f"TOTAL {'rehearsed, nothing saved' if a.rehearsal else 'saved'} {good} | {wall:.0f} s of wall clock | {(sim_time() - s0) / wall:.2f} times real time | {3600 * good / wall:.0f} demonstrations per hour"
+      + (f" | {np.mean([m for m, _ in sizes]):.0f} MB each, {1000 * sum(m for m, _ in sizes) / sum(n for _, n in sizes):.0f} KB per image" if sizes else ""), flush=True)
 app.close()

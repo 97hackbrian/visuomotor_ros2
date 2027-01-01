@@ -16,7 +16,7 @@ exec 9> "${TMPDIR:-/tmp}/try_real_model_$FIRST.lock"; flock -n 9 || { echo "anot
 R="${ROS_CONTAINER:-visuomotor_ros2}"; PORT="${PORT:-$((5791 + 10 * FIRST))}"; RUN="real_model_$(date +%s%N)"
 BUSY=$(docker exec "$C" pgrep -fc "python3 [/]tmp/celda/(run_cell|record_demos|evaluar_politica|showcase|try_real_model).py" || true)
 [ $((BUSY + N)) -le "${MAX_SIMULATORS:-2}" ] || { echo "$BUSY simulators are already running in $C"; exit 1; }
-docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "Isaac's container does not see the GPU (see grabar.sh)"; exit 1; }
+docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "Isaac's container does not see the GPU (see record_catalogs.sh)"; exit 1; }
 docker exec "$C" mkdir -p /tmp/celda
 for f in "$HERE"/{try_real_model,december_wrist,outside_view,celda_sesion,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,environment_params}.yaml "$REPO"/visuomotor_bringup/visuomotor_bringup/{xarm5_interface,self_collision}.py \
          "$REPO"/visuomotor_bringup/config/xarm5/self_collision/xarm5_wrist_v2.{yaml,npz} "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml "$REPO"/deploy/jetson/config/jetson_policy_params.yaml; do

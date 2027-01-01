@@ -40,7 +40,7 @@ def node():
     G["_ENV"].c = {"skies": {k: {"sun": s, "elevation_deg": e, "azimuth_deg": 144.0, "sun_sky_ratio": r} for k, (s, e, r) in SKIES.items()}, "tubes": 4, "table_z": 0.445, "base_z": 0.425, "raise_m": 0.104,
                    "raise_max_m": 0.124, "passerby_height_m": 1.735, "table_sides": [0.70, 0.747, -1.35], "table_center": [0.75, -0.02], "aruco_corners": [square(0.689, -0.19), square(0.691, 0.154)], "aruco_border_m": 0.0045,
                    "loose_leaves": 17, "branch_leaves": [[0.028 * i - 0.07, 0.018 * (-1) ** i, 0.004 * i] for i in range(6)], "leaf_shapes": [{}, {"width": 0.3, "bend": 0.18}], "leaf_pile": H.save_roof(m * [1, 1, 0.1], np.r_[F[:, [0, 1, 2]], F[:, [0, 2, 3]]], 0.001),
-                   "tools": {"/World/Herramientas/bar": bar(0.20, 0.02, 0.015)}}
+                   "tools": {"/World/Herramientas/bar": bar(0.20, 0.02, 0.015), "/World/Herramientas/block": bar(0.08, 0.06, 0.09), "/World/Herramientas/stick": bar(0.16, 0.015, 0.02)}}
     return G
 
 
@@ -123,7 +123,8 @@ def test_the_same_request_gives_the_same_environment(node):
 
 def test_what_is_missing_is_drawn_with_the_recipe_and_the_rest_is_refused(node):
     E = [node["_episode"](s, "auto") for s in range(1500)]
-    assert abs(np.mean([e.outdoor for e in E]) - 0.5) < 0.05 and abs(np.mean([e.conditions["aruco"][0] == "covered" for e in E]) - 0.10) < 0.03
+    assert abs(np.mean([e.outdoor for e in E]) - 0.5) < 0.05 and abs(np.mean([e.conditions["aruco"][0] == "covered" for e in E if e.outdoor]) - 0.10) < 0.03
+    assert all(e.conditions["aruco"] == ["uncovered", "uncovered"] for e in E if e.real)                          # the real table, clean
     assert all((c is None) == (a == "uncovered") for e in E for a, c in zip(e.conditions["aruco"], e.conditions["aruco_cover"]))
     for scene, asked, says in (("outdoor", {"lighting": "moon"}, "options are"), ("real_table", {"wind": "strong"}, "has no wind"), ("outdoor", {"aruco": ["covered", "half"]}, "half"), ("garden", None, "no scene")):
         with pytest.raises(ValueError, match=says):
@@ -177,3 +178,70 @@ def test_the_branch_hangs_away_from_the_way_of_the_robot(node):
         line = np.array([-math.sin(e.wind_az), math.cos(e.wind_az)])            # the leaf that flies past keeps its distance from the gripper all the way
         assert abs(line @ (e.flight - g)) > b["clear_of_grasp_m"]
     assert 15 < sum(sides) < 45
+
+
+PLACES = {"bar": {"tool": "bar", "xy": [0.52, -0.14], "yaw": 30.0}, "block": {"tool": "block", "xy": [0.56, -0.02], "yaw": -50.0}, "stick": {"tool": "stick", "xy": [0.80, 0.02], "yaw": 100.0}}
+
+
+def both_sides(G, seed, a="bar", b="block", places=PLACES, **k):
+    """The same scene seen from the catalogue of each of the two tools within reach."""
+    ask = lambda me, twin: {**places[me], "others": [{**places[t], "reach": t == twin} for t in places if t != me], **k}  # noqa: E731
+    return plan(G, seed, **ask(a, b)), plan(G, seed, **ask(b, a))
+
+
+def test_a_shared_scene_is_the_same_one_from_both_catalogues(node):
+    """Only the tool it goes to may change: if anything else did, a model could tell which one it is without the selector."""
+    on_other = 0
+    for seed in range(12):
+        x, y = both_sides(node, seed, scene="outdoor", conditions={"lighting": "full_sun", "leaves_on_tool": "several", "branch": ("absent", "present")[seed % 2]}, raise_m=0.104 * (seed % 3 == 0))
+        assert x.scene_sha == y.scene_sha and x.misses == y.misses and x.highest == y.highest and np.array_equal(x.flight, y.flight) and repr(x.branch_pos) == repr(y.branch_pos)
+        assert all(np.array_equal(p, q) for p, q in zip(x.loose, y.loose)) and repr(x.covers) == repr(y.covers) and x.hidden == y.hidden and x.on_tool == y.on_tool
+        assert x.table == y.table and x.sky_yaw == y.sky_yaw and x.target == y.target
+        assert not ((x.mounted >= 0) & (y.mounted >= 0)).any()                  # a leaf goes with the tool it lies on, and only if the robot moves that one
+        on_other += x.on_tool - int((x.mounted >= 0).sum())
+        assert x.grasp["xyz_m"] == y.others[0].grasp["xyz_m"] and x.grasp["xyz_m"] != y.grasp["xyz_m"]
+    assert on_other > 6                                                        # leaves fall on any of them, not on the one it goes to
+
+
+def test_with_several_tools_each_one_stays_in_view_and_free(node):
+    for seed in range(30):
+        e = plan(node, seed, scene="outdoor", conditions={"leaves_on_tool": "several", "aruco": ["uncovered", "uncovered"]}, **PLACES["bar"], others=[PLACES["block"], PLACES["stick"]])
+        pos, rot, scale, kinds = e.loose
+        for t in [e, *e.others]:
+            at = node["_carry"](e)(t.pose_xy), math.radians(t.pose_yaw + e.table_yaw)
+            P, under = node["place"](node["roof_points"](t.b["roof"]), *at), node["HeightMap"]()
+            g, a = np.array(t.grasp["xyz_m"][:2]), math.radians(t.grasp["close_deg"])
+            for i in np.flatnonzero(scale > 1e-3):
+                x, y, z, w = rot[i]
+                R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+                leaf = node["leaf_shape"](**node["_ENV"].c["leaf_shapes"][kinds[i]])[0] * scale[i] @ R.T + pos[i]
+                under.paint(leaf)
+                u = (leaf[:, :2] - g) @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+                assert not (np.abs(u) < [0.07, 0.025]).all(1).any()              # no leaf where the gripper would close on any of them
+            assert (under.height(P) > 0).mean() < PARAMS["leaves"]["covers_max"] + 0.05
+
+
+def test_with_the_gripper_going_to_both_sides_no_branch_fits(node):
+    """It hangs on the other side from where the gripper goes. With one on each side it has no place, and the planner draws others."""
+    wide = {**PLACES, "block": {"tool": "block", "xy": [0.56, 0.16], "yaw": 0.0}}
+    ask = {"scene": "outdoor", "conditions": {"branch": "present", "aruco": ["uncovered", "uncovered"], "leaves_on_tool": "none"}}
+    assert all("a branch" in both_sides(node, s, places=wide, **ask)[0].misses for s in range(5))
+    near = [both_sides(node, s, **ask)[0] for s in range(20)]
+    b = PARAMS["branch"]
+    for e in near:
+        if "a branch" in e.misses:
+            continue
+        L = node["place"](np.array(node["_ENV"].c["branch_leaves"]), e.branch_pos[:2], e.branch_turn)
+        for t in (e, e.others[0]):
+            g = np.array(t.grasp["xyz_m"][:2])
+            line = np.array([-math.sin(e.wind_az), math.cos(e.wind_az)])
+            assert np.hypot(*(L[:, :2] - g).T).min() > b["clear_of_grasp_m"] and e.branch_pos[1] * g[1] < 0 and abs(line @ (e.flight - g)) > b["clear_of_grasp_m"]
+    assert sum("a branch" not in e.misses for e in near) >= 15
+
+
+def test_wrong_requests_for_several_tools_are_refused(node):
+    ask = lambda *others: node["_episode"](1, "real_table", **PLACES["bar"], others=list(others))  # noqa: E731
+    for others, says in (([PLACES["bar"]], "only one of each"), ([PLACES["block"], PLACES["block"]], "only one of each"), ([{**PLACES["block"], "tool": "saw"}], "no tool saw"), ([{**PLACES["block"], "rest_pose": 1}], "rest poses")):
+        with pytest.raises(ValueError, match=says):
+            ask(*others)
+    assert [t.tool.split("/")[-1] for t in node["_on_table"](ask(PLACES["stick"], PLACES["block"]))] == ["bar", "block", "stick"] and ask().others == []

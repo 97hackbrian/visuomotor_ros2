@@ -15,17 +15,21 @@
 | S1. ¿La política aprendió la tarea? | tasa de éxito de cada modelo, con su IC | aproximarse, cerrar en el punto de sujeción y terminar sola |
 | S2. ¿Qué época se despliega? | épocas candidatas de una misma corrida, pareadas | la época se elige con este evaluador, no con la pérdida (plan restante, C) |
 | S3. ¿Depende de la herramienta, del ambiente o de la altura de la mesa? | tasas por celda del diseño (§2) | dónde falla |
+| S5. Con las cinco herramientas en la mesa, ¿va a la que se le pide? (usuario, 2027-01-01) | fracción que va a la pedida, con su IC, y la misma escena pidiendo la otra | si obedece al selector |
+| S6. ¿Cuánto estorban las otras cuatro? | las mismas 200 escenas con las cinco y con solo la pedida, por pares | si la tarea se complica, aparte de elegir |
+| S7. ¿Conviene el selector también dentro de la visión? | selector en la visión y en las acciones, contra solo en las acciones | la arquitectura del artículo |
 | S4. ¿Ayuda el experto de campo frente al PID clásico (estudio secundario)? | modelo entrenado con cada experto, mismas posiciones | eje 1 del paper |
 
 ## 2. Posiciones (fijadas antes de tener modelos)
 
 - **Celdas del diseño:** 5 herramientas × 2 escenas (`real_table`, `outdoor`) × 2 alturas de la mesa (baja y elevada +0,104 m) = 20 celdas.
-- **10 posiciones por celda: 200 intentos por modelo.** Se generan una vez con `evaluar.sh preparar` (semilla 20261230) y se guardan en
-  `experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json` (sha256 `5da36ae64625add1…`). Todas las evaluaciones usan ese archivo (las anteriores quedan como registro: §9).
+- **Dos evaluaciones, 10 posiciones por celda: 200 intentos cada una por modelo** (usuario, 2027-01-01). `all_tools.json`: las cinco herramientas en la mesa, y el robot tiene que ir a la que se le pide.
+  `one_tool.json`: las mismas escenas con solo la pedida. Están en `experiments/celda_xarm5/evaluation_v11/` (sha256 `8cece0f0d9e0da59…` y `f9cda77b81c65816…`). Se sortean una vez, con
+  `plan_catalogs.sh evaluation`, y todas las evaluaciones usan esos archivos (los anteriores quedan como registro: §9).
+- **Con las cinco en la mesa son 100 escenas, y cada una se usa dos veces:** hay dos herramientas al alcance, y se pide una en el intento 2k y la otra en el 2k+1. Ir a la más cercana acertaría el 42 %.
 - **El recolector, rodado y boca arriba:** aparece por partes iguales en las cuatro posiciones naturales de descanso que el robot puede tomar con la cámara alineada a la boca, como
   en las demostraciones (pedido del usuario, 2026-12-31).
-- **Distintas de las de entrenamiento:** el grabador reparte lugar y giro por bloques (`pose_draw.py`) y lo demás con la receta (`demo_recipe.py`), con las semillas de ambiente 10000 a 14999;
-  el evaluador sortea las posiciones con su propio generador y el ambiente desde la semilla 700000. Misma zona de la mesa (`grabacion_params.yaml`, `zona`) y mismas
+- **Distintas de las de entrenamiento:** las demostraciones usan las semillas de ambiente 10000 a 15349, y la evaluación, 730000 en adelante (`tests/test_catalog_plan.py` comprueba que ninguna se repita). Misma zona de la mesa (`grabacion_params.yaml`, `zona`) y mismas
   restricciones por herramienta (`x_min_m`, `giro_robot_deg` del rociador): se evalúa dentro de la distribución de entrenamiento, con escenas que la política nunca vio.
 - Solo entran posiciones alcanzables para el puente (`Bridge.reachable`) sin que el brazo quede a menos de 15 mm de sí mismo, y con la herramienta entera sobre la mesa, a 1 cm o más del borde. Igual que en el grabador.
   Por eso **no hay herramientas con las hojas hacia el robot**: la muñeca no puede girar hasta ahí con el acople puesto (§9, 2027-01-01).
@@ -59,6 +63,8 @@ secundaria.
 
 - Al primer cierre: error de la brida frente a la pose de cierre del experto en xy y z (mm), en inclinación y en giro (grados; el giro, módulo
   180°, porque la garra es simétrica).
+- Con las cinco en la mesa: a cuál fue (`went_to`: la que quedó entre los dedos, o la más cercana a menos de 8 cm), si era la pedida (`right_tool`) y cuánto movió las otras (`others_moved_mm`). Para el éxito no
+  cambia nada: si toma otra, la pedida no sube con la garra.
 - Hojas adelante al cerrar (arriba en la imagen de la muñeca, como en las demostraciones: regla del usuario). Se informa aparte del éxito: tomarla al revés también la sujeta.
 - Tiempo al cierre y al término; done máximo; cuánto empujó la herramienta antes de cerrar (mm); apertura final; altura que subió.
 - Motivo del fallo, en este orden: error de la caja, no cerró, no quedó sujeta, no paró sola.
@@ -78,8 +84,8 @@ el mismo para todos los modelos y se excluye de todos los pares.
   Holm. Detecta diferencias de unos 10–12 puntos. Las menores se informan con su IC, sin ordenar los modelos por ellas.
 - **Elección de época (S2):** se evalúan las épocas candidatas con las 200 posiciones y se elige la de más éxitos. Si dos difieren en menos de
   lo que detecta McNemar (p ≥ 0,05), se queda la más temprana. Al informar el éxito de la época elegida, se aclara que fue elegida con estas
-  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v10_b`,
-  semilla 20261231), preparado ahora y sin mirar hasta entonces.
+  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluation_v11_b`,
+  semilla 740000), preparado ahora y sin mirar hasta entonces.
 - **Sensibilidad:** logística con efectos de herramienta, ambiente y altura, y sus interacciones con el modelo si hay dos modelos.
 
 ## 8. Comprobación del evaluador (antes de usarlo con un modelo)

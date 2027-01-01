@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Arma el dataset de entrenamiento con las demostraciones de record_demos.py, con las convenciones del dataset real (v8, v9, Free-Drive).
 
-    python3 tools/sim/celda_xarm5/build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/demonstrations_sim_v1 [...] [--forward]
+    python3 tools/sim/celda_xarm5/build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* [--forward]        # los cinco catálogos en uno
 Un cuadro por imagen (20 por segundo exactos, así que no hay que remuestrear imágenes); la pose del brazo se interpola al sello de cada una.
   state (8)  posición de la brida respecto de HOME3, cuaternión (hemisferio de HOME3) y apertura medida del gripper (0 abierto, -0,01 cerrado)
   action (9) lo mismo, con la ORDEN del gripper en vez de la apertura, y ``done`` = 1 desde que el gripper terminó de cerrar y el brazo está quieto
+Cada episodio lleva ``tool`` (la que se pidió), ``selector`` (lo mismo en números: un 1 en su lugar de la lista ``tools`` de la raíz, en orden alfabético) y ``tools_on_table`` (``one`` o ``all``). El
+selector no entra en ``state``: es una entrada aparte, y la regla del proyecto es que el estado solo lleve lo que miden los sensores.
 Agrega depth, cam_pose_base (lo que pide build_geometry_targets.py --from-dataset), joints y grasp_pose_base (punto de sujeción real; no es entrada).
 Escribe en una carpeta temporal, verifica y recién entonces reemplaza al derivado anterior. No toca los crudos.
 """
@@ -45,7 +47,7 @@ T_OPT_GRIPPER = np.linalg.inv(T_FLANGE_CAM) @ T_FLANGE_GRIPPER
 BRIDGE = yaml.safe_load((REPO / "visuomotor_bringup/config/xarm5/xarm5_real_params.yaml").read_text())["xarm5_bridge"]["ros__parameters"]
 
 
-def episode(npz, meta):
+def episode(npz, meta, tools):
     z = np.load(npz)
     t, r = z["image_stamp"], z["robot_stamp"]
     keep = (t >= r[0]) & (t <= r[-1])
@@ -91,13 +93,16 @@ def episode(npz, meta):
     K256 = np.diag([256 / 640, 256 / 480, 1.0]) @ K
     K256[0, 2], K256[1, 2] = (K[0, 2] + 0.5) * 256 / 640 - 0.5, (K[1, 2] + 0.5) * 256 / 480 - 0.5
     env, got = meta["environment"], demo_recipe.from_episode(meta)
+    selector = [float(t == env["tool"]) for t in tools]
+    if env["tool"] not in tools:
+        bad.append(f"{env['tool']} no está entre {tools}")
     attrs = {"source": "sim", "pose_source": "sim_joints", "xarm5_aligned": True, "frame": "link_base", "ee_frame": "xarm_tcp", "orientation_mode": "arm_plane", "relative_coordinates": True,
              "quaternion_hemisphere": "home", "home_xyz_m": list(home[:3]), "sampling_rate_hz": 20.0, "total_steps": n, "done_frames": int(done.sum()), "camera_K_256": K256.ravel().tolist(),
              "camera_K_640": K.ravel().tolist(), "camera_image_size_640": [640, 480], "cam_pose_source": "sim_joints", "cam_pose_frame": "camera_color_optical_frame in link_base (x right, y down, z forward)",
              "depth_unit_m": 0.001, "depth_scale": 1.0, "depth_scale_correction": 1.0, "support_raised": env["raise_m"] > 0.05, "support_raise_m": env["raise_m"],
              "table_z_m": CELL["celda"]["mesa"]["z_superior_m"] + env["raise_m"], "T_opt_gripper_base": T_OPT_GRIPPER.tolist(),
              "gripper_drive_closed_rad": BRIDGE["xarm_gripper_joint_closed"], "gripper_policy_closed_pos": BRIDGE["gripper_policy_closed_pos"],
-             **got, "expert": meta["expert"], "seed": env["seed"], "environment": env, "recipe_sha256": meta.get("recipe_sha256", ""), "raw_episode": meta["episode"],
+             **got, "selector": selector, "others": env.get("others", []), "expert": meta["expert"], "seed": env["seed"], "environment": env, "recipe_sha256": meta.get("recipe_sha256", ""), "raw_episode": meta["episode"],
              "raw_npz_sha256": meta["npz_sha256"], "raw_git_commit": meta["git_commit"], "world_sha256": meta["world_sha256"], "world_full_sha256": meta.get("world_full_sha256", ""),
              "grasp_lift_mm": meta["lift_mm"], "validation_verdict": "OK" if not bad else "REVISAR", "audit_flags": bad}
     info = {"frames": n, "done": int(done.sum()), "visible": float(E.visible(np.c_[xyz, tilt_yaw(quat, xyz)], g[:, :3]).mean()), "vmax": float(step.max() / 0.05), **got,
@@ -116,12 +121,17 @@ tmp = dst.with_name(dst.stem + ".tmp.zarr")
 if tmp.exists():
     shutil.rmtree(tmp)
 root, report, k, home, q_ref = zarr.open_group(str(tmp), mode="w"), {}, 0, None, None
+# El orden del selector: el de la receta con que se grabó, igual en todos los catálogos. Sin batch.json (ensayos), las herramientas que haya
+orders = {tuple(json.loads((Path(r) / "batch.json").read_text())["recipe"]["tools"]) for r in a.raw if (Path(r) / "batch.json").exists()}
+assert len(orders) <= 1, f"los crudos tienen distintas herramientas: {orders}"
+tools = list(orders.pop()) if orders else sorted({json.loads(f.read_text())["environment"]["tool"] for r in a.raw for f in Path(r).glob("episode_*.json")})
+root.attrs["tools"] = tools
 for raw in map(Path, a.raw):
     for js in sorted(raw.glob("episode_*.json")):
         meta = json.loads(js.read_text())
         npz = js.with_suffix(".npz")
         assert hashlib.sha256(npz.read_bytes()).hexdigest() == meta["npz_sha256"], f"sha256 distinto: {npz}"
-        arrays, attrs, info, h, qr, _ = episode(npz, meta)
+        arrays, attrs, info, h, qr, _ = episode(npz, meta, tools)
         assert home is None or np.allclose(h, home), "crudos con distinto HOME3"
         home, q_ref = h, qr
         if info["bad"]:
@@ -140,7 +150,7 @@ root.attrs.update({"xarm5_conversion": {"builder": "build_sim_dataset.py", "conv
 ok = [v for v in report.values() if not v["bad"]]
 q = lambda key: np.percentile([v[key] for v in ok], [5, 50, 95]).round(3).tolist()
 print(f"{k} episodios, {sum(v['frames'] for v in ok)} cuadros | cuadros p5/50/95 {q('frames')} | done {q('done')} | a la vista {q('visible')} | velocidad máx {q('vmax')} m/s", flush=True)
-for key in ("tool", "scene", "table", "lighting", "aruco_1", "aruco_2"):
+for key in ("tool", "tools_on_table", "scene", "table", "lighting", "aruco_1", "aruco_2"):
     print("  ", key, {str(x): sum(v[key] == x for v in ok) for x in sorted({v[key] for v in ok}, key=str)})
 from verify_training_dataset import training_check  # noqa: E402  (la misma prueba de carga y de un paso que los datasets reales)
 

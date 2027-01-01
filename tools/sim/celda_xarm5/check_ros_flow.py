@@ -42,7 +42,15 @@ ap.add_argument("--herramienta", default="", help="con --semilla: cuál se usa (
 ap.add_argument("--xy", type=float, nargs=2, default=[0.55, 0.0], help="con --semilla: dónde se apoya, en link_base, antes de correr la mesa")
 ap.add_argument("--giro", type=float, default=0.0, help="con --semilla: giro de la herramienta (grados)")
 ap.add_argument("--apoyo", type=int, help="con --semilla: posición de descanso de la que rueda (recolector); sin esto, la que toque por la semilla")
+ap.add_argument("--trial", default="", help="FILE:ID, a trial of an evaluation (evaluation_v11/all_tools.json:12): its whole scene, with the other tools on the table if it has them")
 args = ap.parse_args()
+ASK = None
+if args.trial:
+    path, _, which = args.trial.rpartition(":")
+    ASK = next(t["request"] for t in json.load(open(path))["trials"] if t["id"] == int(which))
+elif args.semilla >= 0:
+    ASK = {"seed": args.semilla, "scene": args.scene, "raise_m": args.elevacion, "xy": args.xy, "yaw": args.giro, **({"conditions": args.conditions} if args.conditions else {}),
+           **({"tool": args.herramienta} if args.herramienta else {}), **({"rest_pose": args.apoyo} if args.apoyo is not None else {})}
 rclpy.init()
 n = rclpy.create_node("check_ros_flow", parameter_overrides=[Parameter("use_sim_time", value=True)])
 state, grip, count, ok, near, status = [], [None], [0], [], [(1.0, "", "")], [""]
@@ -132,18 +140,17 @@ count[0], a, b = 0, now(), time.monotonic()
 spin(3)
 hz = len(state) / (now() - a)
 report("estado del driver", 90 < hz < 110, f"{hz:.0f} Hz simulados; la simulación va a {(now() - a) / (time.monotonic() - b):.2f} veces el tiempo real")
-if args.semilla >= 0:                                                # la mesa se corre en cada ambiente: el punto de sujeción, también
+if ASK:                                                              # la mesa se corre en cada ambiente: el punto de sujeción, también
     env, pub_env = [None], n.create_publisher(String, "/sim/environment/command", 5)
     n.create_subscription(String, "/sim/environment/state", lambda m: env.__setitem__(0, json.loads(m.data)), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
     call("disarm", 20)
     call("go_home3")                                                 # con el brazo abajo, la herramienta caería sobre el gripper
     spin(1.0)
-    pub_env.publish(String(data=json.dumps({"seed": args.semilla, "scene": args.scene, "raise_m": args.elevacion, "xy": args.xy, "yaw": args.giro, **({"conditions": args.conditions} if args.conditions else {}),
-                                          **({"tool": args.herramienta} if args.herramienta else {}), **({"rest_pose": args.apoyo} if args.apoyo is not None else {})})))
+    pub_env.publish(String(data=json.dumps(ASK)))
     spin(4.0)
     e = env[0]
-    done = bool(e and e["seed"] == args.semilla and e["ready"])
-    report("ambiente", done, "sin respuesta" if not e else f"semilla {e['seed']}, {e['scene']} {e['conditions']}, cielo {e['sky']}, mesa {e['table_dx_dy_m']} m, tapado de cada ArUco {e['aruco_hidden']}")
+    done = bool(e and e["seed"] == ASK["seed"] and e["ready"] and len(e["others"]) == len(ASK.get("others", [])))
+    report("ambiente", done, "sin respuesta" if not e else f"semilla {e['seed']}, {e['scene']} {e['conditions']}, cielo {e['sky']}, mesa {e['table_dx_dy_m']} m, tapado de cada ArUco {e['aruco_hidden']}, {1 + len(e['others'])} herramientas en la mesa; va a {e['tool']}")
     if done:
         s = e["grasp"]                                            # vertical, o perpendicular a la parte que se toma si está parada (mango del rociador)
         GOAL = experts.meta(s)

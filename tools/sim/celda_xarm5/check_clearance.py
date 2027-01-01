@@ -80,26 +80,35 @@ def way(s):
     return Q
 
 
+def requests(path):
+    """The requests of a file of positions or of a plan of catalogues (there, only the scenes with all the tools: from both sides, because the way of the robot is not the same)."""
+    P = json.load(open(path))
+    return P["trials"] if "trials" in P else [{"id": f"{t} {d['demo']}", "request": d["request"]} for t, C in P["catalogs"].items() for d in C if d["tools_on_table"] == "all"]
+
+
 def check(job):
     world, item, seeds = job
     G, out, bodies, last = node(world), [], None, None
-    for k in range(seeds):
-        q = {**item["request"], "seed": item["request"]["seed"] + 100000 * k, "scene": "outdoor", "conditions": {"branch": "present", "wind": ("light", "strong")[k % 2]}}
+    own = item["request"].get("others")                                       # with all the tools, the places were drawn for the conditions of the scene: only those
+    if own and item["request"]["scene"] != "outdoor":
+        return out
+    for k in range(1 if own else seeds):
+        q = item["request"] if own else {**item["request"], "seed": item["request"]["seed"] + 100000 * k, "scene": "outdoor", "conditions": {"branch": "present", "wind": ("light", "strong")[k % 2]}}
         e = G["_episode"](**q)
         G["_plan_covers"](e)
         g, down = e.grasp, np.array([0, 0, G["_ENV"].c["base_z"]])
         if g["xyz_m"] != last:
             Q = way(g)
             bodies, last, F = [robot(x) for x in Q], g["xyz_m"], [flange(x) for x in Q]
-        if e.branch_pos is None:
+        if e.branch and e.branch_pos is None:
             out.append((item["id"], "no place for the branch", 0.0, 0.0, 0.0))
             continue
-        L = G["place"](np.array(G["_ENV"].c["branch_leaves"]), e.branch_pos[:2], e.branch_turn) + [0, 0, e.branch_pos[2]] - down
+        L = G["place"](np.array(G["_ENV"].c["branch_leaves"]), e.branch_pos[:2], e.branch_turn) + [0, 0, e.branch_pos[2]] - down if e.branch else None
         s = np.linspace(-0.7, 1.4, 60)[:, None]
         z = G["_ENV"].c["table_z"] + e.raise_m + max(0.215, e.highest + 0.09) - down[2]
         fly = np.concatenate([np.c_[e.flight + s * [math.cos(e.wind_az), math.sin(e.wind_az)], np.full(len(s), z + dz)] for dz in (-0.05, 0.0, 0.05)])
-        seen = float(np.mean([any(E.visible(f, x)[0] for x in L) for f in F]))
-        out.append((item["id"], "", gap(L, bodies, G["_ENV"].p["branch"]["leaf_m"]), gap(fly, bodies, 0.03), seen))
+        seen = float(np.mean([any(E.visible(f, x)[0] for x in L) for f in F])) if e.branch else np.nan
+        out.append((item["id"], "", gap(L, bodies, G["_ENV"].p["branch"]["leaf_m"]) if e.branch else np.nan, gap(fly, bodies, 0.03), seen))
     return out
 
 
@@ -111,10 +120,11 @@ if __name__ == "__main__":
     ap.add_argument("--jobs", type=int, default=12)
     a = ap.parse_args()
     with ProcessPoolExecutor(a.jobs) as pool:
-        R = [x for r in pool.map(check, [(a.world, it, a.seeds) for it in json.load(open(a.positions))["trials"]], chunksize=4) for x in r]
+        R = [x for r in pool.map(check, [(a.world, it, a.seeds) for it in requests(a.positions)], chunksize=4) for x in r]
     bad = [x for x in R if x[1]] + [(i, "the robot goes through the branch", round(100 * b, 1)) for i, w, b, *_ in R if not w and b < 0] + [(i, "through the leaf that flies", round(100 * f, 1)) for i, w, _, f, _ in R if not w and f < 0]
-    b, f, s = (np.array([x[k] for x in R if not x[1]]) for k in (2, 3, 4))
-    print(f"{len(R)} scenes with a branch | gap to the robot, cm (min, 1 %, median): branch {100 * b.min():.1f} {100 * np.percentile(b, 1):.1f} {100 * np.median(b):.1f}; flying leaf {100 * f.min():.1f} {100 * np.percentile(f, 1):.1f} "
+    b, f, s = (np.array([x[k] for x in R if not x[1]], float) for k in (2, 3, 4))
+    b, s = b[np.isfinite(b)], s[np.isfinite(s)]
+    print(f"{len(R)} scenes, {len(b)} with a branch | gap to the robot, cm (min, 1 %, median): branch {100 * b.min():.1f} {100 * np.percentile(b, 1):.1f} {100 * np.median(b):.1f}; flying leaf {100 * f.min():.1f} {100 * np.percentile(f, 1):.1f} "
           f"{100 * np.median(f):.1f}")
     print(f"the wrist camera sees the branch at some moment in {100 * np.mean(s > 0):.0f} % and during {100 * np.median(s):.0f} % of the way (median)")
     print("RIGHT" if not bad else "WRONG", len(bad), "problems", bad[:12])

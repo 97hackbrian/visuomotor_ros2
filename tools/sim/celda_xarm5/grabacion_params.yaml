@@ -20,3 +20,8 @@ quieto_final_s: 2.0                   # desde que la garra y el brazo dejan de m
 prueba_de_agarre: {sube_m: 0.04, segundos: 1.3, minimo_m: 0.03}      # después de grabar: si la herramienta no sube con la garra, la demo no se guarda
 zona: {x_m: [0.46, 0.66], y_m: [-0.24, 0.24], giro_deg: 180}         # origen de la herramienta en link_base, antes de correr la mesa
 imagen: {lado: 256, jpeg_calidad: 95}
+# With all the tools on the table (user, 2027-01-01; plan_catalogs.py). gap_m: between the outlines of two of them. way_clearance_m: between the gripper or the camera and any other tool, all the way
+# down. in_view: how much of the two within reach the network sees from HOME3, and of the others (with the table raised the camera is closer and some are cut). others_moved_max_mm: if the robot moves
+# another tool by more than this, the demonstration is not kept.
+several_tools: {gap_m: 0.03, way_clearance_m: 0.02, in_view: 0.9, others_in_view: {low: 0.9, raised: 0.5}, others_moved_max_mm: 3}
+computers: {laptop: 72, desktop: 28}  # how each catalogue is shared, in %, by what each one records with two simulators (record_catalogs.sh)

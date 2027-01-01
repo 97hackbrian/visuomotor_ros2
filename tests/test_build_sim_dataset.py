@@ -102,7 +102,8 @@ def dataset(tmp_path_factory):
 def test_termino_con_la_garra_cerrada_y_el_brazo_quieto(dataset, tool):
     state, action, attrs = dataset[tool]
     done, cierra = int(np.argmax(action[:, 8] > 0.5)), int(np.argmax(action[:, 7] < -0.005))
-    assert attrs["tool"] == tool and attrs["validation_verdict"] == "OK"
+    assert attrs["tool"] == tool and attrs["validation_verdict"] == "OK" and attrs["tools_on_table"] == "one"
+    assert attrs["selector"] == [float(t == tool) for t in ("fruit_picker", "pruning_shears")]
     assert (attrs["scene"], attrs["table"], attrs["lighting"], attrs["aruco_2"], attrs["aruco_2_cover"]) == ("real_table", "low", "normal", "covered", "cloth")
     assert 0 < cierra < done and np.all(np.diff(action[:, 8]) >= 0) and action[done:, 8].sum() >= 40      # 2 s
     assert np.abs(state[done:, 7] - state[-1, 7]).max() < 2.5e-4                           # la garra ya no se mueve

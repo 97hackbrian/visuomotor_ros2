@@ -2,7 +2,7 @@
 """Pictures and videos of the simulated cell for people to look at: every scene, every tool and the expert at work. It records no demonstrations.
 
     ./python.sh showcase.py WORLD.usda positions.json OUT --part cases|demos|scenes|tools|clearance [--only name,name] [--instance 0]          # inside Isaac, without ROS (showcase.sh does it all)
-    … --part catalog | --part examples --plan plan.json                                        # one picture of each option of the recipe, and of each combination in the plan (demo_catalog.sh)
+    … --part catalog | --part examples --plan plan.json                                        # one picture of each option of the recipe, and of each case of each catalogue (demo_catalog.sh)
 Writes ``images/*.jpg`` and ``frames/<video>/NNNN.jpg`` (20 per second of simulation). The views from outside show the user's own mount: they never go to git.
 """
 import argparse
@@ -18,7 +18,7 @@ ap.add_argument("world")
 ap.add_argument("positions", help="of an evaluation: places where each tool can be reached")
 ap.add_argument("out", type=Path)
 ap.add_argument("--part", required=True, choices=["cases", "demos", "scenes", "tools", "clearance", "catalog", "examples"])
-ap.add_argument("--plan", default="", help="examples: the demonstrations of a batch with their places (demo_catalog.sh)")
+ap.add_argument("--plan", default="", help="catalog and examples: the plan of the catalogues (plan_catalogs.sh)")
 ap.add_argument("--share", default="0/1", help="catalog and examples: k/n, one of every n pictures, from the k-th on")
 ap.add_argument("--only", default="")
 ap.add_argument("--instance", type=int, default=0)
@@ -433,6 +433,7 @@ FAR = {"pruning_shears": 0.78, "fruit_shears": 0.78, "sickle": 1.15, "fruit_pick
 MARK = lambda state, kind: {**STILL, "aruco": ["uncovered", state], "aruco_cover": [None, kind]}  # noqa: E731
 CATALOG = {
     **{("tool", t): (t, 0, "real_table", 0.0, REAL, CLOSE) for t in TITLES},
+    **{("tools_on_table", k): ("pruning_shears", 0, "real_table", 0.0, REAL, WIDE) for k in ("one", "all")},
     **{("side", f"{t}_{k + 1}"): (t, k, "real_table", 0.0, REAL, TOP) for t, n in (("pruning_shears", 2), ("fruit_shears", 2), ("sickle", 2), ("fruit_picker", 4), ("sprayer", 1)) for k in range(n)},
     **{("direction", w): ("pruning_shears", 0, "real_table", 0.0, REAL, ABOVE) for w in ("ahead", "left", "back_left", "right")},
     ("scene", "real_table"): ("pruning_shears", 0, "real_table", 0.0, REAL, WIDE), ("scene", "outdoor"): ("pruning_shears", 0, "outdoor", 0.0, STILL, WIDE),
@@ -474,6 +475,9 @@ def catalog(view):
         if kind == "outdoor" and conditions["lighting"] not in seeds:
             seeds[conditions["lighting"]] = facing_sun(conditions["lighting"], places["ahead"])
         q = {**q, "seed": seeds.get(conditions["lighting"], 700700), "scene": kind, "raise_m": raise_m, "conditions": conditions, "rest_pose": rest}
+        if group == "tools_on_table":                                          # a scene of the plan, and the same one with only the tool it goes to
+            q = next(d["request"] for d in json.load(open(a.plan))["catalogs"]["pruning_shears"] if d["tools_on_table"] == "all" and d["scene"] == kind and d["table"] == "low")
+            q = q if option == "all" else {k_: v for k_, v in q.items() if k_ != "others"}
         c.CAM.grabar = None
         c.colocar_brazo(c.bridge.home)
         c.pedir_ambiente(q)
@@ -498,20 +502,23 @@ def catalog(view):
 
 
 def examples():
-    """What the model sees at the start of one planned demonstration of each combination of tool, light and table height."""
+    """What the model sees at the start of one planned demonstration of each light and height of the table in each catalogue, with its tool alone and with all of them."""
     first = {}
-    for d in json.load(open(a.plan))["demonstrations"]:
-        first.setdefault((d["lighting"], d["table"], d["tool"]), d)
+    for tool, rows in json.load(open(a.plan))["catalogs"].items():
+        for d in rows:
+            first.setdefault((tool, d["lighting"], d["table"], d["tools_on_table"]), d)
     k, n = map(int, a.share.split("/"))
-    for (light, table, tool), d in sorted(first.items())[k::n]:
+    for key, d in sorted(first.items())[k::n]:
+        if a.only and not set(key) & set(a.only.split(",")):
+            continue
         c.CAM.grabar = None
         c.colocar_brazo(c.bridge.home)
         c.pedir_ambiente(d["request"])
         for _ in range(24):
             c.cuadro()
         c.esperar_imagen()
-        save(a.out / "examples" / f"{light}__{table}__{tool}.jpg", c.CAM.color)
-        print("SHOT", light, table, tool, "demonstration", d["demo"], "misses", c.ENV.ep.misses, flush=True)
+        save(a.out / "examples" / f"{'__'.join(key)}.jpg", c.CAM.color)
+        print("SHOT", *key, "demonstration", d["demo"], "misses", c.ENV.ep.misses, flush=True)
 
 
 try:
