@@ -2,6 +2,7 @@
 """Pictures and videos of the simulated cell for people to look at: every scene, every tool and the expert at work. It records no demonstrations.
 
     ./python.sh showcase.py WORLD.usda positions.json OUT --part cases|demos|scenes|tools|clearance [--only name,name] [--instance 0]          # inside Isaac, without ROS (showcase.sh does it all)
+    … --part catalog | --part examples --plan plan.json                                        # one picture of each option of the recipe, and of each combination in the plan (demo_catalog.sh)
 Writes ``images/*.jpg`` and ``frames/<video>/NNNN.jpg`` (20 per second of simulation). The views from outside show the user's own mount: they never go to git.
 """
 import argparse
@@ -16,7 +17,9 @@ ap = argparse.ArgumentParser()
 ap.add_argument("world")
 ap.add_argument("positions", help="of an evaluation: places where each tool can be reached")
 ap.add_argument("out", type=Path)
-ap.add_argument("--part", required=True, choices=["cases", "demos", "scenes", "tools", "clearance"])
+ap.add_argument("--part", required=True, choices=["cases", "demos", "scenes", "tools", "clearance", "catalog", "examples"])
+ap.add_argument("--plan", default="", help="examples: the demonstrations of a batch with their places (demo_catalog.sh)")
+ap.add_argument("--share", default="0/1", help="catalog and examples: k/n, one of every n pictures, from the k-th on")
 ap.add_argument("--only", default="")
 ap.add_argument("--instance", type=int, default=0)
 a = ap.parse_args()
@@ -420,8 +423,103 @@ def tools(view):
         print("SHOT tool", tool, "frames", n, "sides", sides, flush=True)
 
 
+# One picture for each option of the recipe. Within a group, everything is the same but the option: (group, option): tool, side, scene, table, conditions, where the camera outside looks from
+STILL = {**CALM, "wind": "none", "lighting": "full_sun"}
+STILL_OVERCAST = {**OVERCAST, "wind": "none", "lighting": "overcast"}
+REAL = {"lighting": "normal", **CLEAR}
+WIDE, ABOVE, SIDE, MARKER = (([1.98, -1.52, 1.02], [0.43, -0.02, 0.27]), ([0.20, 0.0, 1.30], [0.585, 0.0, 0.02]), ([0.66, -1.60, 0.30], [0.40, 0.0, 0.02]), ([0.47, 0.02, 0.34], [0.685, 0.13, 0.02]))
+CLOSE, TOP, LEAF, BRANCH = "close", "top", "leaf", "branch"
+FAR = {"pruning_shears": 0.78, "fruit_shears": 0.78, "sickle": 1.15, "fruit_picker": 0.95, "sprayer": 1.55}                                   # how far the close view stands from each tool
+MARK = lambda state, kind: {**STILL, "aruco": ["uncovered", state], "aruco_cover": [None, kind]}  # noqa: E731
+CATALOG = {
+    **{("tool", t): (t, 0, "real_table", 0.0, REAL, CLOSE) for t in TITLES},
+    **{("side", f"{t}_{k + 1}"): (t, k, "real_table", 0.0, REAL, TOP) for t, n in (("pruning_shears", 2), ("fruit_shears", 2), ("sickle", 2), ("fruit_picker", 4), ("sprayer", 1)) for k in range(n)},
+    **{("direction", w): ("pruning_shears", 0, "real_table", 0.0, REAL, ABOVE) for w in ("ahead", "left", "back_left", "right")},
+    ("scene", "real_table"): ("pruning_shears", 0, "real_table", 0.0, REAL, WIDE), ("scene", "outdoor"): ("pruning_shears", 0, "outdoor", 0.0, STILL, WIDE),
+    **{("lighting", k): ("pruning_shears", 0, "real_table", 0.0, {**REAL, "lighting": k}, WIDE) for k in ("normal", "dim", "bright")},
+    **{("lighting", k): ("pruning_shears", 0, "outdoor", 0.0, {**STILL, "lighting": k}, WIDE) for k in ("full_sun", "leaf_shadow", "sun_and_clouds", "low_sun")},
+    ("lighting", "overcast"): ("pruning_shears", 0, "outdoor", 0.0, STILL_OVERCAST, WIDE),
+    ("table", "low"): ("pruning_shears", 0, "real_table", 0.0, REAL, SIDE), ("table", "raised"): ("pruning_shears", 0, "real_table", 0.104, REAL, SIDE),
+    ("aruco", "uncovered"): ("pruning_shears", 0, "outdoor", 0.0, STILL, MARKER), ("aruco", "partial"): ("pruning_shears", 0, "outdoor", 0.0, MARK("partial", "cloth"), MARKER),
+    ("aruco", "covered"): ("pruning_shears", 0, "outdoor", 0.0, MARK("covered", "cloth"), MARKER),
+    **{("aruco_cover", k): ("pruning_shears", 0, "outdoor", 0.0, MARK("covered", k), MARKER) for k in ("cloth", "paper", "leaves")},
+    **{("leaves_on_tool", k): ("pruning_shears", 0, "outdoor", 0.0, {**STILL, "leaves_on_tool": k}, CLOSE) for k in ("none", "one", "several")},
+    **{("wind", k): ("pruning_shears", 0, "outdoor", 0.0, {**STILL, "wind": k}, LEAF) for k in ("none", "light", "strong")},
+    **{("dust", k): ("pruning_shears", 0, "outdoor", 0.0, {**STILL, "dust": k}, WIDE) for k in ("absent", "present")},
+    **{("branch", k): ("pruning_shears", 0, "outdoor", 0.0, {**STILL, "branch": k}, BRANCH) for k in ("absent", "present")},
+    **{("passerby", k): ("pruning_shears", 0, "outdoor", 0.0, {**STILL, "passerby": k}, WIDE) for k in ("absent", "present")},
+}
+
+
+def facing_sun(lighting, place):
+    """A seed that puts the sun in front of the robot, on the side of the camera outside, so that the shadow of the arm stays off the table; and a cloud, if there is one, that is easy to see."""
+    for seed in range(700700, 701400):
+        e = G["_episode"](**{**place, "seed": seed, "scene": "outdoor", "conditions": {**(STILL_OVERCAST if lighting == "overcast" else STILL), "lighting": lighting}})
+        if e.sun_dir is None or -80 < math.degrees(math.atan2(e.sun_dir[1], e.sun_dir[0])) < 10 and (lighting == "low_sun" or 38 < e.elevation < 62) and (not e.clouds or e.clouds[0][4] < 0.35):
+            return seed
+    raise RuntimeError(f"no seed with the sun in front for {lighting}")
+
+
+def catalog(view):
+    """Two pictures of each option: from outside, and what the wrist camera sees from HOME3. Something that moves is caught while it does: the leaf that flies, the shadow of whoever walks by and the cloud
+    (with the cloud, the two pictures are from outside: before, and while it covers the sun)."""
+    places = {w: turned("pruning_shears", 0, j, (0.56, -0.02))[0] for w, j in (("ahead", 0), ("left", -72), ("back_left", -118), ("right", 74))}
+    seeds, (k, n) = {}, map(int, a.share.split("/"))
+    for (group, option), (tool, rest, kind, raise_m, conditions, look) in list(CATALOG.items())[k::n]:
+        if a.only and not {f"{group}__{option}", group} & set(a.only.split(",")):
+            continue
+        q = places[option] if group == "direction" else places["ahead"] if tool == "pruning_shears" else turned(tool, rest, 0)[0]
+        if group == "side" and rest:                                          # on its other side it turns with the blades to the same place
+            q = turned(tool, rest, 0, None if tool == "fruit_picker" else q["xy"])[0]
+        if kind == "outdoor" and conditions["lighting"] not in seeds:
+            seeds[conditions["lighting"]] = facing_sun(conditions["lighting"], places["ahead"])
+        q = {**q, "seed": seeds.get(conditions["lighting"], 700700), "scene": kind, "raise_m": raise_m, "conditions": conditions, "rest_pose": rest}
+        c.CAM.grabar = None
+        c.colocar_brazo(c.bridge.home)
+        c.pedir_ambiente(q)
+        p, e, light, far = c.sujecion()[0], c.ENV.ep, c.CAM.objetivo0 * c.ENV.ep.target, FAR[tool]
+        flying = np.array([*(e.flight if group == "wind" and e.flights else (0.62, 0.10)), 0.25])
+        view.look(*{CLOSE: (p + far * np.array([0.30, -0.42, 0.27]), p + [0.03, 0, -0.07 if tool == "sprayer" else 0.02]), TOP: (p + [-0.10, 0.0, 0.52 * (1.35 if tool == "sprayer" else 1.0)], p),
+                    LEAF: (flying + [0.42, -0.58, 0.34], flying + [-0.03, -0.02, -0.10]), BRANCH: ([0.28, -0.72, 0.62], [0.62, 0.14, 0.13])}.get(look if isinstance(look, str) else None, look))
+        wide = 0.62 if look in (WIDE, SIDE) else 1.0
+        until = e.passerby[3] + 1.6 / e.passerby[2] if e.passerby else e.flights[0] + 0.7 / (0.9 + 0.8 * e.wind) if e.flights and group == "wind" else 0.0
+        for j in range(900):
+            c.cuadro()
+            if 6 < j < 46 and j % 3 == 0:
+                view.settle(wide * light)
+            if j > 50 and c.ENV.t >= until:
+                break
+        outside, wrist = view.read(), c.CAM.color
+        while option == "sun_and_clouds" and c.ENV.t < (e.clouds[0][1] + e.clouds[0][2]) / 2:
+            c.cuadro()
+        save(a.out / "catalog" / f"{group}__{option}__outside.jpg", outside)
+        save(a.out / "catalog" / f"{group}__{option}__wrist.jpg", view.read() if option == "sun_and_clouds" else wrist)
+        print("SHOT", group, option, "misses", e.misses, "at", round(c.ENV.t, 1), "s, seed", q["seed"], flush=True)
+
+
+def examples():
+    """What the model sees at the start of one planned demonstration of each combination of tool, light and table height."""
+    first = {}
+    for d in json.load(open(a.plan))["demonstrations"]:
+        first.setdefault((d["lighting"], d["table"], d["tool"]), d)
+    k, n = map(int, a.share.split("/"))
+    for (light, table, tool), d in sorted(first.items())[k::n]:
+        c.CAM.grabar = None
+        c.colocar_brazo(c.bridge.home)
+        c.pedir_ambiente(d["request"])
+        for _ in range(24):
+            c.cuadro()
+        c.esperar_imagen()
+        save(a.out / "examples" / f"{light}__{table}__{tool}.jpg", c.CAM.color)
+        print("SHOT", light, table, tool, "demonstration", d["demo"], "misses", c.ENV.ep.misses, flush=True)
+
+
 try:
-    if a.part == "tools":
+    if a.part == "catalog":
+        catalog(View(c, "catalog", (1280, 960), 44.0))
+    elif a.part == "examples":
+        examples()
+    elif a.part == "tools":
         tools(View(c, "turntable", (1280, 960), 38.0))
     elif a.part == "scenes":
         views = [View(c, "outside", (1280, 960), 44.0), View(c, "close", (640, 480), 36.0)]

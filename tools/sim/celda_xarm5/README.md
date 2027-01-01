@@ -219,6 +219,7 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `ros_policy_trials.sh`, `ros_policy_trials.py` | un modelo por toda la cadena del robot real (`policy_node`, filtro, puente y driver) contra el robot simulado. Con `DECEMBER=1`, uno entrenado con la muñeca de diciembre de 2026 (T1 a T7) |
 | `try_real_model.sh` (`try_real_model.py`, `december_wrist.py`) | un modelo entrenado con el robot real, en la celda simulada: cuánto se parece la simulación a la realidad. La cámara cambió de lugar en la brida, así que sus poses se convierten; el mundo no se toca |
 | `check_clearance.py` | que el robot no atraviese la rama ni la hoja que vuela, en todo su camino |
+| `demo_catalog.sh` (`demo_plan.py`, `demo_catalog.py`) | el catálogo de un lote antes de grabarlo: cada caso con su nombre, su imagen y su porcentaje del total, y todas las combinaciones (PDF y CSV). Con otra receta: `RECIPE=otra.yaml`. No graba; la carpeta va fuera de git |
 | `outside_view.py` | una cámara afuera del robot, solo para la sesión, para filmar |
 | `showcase.sh` (`showcase.py`, `showcase_compose.py`) | videos y láminas para mostrar, pegados a la muñeca y con la distancia del brazo a sí mismo: cada herramienta por cada cara y hacia cada lado, el experto en cada escena, antes y ahora; nunca a git |
 | `check_self_contact.py` | si la cinemática fallara, el brazo simulado choca de verdad consigo mismo y la caja lo detiene (C31) |
