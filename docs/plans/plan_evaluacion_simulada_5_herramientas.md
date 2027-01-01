@@ -75,7 +75,7 @@ el mismo para todos los modelos y se excluye de todos los pares.
   Holm. Detecta diferencias de unos 10–12 puntos. Las menores se informan con su IC, sin ordenar los modelos por ellas.
 - **Elección de época (S2):** se evalúan las épocas candidatas con las 200 posiciones y se elige la de más éxitos. Si dos difieren en menos de
   lo que detecta McNemar (p ≥ 0,05), se queda la más temprana. Al informar el éxito de la época elegida, se aclara que fue elegida con estas
-  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v4_b`,
+  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v9_b`,
   semilla 20261231), preparado ahora y sin mirar hasta entonces.
 - **Sensibilidad:** logística con efectos de herramienta, ambiente y altura, y sus interacciones con el modelo si hay dos modelos.
 
@@ -150,3 +150,8 @@ el mismo para todos los modelos y se excluye de todos los pares.
     (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §14). Nada de eso cambia las posiciones: el sorteo repetido con el mundo final da las mismas 400.
   - El evaluador anota además la huella del mundo con sus herramientas y texturas (`mundo_completo_sha256`): el archivo del mundo solo las nombra.
   - **Techo del experto en la v9: 200 de 200** (`evaluaciones/experto_mundo_v9/`).
+- **2027-01-01, 00:10: techo del experto en los dos juegos definitivos, 200 de 200 en cada uno**, 40 de 40 por herramienta. La PC de escritorio repitió la v9 (`evaluaciones/experto_v9_escritorio/`) y corrió la v9_b
+  por primera vez (`evaluaciones/experto_v9_b_escritorio/`). La v9_b se usó solo con el experto: ningún modelo la ha visto, y sigue reservada para la época elegida (§7).
+  - La v9 sale igual en los dos equipos, en los 46 datos de los 200 intentos. Vale para el movimiento, porque el experto no mira la imagen. Una política sí la mira, y la imagen puede cambiar con la GPU: mientras
+    no se comparen, los modelos que se comparan entre sí se evalúan en el mismo equipo.
+  - `mundo_completo_sha256` de estas corridas contaba toda la carpeta y difiere entre equipos. La corregida cuenta solo lo que el mundo usa, y es `02151530ac3e62ed` en los dos.

@@ -1,13 +1,13 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2026-12-31, 22:35. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200**. El grabador y el
-evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió hoy).
+Estado al 2027-01-01, 00:15. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
+evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió el 2026-12-31).
 
-**Hecho hoy (2026-12-31):** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
+**Hecho el 2026-12-31:** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
 cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11). Después, las cinco se rehicieron pieza por pieza y con materiales que brillan
 (`experiments/escaneo_3d/2026-12-31_parts_and_materials/`), y todo lo que varía de una demostración a otra se elige en porcentajes exactos (`demo_recipe.yaml`; §13 y §14).
 
-**Sigue:** que el escritorio reciba el mundo final (sha256 `e8b689c75da355ab`) y repita las dos evaluaciones (`evaluacion_sim_v9` y `v9_b`). **Del usuario:** mirar los porcentajes de la receta y cambiar los que quiera
+**Los dos equipos están listos** (2027-01-01): el escritorio tiene el mundo final (sha256 `e8b689c75da355ab`) y repitió las dos evaluaciones, `evaluacion_sim_v9` y `v9_b`. **Falta, del usuario:** mirar los porcentajes de la receta y cambiar los que quiera
 (`python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`).
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el
@@ -16,7 +16,7 @@ artículo. Y decidir si el límite de altura del puente baja de 0,205 a 0,198 m,
 ## A. En la PC de escritorio: hecho la noche del 2026-12-30, salvo el punto 5
 
 Resultado en `experiments/celda_xarm5/2026-12-30_evaluador/`. Al revisarlo, la portátil corrigió la forma de choque de las herramientas, la profundidad del agarre y el sorteo
-de las demostraciones, y puso el recolector rodado al azar (`experiments/celda_xarm5/2026-12-31_agarres/`). **El mundo cambió: el escritorio tiene que recibirlo antes de grabar.**
+de las demostraciones, y puso el recolector rodado al azar (`experiments/celda_xarm5/2026-12-31_agarres/`). Desde el 2027-01-01 el escritorio tiene el mundo final.
 Ninguna de estas tareas graba demostraciones ni entrena:
 
 1. **Instalar el mundo nuevo y comprobarlo.** `git pull`, desempaquetar `celda_xarm5_2026-12-31.tar.gz` (`sha256sum -c SHA256SUMS`), sha256 del mundo `496e5627e00b4d1e…` (enviado el
@@ -42,8 +42,9 @@ Ensayado el 2026-12-31 con el mundo definitivo y sin guardar nada (`--rehearsal`
 simuladores en la portátil.
 
 - 500 demostraciones con el experto de campo y los porcentajes de `demo_recipe.yaml`: 100 por herramienta, mitad mesa real y mitad afuera, 30 % con la mesa elevada.
-- Repartidas: `ONLY=0:250 grabar.sh demonstrations_sim_v1 500` en la portátil y `ONLY=250:500 INSTANCIAS=3 grabar.sh demonstrations_sim_v1 500` en el escritorio, con la misma receta:
-  unos 25–30 minutos. Los números de episodio no se pisan; las carpetas se juntan por croc.
+- Repartidas según lo que rinde cada equipo con dos simuladores (620 por hora la portátil, unas 250 el escritorio): `INSTANCIAS=2 ONLY=0:360 grabar.sh demonstrations_sim_v1 500` en la portátil y
+  `INSTANCIAS=2 ONLY=360:500 grabar.sh demonstrations_sim_v1 500` en el escritorio, con la misma receta: unos 35 minutos. Solo la portátil, 50. El movimiento sale igual en los dos; antes de repartir falta
+  comparar las imágenes, que dependen de la GPU. Los números de episodio no se pisan; las carpetas se juntan por croc.
 - Antes del lote completo, una demostración de cada herramienta a la vista del usuario.
 - Estudio secundario: 100 con el PID clásico (`--expert pid`), mismas semillas.
 - Después: `build_sim_dataset.py --forward`, `build_geometry_targets.py` y copia congelada.

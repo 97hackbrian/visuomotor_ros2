@@ -100,7 +100,7 @@ qué se decidió, por qué, y en qué se falló.
 
 - 200 posiciones: 5 herramientas × 2 escenas × 2 alturas × 10. Definitivas: `evaluacion_sim_v9` (y `v9_b`, el segundo juego, sin mirar), con la misma receta que las demostraciones. Un archivo de posiciones no se reescribe: si algo
   cambia, versión nueva y registro en §9 del plan.
-- **Techo del experto: 200 de 200.** Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
+- **Techo del experto: 200 de 200 en cada juego.** La portátil y el escritorio dan lo mismo cifra por cifra (46 datos de 200 intentos); las imágenes no se compararon. Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
 - Con ROS: 90 de 90 (10 casos, 9/9 en cada uno) (2026-12-31).
 
 ## 6. Errores propios que conviene no repetir

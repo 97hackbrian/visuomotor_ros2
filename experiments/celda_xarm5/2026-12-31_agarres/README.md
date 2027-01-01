@@ -272,6 +272,12 @@ tienen forma de choque nueva.
   - Con la garra derecha y el recolector rodado 31°, los dedos tocan las orejas por las esquinas: queda tomado, pero al levantarlo resbala unos 12 mm. La alineación con la boca, pedida por el usuario para
     que la cámara vea siempre lo mismo, es también la que da un agarre firme.
 - **Con ROS** (driver oficial y puente real): 90 de 90 (10 casos, 9/9 en cada uno). **Ensayo del grabador, sin guardar nada:** 12 de 12.
+- **En la PC de escritorio, con el mismo mundo (2027-01-01):** 200 de 200 en `evaluacion_sim_v9` (`../evaluaciones/experto_v9_escritorio/`) y **200 de 200 en `evaluacion_sim_v9_b`**
+  (`../evaluaciones/experto_v9_b_escritorio/`), que se corría por primera vez: 40 de 40 con cada herramienta en los dos juegos, y el brazo se mueve 0,37 mm como máximo al cerrar.
+  - **Los dos equipos dan lo mismo, cifra por cifra:** en los 200 intentos de la v9 coinciden los 46 datos que guarda el evaluador (tiempos, errores, abertura de la garra, cuánto sube la herramienta…).
+    Solo cambia el reloj: 47 minutos en la de escritorio y 18 en la portátil, con dos simuladores cada una. Las imágenes no se compararon.
+  - **Huella completa del mundo: `02151530ac3e62ed`, la misma en los dos.** La que anotaron estas corridas (`mundo_completo_sha256`) no coincide, porque contaba también archivos sueltos de la carpeta;
+    desde `efed268` cuenta solo los 56 que el mundo usa.
 
 ## 14. La receta del lote, y cuatro cosas que no se veían (2026-12-31)
 

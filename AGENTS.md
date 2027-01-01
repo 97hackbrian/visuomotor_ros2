@@ -502,7 +502,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Arquitectura:* la caja de control virtual va dentro del USD y habla el protocolo de UFACTORY; el driver y el puente reales se conectan con `robot_ip:=127.0.0.5`. El grabador y el
       evaluador usan las mismas funciones sin ROS. El mundo vive en `isaac_worlds/` (fuera de git; viaja con `pack_cell.sh`).
     - *Reglas:*
-      1. Si cambia el mundo, el experto o una herramienta, repetir la evaluación del experto (vigente: 200 de 200) y `check_ros_flow.py` antes de grabar.
+      1. Si cambia el mundo, el experto o una herramienta, repetir la evaluación del experto (vigente: 200 de 200 en `v9` y en `v9_b`) y `check_ros_flow.py` antes de grabar.
       2. Probar los agarres en las posiciones sorteadas, no en las de frente.
       3. Las posiciones de evaluación no se reescriben: versión nueva y registro en el plan (§9). Las definitivas: `evaluacion_sim_v9` y `v9_b`.
       4. **El brazo no se mueve mientras la garra cierra** (usuario, 2026-12-31): llega, se queda quieto y cierra. Las reacciones físicas de la herramienta sí valen: son realismo.

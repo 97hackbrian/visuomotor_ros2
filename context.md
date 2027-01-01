@@ -1164,6 +1164,9 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     de la otra. Si un lazo corrige algo, hay que comprobar el resultado (el brillo de la imagen) y no la orden, y que el programa se detenga si no llega (`camera_node.py`, `_exponer`).
 81. **«10 %» pedido por el usuario es un número, no una probabilidad (2026-12-31):** para que un lote de 500 tenga 50 ArUco tapados, ni 37 ni 64, hay que repartir cuotas, y que lo que no cabe cambie otra cosa
     (aquí, el lugar de la herramienta). Y cada opción tiene que alcanzar a verse en lo que dura la demostración (`demo_recipe.py`, `environment_params.yaml`).
+82. **Una huella tiene que contar lo que se usa, no lo que hay en la carpeta (2027-01-01):** con el mismo mundo, la portátil y el escritorio anotaban huellas distintas por los archivos sueltos de cada uno, y un
+    lote repartido habría parecido grabado en dos mundos. Se vio al comparar los dos equipos antes de grabar (`world_fingerprint.py`). Y si dos corridas salen iguales cifra por cifra, mirar el reloj antes de
+    alegrarse: dice si de verdad corrieron las dos.
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
