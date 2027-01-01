@@ -20,7 +20,7 @@ R="${ROS_CONTAINER:-visuomotor_ros2}"
 docker exec "$C" pgrep -f "[/]tmp/celda/(run_cell|record_demos|evaluar_politica).py" >/dev/null 2>&1 && { echo "ya hay una celda, un grabador o un evaluador corriendo en $C"; exit 1; }
 docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "el contenedor de Isaac no ve la GPU (ver grabar.sh)"; exit 1; }
 docker exec "$C" mkdir -p /tmp/celda
-for f in "$HERE"/{evaluar_politica,celda_sesion,demo_recipe,world_fingerprint,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,evaluacion_params,demo_recipe,environment_params}.yaml "$HERE"/usd_python.sh \
+for f in "$HERE"/{evaluar_politica,jetson_loop,celda_sesion,demo_recipe,world_fingerprint,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,evaluacion_params,demo_recipe,environment_params}.yaml "$HERE"/usd_python.sh \
          "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml \
          "$REPO"/deploy/jetson/config/jetson_policy_params.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
 docker exec -u 0 "$C" chown -R 1234:1234 /tmp/celda

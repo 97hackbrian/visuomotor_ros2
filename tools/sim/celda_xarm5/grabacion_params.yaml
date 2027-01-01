@@ -2,7 +2,9 @@
 imagenes_hz: 20                       # la del dataset real
 # brida_z_min_m: SOLO en simulación. El puente del robot real sigue en 0.205 (xarm5_wrist_v2_params.yaml: 5 mm entre la punta cerrada y la mesa); para tomar la tijera de fruta por los dos
 # mangos hay que bajar a 0.198, y ese límite lo decide el usuario: ahí, la garra cerrada sin nada ya toca la mesa baja (2 mm).
-limites: {lineal_m_s: 0.15, angular_rad_s: 1.0, brida_z_min_m: 0.198}
+# lineal_m_s y angular_rad_s: la velocidad máxima de las demostraciones, y la del experto (experts.py la lee de aquí). 0.10 (usuario, 2027-01-01): a esa velocidad, el robot con la Jetson queda dentro de lo
+# ya probado en el brazo real, y las articulaciones van al 60 % de su límite (experiments/celda_xarm5/2027-01-01_speed/).
+limites: {lineal_m_s: 0.10, angular_rad_s: 0.67, brida_z_min_m: 0.198}
 inicio: {quieto_s: 0.5, ruido_m: 0.008, ruido_rad: 0.02}      # desviación estándar alrededor de HOME3, como la variación natural de las demos reales
 herramienta_corrida_max_mm: 15       # entre el lugar pedido y donde quedó quieta; si es más, no se graba y se repite en otra posición
 herramienta_volcada_max_deg: 12      # inclinación respecto de como se pidió: con la hoja fuera de la mesa, la hoz se volcaba y el corrimiento solo no lo mostraba

@@ -16,7 +16,7 @@ En el contenedor de ROS, con el mismo `ROS_DOMAIN_ID` (42 si no se indica):
 
 ```bash
 ros2 launch visuomotor_bringup xarm5_real.launch.py robot_ip:=127.0.0.5 dry_run:=false \
-    max_linear_speed_m_s:=0.15 max_angular_speed_rad_s:=1.0 \
+    max_linear_speed_m_s:=0.10 max_angular_speed_rad_s:=0.67 \
     extra_params_file:=/ros/visuomotor_bringup/config/xarm5/xarm5_wrist_v2_params.yaml
 python3 tools/sim/celda_xarm5/check_ros_flow.py          # HOME3, aproximación al punto de sujeción y cierre del gripper
 ```
@@ -213,6 +213,8 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `check_collision.py`, `check_gripper_stop.py` | choque C31 y tope de la garra |
 | `demo_recipe.py` + `.yaml`, `environment_params.yaml`, `pose_draw.py` | qué le toca a cada demostración, qué significa cada opción y dónde va la herramienta |
 | `check_leaves.py` | que ninguna hoja, papel ni trapo atraviese la herramienta, otra hoja, la mesa o el lugar de la garra, y que cada ArUco quede tan tapado como se pidió |
+| `speed_study.py`, `jetson_loop.py` | a qué velocidad mover las demostraciones, y los retardos de la Jetson medidos en el robot real |
+| `ros_policy_trials.sh`, `ros_policy_trials.py` | un modelo por toda la cadena del robot real (`policy_node`, filtro, puente y driver) contra el robot simulado |
 | `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con los archivos que usa (la misma en todos los equipos) |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
 | `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |

@@ -3,7 +3,7 @@
 
 Con la celda corriendo (run_cell.sh) y, en el contenedor de ROS y el mismo ROS_DOMAIN_ID:
     ros2 launch visuomotor_bringup xarm5_real.launch.py robot_ip:=127.0.0.5 dry_run:=false \
-        max_linear_speed_m_s:=0.15 max_angular_speed_rad_s:=1.0 \
+        max_linear_speed_m_s:=0.10 max_angular_speed_rad_s:=0.67 \
         extra_params_file:=/ros/visuomotor_bringup/config/xarm5/xarm5_wrist_v2_params.yaml
     python3 tools/sim/celda_xarm5/check_ros_flow.py
 Hace la tarea nueva con la primera herramienta del mundo, o la de ``--herramienta`` (con ``--semilla``): HOME3, aproximación al punto de sujeción y cierre del gripper. Tiempos en segundos

@@ -69,6 +69,7 @@ from simulated_bridge import flange as flange_of  # noqa: E402
 from world_fingerprint import world_fingerprint  # noqa: E402
 
 P = yaml.safe_load(open(a.params))
+E.V, E.W = P["limites"]["lineal_m_s"], P["limites"]["angular_rad_s"]
 for ext in ("isaacsim.core.nodes", "omni.graph.scriptnode", "isaacsim.ros2.bridge"):
     omni.kit.app.get_app().get_extension_manager().set_extension_enabled_immediate(ext, True)
 app.update()

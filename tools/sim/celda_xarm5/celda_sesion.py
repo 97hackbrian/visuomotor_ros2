@@ -43,6 +43,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     from simulated_bridge import flange as flange_of
 
     P = yaml.safe_load(open(params))
+    E.V, E.W = P["limites"]["lineal_m_s"], P["limites"]["angular_rad_s"]
     for ext in ("isaacsim.core.nodes", "omni.graph.scriptnode", "isaacsim.ros2.bridge"):
         omni.kit.app.get_app().get_extension_manager().set_extension_enabled_immediate(ext, True)
     app.update()
@@ -78,6 +79,8 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     S = {"k": 0, "q": npa(art.get_dof_positions())[0], "t": sim_time()}
 
     def before_step(*_):
+        if c.hook is not None:                                                # lo que corre entre dos imágenes: los retardos de la Jetson (jetson_loop.py)
+            c.hook()
         if S["k"] % round(PHYS_HZ / bridge.hz) == 0:
             bridge.tick()
 
@@ -88,10 +91,27 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     SimulationManager.register_callback(before_step, SimulationEvent.PHYSICS_PRE_STEP)
     SimulationManager.register_callback(after_step, SimulationEvent.PHYSICS_POST_STEP)
     c = types.SimpleNamespace(app=app, P=P, E=E, B=B, I=I, G=G, CAM=CAM, ENV=ENV, BOX=BOX, bridge=bridge, S=S, FPS=FPS, PHYS_HZ=PHYS_HZ, sim_time=sim_time,
-                              quat_of=quat_of, HOME=B.forward(bridge.home), arm=arm, grip=grip, np=np)
+                              quat_of=quat_of, HOME=B.forward(bridge.home), arm=arm, grip=grip, np=np, hook=None)
 
     def cuadro():
         app.update()
+
+    def esperar_imagen():
+        """Hasta tener la imagen de este mismo instante, sin que pase el tiempo. El render la entrega uno o dos cuadros después, según el equipo (2027-01-01: 50 ms en el escritorio y 100 en la portátil):
+        sin esto, una política vería la escena atrasada respecto del brazo, y distinto en cada uno. El grabador no lo necesita: empareja la pose con la marca de tiempo de cada imagen."""
+        play = "/app/player/playSimulations"
+        for _ in range(8):
+            if CAM.t > sim_time() - 1e-3:
+                return
+            t, k = ENV.t, ENV.frame
+            ENV.t, ENV.frame = t - 1.0 / FPS, k - 1                            # el nodo de ambiente suma un cuadro cada vez que corre: así queda en el mismo instante
+            carb.settings.get_settings().set(play, False)
+            try:
+                app.update()
+            finally:
+                carb.settings.get_settings().set(play, True)
+                ENV.t, ENV.frame = t, k
+        raise RuntimeError("el render no entrega la imagen de este instante")
 
     def brida():
         """Estado de la brida que ven los expertos: [x, y, z, inclinación, giro]."""
@@ -173,7 +193,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
         """Apertura medida del gripper en la escala de la política: 0 abierto, -0,01 cerrado (demo_writer.py)."""
         return -0.01 * float(S["q"][grip]) / bridge.closed
 
-    c.__dict__.update(cuadro=cuadro, brida=brida, sujecion=sujecion, orden=orden, orden_pose=orden_pose, colocar_brazo=colocar_brazo, pedir_ambiente=pedir_ambiente,
+    c.__dict__.update(cuadro=cuadro, esperar_imagen=esperar_imagen, brida=brida, sujecion=sujecion, orden=orden, orden_pose=orden_pose, colocar_brazo=colocar_brazo, pedir_ambiente=pedir_ambiente,
                       prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, no_cabe=no_cabe, volcada=lambda: G["_tipped_deg"](ENV.ep), bisagra=lambda: G["_hinge_deg"](ENV.ep),
                       estado_ambiente=lambda: G["_state"](ENV.ep, True))
     return c

@@ -40,6 +40,7 @@ ap.add_argument("--solo", default="", help="evaluar: ids separados por comas, o 
 ap.add_argument("--instancia", type=int, default=0, help="evaluar: con --de N, este simulador hace uno de cada N intentos (IP de la caja y puerto de la política propios)")
 ap.add_argument("--de", type=int, default=1)
 ap.add_argument("--etiqueta", default="", help="nombre de la política en el CSV")
+ap.add_argument("--jetson-delays", action="store_true", help="the policy sees late and the arm keeps moving while it thinks, as on the real robot: the last check before it, not for comparing models")
 ap.add_argument("--umbral-garra", type=float, default=None, help="cierra con action[7] <= este valor; sin esto, el de xarm5_real_params.yaml (sensibilidad)")
 ap.add_argument("--params", default=str(HERE / "grabacion_params.yaml"))
 ap.add_argument("--eval-params", default=str(HERE / "evaluacion_params.yaml"))
@@ -54,6 +55,7 @@ from world_fingerprint import world_fingerprint  # noqa: E402
 c = abrir(a.world, a.params, a.puente, instancia=a.instancia)
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
+import jetson_loop as J  # noqa: E402
 import yaml  # noqa: E402
 
 E, I, B, P = c.E, c.I, c.B, c.P
@@ -150,6 +152,68 @@ class Experto:
         return np.r_[self.cmd[:3] - HOME[:3], c.quat_of(self.cmd), -0.01 if cerrar else 0.0, 1.0 if done else 0.0]
 
 
+class ThroughJetson:
+    """A policy with the delays of the Jetson (jetson_loop.py): late images and poses, a slow inference while the arm keeps moving, commands in bursts and the pose smoother. It is the last evaluation of a
+    model before the real robot; the demonstrations and the comparisons between models go without delays (user, 2027-01-01). The expert, seen this way, is the ceiling."""
+
+    def __init__(self, pol):
+        self.pol, self.expert = pol, isinstance(pol, Experto)
+        self.info = {**pol.info, "jetson_delays": {k: v for k, v in vars(J.TIMING).items() if not k.startswith("skip")}}
+
+    def reiniciar(self, seed, ctx):
+        self.pol.reiniciar(seed, ctx)
+        self.ctx, self.rpy, self.last, self.command, self.closing = ctx, None, -1.0, None, None
+        self.field, self.close = J.FieldPolicy(sees_speed=False), I.GripperBinarizer(UMBRAL_GARRA, float(G_BR["gripper_hysteresis"]))
+        self.chunks, self.tool = J.Chunks(self.field), (c.meta(c.brida()[4]), c.sujecion()[0])
+        self.loop = J.JetsonLoop(self.from_expert if self.expert else self.from_network, J.timing(camera_hz=J.TIMING.camera_hz if self.expert else None), c.sim_time(), angles=3)
+        c.hook = self.between_images
+
+    def pack(self, xyz, quat, rest):
+        """Position, roll, pitch and yaw without jumps, which is what pose_smoother smooths, and the rest as it comes."""
+        n = np.linalg.norm(quat)
+        rpy = np.array(I.quat_to_rpy(np.asarray(quat, float) / n)) if np.isfinite(n) and n > 1e-6 else self.rpy
+        self.rpy = rpy if self.rpy is None else np.unwrap([self.rpy, rpy], axis=0)[1]
+        return np.r_[xyz, self.rpy, rest]
+
+    def from_network(self, _k, image, state):
+        a = self.pol.accion(imagen_256(image), state, self.ctx)
+        return self.pack(a[:3], a[3:7], a[7:9])
+
+    def from_expert(self, k, view, flange):
+        x, late = self.chunks(k, view, flange), 0.0 if self.closing is None else c.sim_time() - self.closing
+        return self.pack(x[:3] - HOME[:3], c.quat_of(x), [x[5], 1.0 if late >= P["cierre_s"] + 0.3 else 0.0])
+
+    def between_images(self):
+        """At every step of the physics."""
+        t = c.sim_time()
+        if self.expert:
+            self.loop.see(t, (c.brida(), *self.tool), c.brida())
+        else:
+            self.loop.see(t, pose=estado_8d())
+            for when, color, *_ in c.CAM.grabar:
+                if when > self.last:
+                    self.loop.see(when, color)
+                    self.last = when
+        x = self.loop.step(t)
+        if x is not None:
+            self.command = np.r_[x[:3], I.rpy_to_quat(*x[3:6]), x[6:]]
+            c.bridge.target = (x[:3] + HOME[:3], self.command[3:7])
+            if self.close.update(float(x[6])) and self.closing is None:
+                self.closing, self.field.closed = t, True
+
+    def accion(self, _image, _state, ctx):
+        """What the bridge has now."""
+        self.tool = c.meta(c.brida()[4]), c.sujecion()[0]
+        return np.r_[estado_8d()[:7], 0.0, 0.0] if self.command is None else self.command
+
+    def parar(self):
+        """The policy has said that it is done: policy_node keeps sending its last pose, and the smoother ends up there."""
+        if c.hook is not None and self.loop.log:
+            x = self.loop.log[-1][1]
+            c.bridge.target = (x[:3] + HOME[:3], I.rpy_to_quat(*x[3:6]))
+        c.hook = None
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ un intento
 def estado_8d():
     """El estado de build_sim_dataset.py: brida respecto de HOME3, cuaternión en el hemisferio de HOME3 y apertura medida (0 abierto, -0,01 cerrado)."""
@@ -199,6 +263,8 @@ def intento(item, pol, salida):
     cerrar = False
     while c.sim_time() - t0 < EV["tiempo_max_s"] and not c.BOX.err:
         if t_stop is None:
+            if a.politica == "servidor":                                       # el experto no mira la imagen
+                c.esperar_imagen()
             assert frames, "la cámara no entrega imágenes"
             accion = pol.accion(imagen_256(frames[-1][1]), estado_8d(), r)
             n_pasos += 1
@@ -219,14 +285,17 @@ def intento(item, pol, salida):
         if t_stop is None:
             c.orden_pose(*ultima, cerrar)
         else:
+            if c.hook is not None:
+                pol.parar()
             c.cuadro()
         if b_cierre is not None:
             mueve = max(mueve, 1000 * float(np.linalg.norm(c.brida()[:3] - b_cierre)))
         if len(frames) > 4:
             del frames[:-4]
-    err = int(c.BOX.err)
+    c.hook, err = None, int(c.BOX.err)
     for _ in range(3):
         c.cuadro()
+    c.esperar_imagen()                                                         # para que la imagen final sea del mismo instante en cualquier equipo
     final = frames[-1][1].copy() if frames else None
     c.CAM.grabar = None
     p, f = c.sujecion()[0], c.brida()
@@ -269,6 +338,7 @@ def evaluar():
     salida = Path(a.out)
     (salida / "imagenes").mkdir(parents=True, exist_ok=True)
     pol = Servidor(a.puerto + a.instancia) if a.politica == "servidor" else Experto()
+    pol = ThroughJetson(pol) if a.jetson_delays else pol
     etiqueta = a.etiqueta or pol.info.get("politica", a.politica)
     csv_path = salida / "intentos.csv"
     hechos = set()

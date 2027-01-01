@@ -1,4 +1,4 @@
-"""Demostradores expertos para «aproximarse y cerrar el gripper». Solo numpy: sin ROS, sin simulador y sin mirar el reloj.
+"""Demostradores expertos para «aproximarse y cerrar el gripper». Sin ROS, sin simulador y sin mirar el reloj.
 
 Estado ``q = [x, y, z, inclinación, giro]``: brida en link_base (m, rad). Inclinación 0 = garra vertical; positiva = la punta se adelanta y la
 cámara mira hacia el fondo de la mesa. Meta ``goal`` igual (``make_goal``: vertical, o perpendicular a la parte que se toma si está parada), y ``p`` = punto de sujeción
@@ -8,10 +8,13 @@ medido en ese instante.
 Fundamento y ensayo en números: docs/research/controladores_expertos.md.
 """
 import math
+from pathlib import Path
 
 import numpy as np
+import yaml
 
-DT, V, W = 0.05, 0.15, 1.0                                                 # 20 Hz y los límites del puente (m/s, rad/s)
+LIMITES = yaml.safe_load((Path(__file__).resolve().parent / "grabacion_params.yaml").read_text())["limites"]
+DT, V, W = 0.05, LIMITES["lineal_m_s"], LIMITES["angular_rad_s"]           # 20 Hz y la velocidad máxima de las demostraciones (m/s, rad/s)
 TOOL_MAX = 0.170                                                           # lo menos profundo que puede tomar, si inclinada la brida quedaría por debajo de su mínimo
 INCLINADA = 0.6                                                            # rad: desde aquí la garra llega de costado (rociador) y el embudo es otro
 YAW_MAX = 3.08                                                             # giro de la muñeca que deja el puente (±177°)
