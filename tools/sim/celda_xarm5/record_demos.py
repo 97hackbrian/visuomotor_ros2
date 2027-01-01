@@ -248,6 +248,8 @@ def demo(d, attempt):
     assert CAM.brillo is not None and 0.8 < CAM.brillo < 1.25, f"the automatic exposure does nothing: the image is {CAM.brillo} times as bright as asked for, with {CAM.expo} s (camera_node.py, _exponer)"
     off = 1000 * float(np.linalg.norm(grasp()[0] - ENV.ep.grasp["xyz_m"]))
     r = {"demo": i, "expert": a.expert, "plan": None if a.compare else d, "request": q, "redraws": redrawn, "settled_off_mm": round(off, 1)}
+    if not a.compare and (attempt == 0 or q.get("others")) and ENV.ep.scene_sha != d["scene_sha"]:
+        return {**r, "problem": f"the scene is not the one of the plan: {ENV.ep.scene_sha} instead of {d['scene_sha']}"}, [np.empty(0)] * 3 + [[]]
     others = [(o, o.tool.split("/")[-1], np.array(G["_grasp_now"](o)[0])) for o in ENV.ep.others]
     for o, name, p in others:
         if (far := 1000 * float(np.linalg.norm(p - o.grasp["xyz_m"]))) > P["herramienta_corrida_max_mm"] or G["_tipped_deg"](o) > P["herramienta_volcada_max_deg"]:

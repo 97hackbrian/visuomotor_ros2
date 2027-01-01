@@ -58,9 +58,11 @@ def test_a_shared_scene_is_the_same_from_both_catalogues(plan):
     for rows in plan["catalogs"].values():
         for d in rows:
             if d["shared"] is not None:
-                seen[d["shared"]].append(d["request"])
+                seen[d["shared"]].append(d)
     assert len(seen) == 350
-    for a, b in seen.values():
+    for x, y in seen.values():
+        assert x["scene_sha"] == y["scene_sha"]                                # as the world builds it: to the last leaf
+        a, b = x["request"], y["request"]
         assert a["tool"] != b["tool"] and table(a) == table(b) and all(a[k] == b[k] for k in ("seed", "scene", "conditions", "raise_m"))
 
 

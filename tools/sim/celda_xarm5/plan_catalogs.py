@@ -4,7 +4,7 @@
     plan_catalogs.py WORLD demos      OUT.json [--per-tool 400] [--recipe demo_recipe.yaml]
     plan_catalogs.py WORLD evaluation OUT_DIR  [--per-cell 10] [--seed 730000]                       all_tools.json and one_tool.json
 
-What each demonstration gets is decided by demo_recipe.py. Here, with the rules of the recorder and the script that the world carries, each one gets its place: the recorder and the evaluator, on any
+What each demonstration gets is decided by demo_recipe.py, and ``scene_sha`` sums up how its scene has to come out, to the last leaf: the recorder checks it on every computer. Here, with the rules of the recorder and the script that the world carries, each one gets its place: the recorder and the evaluator, on any
 computer, only follow the file. With all the tools on the table (``grabacion_params.yaml``, ``several_tools``):
   - two of them are where the arm can take them, seen whole from HOME3, and the gripper and the camera come down to each one without touching any other;
   - the rest lie anywhere on the table and in view (with the table raised, half of each at least: the camera is closer);
@@ -86,7 +86,7 @@ def place_one(job):
         if (g := taken(c, e)) is not None:
             c["G"]["_plan_covers"](e)
             if not e.misses:
-                return {**d, "request": q, "redraws": n, "grasp_xyz_m": e.grasp["xyz_m"], "last_joint_deg": last_joint(g)}
+                return {**d, "request": q, "redraws": n, "grasp_xyz_m": e.grasp["xyz_m"], "last_joint_deg": last_joint(g), "scene_sha": e.scene_sha}
         u = rng.uniform(size=3)
     raise RuntimeError(f"{d['tool']}, demonstration {d['demo']}: 300 places in a row that do not work")
 
@@ -193,11 +193,11 @@ def place_all(job):
         both, fits = [], True
         for t, twin in (d["pair"], d["pair"][::-1]):
             q = {**base, **ask[t], "others": [{**ask[x], "reach": x == twin} for x in sorted(ask) if x != t]}
-            for w in (q, {k: v for k, v in q.items() if k != "others"}) if alone_too else (q,):
+            for w in ({k: v for k, v in q.items() if k != "others"}, q) if alone_too else (q,):
                 e = G["_episode"](**w)
                 G["_plan_covers"](e)
                 fits = fits and not e.misses
-            both.append({"request": q, "grasp_xyz_m": e.grasp["xyz_m"], "last_joint_deg": last_joint(goals[t])})
+            both.append({"request": q, "grasp_xyz_m": e.grasp["xyz_m"], "last_joint_deg": last_joint(goals[t]), "scene_sha": e.scene_sha})
             if not fits:
                 break
         if fits:
