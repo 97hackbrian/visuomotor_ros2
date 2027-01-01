@@ -41,7 +41,9 @@ python3 tools/sim/celda_xarm5/episode_video.py <carpeta fuera de git> datasets/r
 3. `build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward`, y `verify_training_dataset.py --expected home gripper --reference <dataset real> --forward` (las dos
    diferencias a propósito: HOME3 de la muñeca nueva y que la garra se cierra). Deja la lista de validación (`…_val_episodes.json`): las dos grabaciones de una
    escena quedan del mismo lado.
-4. Copia congelada, `STATE.md` y registro en `experiments/celda_xarm5/`.
+4. Copia congelada (`tools/xarm5/freeze_training_set.sh demonstrations_sim_v1_xarm5`) y, sobre ella, `check_dataset.py … --digests … --per-tool 400`: tiene que terminar en «READY TO TRAIN». Las huellas se calculan en el otro
+   equipo con `build_sim_dataset.py … --digests`.
+5. `STATE.md` y registro en `experiments/celda_xarm5/`.
 
 ## Errores vistos
 

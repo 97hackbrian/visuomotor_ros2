@@ -72,7 +72,8 @@ def grabar(tmp, i, tool, corto_s=0.0):
     n = len(t_img)
     for nombre, v in (("robot", robot), ("orders", orders), ("grasps", grasps), ("t", t_img)):
         np.save(d / f"{nombre}.npy", np.array(v, float))
-    np.save(d / "color.npy", np.full((n, 48, 64, 3), 128, np.uint8))
+    ramp = np.arange(64)[None, None, :, None] * 3 + np.arange(n)[:, None, None, None] % 40 + 10             # pictures with something in them, and another one each time
+    np.save(d / "color.npy", np.broadcast_to(ramp, (n, 48, 64, 3)).astype(np.uint8))
     np.save(d / "depth.npy", np.full((n, 48, 64), 400, np.uint16))
     (d / "meta.json").write_text(json.dumps({
         "episode": d.name, "demo": i, "expert": "campo", "t_close": t_cierre, "gripper_closed_rad": CERRADA, "lift_mm": 40.0, "world_sha256": "", "git_commit": "", "recorder_params": P,
@@ -164,3 +165,27 @@ def test_two_computers_build_the_same(dataset, tmp_path):
     d.write_text(json.dumps(m))
     r = run(tmp_path / "third_xarm5.zarr", raw, "--same-as", d)
     assert r.returncode != 0 and "1 distintas" in r.stdout and not (tmp_path / "third_xarm5.zarr").exists()
+
+
+def test_the_last_check_finds_a_changed_image(dataset, tmp_path):
+    """check_dataset.py reads from disk: a good copy passes, and one with a single changed pixel, or a scene on both sides, does not."""
+    import shutil
+    src, dst = dataset["base"] / "sim_xarm5.zarr", tmp_path / "copy_xarm5.zarr"
+    shutil.copytree(src, dst)
+    val = lambda names: (tmp_path / "copy_xarm5_val_episodes.json").write_text(json.dumps({"val_episodes": names}))
+    run = lambda: subprocess.run([sys.executable, str(CELDA / "check_dataset.py"), str(dst), "--jobs", "2"], capture_output=True, text=True, cwd=REPO)
+    val(["episode_1"])
+    r = run()
+    assert r.returncode == 0 and "READY TO TRAIN" in r.stdout, r.stdout + r.stderr[-800:]
+    g = zarr.open_group(str(dst), mode="a")
+    was = g["episode_0"]["image"][5]
+    now = was.copy()
+    now[10, 10, 0] ^= 1
+    g["episode_0"]["image"][5] = now
+    r = run()
+    assert r.returncode == 1 and "is not what was computed: ['image']" in r.stdout
+    g["episode_0"]["image"][5] = was
+    for e in ("episode_0", "episode_1"):
+        g[e].attrs["seed"] = 7
+    r = run()
+    assert r.returncode == 1 and "both sides" in r.stdout

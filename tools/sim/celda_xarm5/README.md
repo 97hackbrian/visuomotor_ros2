@@ -199,6 +199,8 @@ docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/sim/celda_xar
   entrena con `train.py --val_episodes_file`. `…_episodes.csv` dice qué es cada episodio.
 - **Si el equipo que arma es la PC de escritorio** (procesador inestable): en la portátil, `build_sim_dataset.py <dst> <crudos> --digests huellas.json` calcula la huella de cada demostración sin armar nada; allá,
   `--same-as huellas.json` exige que salgan iguales. Además, cada episodio se relee del disco después de escribirlo.
+- **Última comprobación, sobre la copia congelada con la que se va a entrenar:** `check_dataset.py <dataset>.zarr --digests … --per-tool 400` la relee entera del disco y termina en «READY TO TRAIN» o dice qué falta. Encuentra
+  hasta un solo píxel cambiado.
 - **Las mismas demostraciones sirven para todo:** con el selector en la visión, solo en las acciones, sin selector o con cinco modelos separados. Cada una lleva qué herramienta se pidió (`tool`, `selector`) y
   cuáles había en la mesa (`others`).
 - **Revisar lo grabado** (`check_catalogs.py`, en el host): vuelve a medir cada demostración desde sus datos, sin fiarse de lo que anotó el grabador: que la imagen y la pose sean del mismo instante (la mesa que ve la
@@ -303,7 +305,7 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `check_self_contact.py` | si la cinemática fallara, el brazo simulado choca de verdad consigo mismo y la caja lo detiene (C31) |
 | `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con los archivos que usa (la misma en todos los equipos) |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
-| `record_catalogs.sh`, `record_demos.py`, `demo_writer.py`, `check_catalogs.py`, `share_catalogs.sh`, `light_copy.py`, `build_sim_dataset.py`, `validation_split.py` | grabar demostraciones, revisarlas, pasarlas al equipo que entrena y armar el dataset |
+| `record_catalogs.sh`, `record_demos.py`, `demo_writer.py`, `check_catalogs.py`, `share_catalogs.sh`, `light_copy.py`, `build_sim_dataset.py`, `validation_split.py`, `check_dataset.py` | grabar demostraciones, revisarlas, pasarlas al equipo que entrena y armar el dataset |
 | `simulated_bridge.py` | lo que hace `xarm5_bridge`, sin ROS: lo comparten el grabador y el ensayo sin simulador |
 | `tools/xarm5/collision/` | el brazo contra sí mismo: la cinemática inversa que conoce el acople, la cámara y la garra, y sus comprobaciones (15 mm como mínimo; la usan el experto y los dos puentes) |
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |
