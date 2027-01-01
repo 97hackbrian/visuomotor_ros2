@@ -2,12 +2,12 @@
 """A lighter copy of recorded demonstrations, to train on another computer: everything but the 640 x 480 pictures, which no model uses (the network sees 256 x 256). The originals are only read, and each copy
 says which one it comes from (``full_npz_sha256``). What can be copied, and is not there yet, is copied; it can run while the recorder works.
 
-    python3 tools/sim/celda_xarm5/light_copy.py OUT datasets/raw_sim/catalogs_v1_sickle [...]              # leaves OUT/catalogs_v1_sickle/episode_NNNNN.{npz,json,sha256}
+    python3 tools/sim/celda_xarm5/light_copy.py OUT datasets/raw_sim/catalogs_v1_sickle [...] [--demos 0:48]       # leaves OUT/catalogs_v1_sickle/episode_NNNNN.{npz,json,sha256}
 """
+import argparse
 import hashlib
 import json
 import os
-import sys
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -37,16 +37,20 @@ def copy(job):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        sys.exit(__doc__)
-    for raw in map(Path, sys.argv[2:]):
-        out = Path(sys.argv[1]) / raw.name
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("out", type=Path)
+    ap.add_argument("raw", nargs="+", type=Path)
+    ap.add_argument("--demos", default="0:100000", help="only these: first:last, without the last")
+    a = ap.parse_args()
+    first, last = map(int, a.demos.split(":"))
+    for raw in a.raw:
+        out = a.out / raw.name
         out.mkdir(parents=True, exist_ok=True)
         for f in ("batch.json", "recipe_report.txt", "attempts.jsonl"):
             if (raw / f).exists():
                 (out / f).write_bytes((raw / f).read_bytes())
-        J = [(j, out) for j in sorted(raw.glob("episode_*.json")) if j.stat().st_size]
+        J = [(j, out) for j in sorted(raw.glob("episode_*.json")) if j.stat().st_size and first <= int(j.stem[8:]) < last]
         with ProcessPoolExecutor(int(os.environ.get("JOBS", 6))) as pool:
             n = [x for x in pool.map(copy, J, chunksize=2) if x]
-        whole = sum(f.stat().st_size for f in out.glob("episode_*.npz"))
+        whole = sum((out / f"{j.stem}.npz").stat().st_size for j, _ in J)
         print(f"{raw.name}: {len(n)} copied now, {len(J)} in all, {whole / 1e9:.1f} GB instead of {sum(j.with_suffix('.npz').stat().st_size for j, _ in J) / 1e9:.1f}", flush=True)

@@ -197,6 +197,12 @@ docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/sim/celda_xar
 
 - **Las mismas demostraciones sirven para todo:** con el selector en la visión, solo en las acciones, sin selector o con cinco modelos separados. Cada una lleva qué herramienta se pidió (`tool`, `selector`) y
   cuáles había en la mesa (`others`).
+- **Revisar lo grabado** (`check_catalogs.py`, en el host): vuelve a medir cada demostración desde sus datos, sin fiarse de lo que anotó el grabador: que la imagen y la pose sean del mismo instante (la mesa que ve la
+cámara de profundidad tiene que estar donde la pose del brazo la pone), velocidades, garra abierta al empezar y cerrada una sola vez, brazo quieto al cerrar y 40 imágenes o más al final, luz, y que las escenas grabadas
+para dos herramientas sean la misma. Lo que ya revisó no lo repite, así que corre mientras se graba. Probada con 20 demostraciones estropeadas a propósito: las encuentra todas.
+`python3 tools/sim/celda_xarm5/check_catalogs.py <carpeta> datasets/raw_sim/catalogs_v1_* --sheets` (con `--sheets`, todas en una imagen: cómo empiezan y cómo terminan).
+- **Pasarlas al equipo que entrena mientras se graban** (`share_catalogs.sh`): de a 48, en copia liviana y comprobadas al llegar. En un equipo `CROC_SECRET=<clave> … share_catalogs.sh send <plan> 0:288 <carpeta>`, y en el otro
+  lo mismo con `receive`. Se puede cortar y seguir.
 - Para mirar una grabada: `python3 tools/sim/celda_xarm5/episode_video.py <carpeta> datasets/raw_sim/catalogs_v1_sickle/episode_00000.json`.
 - Cada catálogo queda en `datasets/raw_sim/catalogs_v1_<herramienta>/`, y se reparte entre los dos equipos para que ninguna herramienta quede asociada a uno.
 - **Más rápido que el tiempo real, pero con la hora de la simulación.** Todo lleva el tiempo simulado: 20 imágenes por segundo exactas y el brazo a 120 Hz.

@@ -30,11 +30,13 @@ python3 tools/sim/celda_xarm5/episode_video.py <carpeta fuera de git> datasets/r
 - Si se corta, el mismo comando sigue: un episodio completo no se repite. `attempts.jsonl` dice por qué falló cada intento.
 - Ritmo medido: 477 por hora en la portátil y 195 en la PC de escritorio (power-saver a propósito: no cambiarlo).
 - Reparto: 72 y 28 % de cada catálogo (`computers`, en `grabacion_params.yaml`), para que ninguna herramienta quede asociada a un equipo.
-- Los equipos están en redes distintas y la PC de escritorio solo tiene wifi: croc por relay, 4–8 MB/s. Se manda una copia liviana (`light_copy.py`: sin las fotos de 640 × 480, que la red no usa), catálogo por catálogo.
+- Los equipos están en redes distintas y la PC de escritorio solo tiene wifi: croc por relay, 4–8 MB/s. Se manda una copia liviana (sin las fotos de 640 × 480, que la red no usa), de a 48 demostraciones y mientras se graba: `share_catalogs.sh send` aquí y
+  `receive` allá, con la misma `CROC_SECRET`.
+- **Revisar mientras se graba:** `check_catalogs.py <carpeta> datasets/raw_sim/catalogs_v1_* --sheets`. Cero mal; y mirar las láminas de inicio y de fin de cada catálogo.
 
 ## Después
 
-1. `recipe_report.txt` de cada catálogo: lo grabado contra lo pedido, sin «different».
+1. `recipe_report.txt` de cada catálogo: lo grabado contra lo pedido, sin «different». `check_catalogs.py` sobre los cinco: 2000 revisadas, 0 mal.
 2. Juntar en la PC de escritorio las partes de los dos equipos (los números no se pisan).
 3. `build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward`, y `verify_training_dataset.py`.
 4. Copia congelada, `STATE.md` y registro en `experiments/celda_xarm5/`.
