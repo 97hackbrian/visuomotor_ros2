@@ -38,13 +38,13 @@ Los commits quedan locales y vuelven a la portátil por `git bundle`: los push s
 
 ## B. Cuando el usuario lo autorice: grabar
 
-Ensayado el 2026-12-31 con el mundo definitivo y sin guardar nada (`--rehearsal`): 20 recorridos de 20, cuatro por herramienta, con 2 s o más de señal de término; 620 por hora con dos
-simuladores en la portátil.
+Ensayado el 2026-12-31 con el mundo definitivo y sin guardar nada (`--rehearsal`): 20 recorridos de 20, cuatro por herramienta, con 2 s o más de señal de término. Repetido el 2027-01-01 a 0,10 m/s: 12 de 12, 550 por hora con
+dos simuladores en la portátil.
 
+- A 0,10 m/s y 0,67 rad/s como máximo (usuario, 2027-01-01: una velocidad prudente para la Jetson; `experiments/celda_xarm5/2027-01-01_speed/`).
 - 500 demostraciones con el experto de campo y los porcentajes de `demo_recipe.yaml`: 100 por herramienta, mitad mesa real y mitad afuera, 30 % con la mesa elevada.
-- Repartidas según lo que rinde cada equipo con dos simuladores (620 por hora la portátil, unas 250 el escritorio): `INSTANCIAS=2 ONLY=0:360 grabar.sh demonstrations_sim_v1 500` en la portátil y
-  `INSTANCIAS=2 ONLY=360:500 grabar.sh demonstrations_sim_v1 500` en el escritorio, con la misma receta: unos 35 minutos. Solo la portátil, 50. El movimiento sale igual en los dos; antes de repartir falta
-  comparar las imágenes, que dependen de la GPU. Los números de episodio no se pisan; las carpetas se juntan por croc.
+- Repartidas según lo que rinde cada equipo con dos simuladores (550 por hora la portátil, unas 215 el escritorio): `INSTANCIAS=2 ONLY=0:360 grabar.sh demonstrations_sim_v1 500` en la portátil y
+  `INSTANCIAS=2 ONLY=360:500 grabar.sh demonstrations_sim_v1 500` en el escritorio, con la misma receta: unos 40 minutos. Solo la portátil, 55. El movimiento y las imágenes salen iguales en los dos (`2026-12-31_agarres`, §16). Los números de episodio no se pisan; las carpetas se juntan por croc.
 - Antes del lote completo, una demostración de cada herramienta a la vista del usuario.
 - Estudio secundario: 100 con el PID clásico (`--expert pid`), mismas semillas.
 - Después: `build_sim_dataset.py --forward`, `build_geometry_targets.py` y copia congelada.
@@ -52,6 +52,16 @@ simuladores en la portátil.
 ## C. Cuando el usuario lo pida: entrenar (escritorio, RTX 4090)
 
 Un entrenamiento a la vez y con el CPU limitado (equipo inestable). La época se elige con el evaluador de A2, no con la pérdida.
+
+## C2. La última evaluación, antes del robot real (usuario, 2027-01-01)
+
+Las demostraciones y la comparación entre modelos van sin retardos. Con el modelo ya elegido, y antes de llevarlo al brazo, se le ponen los de la Jetson:
+
+1. **En la celda, con los retardos medidos en el robot** (imagen y pose atrasadas, 72 ms de inferencia con el brazo en movimiento, órdenes a ráfagas y filtro; `tools/sim/celda_xarm5/jetson_loop.py`):
+   `evaluar.sh modelo experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json <nombre> <checkpoint> --jetson-delays`. Son las mismas 200 posiciones, así que se compara por pares con el mismo modelo sin
+   retardos. El techo es el experto con esos mismos retardos. Si el modelo pierde éxitos ahí, se corrige antes de tocar el robot.
+2. **Con ROS, como en el robot real:** `policy_node`, `pose_smoother`, el puente y el driver oficial contra el robot simulado, en unos 10 casos. Mejor todavía con `policy_node` corriendo en la Jetson y la celda
+   en la portátil: ahí los retardos son los de verdad (falta la red entre los dos). En un solo equipo: `tools/sim/celda_xarm5/ros_policy_trials.sh <posiciones> <nombre> <checkpoint>`.
 
 ## D. Robot real
 

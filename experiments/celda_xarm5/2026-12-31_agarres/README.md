@@ -275,7 +275,7 @@ tienen forma de choque nueva.
 - **En la PC de escritorio, con el mismo mundo (2027-01-01):** 200 de 200 en `evaluacion_sim_v9` (`../evaluaciones/experto_v9_escritorio/`) y **200 de 200 en `evaluacion_sim_v9_b`**
   (`../evaluaciones/experto_v9_b_escritorio/`), que se corría por primera vez: 40 de 40 con cada herramienta en los dos juegos, y el brazo se mueve 0,37 mm como máximo al cerrar.
   - **Los dos equipos dan lo mismo, cifra por cifra:** en los 200 intentos de la v9 coinciden los 46 datos que guarda el evaluador (tiempos, errores, abertura de la garra, cuánto sube la herramienta…).
-    Solo cambia el reloj: 47 minutos en la de escritorio y 18 en la portátil, con dos simuladores cada una. Las imágenes no se compararon.
+    Solo cambia el reloj: 47 minutos en la de escritorio y 18 en la portátil, con dos simuladores cada una. Las imágenes, en el §16.
   - **Huella completa del mundo: `02151530ac3e62ed`, la misma en los dos.** La que anotaron estas corridas (`mundo_completo_sha256`) no coincide, porque contaba también archivos sueltos de la carpeta;
     desde `efed268` cuenta solo los 56 que el mundo usa.
 
@@ -324,4 +324,16 @@ Cada demostración y cada intento guardan `scene_sha`, un resumen de qué quedó
 - **El sorteo da las mismas 400 posiciones,** y todo lo que tapa y lo que se posa sigue cabiendo: `evaluacion_sim_v9` y `v9_b` no cambian. `check_leaves.py`, 1.200 escenas contra las mallas: ningún problema.
 - **Experto en la portátil: 200 de 200** en la v9 (`../evaluaciones/expert_v9_laptop/`), con los mismos números que en el mundo anterior. Los 200 `scene_sha` son los que se calculan sin abrir el simulador.
 - **Con ROS:** 90 de 90 (10 casos, 9/9 en cada uno). **Ensayo del grabador, sin guardar nada:** 12 de 12, con el brazo quieto a 0,2 mm y 2,01 s o más de señal de término.
-- El escritorio está repitiendo los dos juegos con este mundo; su resultado se agrega aquí.
+- En el escritorio, §16.
+
+## 16. La edad de la imagen, y por qué el lote se puede repartir (2027-01-01)
+
+Con el mundo `8249b3edda45dc19`, el escritorio dio también **200 de 200** en la v9 (a 0,15 m/s; sus archivos se agregan cuando lleguen), con los mismos 200 `scene_sha` que la portátil (`1360b0319145f2a0`): los dos equipos ven
+las mismas escenas. Aun así, las imágenes finales con viento diferían hasta 6 niveles de 255. Era otra cosa:
+
+- **La última imagen no tiene la misma edad en los dos.** El render la entrega dos cuadros después en la portátil (100 ms) y uno en el escritorio (50 ms), siempre igual. Con viento, un cuadro ya corre la cámara 1–2
+  píxeles.
+- **Las demostraciones no se ven afectadas.** El grabador empareja la pose con la marca de tiempo de cada imagen, y la marca es correcta: a igual marca, las imágenes de los dos equipos difieren en 0,9–1,1 niveles
+  (el grano del dibujado), y con un cuadro de corrimiento, en 1,6–1,8. **El lote se puede repartir entre los dos.**
+- **La evaluación de un modelo sí:** le habría llegado la escena atrasada respecto del brazo, y distinto en cada equipo. Ahora el mundo espera: el evaluador vuelve a dibujar sin que pase el tiempo hasta tener la
+  imagen de ese instante (`esperar_imagen`, en `celda_sesion.py`). El movimiento no cambia en nada (ocho intentos del experto, iguales en todos los datos) y cada intento tarda un 50 % más de reloj.

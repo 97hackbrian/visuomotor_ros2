@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 01:25 (celda simulada con el mundo `8249b3ed`, que da la misma escena con la misma semilla en cualquier equipo; comprobado en la portátil, el escritorio está terminando;
+> **Última actualización:** 2027-01-01, 02:10 (demostraciones a 0,10 m/s por decisión del usuario, comprobadas en la portátil; el mundo `8249b3ed` da la misma escena en los dos equipos; falta repetir en el escritorio;
 > **el usuario repitió el 2026-12-31 que aún no se graben demostraciones**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
@@ -14,7 +14,8 @@
 - **EN CURSO: la celda real clonada en Isaac Sim** (`docs/plans/plan_gemelo_digital_celda_xarm5.md`; uso: `tools/sim/celda_xarm5/README.md`).
   xArm5 + gripper AG1011 + D435i en el acople v2 de 18° + base Husky + mesa blanca, con el driver oficial (`robot_ip:=127.0.0.5`, caja de
   control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,45 en el escritorio. `check_ros_flow.py` 9/9 con las cinco.
-  - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar.
+  - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar. **A 0,10 m/s y 0,67 rad/s como máximo, sin retardos de la Jetson** (usuario, 2027-01-01);
+    los retardos, solo en la última evaluación antes del robot (plan restante, C2).
   - **Receta del lote (usuario, 2026-12-31): LISTA.** Cuántas demostraciones tocan de cada cosa (herramienta, mesa elevada, escena, ArUco tapado a medias o del todo con papel, trapo u hojas, iluminación,
     hojas, viento…) se elige en porcentajes exactos en `tools/sim/celda_xarm5/demo_recipe.yaml`; qué significa cada opción, en `environment_params.yaml`. Verla sin grabar:
     `python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`. **Del usuario:** mirar los porcentajes y cambiar los que quiera.
@@ -33,7 +34,7 @@
   - **Pendiente del usuario, con el robot:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación; lo pide la tijera naranja, con ±1,5 mm de tolerancia) y probar si la garra real
     cierra cada tijera (fuerza del resorte estimada).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
-  - Reparto: la portátil, el mundo, el grabador y los push; el escritorio tiene el mismo mundo final y rinde unas 250 demostraciones por hora (la portátil, 620). CAD, fotos y renders en `misc/` y el mundo en `isaac_worlds/`: nunca a git. Conocimiento 27.
+  - Reparto: la portátil, el mundo, el grabador y los push; el escritorio tiene el mismo mundo final y rinde unas 215 demostraciones por hora (la portátil, 550). CAD, fotos y renders en `misc/` y el mundo en `isaac_worlds/`: nunca a git. Conocimiento 27.
 - **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
   Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
   - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de v7 la base ya logra 25/30 y DPPO no la mejora.
@@ -53,8 +54,7 @@
   la ruta de la Jetson: fallas 8/7/9 de 48). `experiments/replay_v8v9fd_T*/README.md`; carpetas en `/mnt/wdc/backup_bc/train_dec_v1/`.
 - **El escritorio i9-13900K es inestable** (16 de 21 replays en paralelo murieron con SIGSEGV/SIGILL). Un trabajo a la
   vez, 1 hilo de BLAS y `taskset -c 16-31` hasta revisar el CPU (BIOS/Intel Default o RMA).
-- **Archivo al WD (2026-12-06):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`
-  (`experiments/dataset_archive/2026-12-06/README.md`). `v7_done_fixed` está solo en `respaldo/`.
+- **Archivo al WD (2026-12-06):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/` (`experiments/dataset_archive/2026-12-06/README.md`). `v7_done_fixed` está solo en `respaldo/`.
 - **Jetson y robot:** apagados desde el 2026-12-07 (código `951c115`, brazo fuera de HOME3).
 
 ## 2. Datasets (niveles de AGENTS §2.3)

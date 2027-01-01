@@ -36,9 +36,11 @@
 - Imagen 256 × 256 (`cv2.INTER_AREA` desde 640 × 480) y estado de 8 D con las convenciones de `build_sim_dataset.py`.
 - `deploy/jetson/config/jetson_policy_params.yaml`: 5 pasos DDIM, `n_action_steps` 3, ensemble temporal con k = 0 y auto-stop 0,60 × 5.
   El auto-stop congela el brazo y el gripper.
-- Puente: los límites de `xarm5_bridge` (`simulated_bridge.py`), 0,15 m/s y 1,0 rad/s como las demostraciones; binarizador del gripper con el
+- Puente: los límites de `xarm5_bridge` (`simulated_bridge.py`), 0,10 m/s y 0,67 rad/s como las demostraciones (usuario, 2027-01-01; antes 0,15 y 1,0); binarizador del gripper con el
   umbral y la histéresis de `xarm5_real_params.yaml`.
-- Máximo 30 s simulados por intento (el experto tarda ~10 s en total).
+- Máximo 45 s simulados por intento (el experto tarda unos 13 s en total).
+- **Sin retardos:** el mundo espera a la política, y también a la imagen del instante exacto (el render la entrega 50 o 100 ms después, según el equipo). La última evaluación antes del robot real va aparte, con `--jetson-delays` (usuario, 2027-01-01; plan restante, C2), y no entra en las comparaciones entre
+  modelos.
 
 ## 4. Éxito (criterio único)
 
@@ -158,4 +160,6 @@ el mismo para todos los modelos y se excluye de todos los pares.
 - **2027-01-01, 01:15: mundo `8249b3edda45dc19`, con las mismas posiciones.** La misma semilla no daba la misma escena en otro equipo: hojas en otro lugar, la cámara con el temblor de la escena anterior y motas
   atadas al reloj del simulador (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §15). El sorteo repetido con el mundo nuevo da las mismas 400 posiciones, así que **la v9 y la v9_b siguen siendo las
   definitivas.** Techo del experto en la v9: 200 de 200 (`evaluaciones/expert_v9_laptop/`), con los mismos números que antes. Ningún modelo se había evaluado.
-  - Cada intento anota `scene_sha`. Antes de comparar dos modelos evaluados en equipos distintos, los 200 códigos tienen que coincidir.
+  - Cada intento anota `scene_sha`. Antes de comparar dos modelos evaluados en equipos distintos, los 200 códigos tienen que coincidir. En la v9 coinciden: portátil y escritorio, `1360b0319145f2a0`.
+- **2027-01-01, 01:30, también antes de grabar y de evaluar ningún modelo: las demostraciones van a 0,10 m/s y 0,67 rad/s** (antes 0,15 y 1,0), por decisión del usuario: una velocidad prudente para la Jetson
+  (`experiments/celda_xarm5/2027-01-01_speed/`). El puente de la evaluación lleva los mismos límites, y el tiempo máximo por intento pasa de 30 a 45 s. Las posiciones no cambian.

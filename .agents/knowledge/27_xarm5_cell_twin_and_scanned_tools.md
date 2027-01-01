@@ -100,12 +100,14 @@ qué se decidió, por qué, y en qué se falló.
    prueba que lo vigila. Se comprueba sin otro equipo: `OPENBLAS_CORETYPE=Prescott` y `NPY_DISABLE_CPU_FEATURES=AVX2,FMA3,F16C,AVX` tienen que dar el mismo `scene_sha`.
 7. **Una escena no puede heredar nada de la anterior.** Sin viento, la cámara se quedaba con el último temblor (hasta 0,2° y 0,5 mm), y las motas, la bruma y el ruido seguían el reloj del simulador. Repetir en
    el mismo orden no lo muestra: hay que mostrar las mismas escenas **en otro orden** y comparar las imágenes.
+8. **La última imagen no es la de ahora** (2027-01-01). El render la entrega 2 cuadros después en la portátil y 1 en el escritorio. Para grabar no importa (cada imagen lleva su hora y la pose se empareja con ella);
+   para evaluar un modelo, sí: `c.esperar_imagen()` vuelve a dibujar con `/app/player/playSimulations` apagado, sin que pase el tiempo, hasta tener la de ese instante.
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 
 - 200 posiciones: 5 herramientas × 2 escenas × 2 alturas × 10. Definitivas: `evaluacion_sim_v9` (y `v9_b`, el segundo juego, sin mirar), con la misma receta que las demostraciones. Un archivo de posiciones no se reescribe: si algo
   cambia, versión nueva y registro en §9 del plan.
-- **Techo del experto: 200 de 200 en cada juego.** La portátil y el escritorio dan lo mismo cifra por cifra (46 datos de 200 intentos); las imágenes no se compararon. Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
+- **Techo del experto: 200 de 200 en cada juego.** La portátil y el escritorio dan lo mismo cifra por cifra (46 datos de 200 intentos), y las mismas imágenes a igual marca de tiempo. Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
 - Con ROS: 90 de 90 (10 casos, 9/9 en cada uno) (2026-12-31).
 
 ## 6. Errores propios que conviene no repetir

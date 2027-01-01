@@ -518,7 +518,9 @@ El nodo de inferencia implementa dos capas independientes de detención:
       11. **Todo lo que varía se elige en porcentajes exactos** en `demo_recipe.yaml` (usuario, 2026-12-31): herramienta, mesa elevada, escena, ArUco tapado a medias o del todo, iluminación, hojas, viento…
          Si algo no cabe, se sortea otro lugar para la herramienta; nunca cambia el porcentaje. Qué significa cada opción, en `environment_params.yaml`.
       12. **La misma semilla da la misma escena en cualquier equipo** y venga lo que venga antes. Lo que coloca una hoja o un trapo usa `matmul` (`leaves.py`), nunca `@` ni `np.linalg`; `scene_sha` lo comprueba.
-      13. **Nombres en inglés** (usuario, 2026-12-31): archivos, parámetros, opciones, claves y atributos nuevos. Herramientas: `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`.
+      13. **Las demostraciones van a 0,10 m/s y 0,67 rad/s como máximo, y sin retardos de la Jetson** (usuario, 2027-01-01; `limites` de `grabacion_params.yaml`). Los retardos, solo en la última evaluación de un
+         modelo antes del robot real: `evaluar.sh modelo … --jetson-delays` y `ros_policy_trials.sh`.
+      14. **Nombres en inglés** (usuario, 2026-12-31): archivos, parámetros, opciones, claves y atributos nuevos. Herramientas: `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`.
     - *Documentos:* `tools/sim/celda_xarm5/README.md` (uso), `docs/plans/plan_restante_celda_5_herramientas.md` (lo que falta) y
       `docs/plans/plan_evaluacion_simulada_5_herramientas.md`.
     - *Memoria Modular:* `.agents/knowledge/27_xarm5_cell_twin_and_scanned_tools.md`; lecciones 69–75 de `context.md`.
@@ -765,6 +767,9 @@ CROC_SECRET=<código> croc --yes --overwrite --relay 4.getcroc.com:9009 --out <c
 tools/sim/celda_xarm5/run_cell.sh gui --max-rtf 1.0                          # headless | stop | log
 python3 tools/sim/celda_xarm5/check_ros_flow.py --semilla 12 --herramienta fruit_picker --elevacion 0.104       # en el contenedor de ROS, con xarm5_real.launch.py robot_ip:=127.0.0.5
 INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh experto experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json <nombre>      # quieta | modelo … <checkpoint>
+# Antes del robot real, con el modelo elegido: los retardos de la Jetson, y el programa de la Jetson por toda la cadena de ROS
+INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh modelo experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json <nombre> /ros/<checkpoint> --jetson-delays
+bash tools/sim/celda_xarm5/ros_policy_trials.sh experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json <nombre> <checkpoint> --ids 0,1,2,3,4,5,6,7,8,9
 
 # 60. Rehacer el mundo tras cambiar cell_params.yaml o una herramienta, y llevarlo a otro PC (README de la celda)
 bash tools/sim/celda_xarm5/agregar_herramienta.sh fruit_picker=datasets/scans/recolector/refinado_v5
