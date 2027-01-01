@@ -169,3 +169,5 @@ el mismo para todos los modelos y se excluye de todos los pares.
 - **2027-01-01, 05:00, antes de grabar y de evaluar ningún modelo: las definitivas pasan a ser `evaluacion_sim_v10` y `evaluacion_sim_v10_b`** (sha256 `5da36ae64625add1…` y `5d039990ab970fbe…`), por pedido del
   usuario: el brazo no puede quedar a menos de 15 mm de sí mismo, contando el acople de la cámara (`experiments/celda_xarm5/2027-01-01_self_collision/`). Mismas semillas, receta y celdas: 305 de las 400 posiciones
   son idénticas a las de la v9 y la v9_b; las otras 95 pedían un giro de la muñeca que ya no se permite y se sortearon otra vez (solo cambian el lugar y el giro). Las de la v9 quedan como registro.
+  - Techo del experto, con el mundo `f6d6004e6f6f71ee`: 200 de 200 en la v10 (portátil, `evaluaciones/expert_v10_laptop/`) y 200 de 200 en la v10_b (escritorio, `evaluaciones/expert_v10_b_desktop/`). Lo más cerca del brazo consigo
+    mismo: 17,5 y 19,4 mm. El resumen de los 200 `scene_sha` de la v10_b salió en el escritorio como se había calculado en la portátil, `1b8a2213bb31bc3b` (el de la v10, `2a832fe4e11ffe24`).

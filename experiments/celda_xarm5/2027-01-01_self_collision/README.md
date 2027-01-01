@@ -46,7 +46,7 @@ Con los valores finales, el mundo `f6d6004e6f6f71ee` y las posiciones nuevas:
 
 | Prueba | Resultado |
 |---|---|
-| Experto en Isaac, sin ROS, tan rápido como da el equipo (`../evaluaciones/expert_v10_laptop/`) | 200 de 200; lo más cerca que el brazo estuvo de sí mismo, 17,5 mm; el puente no tuvo que apartarlo en ninguna |
+| Experto en Isaac, sin ROS, tan rápido como da el equipo: la v10 en la portátil y la v10_b en el escritorio (`../evaluaciones/expert_v10_laptop/`, `expert_v10_b_desktop/`) | 400 de 400; lo más cerca que el brazo estuvo de sí mismo, 17,5 y 19,4 mm; el puente no tuvo que apartarlo en ninguna |
 | Con ROS: driver oficial, puente real y caja de control dentro de Isaac, 10 casos con las muñecas más giradas | 10 de 10, todas las comprobaciones; 18,2 mm como mínimo; la cinemática tarda 1 ms (4 en 99 de 100 ciclos) |
 | Ensayo del grabador con la receta (`--rehearsal`, no guarda nada): demostraciones 100 a 129 y 300 a 329 del lote, 12 por herramienta | 60 de 60 al primer intento; 18,7 mm como mínimo; el brazo se mueve 0,32 mm como mucho mientras cierra la garra; 520 por hora con dos simuladores. Después se cambió el final (los 2 s cuentan desde que la garra se asienta: una tijera de fruta había quedado con 38 imágenes de término) y se repitieron 28, 14 de ellas con esa tijera: todas con 42 o más |
 | Puente real y driver oficial en tiempo real contra la caja virtual (`check_bridge.txt`) | 14 de 14; 120 órdenes al azar, 18,7 mm como mínimo, sin errores |

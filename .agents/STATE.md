@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 06:50 (**el brazo mantiene 15 mm consigo mismo, acople de la cámara incluido**, en la simulación y en el puente real; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
+> **Última actualización:** 2027-01-01, 07:25 (**el brazo mantiene 15 mm consigo mismo, acople de la cámara incluido**, en la simulación y en el puente real; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
 > **el usuario repitió el 2027-01-01 que aún no se graben demostraciones ni se hagan pruebas en el robot real**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
@@ -31,7 +31,7 @@
   - **El brazo contra sí mismo (usuario, 2027-01-01): 15 mm como mínimo** entre eslabones, acople, cámara y garra. Lo cumple la cinemática inversa (`visuomotor_bringup/self_collision.py`), la misma en el experto y en los dos
     puentes; la caja de control recibe un rango por articulación al armar. El acople no se rehace; con otro, `build_collision_model.sh`. Guía: `tools/xarm5/collision/README.md`. **Falta en el robot:** `self_collision_benchmark.py` en la
     Jetson, copiar el `.npz` y ver que la caja se detiene sola. HOME2, prohibida con la muñeca nueva.
-  - **Mundo final `f6d6004e6f6f71ee` (huella completa `1ff15add36925522`): experto 200 de 200** en `evaluacion_sim_v10`, ROS 100 de 100 (10 casos, 10/10 en cada uno), ensayo del grabador 60 de 60 (sin guardar nada). **Posiciones definitivas:
+  - **Mundo final `f6d6004e6f6f71ee` (huella completa `1ff15add36925522`): experto 400 de 400** (v10 en la portátil, v10_b en el escritorio), ROS 100 de 100 (10 casos, 10/10 en cada uno), ensayo del grabador 60 de 60 (sin guardar nada). **Posiciones definitivas:
     v10 y v10_b** (305 de 400 iguales a las anteriores; no hay herramientas con las hojas hacia el robot); ninguna anterior vale. Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`). Cada intento guarda `scene_sha`: dos equipos vieron la misma escena si coincide.
   - **Pendiente del usuario, con el robot:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación; lo pide la tijera naranja, con ±1,5 mm de tolerancia) y probar si la garra real
     cierra cada tijera (fuerza del resorte estimada).
