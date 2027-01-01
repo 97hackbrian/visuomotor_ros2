@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 00:15 (celda simulada lista en los dos equipos, con el mismo mundo: experto 200 de 200 en cada uno de los dos juegos de posiciones; receta del lote en porcentajes exactos;
+> **Última actualización:** 2027-01-01, 01:25 (celda simulada con el mundo `8249b3ed`, que da la misma escena con la misma semilla en cualquier equipo; comprobado en la portátil, el escritorio está terminando;
 > **el usuario repitió el 2026-12-31 que aún no se graben demostraciones**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
@@ -28,8 +28,8 @@
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
-  - **Mundo final `e8b689c75da355ab` (huella completa `02151530ac3e62ed`), el mismo en los dos equipos: experto 200 de 200** en `evaluacion_sim_v9` y 200 de 200 en `v9_b`, ROS 90 de 90 (10 casos, 9/9 en cada uno), ensayo del grabador 12 de 12 (`experiments/celda_xarm5/2026-12-31_agarres/`, §13 y §14). **Posiciones definitivas:
-    v9 y v9_b**; ninguna anterior vale. Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`). La portátil y el escritorio dan lo mismo, cifra por cifra, en los 200 intentos de la v9.
+  - **Mundo final `8249b3edda45dc19` (huella completa `69d0ad73fb4d9a96`), el mismo en los dos equipos: experto 200 de 200** en `evaluacion_sim_v9`, ROS 90 de 90 (10 casos, 9/9 en cada uno), ensayo del grabador 12 de 12 (`experiments/celda_xarm5/2026-12-31_agarres/`, §13 a §15). **Posiciones definitivas:
+    v9 y v9_b**; ninguna anterior vale. Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`). Cada intento guarda `scene_sha`: dos equipos vieron la misma escena si coincide.
   - **Pendiente del usuario, con el robot:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación; lo pide la tijera naranja, con ±1,5 mm de tolerancia) y probar si la garra real
     cierra cada tijera (fuerza del resorte estimada).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.

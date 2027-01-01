@@ -155,3 +155,7 @@ el mismo para todos los modelos y se excluye de todos los pares.
   - La v9 sale igual en los dos equipos, en los 46 datos de los 200 intentos. Vale para el movimiento, porque el experto no mira la imagen. Una política sí la mira, y la imagen puede cambiar con la GPU: mientras
     no se comparen, los modelos que se comparan entre sí se evalúan en el mismo equipo.
   - `mundo_completo_sha256` de estas corridas contaba toda la carpeta y difiere entre equipos. La corregida cuenta solo lo que el mundo usa, y es `02151530ac3e62ed` en los dos.
+- **2027-01-01, 01:15: mundo `8249b3edda45dc19`, con las mismas posiciones.** La misma semilla no daba la misma escena en otro equipo: hojas en otro lugar, la cámara con el temblor de la escena anterior y motas
+  atadas al reloj del simulador (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §15). El sorteo repetido con el mundo nuevo da las mismas 400 posiciones, así que **la v9 y la v9_b siguen siendo las
+  definitivas.** Techo del experto en la v9: 200 de 200 (`evaluaciones/expert_v9_laptop/`), con los mismos números que antes. Ningún modelo se había evaluado.
+  - Cada intento anota `scene_sha`. Antes de comparar dos modelos evaluados en equipos distintos, los 200 códigos tienen que coincidir.

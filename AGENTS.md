@@ -502,7 +502,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Arquitectura:* la caja de control virtual va dentro del USD y habla el protocolo de UFACTORY; el driver y el puente reales se conectan con `robot_ip:=127.0.0.5`. El grabador y el
       evaluador usan las mismas funciones sin ROS. El mundo vive en `isaac_worlds/` (fuera de git; viaja con `pack_cell.sh`).
     - *Reglas:*
-      1. Si cambia el mundo, el experto o una herramienta, repetir la evaluación del experto (vigente: 200 de 200 en `v9` y en `v9_b`) y `check_ros_flow.py` antes de grabar.
+      1. Si cambia el mundo, el experto o una herramienta, repetir la evaluación del experto (vigente: 200 de 200) y `check_ros_flow.py` antes de grabar.
       2. Probar los agarres en las posiciones sorteadas, no en las de frente.
       3. Las posiciones de evaluación no se reescriben: versión nueva y registro en el plan (§9). Las definitivas: `evaluacion_sim_v9` y `v9_b`.
       4. **El brazo no se mueve mientras la garra cierra** (usuario, 2026-12-31): llega, se queda quieto y cierra. Las reacciones físicas de la herramienta sí valen: son realismo.
@@ -517,7 +517,8 @@ El nodo de inferencia implementa dos capas independientes de detención:
          ambiente, correr `check_leaves.py`.
       11. **Todo lo que varía se elige en porcentajes exactos** en `demo_recipe.yaml` (usuario, 2026-12-31): herramienta, mesa elevada, escena, ArUco tapado a medias o del todo, iluminación, hojas, viento…
          Si algo no cabe, se sortea otro lugar para la herramienta; nunca cambia el porcentaje. Qué significa cada opción, en `environment_params.yaml`.
-      12. **Nombres en inglés** (usuario, 2026-12-31): archivos, parámetros, opciones, claves y atributos nuevos. Herramientas: `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`.
+      12. **La misma semilla da la misma escena en cualquier equipo** y venga lo que venga antes. Lo que coloca una hoja o un trapo usa `matmul` (`leaves.py`), nunca `@` ni `np.linalg`; `scene_sha` lo comprueba.
+      13. **Nombres en inglés** (usuario, 2026-12-31): archivos, parámetros, opciones, claves y atributos nuevos. Herramientas: `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`.
     - *Documentos:* `tools/sim/celda_xarm5/README.md` (uso), `docs/plans/plan_restante_celda_5_herramientas.md` (lo que falta) y
       `docs/plans/plan_evaluacion_simulada_5_herramientas.md`.
     - *Memoria Modular:* `.agents/knowledge/27_xarm5_cell_twin_and_scanned_tools.md`; lecciones 69–75 de `context.md`.

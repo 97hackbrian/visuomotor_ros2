@@ -1,13 +1,13 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2027-01-01, 00:15. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
+Estado al 2027-01-01, 01:25. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
 evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió el 2026-12-31).
 
 **Hecho el 2026-12-31:** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
 cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11). Después, las cinco se rehicieron pieza por pieza y con materiales que brillan
 (`experiments/escaneo_3d/2026-12-31_parts_and_materials/`), y todo lo que varía de una demostración a otra se elige en porcentajes exactos (`demo_recipe.yaml`; §13 y §14).
 
-**Los dos equipos están listos** (2027-01-01): el escritorio tiene el mundo final (sha256 `e8b689c75da355ab`) y repitió las dos evaluaciones, `evaluacion_sim_v9` y `v9_b`. **Falta, del usuario:** mirar los porcentajes de la receta y cambiar los que quiera
+**Los dos equipos están listos** (2027-01-01): tienen el mismo mundo final (sha256 `8249b3edda45dc19`), que da la misma escena con la misma semilla en cualquiera de los dos; el escritorio está repitiendo las dos evaluaciones. **Falta, del usuario:** mirar los porcentajes de la receta y cambiar los que quiera
 (`python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`).
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el

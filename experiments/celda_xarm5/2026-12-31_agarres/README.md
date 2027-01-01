@@ -301,3 +301,27 @@ no mira la imagen.
 **La sombra de quien pasa no llegaba a la mesa.** La persona caminaba tan lejos que su sombra rozaba el borde: el 25 % de la receta habría sido solo un número. Ahora camina al lado de la mesa, sin atravesarla
 ni atravesar el robot, y su sombra pasa entre 5 y 30 cm más allá del centro, sobre la herramienta; a la persona no la ve ninguna cámara. Se comprobó en seis escenas, con una imagen cada medio segundo. Por lo
 mismo, la primera nube de `sun_and_clouds` pasa siempre entre los 2 y los 7 s: una demostración dura unos 12.
+
+## 15. La misma semilla no daba la misma escena en otro equipo (2027-01-01, mundo `8249b3edda45dc19`)
+
+Apareció al comparar la imagen final de los 200 intentos de la v9 entre la portátil y el escritorio. El movimiento era idéntico (§13) y con la mesa real las imágenes también (1,3 niveles de 255 como máximo, lo mismo
+que la portátil contra sí misma), pero afuera diferían hasta 11. Repetir en la portátil no lo mostraba: en el mismo orden daba lo mismo, aun con el simulador frenado a propósito. Eran tres errores:
+
+- **Hojas en otro lugar.** Una hoja es simétrica y puede caer hacia cualquiera de sus dos lados; el empate lo resolvía el último decimal, y la biblioteca de álgebra suma en otro orden en cada procesador. Al cambiarla
+  (`OPENBLAS_CORETYPE`), 76 de las 100 escenas de afuera salían distintas. Ahora `leaves.py` suma siempre en el mismo orden (`matmul`) y redondea antes de comparar. Las 400 escenas de evaluación salen iguales
+  bit a bit aunque se le quiten al procesador todas sus instrucciones rápidas.
+- **Cámara torcida.** El temblor del viento solo se deshacía si la escena tenía viento. Una sin viento se quedaba con el último de la anterior: hasta 0,2° y 0,5 mm, unos 2 píxeles.
+- **Motas, bruma y ruido de la imagen.** Seguían el tiempo desde que se abrió el simulador. Ahora, el de cada escena.
+
+Con las mismas ocho escenas en dos órdenes distintos coinciden hojas, trapos, sombras y cámara. Queda el grano del dibujado en las sombras que se mueven, que cambia de un cuadro a otro (2 a 4 niveles de 255).
+
+De paso, una hoja pedida «sobre la herramienta» podía quedar apoyada junto al filo de la hoz, a 3–6 mm (1 escena de 1.200): lo que va encima se mide ahora sin el margen del mapa.
+
+Cada demostración y cada intento guardan `scene_sha`, un resumen de qué quedó puesto y dónde. **Nada de lo anterior cambia los resultados del experto,** que no mira la imagen, y no había demostraciones grabadas.
+
+**Comprobado otra vez con el mundo nuevo** (huella completa `69d0ad73fb4d9a96`):
+
+- **El sorteo da las mismas 400 posiciones,** y todo lo que tapa y lo que se posa sigue cabiendo: `evaluacion_sim_v9` y `v9_b` no cambian. `check_leaves.py`, 1.200 escenas contra las mallas: ningún problema.
+- **Experto en la portátil: 200 de 200** en la v9 (`../evaluaciones/expert_v9_laptop/`), con los mismos números que en el mundo anterior. Los 200 `scene_sha` son los que se calculan sin abrir el simulador.
+- **Con ROS:** 90 de 90 (10 casos, 9/9 en cada uno). **Ensayo del grabador, sin guardar nada:** 12 de 12, con el brazo quieto a 0,2 mm y 2,01 s o más de señal de término.
+- El escritorio está repitiendo los dos juegos con este mundo; su resultado se agrega aquí.
