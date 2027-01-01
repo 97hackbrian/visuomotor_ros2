@@ -233,10 +233,14 @@ class Wrist:
         az = math.atan2(goal[1], goal[0])
         j = [az, *c.bridge.home[1:4], min(max(az - goal[4], c.bridge.ik.lower[4]), c.bridge.ik.upper[4])]
         q = arm.inverse([*goal[:3], -goal[3], az - j[4]], j) or j
-        self.side, self.j1 = best_side(q), q[0]
+        self.side, self.j1 = best_side(q, [[a + u * (b - a) for a, b in zip(c.bridge.home, q)] for u in (0.0, 0.35, 0.7)]), q[0]
 
-    def follow(self):
+    def follow(self, side=None):
+        """``side``: where the view goes to, little by little (best_side)."""
         q = c.S["q"][c.arm].tolist()
+        if side is not None:
+            v = 0.94 * self.side + 0.06 * np.asarray(side)
+            self.side = v / max(np.linalg.norm(v), 1e-6)
         T, a = c.bridge.ik.model.arm.between(q), q[0] - self.j1
         at = 0.5 * (T[0, 4][:3, 3] + T[0, 5][:3, 3]) + 0.045 * T[0, 5][:3, 2]
         v = np.array([math.cos(a) * self.side[0] - math.sin(a) * self.side[1], math.sin(a) * self.side[0] + math.cos(a) * self.side[1], self.side[2]])
@@ -345,18 +349,23 @@ def cases(tool, views):
         perform(f"{name}_{k + 1}_not_used", f"{TITLES[tool].capitalize()}  |  {HEAD[tool]} straight at the robot: the wrist cannot turn that far. NOT in the demonstrations", views, close=False, seconds=11.0)
 
 
-def best_side(q):
-    """From where the gap between the camera mount and the arm is seen best with the joints ``q``: across it, and with nothing of the robot in front. Unit vector, in the frame of the base."""
-    M, (_, _, p, o) = c.bridge.ik.model, near_itself(q)
-    T = {0: np.eye(4), **{j: M.arm.between(q)[0, j] for j in range(1, 6)}}
-    n, p = (p - o) / max(np.linalg.norm(p - o), 1e-9), 0.5 * (p + o)
-    body = np.concatenate([M.parts[k][::6] @ T[M.link[k]][:3, :3].T + T[M.link[k]][:3, 3] for k in M.parts])
+def best_side(q, way=()):
+    """From where the gap between the camera mount and the arm is seen best in the posture ``q`` and all along the ``way`` to it: across it, with nothing of the robot in front, and from outside the arm.
+    Unit vector, in the frame of the base, with the first joint as in ``q``."""
+    M, s, seen = c.bridge.ik.model, np.linspace(0.05, 0.60, 12), []
     V = np.random.default_rng(0).normal(size=(3000, 3))
     V /= np.linalg.norm(V, axis=1)[:, None]
-    V = V[(np.abs(V @ n) < 0.30) & (V[:, 2] > -0.10) & (V[:, 2] < 0.60)]
-    s = np.linspace(0.05, 0.60, 12)
-    free = np.array([min(min(float(np.linalg.norm(body - (p + r * v), axis=1).min()), 0.10) for r in s) for v in V])
-    good = V[free > 0.9 * free.max()]                                         # of the free ones, the one that looks the most from the side and from outside the arm
+    V = V[(V[:, 2] > -0.10) & (V[:, 2] < 0.60)]
+    for w in (q, *way):
+        _, _, p, o = near_itself(w)
+        T, a = {0: np.eye(4), **{j: M.arm.between(w)[0, j] for j in range(1, 6)}}, w[0] - q[0]
+        n, p = (p - o) / max(np.linalg.norm(p - o), 1e-9), 0.5 * (p + o)
+        body = np.concatenate([M.parts[k][::12] @ T[M.link[k]][:3, :3].T + T[M.link[k]][:3, 3] for k in M.parts])
+        U = V @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1.0]])      # the view goes round with the first joint
+        d2 = np.stack([((p + r * U) ** 2).sum(1)[:, None] + (body ** 2).sum(1) - 2 * np.matmul(p + r * U, body.T) for r in s]).min(axis=(0, 2))
+        seen.append(np.clip(np.sqrt(np.maximum(d2, 0)) / 0.10, 0, 1) * np.sqrt(1 - np.clip(np.matmul(U, n), -1, 1) ** 2))      # how free it is, and how long the gap looks
+    score = seen[0] + np.min(seen, axis=0) + np.mean(seen, axis=0)
+    good = V[score > 0.95 * score.max()]
     out = np.cross([0, 0, 1.0], [math.cos(q[0]), math.sin(q[0]), 0])
     return good[int(np.argmax(np.abs(good @ out)))]
 
@@ -365,8 +374,8 @@ def clearance(views):
     """The mount going by the forearm: before, with nothing watching over it; now, with the same orders; and now with random ones."""
     q, keep = {**TIGHT, **TIGHT_PLACE}, c.bridge.ik
 
-    def shot(name, n, title, phase):
-        wrist.follow()
+    def shot(name, n, title, phase, side=None):
+        wrist.follow(side)
         im, d = wrist.read()
         mm.append(d[0])
         save(a.out / "frames" / name / f"{n:04d}.jpg", board(title, im, views[1].read(), c.CAM.color, f"{phase}Closest so far: {min(mm):.0f} mm", d))
@@ -388,15 +397,21 @@ def clearance(views):
         print("SHOT", name, "frames", n + 1, "closest", round(min(mm), 1), "mm, error", int(c.BOX.err), flush=True)
     set_up(q, views[::-1])
     c.armar()
-    rng, mm, wrist = np.random.default_rng(11), [], Wrist(views[0], c.meta(c.brida()[4]), far=0.85)
-    for n in range(500):
-        here = c.brida()
-        if n % 10 == 0:
-            to = np.r_[np.clip(here[:3] + rng.uniform(-0.2, 0.2, 3), [0.24, -0.26, 0.40], [0.56, 0.26, 0.66]), rng.uniform(-0.3, 1.0), rng.uniform(-math.pi, math.pi)]
+    rng, mm, wrist = np.random.default_rng(11), [], Wrist(views[0], c.meta(c.brida()[4]), far=0.80)
+    for n in range(560):
+        here, j = c.brida(), c.S["q"][c.arm].tolist()
+        if n % 35 == 0:                                                        # an order that nobody could follow as it is: with the arm like that, the mount would touch it or almost
+            for _ in range(5000):
+                to = np.r_[np.clip(here[:3] + rng.uniform(-0.2, 0.2, 3), [0.24, -0.26, 0.40], [0.56, 0.26, 0.66]), rng.uniform(-0.3, 1.0), here[4] + rng.uniform(-math.pi, math.pi)]
+                asked = c.bridge.ik.arm.inverse([*to[:3], -to[3], to[4]], j)
+                if asked is not None and near_itself(asked)[0] < 8 and abs(asked[4] - j[4]) < 2.6:
+                    break
+            left = near_itself(asked)[0]
+            side = best_side([*asked[:4], min(max(asked[4], c.bridge.ik.lower[4]), c.bridge.ik.upper[4])])
         c.orden(np.r_[here[:3] + (to[:3] - here[:3]) * min(1.0, 0.15 / max(float(np.linalg.norm(to[:3] - here[:3])), 1e-9)), to[3:]], False)
         if n in (2, 4, 6, 8, 10):
             views[0].settle(0.75 * c.CAM.objetivo0 * c.ENV.ep.target)
-        shot("clearance_random_orders", n, "NOW: random orders, a new one every half second, as from a model that has lost its way", f"Order {n // 10 + 1}.  ")
+        shot("clearance_random_orders", n, "NOW: random orders that would take the mount against the arm", f"Order {n // 35 + 1} would leave {left:.0f} mm.  " if left >= 1 else f"Order {n // 35 + 1} would make them hit.  ", side)
     print("SHOT clearance_random_orders frames", len(mm), "closest", round(min(mm), 1), "mm, error", int(c.BOX.err), flush=True)
 
 

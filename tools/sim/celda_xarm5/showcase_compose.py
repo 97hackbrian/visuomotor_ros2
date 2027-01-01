@@ -36,8 +36,9 @@ def video(name, folders):
     """One video with the frames of those folders, one after another."""
     frames = [f for d in folders for f in sorted(d.glob("*.jpg"))]
     w, h = Image.open(frames[0]).size
-    scale = "scale=1920:-2,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x181818" if name == "simulation_overview.mp4" else "pad=ceil(iw/2)*2:ceil(ih/2)*2"
-    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "20", "-c:v", "mjpeg", "-i", "-", "-vf", scale, "-c:v", "libx264", "-crf", "26" if name == "simulation_overview.mp4" else "20", "-preset", "medium", "-pix_fmt", "yuv420p",
+    long = name.startswith(("tool_cases", "simulation_overview", "arm_clearance"))                     # to be sent: 30 MB at most
+    scale = "scale=1920:-2,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x181818" if w > 1700 else "pad=ceil(iw/2)*2:ceil(ih/2)*2"
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "20", "-c:v", "mjpeg", "-i", "-", "-vf", scale, "-c:v", "libx264", "-crf", "27" if long else "20", "-preset", "medium", "-pix_fmt", "yuv420p",
                           "-movflags", "+faststart", str(videos / name)], stdin=subprocess.PIPE)
     for f in frames:
         p.stdin.write(f.read_bytes() if Image.open(f).size == (w, h) else b"")
@@ -56,14 +57,17 @@ for t in TOOLS:                                                              # e
         video(f"tool_cases_{t}.mp4", L)
         sheet(f"tool_cases_{t}.jpg", [images / f"{d.name}_closest.jpg" for d in L], 2, 1280)
 before, after = F / "clearance_before", F / "clearance_after"
-if before.exists() and after.exists():                                       # side by side, the same instant in both
+if before.exists() and after.exists():                                       # side by side, the same instant in both: only the views close to the wrist
     both = raw / "frames" / "clearance_both"
     both.mkdir(exist_ok=True)
     for x, y in zip(sorted(before.glob("*.jpg")), sorted(after.glob("*.jpg"))):
         L = [Image.open(f).convert("RGB") for f in (x, y)]
-        im = Image.new("RGB", (L[0].width + 8 + L[1].width, L[0].height), (255, 255, 255))
-        im.paste(L[0], (0, 0))
-        im.paste(L[1], (L[0].width + 8, 0))
+        w, head, wide = 1280, 124, 1500                                       # of showcase.board: the large view, its heading, and how far the words of the heading go
+        im = Image.new("RGB", (2 * w + 8, L[0].height), (255, 255, 255))
+        for k, v in enumerate(L):
+            im.paste((24, 24, 24), (k * (w + 8), 0, k * (w + 8) + w, head))
+            im.paste(v.crop((0, 0, wide, head)).resize((w, round(head * w / wide)), Image.LANCZOS), (k * (w + 8), 8))
+            im.paste(v.crop((0, head, w, v.height)), (k * (w + 8), head))
         im.resize((1920, round(im.height * 1920 / im.width)), Image.LANCZOS).save(both / x.name, quality=92)
     video("arm_clearance_before_and_after.mp4", [both])
 if (F / "clearance_random_orders").exists():

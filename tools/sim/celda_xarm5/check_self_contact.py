@@ -30,10 +30,10 @@ from pxr import Usd, UsdPhysics  # noqa: E402
 M, B, home = c.bridge.ik.model, c.B, c.bridge.home
 
 
-def targets(n):
-    """Postures where some part is 2 cm or more inside another, that a straight joint move from HOME3 reaches without going near the table or the tool."""
+def targets():
+    """Postures where some part is 2 cm or more inside another, that a straight joint move from HOME3 reaches without going near the table or the tool: one for each pair of parts that can meet that way."""
     rng, out, seen = np.random.default_rng(0), [], set()
-    while len(out) < n:
+    for _ in range(40000):
         q = np.array([rng.uniform(-0.3, 0.3), rng.uniform(-1.8, 0.3), rng.uniform(-3.6, -0.5), rng.uniform(-1.6, 3.1), rng.uniform(-3.1, 3.1)])
         p = M.near(q, 0.0)
         if not p or p[0][0] > -0.02:
@@ -41,9 +41,10 @@ def targets(n):
         way = [np.array(home) + s * (q - home) for s in np.linspace(0, 1, 40)]
         low = min(float(M.arm.between(w)[0, j][2, 3]) for w in way for j in (3, 4, 5))
         first = next(M.near(w, 0.0)[0][1:3] for w in way if M.near(w, 0.0))
-        if low > 0.42 and first not in seen:
+        if low > 0.28 and first not in seen:
             seen.add(first)
             out.append((q, first))
+    assert len(out) >= 2, "too few postures to try"
     return out
 
 
@@ -66,7 +67,7 @@ def send(q):
 
 
 try:
-    cases, good = targets(3), []
+    cases, good = targets(), []
     stage, tl = omni.usd.get_context().get_stage(), omni.timeline.get_timeline_interface()
     for name, on in (("the arm hits itself", True), ("switched off", False)):
         if not on:
@@ -80,7 +81,8 @@ try:
                 c.app.update()
         for q, pair in cases:
             deep, err, left = send(q)
-            good.append(err == 31 and deep > -12.0 if on else err == 0 and deep < -15.0)
+            soft = pair[1] == "gripper"                                       # its shape has the fingers open, halfway and closed at once, and they give: how deep they look means nothing
+            good.append(err == 31 and left > 5 and (soft or deep > -12.0) if on else err == 0 and left < 2 and deep < -15.0)
             print(f"CONTACT {name}: {pair[0]} - {pair[1]} | got {deep:.1f} mm {'apart' if deep > 0 else 'inside'} | error C{err} | {left:.0f} deg short of the order | {'RIGHT' if good[-1] else 'WRONG'}", flush=True)
     print("CONTACT", "RIGHT" if all(good) else "WRONG", sum(good), "of", len(good), flush=True)
 except BaseException:

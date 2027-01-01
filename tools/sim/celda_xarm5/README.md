@@ -218,7 +218,8 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `speed_study.py`, `jetson_loop.py` | a qué velocidad mover las demostraciones, y los retardos de la Jetson medidos en el robot real |
 | `ros_policy_trials.sh`, `ros_policy_trials.py` | un modelo por toda la cadena del robot real (`policy_node`, filtro, puente y driver) contra el robot simulado |
 | `check_clearance.py` | que el robot no atraviese la rama ni la hoja que vuela, en todo su camino |
-| `showcase.sh` (`showcase.py`, `showcase_compose.py`) | videos y láminas de todas las escenas, herramientas y demostraciones, para mostrar; nunca a git |
+| `showcase.sh` (`showcase.py`, `showcase_compose.py`) | videos y láminas para mostrar, pegados a la muñeca y con la distancia del brazo a sí mismo: cada herramienta por cada cara y hacia cada lado, el experto en cada escena, antes y ahora; nunca a git |
+| `check_self_contact.py` | si la cinemática fallara, el brazo simulado choca de verdad consigo mismo y la caja lo detiene (C31) |
 | `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con los archivos que usa (la misma en todos los equipos) |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
 | `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |

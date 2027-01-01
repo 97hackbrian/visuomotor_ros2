@@ -1,7 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 06:15 (**el brazo mantiene 15 mm consigo mismo, acople de la cámara incluido**, en la simulación y en el puente real; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
-> **el usuario repitió el 2026-12-31 que aún no se graben demostraciones**; opción B de DPPO en pausa).
+> **Última actualización:** 2027-01-01, 06:40 (**el brazo mantiene 15 mm consigo mismo, acople de la cámara incluido**, en la simulación y en el puente real; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
+> **el usuario repitió el 2027-01-01 que aún no se graben demostraciones ni se hagan pruebas en el robot real**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
@@ -17,7 +17,7 @@
     los retardos, solo en la última evaluación antes del robot (plan restante, C2).
   - **Receta del lote (usuario, 2026-12-31): LISTA.** Cuántas demostraciones tocan de cada cosa (herramienta, mesa elevada, escena, ArUco tapado a medias o del todo con papel, trapo u hojas, iluminación,
     hojas, viento…) se elige en porcentajes exactos en `tools/sim/celda_xarm5/demo_recipe.yaml`; qué significa cada opción, en `environment_params.yaml`. Verla sin grabar:
-    `python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`. **Del usuario:** mirar los porcentajes y cambiar los que quiera.
+    `python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`. Los casos, en un PDF con imágenes, y los videos pegados a la muñeca: `misc/simulation_showcase_2027-01-01/` (privado, enviado al usuario el 2027-01-01). **Del usuario:** mirarlos y cambiar los porcentajes que quiera.
   - **Nombres en inglés** en todo lo nuevo (usuario, 2026-12-31): `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`; escenas `real_table` (mitad, fiel a las fotos) y `outdoor`.
   - **Las 5 herramientas: LISTAS** (escaneadas el 2026-12-30; rehechas pieza por pieza el 2026-12-31: `experiments/escaneo_3d/2026-12-31_parts_and_materials/`). Modelos en `datasets/scans/`:
     `tijera_poda/refinado_v10`, `tijera_fruta/refinado_v8` (con bisagra; la correa se apoya en la mesa), `recolector/refinado_v5`, `rociador/refinado_v5`, `hoz/refinado_v3`. Se rehacen con

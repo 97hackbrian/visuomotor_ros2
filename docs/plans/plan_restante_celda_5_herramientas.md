@@ -1,13 +1,16 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2027-01-01, 03:40. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
+Estado al 2027-01-01, 06:40. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
 evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió el 2026-12-31).
 
 **Hecho el 2026-12-31:** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
 cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11). Después, las cinco se rehicieron pieza por pieza y con materiales que brillan
 (`experiments/escaneo_3d/2026-12-31_parts_and_materials/`), y todo lo que varía de una demostración a otra se elige en porcentajes exactos (`demo_recipe.yaml`; §13 y §14).
 
-**Los dos equipos están listos** (2027-01-01): tienen el mismo mundo final (sha256 `1a32900be225b683`), que da la misma escena con la misma semilla en cualquiera de los dos. El escritorio dio los mismos números que la portátil en la v9, a 0,10 m/s. **Falta, del usuario:** mirar los porcentajes de la receta y cambiar los que quiera
+**Hecho el 2027-01-01:** el brazo nunca queda a menos de 15 mm de sí mismo, con el acople de la cámara, la cámara y la garra (`experiments/celda_xarm5/2027-01-01_self_collision/`).
+
+**Los dos equipos están listos** (2027-01-01): tienen el mismo mundo final (sha256 `f6d6004e6f6f71ee`), que da la misma escena con la misma semilla en cualquiera de los dos. Todos los casos del lote, con cuántas demostraciones tocan de
+cada uno y sus parámetros, se le mandaron al usuario en un PDF (`misc/simulation_showcase_2027-01-01/demonstration_cases_and_parameters.pdf`, privado). **Falta, del usuario:** su visto bueno para grabar, mirar los porcentajes de la receta y cambiar los que quiera
 (`python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`).
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el

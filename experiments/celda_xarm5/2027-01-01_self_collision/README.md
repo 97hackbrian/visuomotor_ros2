@@ -49,6 +49,10 @@ Con los valores finales, el mundo `f6d6004e6f6f71ee` y las posiciones nuevas:
 | Experto en Isaac, sin ROS, tan rápido como da el equipo (`../evaluaciones/expert_v10_laptop/`) | 200 de 200; lo más cerca que el brazo estuvo de sí mismo, 17,5 mm; el puente no tuvo que apartarlo en ninguna |
 | Con ROS: driver oficial, puente real y caja de control dentro de Isaac, 10 casos con las muñecas más giradas | 10 de 10, todas las comprobaciones; 18,2 mm como mínimo; la cinemática tarda 1 ms (4 en 99 de 100 ciclos) |
 | Puente real y driver oficial en tiempo real contra la caja virtual (`check_bridge.txt`) | 14 de 14; 120 órdenes al azar, 18,7 mm como mínimo, sin errores |
+| Lo mismo, con el driver y el puente metidos en dos núcleos lentos de la portátil, a 3,2 GHz y con dos simuladores cargando el equipo (`CORES=16-17 check_bridge.sh --wild 60`) | 14 de 14; la cinemática tarda 2,3 ms, 4,3 en 99 de 100 ciclos y 6,7 en el peor, de 33 disponibles. **Falta medirlo en la Jetson** |
+| Los casos típicos de cada herramienta, a la vista (`showcase.py --part cases`): 26, por cada cara y apuntando adelante, atrás a la izquierda y a la derecha | llega en los 26; 17,6 mm como mínimo. Con las hojas directo hacia el robot no llega (tres casos aparte): no entran en la receta |
+| 16 órdenes al azar que harían chocar el acople o lo dejarían a menos de 8 mm (`--part clearance`) | 16,4 mm como mínimo, sin errores. Las mismas órdenes del caso más justo: 9,8 mm antes y 19,2 ahora |
+| Si la cinemática no estuviera, ¿el brazo simulado choca de verdad? (`check_self_contact.py`) | sí: se detiene contra sí mismo con C31, y sin esos choques lo atraviesa (4 de 4) |
 | 400 trayectorias del experto, en números (`way_check.py`) | llegan las 400; 17,5 mm como mínimo |
 | Segunda opinión con FCL, 5832 posturas de esas trayectorias y 1200 al azar (`judge.sh`) | ningún contacto en las trayectorias (18,1 mm como mínimo); en las del azar, 732 contactos y el modelo los vio todos |
 | Otros dos acoples, entregados como malla, sin tocar código | el extremo 6 mm más bajo: 350 de las 400 posiciones de antes; el brazo 20 mm más largo: 343. En todas llega, a 17 mm o más |
