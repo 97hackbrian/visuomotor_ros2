@@ -1,0 +1,1730 @@
+{
+"catalogs_v1_pruning_shears/episode_00000": {
+"image": "16d6891fbc55a92a",
+"depth": "d26e09b4347af645",
+"state": "42cfcc4403b946b3",
+"action": "654f13e2835dd195"
+},
+"catalogs_v1_pruning_shears/episode_00001": {
+"image": "a6ea799844dc7a53",
+"depth": "413c53c9ec6c00c0",
+"state": "2d6c2fa328a80889",
+"action": "0672491e0d78d321"
+},
+"catalogs_v1_pruning_shears/episode_00002": {
+"image": "c2b5abccb743040e",
+"depth": "35599fe3d2bfb528",
+"state": "f7446e8ff3837b05",
+"action": "94cab6f7a3767f1d"
+},
+"catalogs_v1_pruning_shears/episode_00003": {
+"image": "4f6e27b997d594b4",
+"depth": "4ad1ea23c1fed664",
+"state": "780cf647134a5d49",
+"action": "4043a678f1feca56"
+},
+"catalogs_v1_pruning_shears/episode_00004": {
+"image": "ad55c499e88ebd69",
+"depth": "06ad3050f12c98a4",
+"state": "8ceb2f9e15cb056c",
+"action": "422e4d7745c717c3"
+},
+"catalogs_v1_pruning_shears/episode_00005": {
+"image": "b4908938422eabdd",
+"depth": "f141fea58b3eabb2",
+"state": "f29bce0a3f310833",
+"action": "5423121824b22dd4"
+},
+"catalogs_v1_pruning_shears/episode_00006": {
+"image": "4fc4a669b5dc247c",
+"depth": "46d425f0f8e3abe5",
+"state": "ae1630a92d9a4567",
+"action": "1e508f0860bed3be"
+},
+"catalogs_v1_pruning_shears/episode_00007": {
+"image": "8021c0f0234c659c",
+"depth": "c541c8bab75cb1aa",
+"state": "45bcbe336a559389",
+"action": "5966b06371a99d95"
+},
+"catalogs_v1_pruning_shears/episode_00008": {
+"image": "96bba14837bd155c",
+"depth": "b601d8ed6f98e31d",
+"state": "266fcfb8d7fce8b0",
+"action": "d5861a5749af7e2c"
+},
+"catalogs_v1_pruning_shears/episode_00009": {
+"image": "d1a717e18617205b",
+"depth": "9f2543054ca2279d",
+"state": "0fa8b0315dff1f3e",
+"action": "c9e5793a9c4e12fd"
+},
+"catalogs_v1_pruning_shears/episode_00010": {
+"image": "ad812c93f7034731",
+"depth": "9d1727c271dc1cc8",
+"state": "67aafbe843ba30fa",
+"action": "c0f7b596954dc5a6"
+},
+"catalogs_v1_pruning_shears/episode_00011": {
+"image": "be01608a422df0db",
+"depth": "7a46f000e06367b6",
+"state": "69670067e63113a0",
+"action": "3e13c883828d8e61"
+},
+"catalogs_v1_pruning_shears/episode_00012": {
+"image": "e963a648cacd531b",
+"depth": "f3cf42af42dad51d",
+"state": "fc24768ce993211a",
+"action": "0130123ab0759f7d"
+},
+"catalogs_v1_pruning_shears/episode_00013": {
+"image": "9490a04bb5ae125e",
+"depth": "cfb12f38297c501e",
+"state": "be1a5efeafb4a027",
+"action": "9129f296ce82a215"
+},
+"catalogs_v1_pruning_shears/episode_00014": {
+"image": "d537bb8f0a7c32f2",
+"depth": "38227a558f7bdbfa",
+"state": "7d3ce3eeaecca144",
+"action": "707ef6d261aca3bb"
+},
+"catalogs_v1_pruning_shears/episode_00015": {
+"image": "b1c3f9ebc2bb1db3",
+"depth": "13f568801b5e9925",
+"state": "0eecaef536499eee",
+"action": "0acceb904be5c48c"
+},
+"catalogs_v1_pruning_shears/episode_00016": {
+"image": "d2c850182ad6fc95",
+"depth": "a9279f83d2cceb69",
+"state": "c8bea1c094d87890",
+"action": "88eb2b0708ea7aa3"
+},
+"catalogs_v1_pruning_shears/episode_00017": {
+"image": "442cabce4ccb4423",
+"depth": "072b061a9754fc55",
+"state": "5add8fc2f39e5c85",
+"action": "7a810a1b9e50a1fb"
+},
+"catalogs_v1_pruning_shears/episode_00018": {
+"image": "ff3ab747a62c12a9",
+"depth": "aba8977a2c8f716d",
+"state": "a78754667eb816f1",
+"action": "f1004b782fc25939"
+},
+"catalogs_v1_pruning_shears/episode_00019": {
+"image": "2e6854883f52370a",
+"depth": "5607043114339cca",
+"state": "e1546f6b316dce02",
+"action": "33f78f8ddae53191"
+},
+"catalogs_v1_pruning_shears/episode_00020": {
+"image": "09b7d10d87837762",
+"depth": "535615a8f0422cee",
+"state": "019b5563198cdc31",
+"action": "540f0e5f1d43ad05"
+},
+"catalogs_v1_pruning_shears/episode_00021": {
+"image": "700905530cc166cc",
+"depth": "77004be0b6aec370",
+"state": "96e27cdd8cf9d644",
+"action": "8eeb50dc1a17a3dc"
+},
+"catalogs_v1_pruning_shears/episode_00022": {
+"image": "03b6d15179d2bb6a",
+"depth": "5e9bd54273aedd10",
+"state": "bd460353f2c1567c",
+"action": "647bee2226becdcb"
+},
+"catalogs_v1_pruning_shears/episode_00023": {
+"image": "d82cd5c812ed9f01",
+"depth": "851e42bafd0bbc29",
+"state": "76e8bae93fab1afc",
+"action": "d559c949f279c10e"
+},
+"catalogs_v1_pruning_shears/episode_00024": {
+"image": "315a01f143bed226",
+"depth": "ef9ae16b778c10b8",
+"state": "5340c5dd6af8274f",
+"action": "fd84bba9801dc9b7"
+},
+"catalogs_v1_pruning_shears/episode_00025": {
+"image": "cbb02d4bcb78d251",
+"depth": "26cda035f8f48f51",
+"state": "b5ad3e0a09900e80",
+"action": "a707ddca88a0197b"
+},
+"catalogs_v1_pruning_shears/episode_00026": {
+"image": "4b0c75ac6539bbfe",
+"depth": "f348fb295f697e95",
+"state": "95ca7a9436dc51e6",
+"action": "24938bd52fe613d9"
+},
+"catalogs_v1_pruning_shears/episode_00027": {
+"image": "a95bd38e8844878d",
+"depth": "1005127432e58669",
+"state": "4ed8275ed4e54b90",
+"action": "7ad016870cbe5678"
+},
+"catalogs_v1_pruning_shears/episode_00028": {
+"image": "0db64f2992135755",
+"depth": "4486716cb359fffc",
+"state": "7ed14dfec7b8a78d",
+"action": "df656dd65c675628"
+},
+"catalogs_v1_pruning_shears/episode_00029": {
+"image": "167d779261fc5a53",
+"depth": "ee46a3362552edbc",
+"state": "ea25fd7ff4881b1b",
+"action": "d16411e7a78ce3a1"
+},
+"catalogs_v1_pruning_shears/episode_00030": {
+"image": "1df9ccfba2b0b9df",
+"depth": "7a0cfd468125dddb",
+"state": "09be189683778866",
+"action": "63e2325504f9107c"
+},
+"catalogs_v1_pruning_shears/episode_00031": {
+"image": "576a06d065b7b361",
+"depth": "6d4407f1a73cebb1",
+"state": "50c3db306eff2d0f",
+"action": "2013bb2d1fddb466"
+},
+"catalogs_v1_pruning_shears/episode_00032": {
+"image": "77dd11867cbccd17",
+"depth": "64ae7001336ffde2",
+"state": "7191bd7c88d45cd5",
+"action": "6b394b608a537a40"
+},
+"catalogs_v1_pruning_shears/episode_00033": {
+"image": "d6da3a330458168f",
+"depth": "1940e2891c2a2622",
+"state": "5bf78521b433993f",
+"action": "17e64cefcbc604c6"
+},
+"catalogs_v1_pruning_shears/episode_00034": {
+"image": "8fb3a786b93b4d17",
+"depth": "7d961388ceff454a",
+"state": "fe2c6513d83f81f6",
+"action": "d73dbd5491f8f288"
+},
+"catalogs_v1_pruning_shears/episode_00035": {
+"image": "76f8e3ee72c074ae",
+"depth": "eb017d775fb53a30",
+"state": "41859515a1a09852",
+"action": "72549ed86010c793"
+},
+"catalogs_v1_pruning_shears/episode_00036": {
+"image": "5707576cc56b7e22",
+"depth": "99b5ccd065042f74",
+"state": "699e9f35af62bd92",
+"action": "0f52c8473bac1194"
+},
+"catalogs_v1_pruning_shears/episode_00037": {
+"image": "b2fbc328137cee43",
+"depth": "39fe380ec81b2e17",
+"state": "b5d4be4c7455bb90",
+"action": "2533d2c6e2035c2b"
+},
+"catalogs_v1_pruning_shears/episode_00038": {
+"image": "d8b571f7204f0ae9",
+"depth": "2b9545b097b9ee98",
+"state": "da2612c249d852ef",
+"action": "7871da5d46066f62"
+},
+"catalogs_v1_pruning_shears/episode_00039": {
+"image": "5133fcf3d0a76824",
+"depth": "a5e8b9f9f4d889c4",
+"state": "e27be5da66c31720",
+"action": "129dc2831a2c4489"
+},
+"catalogs_v1_pruning_shears/episode_00040": {
+"image": "3ae1f90a20216345",
+"depth": "e1c9942646dc68cb",
+"state": "12f6770544b6e5ed",
+"action": "a15f02064cf63bd4"
+},
+"catalogs_v1_pruning_shears/episode_00041": {
+"image": "e89c8e08d607d224",
+"depth": "4886bf6a32c39893",
+"state": "7f97b29ca026d4e2",
+"action": "18a2123087de8b83"
+},
+"catalogs_v1_pruning_shears/episode_00042": {
+"image": "d6899a0dc37cead3",
+"depth": "33c239163b09a388",
+"state": "6fd8861816b8b896",
+"action": "e38cb6e5e5dbd3a6"
+},
+"catalogs_v1_pruning_shears/episode_00043": {
+"image": "ee54c1db2c6099b9",
+"depth": "2c60d9390b0d5d27",
+"state": "6535d8758d376ddb",
+"action": "c9d744a7996cea84"
+},
+"catalogs_v1_pruning_shears/episode_00044": {
+"image": "52e475a64ec7f84e",
+"depth": "5eb07bf6bdaf38c6",
+"state": "8aab522ea35bc0a9",
+"action": "5279e53d6aad1385"
+},
+"catalogs_v1_pruning_shears/episode_00045": {
+"image": "87dcba18e74cb179",
+"depth": "b7bd4a0b498715d7",
+"state": "c3bece2558adf5e2",
+"action": "6ea89a749181241f"
+},
+"catalogs_v1_pruning_shears/episode_00046": {
+"image": "637219275c640023",
+"depth": "f2462db3a5cfb9b6",
+"state": "9c62ed3f6a343957",
+"action": "beef0fc044d2fe26"
+},
+"catalogs_v1_pruning_shears/episode_00047": {
+"image": "894388044122176c",
+"depth": "85cbe5543f1aa19c",
+"state": "78a36aafb2d1032c",
+"action": "301f2f53fc66ab23"
+},
+"catalogs_v1_pruning_shears/episode_00048": {
+"image": "055288a0e3a9fdcb",
+"depth": "8bad5a302085cbc0",
+"state": "4a73d25b5e44b74e",
+"action": "bffc291b954dc28f"
+},
+"catalogs_v1_pruning_shears/episode_00049": {
+"image": "e9451f361eff6ec6",
+"depth": "959e03deabd74b64",
+"state": "e49ad2d479504377",
+"action": "551677f6b70a3881"
+},
+"catalogs_v1_pruning_shears/episode_00050": {
+"image": "f0605c1be604328e",
+"depth": "212cf7f7eea018f1",
+"state": "90dbed0522c6d299",
+"action": "73637e10af52102f"
+},
+"catalogs_v1_pruning_shears/episode_00051": {
+"image": "eda89abc74e2d1c7",
+"depth": "b196a983e6a5b6f7",
+"state": "b4c0309dbbd831b5",
+"action": "802e580a462033f4"
+},
+"catalogs_v1_pruning_shears/episode_00052": {
+"image": "bc6aa8bcc5cf78ad",
+"depth": "172e3c40bd22be2e",
+"state": "7a4d7d78c5fcdfce",
+"action": "6c5fa5155972d0ca"
+},
+"catalogs_v1_pruning_shears/episode_00053": {
+"image": "26f7ff242c4357ac",
+"depth": "898eec15fa974abb",
+"state": "bc7ea3e7e8b6de75",
+"action": "b11abf13e99183c5"
+},
+"catalogs_v1_pruning_shears/episode_00054": {
+"image": "3a79cc486c69d4e3",
+"depth": "16f6c35cea653236",
+"state": "ce6a3d889b4869ef",
+"action": "2a0c3b3d26e4b859"
+},
+"catalogs_v1_pruning_shears/episode_00055": {
+"image": "64b61e55243ffff0",
+"depth": "01735de7090162d3",
+"state": "72e3fd47dc6bc8e0",
+"action": "f5228a9989dea0e6"
+},
+"catalogs_v1_pruning_shears/episode_00056": {
+"image": "245033d1427605a4",
+"depth": "79d0a5dd77423586",
+"state": "79a67254e93934f0",
+"action": "966cff66d77a54d6"
+},
+"catalogs_v1_pruning_shears/episode_00057": {
+"image": "bad81d0dd97f964c",
+"depth": "19dccb1ab343e805",
+"state": "cca6632d8462a9cf",
+"action": "73825d8679d77d49"
+},
+"catalogs_v1_pruning_shears/episode_00058": {
+"image": "9f07b1ac1591deb8",
+"depth": "cbcdeeeefe8d035b",
+"state": "b69b8509e41fcf06",
+"action": "64abdbedd2d23efc"
+},
+"catalogs_v1_pruning_shears/episode_00059": {
+"image": "563c2c3ea86cc5c6",
+"depth": "ad548562b49b32e2",
+"state": "277696944207fb31",
+"action": "3375f857edfaea9b"
+},
+"catalogs_v1_pruning_shears/episode_00060": {
+"image": "4f29922ddb5ad0a7",
+"depth": "3354639ba4746bd6",
+"state": "c5f78e53e840b65c",
+"action": "1a91884e393147b4"
+},
+"catalogs_v1_pruning_shears/episode_00061": {
+"image": "6f1c3a5ce9fbd064",
+"depth": "3896ae2d93281f0e",
+"state": "48c19a8b5e694a20",
+"action": "b039ccd380286b04"
+},
+"catalogs_v1_pruning_shears/episode_00062": {
+"image": "a6ee26255b0b0f9d",
+"depth": "a580c25e9dea8cc5",
+"state": "f77b4858eaf74d88",
+"action": "b7bd3c0116464cf0"
+},
+"catalogs_v1_pruning_shears/episode_00063": {
+"image": "9211a51337e53424",
+"depth": "2e19c240ee84ed18",
+"state": "c9b1b0ea49b9326c",
+"action": "fcefdb15e33687c9"
+},
+"catalogs_v1_pruning_shears/episode_00064": {
+"image": "8ecc7625597ed10a",
+"depth": "55defb67750a054a",
+"state": "c9c70dfd5c4c936c",
+"action": "c5c5549357f64510"
+},
+"catalogs_v1_pruning_shears/episode_00065": {
+"image": "add1ca9ba12eed4a",
+"depth": "bf7134be025ae66b",
+"state": "0c187bf83feed813",
+"action": "bb1ff5cffd90db41"
+},
+"catalogs_v1_pruning_shears/episode_00066": {
+"image": "834c0e45ab0a7d47",
+"depth": "793f2df0aa8f0553",
+"state": "00e46797a527d539",
+"action": "dd52b9348f86ed99"
+},
+"catalogs_v1_pruning_shears/episode_00067": {
+"image": "6cfd92a5d99d321f",
+"depth": "f3c6f5a8d6c79ae8",
+"state": "62f3013309b2bc78",
+"action": "25c5c7e9e33f0d9a"
+},
+"catalogs_v1_pruning_shears/episode_00068": {
+"image": "b1ba1008ef9a0268",
+"depth": "c747924864615739",
+"state": "1951099481a45480",
+"action": "78fd23a017f20a21"
+},
+"catalogs_v1_pruning_shears/episode_00069": {
+"image": "9c39e3dce455d9ff",
+"depth": "56260610ce5754bf",
+"state": "dd52e1213f8b1af1",
+"action": "ca67e47a25ee9f5d"
+},
+"catalogs_v1_pruning_shears/episode_00070": {
+"image": "02db24dd788094c8",
+"depth": "45caac9cdb56497c",
+"state": "a45bcabcbd497e99",
+"action": "84c0e05c91d37525"
+},
+"catalogs_v1_pruning_shears/episode_00071": {
+"image": "fd355cc882ff2088",
+"depth": "5292a64286ec3dc9",
+"state": "4a464444b7c8442d",
+"action": "811db3eb3b36a759"
+},
+"catalogs_v1_pruning_shears/episode_00072": {
+"image": "3a9c7f4ca12fe94e",
+"depth": "eb07095de3232f12",
+"state": "73b73f2aaddde0f4",
+"action": "bc6854f65a0c1364"
+},
+"catalogs_v1_pruning_shears/episode_00073": {
+"image": "ca68fdf904b8b48f",
+"depth": "75c4b4ad448aad0b",
+"state": "1c412dcf3d043739",
+"action": "797ca8f0b12201ec"
+},
+"catalogs_v1_pruning_shears/episode_00074": {
+"image": "25ee2e9b5cd2eebc",
+"depth": "fa96c782a30c31cc",
+"state": "dd5097e3f34b15f7",
+"action": "3460acea5151aae6"
+},
+"catalogs_v1_pruning_shears/episode_00075": {
+"image": "a3a2f41afeeb6de9",
+"depth": "9f698808632d5317",
+"state": "bad75bc7055a2b89",
+"action": "179bef7b3a347438"
+},
+"catalogs_v1_pruning_shears/episode_00076": {
+"image": "73fe651fc75a0076",
+"depth": "d4248a4f31c7d6e0",
+"state": "ebbf63d07363d13f",
+"action": "66cebb2bf90541d4"
+},
+"catalogs_v1_pruning_shears/episode_00077": {
+"image": "a318aa0497f04caf",
+"depth": "a9d020d2fe0263ca",
+"state": "aaa5b6e571a13f80",
+"action": "36f4b1cac97d12d9"
+},
+"catalogs_v1_pruning_shears/episode_00078": {
+"image": "0f059bc066a72f87",
+"depth": "3212aaff834db91b",
+"state": "50f6f8b6d67dad71",
+"action": "b725226732c29fd4"
+},
+"catalogs_v1_pruning_shears/episode_00079": {
+"image": "6f83ccc807aa4c65",
+"depth": "ec72039d74809c25",
+"state": "7c61f1b3b99a4e5b",
+"action": "96da6ecfd671b57e"
+},
+"catalogs_v1_pruning_shears/episode_00080": {
+"image": "1c1640ce3ec3e39c",
+"depth": "c0163050d0c596d5",
+"state": "62cda55353449542",
+"action": "a264b16ee8f30d81"
+},
+"catalogs_v1_pruning_shears/episode_00081": {
+"image": "985bcfef05853c83",
+"depth": "5d5e427f13f68377",
+"state": "24241bbc2e56a9bf",
+"action": "f7f10535a66e75e1"
+},
+"catalogs_v1_pruning_shears/episode_00082": {
+"image": "f6e39855adaecbf2",
+"depth": "1885f647aeda15a7",
+"state": "135250c36cc7b2fc",
+"action": "1b8cdfb9d549a0fa"
+},
+"catalogs_v1_pruning_shears/episode_00083": {
+"image": "c3a32edc12480c17",
+"depth": "a59f86bcd03df9b1",
+"state": "2f03021a21f5a818",
+"action": "aa59202f259c77c3"
+},
+"catalogs_v1_pruning_shears/episode_00084": {
+"image": "361d08ccdea90f22",
+"depth": "cf147fcef414d314",
+"state": "8e3a283a691cf529",
+"action": "f39a03979334a9b0"
+},
+"catalogs_v1_pruning_shears/episode_00085": {
+"image": "6b7915386d53e28e",
+"depth": "3657a1607b3ac617",
+"state": "afef456114136050",
+"action": "e1e353297e3721e0"
+},
+"catalogs_v1_pruning_shears/episode_00086": {
+"image": "2c2d58df68dcb6ee",
+"depth": "1418188025889f3a",
+"state": "27e0cf04af175aef",
+"action": "8418297db726a92b"
+},
+"catalogs_v1_pruning_shears/episode_00087": {
+"image": "c80efc0ee04dd75e",
+"depth": "ca39e6d9f1555902",
+"state": "2f4373f666de2072",
+"action": "5284d1be5ca2cd83"
+},
+"catalogs_v1_pruning_shears/episode_00088": {
+"image": "8ef7618da0ab9029",
+"depth": "2d2e6c94d8dacd34",
+"state": "0bd31a904995a11b",
+"action": "7bf7f86203b81dc5"
+},
+"catalogs_v1_pruning_shears/episode_00089": {
+"image": "90cb46fd89fe2425",
+"depth": "8777628f225b9fde",
+"state": "adedf4bf6aafd53e",
+"action": "b6d07dbca866c6f7"
+},
+"catalogs_v1_pruning_shears/episode_00090": {
+"image": "fba234f6f1bb6200",
+"depth": "e4e885c3753fb285",
+"state": "ad0b8bec54e161fd",
+"action": "5fea88ffd1352989"
+},
+"catalogs_v1_pruning_shears/episode_00091": {
+"image": "fc8c7379d3609f56",
+"depth": "b3cbe706e7333ebb",
+"state": "655d5746da2d0904",
+"action": "f2c088c6cdf184db"
+},
+"catalogs_v1_pruning_shears/episode_00092": {
+"image": "aae05137ad9dd2ec",
+"depth": "3f18c1d5b2a687fc",
+"state": "44eb97118c7e78b1",
+"action": "6ec04a168ed5ef9c"
+},
+"catalogs_v1_pruning_shears/episode_00093": {
+"image": "5343da59811f3c39",
+"depth": "92602f395d186fa4",
+"state": "40f239611e9624a6",
+"action": "93f05bd16216266d"
+},
+"catalogs_v1_pruning_shears/episode_00094": {
+"image": "c4cb7089c67a41eb",
+"depth": "b4538e2b5d2b055d",
+"state": "b9f93c968b46f9a7",
+"action": "04b121c579963e77"
+},
+"catalogs_v1_pruning_shears/episode_00095": {
+"image": "43122b02d21a8d21",
+"depth": "6fc5df7624b41cc3",
+"state": "c3b7f30ddb524d03",
+"action": "93cacf4bb005c25b"
+},
+"catalogs_v1_pruning_shears/episode_00096": {
+"image": "78f1a8f0f0cc5f18",
+"depth": "c78c6fe2154899cd",
+"state": "08688bc31aff4807",
+"action": "b30605dff28823c6"
+},
+"catalogs_v1_pruning_shears/episode_00097": {
+"image": "0f3319525da065fb",
+"depth": "a202d905b857ec7e",
+"state": "0f183098901c93a6",
+"action": "52b183cf3d75d4bc"
+},
+"catalogs_v1_pruning_shears/episode_00098": {
+"image": "9ef99f47ff68728c",
+"depth": "ba8bbaa202125247",
+"state": "c11fa586bbb13f35",
+"action": "5e41e5dda7271e01"
+},
+"catalogs_v1_pruning_shears/episode_00099": {
+"image": "72bca20aa0f82ca6",
+"depth": "7752ae09835a94ff",
+"state": "473788785f0f6205",
+"action": "1705c3c7fb60b978"
+},
+"catalogs_v1_pruning_shears/episode_00100": {
+"image": "e89eba6609fbdd5a",
+"depth": "c9bab6173d410c40",
+"state": "a418971c73dbf77e",
+"action": "ef7bdea538962711"
+},
+"catalogs_v1_pruning_shears/episode_00101": {
+"image": "a3bdb823b6e068d4",
+"depth": "5e0633b803ca62fa",
+"state": "797317a37d71fa97",
+"action": "f1e081a3fe94c3cc"
+},
+"catalogs_v1_pruning_shears/episode_00102": {
+"image": "ef492713224637cf",
+"depth": "12321900de5913af",
+"state": "6467a9cb68e0a106",
+"action": "bef3d1391461b70d"
+},
+"catalogs_v1_pruning_shears/episode_00103": {
+"image": "8bd3d9f5fdf5b03e",
+"depth": "df7f0b9fd912315f",
+"state": "3f11293f0ba0c975",
+"action": "b216866aa94d5ae1"
+},
+"catalogs_v1_pruning_shears/episode_00104": {
+"image": "0830277d5047b6b5",
+"depth": "e4d025a7810f5478",
+"state": "b3341233f276a39d",
+"action": "489313d051fa283b"
+},
+"catalogs_v1_pruning_shears/episode_00105": {
+"image": "3c5812d13f132a2d",
+"depth": "518ab02e87422506",
+"state": "dc289a9ce6a10a41",
+"action": "a8b826e8e6451be2"
+},
+"catalogs_v1_pruning_shears/episode_00106": {
+"image": "3cc429c2f8fae483",
+"depth": "c1acf93196f2babc",
+"state": "f4749c14422eed41",
+"action": "f536e1bda78ab454"
+},
+"catalogs_v1_pruning_shears/episode_00107": {
+"image": "3ead84a8d78fee37",
+"depth": "1efec856ef648463",
+"state": "281221f0c4040424",
+"action": "d784c91a22c2427c"
+},
+"catalogs_v1_pruning_shears/episode_00108": {
+"image": "67229761252e2518",
+"depth": "64b85a7332666f65",
+"state": "0a317956a90f7c4c",
+"action": "ba18d548856dd2ff"
+},
+"catalogs_v1_pruning_shears/episode_00109": {
+"image": "95b4644507d67055",
+"depth": "f2246dfe81695c9b",
+"state": "b80596c904392cca",
+"action": "1c87aa700cf57eac"
+},
+"catalogs_v1_pruning_shears/episode_00110": {
+"image": "ef676c6e4bdd1f55",
+"depth": "c06d65b4e06298fc",
+"state": "e42e039afd56d3c6",
+"action": "de8254771c002f2a"
+},
+"catalogs_v1_pruning_shears/episode_00111": {
+"image": "0c832d1354df9677",
+"depth": "487b0aa0906a928e",
+"state": "d8041494b9e2c771",
+"action": "deebe72f34a5f0ff"
+},
+"catalogs_v1_pruning_shears/episode_00112": {
+"image": "353841fcdb8de674",
+"depth": "a270db2bc0b09858",
+"state": "2cf0885caf297f10",
+"action": "22e34bae449497c9"
+},
+"catalogs_v1_pruning_shears/episode_00113": {
+"image": "83b7cc963a49fbfc",
+"depth": "7f5d688e46e0d41b",
+"state": "7dde64744e32cccc",
+"action": "f7b88fda899f259d"
+},
+"catalogs_v1_pruning_shears/episode_00114": {
+"image": "cdd79e81b642539c",
+"depth": "21e206a8a485c194",
+"state": "130a64d83f27b965",
+"action": "f531bffefa6ffba3"
+},
+"catalogs_v1_pruning_shears/episode_00115": {
+"image": "37c569bd29b51225",
+"depth": "039862f29001cc07",
+"state": "732e8bd622c3a5fa",
+"action": "7a8521e0ca4385f3"
+},
+"catalogs_v1_pruning_shears/episode_00116": {
+"image": "40d142d572b6e3ef",
+"depth": "64292402b673b7de",
+"state": "12d7ac2ff0fa8edd",
+"action": "535ca5445e256d2f"
+},
+"catalogs_v1_pruning_shears/episode_00117": {
+"image": "9ff8d813b68d809a",
+"depth": "d86f1577548817a5",
+"state": "60dd07b9c0f897ad",
+"action": "ad2be71e3148d296"
+},
+"catalogs_v1_pruning_shears/episode_00118": {
+"image": "b8e12b472978a05d",
+"depth": "668401cd49ce6836",
+"state": "29c3b9734a1befa3",
+"action": "c8660e5077c27347"
+},
+"catalogs_v1_pruning_shears/episode_00119": {
+"image": "e39cbfd1785abc6b",
+"depth": "b1f84336f71abcfc",
+"state": "bc228ce3b791ff26",
+"action": "58d25ca7286eb365"
+},
+"catalogs_v1_pruning_shears/episode_00120": {
+"image": "afd26e1cfda4ad93",
+"depth": "b4d138da538bf543",
+"state": "af55f82eea4f33dc",
+"action": "3c137741e38c0332"
+},
+"catalogs_v1_pruning_shears/episode_00121": {
+"image": "fb926a5f472a03d0",
+"depth": "3d2d656eb7d4b91f",
+"state": "587d5e95d234148c",
+"action": "0335efb449d47cdd"
+},
+"catalogs_v1_pruning_shears/episode_00122": {
+"image": "1e62ef2a13c41091",
+"depth": "2774f49d3b75550f",
+"state": "5dc2261642283518",
+"action": "aa7c1640b393ffea"
+},
+"catalogs_v1_pruning_shears/episode_00123": {
+"image": "005ee2d7c4d871fb",
+"depth": "d2214e9101cfb63d",
+"state": "3e72df21ae929670",
+"action": "39ce452f1890dd94"
+},
+"catalogs_v1_pruning_shears/episode_00124": {
+"image": "1909643a6af31c4b",
+"depth": "47a1a811ff86d338",
+"state": "8677825114b35574",
+"action": "0f53b7e028fb407a"
+},
+"catalogs_v1_pruning_shears/episode_00125": {
+"image": "f4271f233eb5ac26",
+"depth": "8acc1cc5830956a7",
+"state": "a338525694053111",
+"action": "599b01a32e09f5fa"
+},
+"catalogs_v1_pruning_shears/episode_00126": {
+"image": "edc421668c215cb9",
+"depth": "9e095d2dacb2c5ce",
+"state": "919c4f3d1803a2e3",
+"action": "8268516c3b94b4dd"
+},
+"catalogs_v1_pruning_shears/episode_00127": {
+"image": "e197fa516834f5c2",
+"depth": "7f4ce6f682389992",
+"state": "1031788cfe2bf248",
+"action": "0c243e435cedb53a"
+},
+"catalogs_v1_pruning_shears/episode_00128": {
+"image": "0a87a7a13aae3db5",
+"depth": "56f8923a9126b47d",
+"state": "a0a959b92c4c3ad9",
+"action": "1b75044d4423f8e8"
+},
+"catalogs_v1_pruning_shears/episode_00129": {
+"image": "c29d959837e52cb9",
+"depth": "d487b78b51799339",
+"state": "69f26cdf191b67ad",
+"action": "79b603628f3609e3"
+},
+"catalogs_v1_pruning_shears/episode_00130": {
+"image": "246a6ee6817ff50b",
+"depth": "bc4c72ce2ec3f579",
+"state": "33a00b66972fd9f3",
+"action": "8c16383662b0a0bf"
+},
+"catalogs_v1_pruning_shears/episode_00131": {
+"image": "f4658d77d515f619",
+"depth": "858b7af6aa875a7a",
+"state": "877b8e849f856c00",
+"action": "796208f3b59d5773"
+},
+"catalogs_v1_pruning_shears/episode_00132": {
+"image": "1eac0ef07d30b598",
+"depth": "e59eaa02995a63dd",
+"state": "8f0abb0d39f3b515",
+"action": "ecf4d839e81d7011"
+},
+"catalogs_v1_pruning_shears/episode_00133": {
+"image": "175c93aecb3b95b2",
+"depth": "33ce82f684603d8b",
+"state": "cf7c2199dfdd76f2",
+"action": "c92a36fcb42961e1"
+},
+"catalogs_v1_pruning_shears/episode_00134": {
+"image": "972f58e105e489e0",
+"depth": "6983eb560d108a15",
+"state": "e53576aed4ebe8f9",
+"action": "30413b763fd22c7b"
+},
+"catalogs_v1_pruning_shears/episode_00135": {
+"image": "250b3a561d6424e8",
+"depth": "8ad40515f7470a84",
+"state": "8707d99f9636c4e1",
+"action": "0ca4cfde2f8d898a"
+},
+"catalogs_v1_pruning_shears/episode_00136": {
+"image": "b9a00b508c18777e",
+"depth": "36f94549f76c4fd8",
+"state": "e11ce03acc9126fe",
+"action": "933bb2d57dc89cf5"
+},
+"catalogs_v1_pruning_shears/episode_00137": {
+"image": "56b3f0c4e0f0fe8a",
+"depth": "f38610c8fb71b334",
+"state": "cba2425a0ef0c09f",
+"action": "8b9148701c39f949"
+},
+"catalogs_v1_pruning_shears/episode_00138": {
+"image": "f1d4b7dceb6a3fce",
+"depth": "834866af55ce46f0",
+"state": "6cc663822790332a",
+"action": "88038f4b2035afec"
+},
+"catalogs_v1_pruning_shears/episode_00139": {
+"image": "47d777b567286aba",
+"depth": "8af67055b0691289",
+"state": "d34d0b2346bfeefd",
+"action": "7f3bf6f25210cd6f"
+},
+"catalogs_v1_pruning_shears/episode_00140": {
+"image": "97c71cb471159f5d",
+"depth": "5f305af25d8ed2d7",
+"state": "cd287c2f04030c1d",
+"action": "65b2eff68fefdfa7"
+},
+"catalogs_v1_pruning_shears/episode_00141": {
+"image": "e823b30361bf4aa3",
+"depth": "e0114225fa540d7a",
+"state": "063aa962dfefcc71",
+"action": "64a4cc34a97ebdda"
+},
+"catalogs_v1_pruning_shears/episode_00142": {
+"image": "e434c6f317742380",
+"depth": "bc0c3bf824b2b7fe",
+"state": "b4582c798cb7d2ca",
+"action": "7f339ffbddb507b7"
+},
+"catalogs_v1_pruning_shears/episode_00143": {
+"image": "cdc0896bc00a1a89",
+"depth": "7c8cdff8eb3229a1",
+"state": "4a05c6e17b74d008",
+"action": "609d3791a3538f7a"
+},
+"catalogs_v1_pruning_shears/episode_00144": {
+"image": "0a6adb3f146c9158",
+"depth": "3d23276e5a1afd00",
+"state": "115700d0c113c90e",
+"action": "17dc1088c5213aad"
+},
+"catalogs_v1_pruning_shears/episode_00145": {
+"image": "c045a85a94e347c2",
+"depth": "d75c6abd622988d8",
+"state": "efcf3d92750407fd",
+"action": "114e54b9a25b143b"
+},
+"catalogs_v1_pruning_shears/episode_00146": {
+"image": "feebb76c4f0f8032",
+"depth": "8cb6f88bb0243ad7",
+"state": "7718af782ea4e2f4",
+"action": "827985204e58684a"
+},
+"catalogs_v1_pruning_shears/episode_00147": {
+"image": "44dd6aeaf7d23e72",
+"depth": "394f64e1b45ee661",
+"state": "c47222775fadfc8d",
+"action": "655b107d12ead7cb"
+},
+"catalogs_v1_pruning_shears/episode_00148": {
+"image": "a9f62eb7574e19e7",
+"depth": "de0564502d3bd0c2",
+"state": "7faf733e0bbe0507",
+"action": "82a6820a5e84cb66"
+},
+"catalogs_v1_pruning_shears/episode_00149": {
+"image": "47d0dd1ada345b2b",
+"depth": "139251b6e8207878",
+"state": "de3185fbe26ccd77",
+"action": "be30a66bf9f12598"
+},
+"catalogs_v1_pruning_shears/episode_00150": {
+"image": "4dea68e0fac85986",
+"depth": "23cf4f4ab8264298",
+"state": "f1f814feb048a35b",
+"action": "b0b52ee300db8c89"
+},
+"catalogs_v1_pruning_shears/episode_00151": {
+"image": "09721b881f8daee0",
+"depth": "18e8a15d5cada244",
+"state": "7eac76a910eafca8",
+"action": "1c8fa1e072004daf"
+},
+"catalogs_v1_pruning_shears/episode_00152": {
+"image": "6b0b3f669ed97db0",
+"depth": "e1443466d1c90c00",
+"state": "848df0184cd0fe62",
+"action": "c724b431e447f170"
+},
+"catalogs_v1_pruning_shears/episode_00153": {
+"image": "ca74246946db1e4c",
+"depth": "03ae0567b6956af8",
+"state": "ee9fdbccfdb5dc71",
+"action": "060ea77be916cd60"
+},
+"catalogs_v1_pruning_shears/episode_00154": {
+"image": "6ab0a019666b958d",
+"depth": "583d178b4f52a021",
+"state": "be6492e04b6a3699",
+"action": "11684262351d6846"
+},
+"catalogs_v1_pruning_shears/episode_00155": {
+"image": "af16b0150b6adc57",
+"depth": "2ebe609f007c3a54",
+"state": "32a91bd2a84bb6b8",
+"action": "4d31499f75055cab"
+},
+"catalogs_v1_pruning_shears/episode_00156": {
+"image": "2180fce61db4dc4b",
+"depth": "9567ec3e4749deee",
+"state": "12321128309a52a7",
+"action": "661a508b117ae9a4"
+},
+"catalogs_v1_pruning_shears/episode_00157": {
+"image": "ca6cab6fa122ef97",
+"depth": "7f56c0175b8bcea5",
+"state": "9bce188755008af0",
+"action": "3626a40934652b51"
+},
+"catalogs_v1_pruning_shears/episode_00158": {
+"image": "da8dec9eb7b27208",
+"depth": "5b4fdeca69e405f1",
+"state": "06580c5a822daf7d",
+"action": "2f3fc26a051aeb9c"
+},
+"catalogs_v1_pruning_shears/episode_00159": {
+"image": "56b559b9f1d4022d",
+"depth": "9e27dcf45d88b25b",
+"state": "39ec2f67232212d2",
+"action": "00bb648a877c4ad5"
+},
+"catalogs_v1_pruning_shears/episode_00160": {
+"image": "8aa2a7c64ca91630",
+"depth": "4c84fde97a4b8b98",
+"state": "3e23c1b5be5c46c7",
+"action": "40cc92b6f5bc391b"
+},
+"catalogs_v1_pruning_shears/episode_00161": {
+"image": "272cc025968458cb",
+"depth": "a6acff4ee060bb57",
+"state": "3e48d63d1bcd79f0",
+"action": "dbc995e0acbb1303"
+},
+"catalogs_v1_pruning_shears/episode_00162": {
+"image": "a77a3dc82391e967",
+"depth": "2cfc3c91bab34b82",
+"state": "8abd9ab5b358e84b",
+"action": "bf983a441f9c4021"
+},
+"catalogs_v1_pruning_shears/episode_00163": {
+"image": "ea27c053ad26847b",
+"depth": "83e1f9a3eefa2551",
+"state": "31bc731a3ea025c8",
+"action": "dddaf1b372aca4c7"
+},
+"catalogs_v1_pruning_shears/episode_00164": {
+"image": "4a1b1f5d4cb23506",
+"depth": "1320aa33c24a34aa",
+"state": "838c071cd9c045f7",
+"action": "65e9f18682d497cd"
+},
+"catalogs_v1_pruning_shears/episode_00165": {
+"image": "421b00bc6abcf55b",
+"depth": "e63edac20e766d88",
+"state": "fbf59eda86d38e92",
+"action": "41b41fbc15e059be"
+},
+"catalogs_v1_pruning_shears/episode_00166": {
+"image": "3723c4b747e4d5bf",
+"depth": "9424b882ad880d40",
+"state": "c50467ef48fc6e95",
+"action": "4e7370392ea765fd"
+},
+"catalogs_v1_pruning_shears/episode_00167": {
+"image": "c795b577114f4510",
+"depth": "324be8b09e292718",
+"state": "cffa5d78e2836389",
+"action": "bf7da45161a6b2ba"
+},
+"catalogs_v1_pruning_shears/episode_00168": {
+"image": "930e6b824acd4a94",
+"depth": "d3f693901030557c",
+"state": "e61d8dee3fbeb442",
+"action": "df3a6827a666ba83"
+},
+"catalogs_v1_pruning_shears/episode_00169": {
+"image": "7f286f3100cf1840",
+"depth": "ef8fa317a5839390",
+"state": "3fe7f54dd9d96fde",
+"action": "5b82ed5d7e5df178"
+},
+"catalogs_v1_pruning_shears/episode_00170": {
+"image": "13b699c4f50d6104",
+"depth": "e5670090e04eaaac",
+"state": "88137d00f5751853",
+"action": "66a0e92c8ed9f08c"
+},
+"catalogs_v1_pruning_shears/episode_00171": {
+"image": "4fca4cb6b1e2eb3d",
+"depth": "4ec08e211965642a",
+"state": "6b735e4126e25243",
+"action": "eb5ef927c976305a"
+},
+"catalogs_v1_pruning_shears/episode_00172": {
+"image": "9be5fe940f38dc08",
+"depth": "5c076e41d91a76e6",
+"state": "22ff624b85e1d0a6",
+"action": "de756ce467284835"
+},
+"catalogs_v1_pruning_shears/episode_00173": {
+"image": "468d27e5477284fb",
+"depth": "e2d8e9b81176cd6e",
+"state": "afc2d916c2132216",
+"action": "ee10ac69dce7f460"
+},
+"catalogs_v1_pruning_shears/episode_00174": {
+"image": "61267038b0ac4a89",
+"depth": "6fcd1c918a8e5fb8",
+"state": "8adafe8648334e47",
+"action": "b43788344e485a38"
+},
+"catalogs_v1_pruning_shears/episode_00175": {
+"image": "068058223623e0f2",
+"depth": "d775c0ba33e19666",
+"state": "5b187662ec3815ed",
+"action": "2db3b6461d0aa1de"
+},
+"catalogs_v1_pruning_shears/episode_00176": {
+"image": "65912ddd4dbd3643",
+"depth": "156c0192b05a893b",
+"state": "e5df1177a9ec94f1",
+"action": "723dc2ebd07a9e9b"
+},
+"catalogs_v1_pruning_shears/episode_00177": {
+"image": "8f8d5673b42b5c59",
+"depth": "8fa145764e60d826",
+"state": "186b89337e5371f9",
+"action": "957d218a4b46e527"
+},
+"catalogs_v1_pruning_shears/episode_00178": {
+"image": "c8aca41688c26be8",
+"depth": "3d807eb809269b0d",
+"state": "ddf5a0e1e0d30e1f",
+"action": "29573b80fee55737"
+},
+"catalogs_v1_pruning_shears/episode_00179": {
+"image": "9e4fd688a496d170",
+"depth": "6e390774d0e238a4",
+"state": "eb1d7b96f9e97e80",
+"action": "0aeb098e9fefd83b"
+},
+"catalogs_v1_pruning_shears/episode_00180": {
+"image": "1c6b1aaffa863026",
+"depth": "17c1cb73e9e4ad1a",
+"state": "908319951a38533d",
+"action": "5c978872d76d2820"
+},
+"catalogs_v1_pruning_shears/episode_00181": {
+"image": "2d41253a898adfa0",
+"depth": "5811782855e53363",
+"state": "e7b5dbb481b2a7ed",
+"action": "a6e608890fd790e1"
+},
+"catalogs_v1_pruning_shears/episode_00182": {
+"image": "6ccb94562c3bae67",
+"depth": "1c9d4a5c14eca33b",
+"state": "6456ac8e7d93d589",
+"action": "0524934d644ca52b"
+},
+"catalogs_v1_pruning_shears/episode_00183": {
+"image": "2087224e25207323",
+"depth": "ab44adde104b58cc",
+"state": "e7f8713d1351ed83",
+"action": "e61b8c8ebbb257af"
+},
+"catalogs_v1_pruning_shears/episode_00184": {
+"image": "2ae09f0e2cde37f2",
+"depth": "cf41af22a55f8c7f",
+"state": "ff7590ede975beff",
+"action": "fd89bf77f478dd79"
+},
+"catalogs_v1_pruning_shears/episode_00185": {
+"image": "0b37ae20c9e598b5",
+"depth": "cdd79cdd45413350",
+"state": "56a5e6753bf4de47",
+"action": "402a46b8ba179a79"
+},
+"catalogs_v1_pruning_shears/episode_00186": {
+"image": "ceb86a19496abf1f",
+"depth": "e713a85f2b1902a6",
+"state": "cce031b813a9d52a",
+"action": "bc41164f0c609bbc"
+},
+"catalogs_v1_pruning_shears/episode_00187": {
+"image": "587b16d518cf6ff6",
+"depth": "6b6365a02cc3a5ef",
+"state": "7a13ae9ff3380d53",
+"action": "ee6e14655b61a06e"
+},
+"catalogs_v1_pruning_shears/episode_00188": {
+"image": "0e19ad21b45c0323",
+"depth": "20cf99fefb4a8e18",
+"state": "ac73d8941512cf50",
+"action": "6a0e68c5d443c41e"
+},
+"catalogs_v1_pruning_shears/episode_00189": {
+"image": "a542a6915ee332e5",
+"depth": "69be43e7a7deabf0",
+"state": "0b565023e22d2f5a",
+"action": "02c5df82f686b628"
+},
+"catalogs_v1_pruning_shears/episode_00190": {
+"image": "b41bb6402f69b1d2",
+"depth": "5c2dd47a1176fd41",
+"state": "f8f5b137c3d800c7",
+"action": "948e35749d6b47c6"
+},
+"catalogs_v1_pruning_shears/episode_00191": {
+"image": "8115e9c55a267657",
+"depth": "a47b65fb33187e32",
+"state": "a5d323afbda33158",
+"action": "c949c9ef2f297342"
+},
+"catalogs_v1_pruning_shears/episode_00192": {
+"image": "c46afc8cedf0878e",
+"depth": "779615a584e8e0eb",
+"state": "2014234dc24c967e",
+"action": "771c8e1229022f0f"
+},
+"catalogs_v1_pruning_shears/episode_00193": {
+"image": "a9af991509364f5e",
+"depth": "2e320f15fa1c7ae4",
+"state": "da88ddce372f23fd",
+"action": "8531b1b8cbf3669b"
+},
+"catalogs_v1_pruning_shears/episode_00194": {
+"image": "9cfc65dbd0abd73c",
+"depth": "a108f3abaf9d838b",
+"state": "09ff416fdc9cedf1",
+"action": "e1e9d6bb1efd8f8b"
+},
+"catalogs_v1_pruning_shears/episode_00195": {
+"image": "6070105499818ead",
+"depth": "4d67188ef09480ac",
+"state": "f7765ba121606c8a",
+"action": "73381f6274806676"
+},
+"catalogs_v1_pruning_shears/episode_00196": {
+"image": "532a8626e30bae78",
+"depth": "13e3501cd88bce02",
+"state": "d2618a14894d98b1",
+"action": "6f6fa8814faeafb4"
+},
+"catalogs_v1_pruning_shears/episode_00197": {
+"image": "fbc8ba3022a637fb",
+"depth": "6d5eac13777fa87e",
+"state": "b1701c1fef494b74",
+"action": "2943d2b88f875e3f"
+},
+"catalogs_v1_pruning_shears/episode_00198": {
+"image": "809b520383c9d325",
+"depth": "9ee6f2e104b31d97",
+"state": "273c77c68813146c",
+"action": "b1f3644475b3018e"
+},
+"catalogs_v1_pruning_shears/episode_00199": {
+"image": "f0c74d9810c6bdab",
+"depth": "6bcb077827083d38",
+"state": "a2f047d0c9687107",
+"action": "d0260c2648b65e22"
+},
+"catalogs_v1_pruning_shears/episode_00200": {
+"image": "e2e121b653aa98cc",
+"depth": "c7af3e4f6234b107",
+"state": "db95643da0388f41",
+"action": "3a0cb3c5eda7022e"
+},
+"catalogs_v1_pruning_shears/episode_00201": {
+"image": "e9b48d433f9119ce",
+"depth": "e73c83c2040ad6f4",
+"state": "1fd02c406aa06776",
+"action": "8cd2ebacc5ee63bd"
+},
+"catalogs_v1_pruning_shears/episode_00202": {
+"image": "37a5989263be6bc9",
+"depth": "fd9ec0b1a3ffeb69",
+"state": "a94def3e24377f98",
+"action": "55526867d3c2d85c"
+},
+"catalogs_v1_pruning_shears/episode_00203": {
+"image": "3f7c814596644de6",
+"depth": "86cdc6d345e8d121",
+"state": "54cf70cf3d6f4d74",
+"action": "e61fafad01ea5e86"
+},
+"catalogs_v1_pruning_shears/episode_00204": {
+"image": "cf608515699bbc50",
+"depth": "08b1cec4813ca2e1",
+"state": "ba0c06df4d84f951",
+"action": "118f6de502f6d114"
+},
+"catalogs_v1_pruning_shears/episode_00205": {
+"image": "2da6e73a7e5897ac",
+"depth": "11bd4cc46e1cd920",
+"state": "6a9c0b7f3fea0755",
+"action": "8857be9d589eec7e"
+},
+"catalogs_v1_pruning_shears/episode_00206": {
+"image": "3f8c6a9111e5d5ca",
+"depth": "2bc413a4a12d1bf4",
+"state": "49e150c527d76289",
+"action": "f7cdf9e57d4ba51d"
+},
+"catalogs_v1_pruning_shears/episode_00207": {
+"image": "78d17bc6b50cb5f4",
+"depth": "f84e40c37fdd7ddc",
+"state": "8cd484ce6db9c929",
+"action": "85cc45c261eeabb7"
+},
+"catalogs_v1_pruning_shears/episode_00208": {
+"image": "4e5fd3d76d972396",
+"depth": "58d78d169f54f376",
+"state": "ee63147e63fbaac2",
+"action": "6d5e39760fdc1ac7"
+},
+"catalogs_v1_pruning_shears/episode_00209": {
+"image": "7218b4ca21c22a5a",
+"depth": "7153f41503ba9c09",
+"state": "0de8611a92a543d3",
+"action": "3151f187116389c5"
+},
+"catalogs_v1_pruning_shears/episode_00210": {
+"image": "ab5f2caa0f2a752f",
+"depth": "0339115b707cda0e",
+"state": "0e7fe8513848efc5",
+"action": "b8081eb12eec628d"
+},
+"catalogs_v1_pruning_shears/episode_00211": {
+"image": "eeb82d1fc8f6b9fa",
+"depth": "7cc67d574dc2e015",
+"state": "a32a31b555f30fac",
+"action": "33cce6c781ee3570"
+},
+"catalogs_v1_pruning_shears/episode_00212": {
+"image": "63f573b6a2f57540",
+"depth": "770e156402e487bb",
+"state": "ae0d8d00791a6596",
+"action": "32b4780eaa85ee43"
+},
+"catalogs_v1_pruning_shears/episode_00213": {
+"image": "c052f52aa7b1b879",
+"depth": "6f4d8dec5cb366fb",
+"state": "af6f21441f475d90",
+"action": "dddfc2cfdab3aa80"
+},
+"catalogs_v1_pruning_shears/episode_00214": {
+"image": "96cf17c4ce3b3b52",
+"depth": "7e77bef7dd4efacb",
+"state": "cc3c5fbc7cc834f0",
+"action": "20edb7abe72b3eb8"
+},
+"catalogs_v1_pruning_shears/episode_00215": {
+"image": "59176e4aad027147",
+"depth": "a62c6cc549abf277",
+"state": "8534692f08090884",
+"action": "d141b662015e3ed6"
+},
+"catalogs_v1_pruning_shears/episode_00216": {
+"image": "325877ca03a7aaef",
+"depth": "761c61f21ecccc56",
+"state": "a4e013371712d3d6",
+"action": "fcc50c2ca75f882f"
+},
+"catalogs_v1_pruning_shears/episode_00217": {
+"image": "168a35bf75791306",
+"depth": "b01a2f24a145c768",
+"state": "8b876b1d0dfd04ff",
+"action": "468bbe07dac9413f"
+},
+"catalogs_v1_pruning_shears/episode_00218": {
+"image": "9ff9f6d71732d277",
+"depth": "40bddb2f0bea3985",
+"state": "1b0ecd6fc5416059",
+"action": "4cffe1f728238da3"
+},
+"catalogs_v1_pruning_shears/episode_00219": {
+"image": "9a86a13cf93dd5a7",
+"depth": "2cd0b23b9bb47f08",
+"state": "870f18404980dc21",
+"action": "fb8d06f8c9150b6a"
+},
+"catalogs_v1_pruning_shears/episode_00220": {
+"image": "415ec8974888934b",
+"depth": "819960467829c849",
+"state": "ac4f45fa43b14fdc",
+"action": "bfd9f5f3def2d4fa"
+},
+"catalogs_v1_pruning_shears/episode_00221": {
+"image": "641cf2593a2dd0ad",
+"depth": "7596152c5f86b8f0",
+"state": "e030990d768fd84f",
+"action": "4644eb596f64e227"
+},
+"catalogs_v1_pruning_shears/episode_00222": {
+"image": "9ffe0049f22c3b3b",
+"depth": "09c344c512bbf789",
+"state": "822b3bea1b4d6ffe",
+"action": "6d29395cfeebf5db"
+},
+"catalogs_v1_pruning_shears/episode_00223": {
+"image": "d38d32eb2a8b9448",
+"depth": "5ba4df38914104fc",
+"state": "d6c440294c4ced6b",
+"action": "68a383a1909b6fe7"
+},
+"catalogs_v1_pruning_shears/episode_00224": {
+"image": "573d52760548a7ec",
+"depth": "5a52c52c8cb6e855",
+"state": "3242f67ee107899a",
+"action": "1961ce8b65aef9b1"
+},
+"catalogs_v1_pruning_shears/episode_00225": {
+"image": "fd548a9616bd2ad4",
+"depth": "b55384bd4b11c006",
+"state": "34b2fd90ddb58d64",
+"action": "a34f0ab648d97e79"
+},
+"catalogs_v1_pruning_shears/episode_00226": {
+"image": "fea08044866ccad3",
+"depth": "8699d7545c495f5a",
+"state": "9870068610690702",
+"action": "a895fef2dcb1c335"
+},
+"catalogs_v1_pruning_shears/episode_00227": {
+"image": "ca96c9b44bd63c0d",
+"depth": "6f734caef67a506c",
+"state": "1e3eb5ddc6be8b91",
+"action": "1ec3162ef9e0f50c"
+},
+"catalogs_v1_pruning_shears/episode_00228": {
+"image": "920170d16ab0bfbf",
+"depth": "c56a7d7e7e58fa85",
+"state": "47e3bb6be8a82b70",
+"action": "44f37f2b3fe0b200"
+},
+"catalogs_v1_pruning_shears/episode_00229": {
+"image": "5d37c4027dbe7649",
+"depth": "1cf984a12f0e92da",
+"state": "4210c3db165d8c4c",
+"action": "0684d472076a4858"
+},
+"catalogs_v1_pruning_shears/episode_00230": {
+"image": "52f6c89e978b3e32",
+"depth": "f6bb3ebec61f3229",
+"state": "ca1e213215bdac8d",
+"action": "ed390105131e73d0"
+},
+"catalogs_v1_pruning_shears/episode_00231": {
+"image": "f2fc73041ec119a8",
+"depth": "41f7e7a2d6eb4c9c",
+"state": "e6fa33f4bc51e0e3",
+"action": "fd1e0bff224f16bf"
+},
+"catalogs_v1_pruning_shears/episode_00232": {
+"image": "46c53ef47582822c",
+"depth": "688766223567730a",
+"state": "bad6a7a3d86be686",
+"action": "47a2583874478eae"
+},
+"catalogs_v1_pruning_shears/episode_00233": {
+"image": "3b317c7129334355",
+"depth": "ba0c43cf2e81c3fe",
+"state": "9ebf9ea52fe7e97b",
+"action": "e514fb78de1acded"
+},
+"catalogs_v1_pruning_shears/episode_00234": {
+"image": "67dd1ab161a002bb",
+"depth": "a6c2a1b33140eddb",
+"state": "3f958390d8a1ff38",
+"action": "dbdc0385652afb1e"
+},
+"catalogs_v1_pruning_shears/episode_00235": {
+"image": "812a1bd0d96839f4",
+"depth": "ab1c5a7822b9f365",
+"state": "d63b561e28895f9e",
+"action": "af31915a05fd413c"
+},
+"catalogs_v1_pruning_shears/episode_00236": {
+"image": "7e28c7f564ab6d72",
+"depth": "ba0870e8e54c3b63",
+"state": "dcc3b8f3ace0e80f",
+"action": "707ce1b6d7d07bde"
+},
+"catalogs_v1_pruning_shears/episode_00237": {
+"image": "939e5520375a7da1",
+"depth": "fa93c372567c17f2",
+"state": "546ac14edbd30922",
+"action": "bfd80aac7d998cce"
+},
+"catalogs_v1_pruning_shears/episode_00238": {
+"image": "9789635652d2976e",
+"depth": "fa93669ba4fd64a7",
+"state": "4a476d5d51c243ae",
+"action": "95d8165ff678b6f0"
+},
+"catalogs_v1_pruning_shears/episode_00239": {
+"image": "cba4b1c8f77e5988",
+"depth": "acd5f78fbf241af1",
+"state": "7e44656f31e9aec6",
+"action": "3a697af16db7f3bb"
+},
+"catalogs_v1_pruning_shears/episode_00240": {
+"image": "f76116bcc2f7038c",
+"depth": "a2dfa60140f9b053",
+"state": "4b4da93058a83d10",
+"action": "68e6cbf32eb06bf1"
+},
+"catalogs_v1_pruning_shears/episode_00241": {
+"image": "5fb547f1b3c16aa8",
+"depth": "4adc605e0a5c551e",
+"state": "5a45c6f0eb69a324",
+"action": "30d2851fa07621ac"
+},
+"catalogs_v1_pruning_shears/episode_00242": {
+"image": "8a5a0d5b1eba0dcd",
+"depth": "2c185c62ef7ac252",
+"state": "a1b0f1d9a12cf122",
+"action": "6a91ec45d9bfb41c"
+},
+"catalogs_v1_pruning_shears/episode_00243": {
+"image": "e16d564f107c6257",
+"depth": "709b6add1eb33d0f",
+"state": "b121e17ae013fae6",
+"action": "b1ae4adf5ac38abc"
+},
+"catalogs_v1_pruning_shears/episode_00244": {
+"image": "bdc21310ab9e2826",
+"depth": "808f8ecc98a61f08",
+"state": "75f5be6d113b4fe3",
+"action": "2ee43ae1f90da34c"
+},
+"catalogs_v1_pruning_shears/episode_00245": {
+"image": "0c29dbbd981a228d",
+"depth": "3c7b36ae6abb9cb3",
+"state": "2feeb4ec9a3a0b87",
+"action": "25c6412d6f478482"
+},
+"catalogs_v1_pruning_shears/episode_00246": {
+"image": "217282a7fe4eb9fd",
+"depth": "5e5cd8eb37039e1f",
+"state": "7397415f2caa0114",
+"action": "1e3eeb9ddf385098"
+},
+"catalogs_v1_pruning_shears/episode_00247": {
+"image": "a9e563a65ac1ead7",
+"depth": "37cf69488a0c85c0",
+"state": "8541b379809737f8",
+"action": "a1be2e6ced6a5877"
+},
+"catalogs_v1_pruning_shears/episode_00248": {
+"image": "8165b6b020f9dc16",
+"depth": "93ba704864959124",
+"state": "d120285c6508d03d",
+"action": "b2fd242242fb5b3c"
+},
+"catalogs_v1_pruning_shears/episode_00249": {
+"image": "132499165af09942",
+"depth": "46ad3292aa66fda0",
+"state": "4569bfdfa458c3f4",
+"action": "c88695e46df280e0"
+},
+"catalogs_v1_pruning_shears/episode_00250": {
+"image": "9c3b83fdb0d4440f",
+"depth": "fd341bc36d7566d0",
+"state": "1b5b7e889a53e00c",
+"action": "671658267b6e87c2"
+},
+"catalogs_v1_pruning_shears/episode_00251": {
+"image": "66e0f9a7c531ab87",
+"depth": "49a6bc6cf59f5ff1",
+"state": "6226dfb55dc294d6",
+"action": "2c8422af9190f960"
+},
+"catalogs_v1_pruning_shears/episode_00252": {
+"image": "6bda9e51426c0db7",
+"depth": "c373b52db6ffc4bd",
+"state": "a7d9c97db20ddd22",
+"action": "110576fb70a689ae"
+},
+"catalogs_v1_pruning_shears/episode_00253": {
+"image": "9d2a3dd7c6dfd614",
+"depth": "70bb3852ca88f501",
+"state": "d72c31c17e422e4b",
+"action": "3a102524e57ca385"
+},
+"catalogs_v1_pruning_shears/episode_00254": {
+"image": "367ac01b32452e26",
+"depth": "65069757169a0e19",
+"state": "9e75d1890c1300f2",
+"action": "9a92731f049c048c"
+},
+"catalogs_v1_pruning_shears/episode_00255": {
+"image": "cd4aed3c05c63307",
+"depth": "dc3733cc6753ac11",
+"state": "ac7f0cb2324a8e7d",
+"action": "710a4ab00655d6b4"
+},
+"catalogs_v1_pruning_shears/episode_00256": {
+"image": "6ae19b6b1a129e87",
+"depth": "615874e19328de81",
+"state": "af2e1d82b5850bfe",
+"action": "1554c254bae774c5"
+},
+"catalogs_v1_pruning_shears/episode_00257": {
+"image": "c131f96e63596d6c",
+"depth": "333f62ec12c71466",
+"state": "902cd803daf8b8d2",
+"action": "04c1d82a35826085"
+},
+"catalogs_v1_pruning_shears/episode_00258": {
+"image": "59505829c0bcb4de",
+"depth": "3f91792d53d49739",
+"state": "4d8c42fbc4e4013f",
+"action": "1a99b4aed96de3ad"
+},
+"catalogs_v1_pruning_shears/episode_00259": {
+"image": "99f9697ef5a0784f",
+"depth": "9e08d5598dd42088",
+"state": "156d25c802a08db4",
+"action": "a87bbbe08c519dac"
+},
+"catalogs_v1_pruning_shears/episode_00260": {
+"image": "bc242f9fb594d8bc",
+"depth": "6e679d12180993bb",
+"state": "c6cb976cf2226261",
+"action": "34aa3af38ba27752"
+},
+"catalogs_v1_pruning_shears/episode_00261": {
+"image": "1d2faa8085892c1d",
+"depth": "98fa06089cc6cdbb",
+"state": "8b192b1efd71b7e3",
+"action": "2a2dd7033d38cefb"
+},
+"catalogs_v1_pruning_shears/episode_00262": {
+"image": "90ce7cef5dba3237",
+"depth": "f49605310b9aba3f",
+"state": "4eccc2f7f2e8326d",
+"action": "94646b94d9c38452"
+},
+"catalogs_v1_pruning_shears/episode_00263": {
+"image": "223cc6ca27916188",
+"depth": "b9580e5ba33c3fd5",
+"state": "a7e886c8fa75139e",
+"action": "338a96e1e241f1be"
+},
+"catalogs_v1_pruning_shears/episode_00264": {
+"image": "430e77c4dee2b455",
+"depth": "31e04061c5af2e71",
+"state": "b7199844fc889653",
+"action": "548c20f5d4b27220"
+},
+"catalogs_v1_pruning_shears/episode_00265": {
+"image": "2c235d18f246ce6b",
+"depth": "8b66662abca30899",
+"state": "0114cc5921dca328",
+"action": "ef0a7da5702d947e"
+},
+"catalogs_v1_pruning_shears/episode_00266": {
+"image": "e84c4229d6e54ea4",
+"depth": "950a25754c91777e",
+"state": "e8e29c4157c62baf",
+"action": "fe606d375af1c15a"
+},
+"catalogs_v1_pruning_shears/episode_00267": {
+"image": "64cd83d978eaae1e",
+"depth": "8b89b21e7931428f",
+"state": "918b4f46a461fa54",
+"action": "372f366fae4a9ad6"
+},
+"catalogs_v1_pruning_shears/episode_00268": {
+"image": "7c3ac4e8eac28ab7",
+"depth": "b46f9bc0d6f0f128",
+"state": "e59d39dc791b8d21",
+"action": "1651043c20282cd1"
+},
+"catalogs_v1_pruning_shears/episode_00269": {
+"image": "3c344cce9c81f298",
+"depth": "f94ac4e06245c54e",
+"state": "ba9adc241634c45c",
+"action": "e800bd449128a641"
+},
+"catalogs_v1_pruning_shears/episode_00270": {
+"image": "78c0a2469001cbd9",
+"depth": "c7ef08b2bf6bdd29",
+"state": "c162208ed114580c",
+"action": "1a534cc3292cb750"
+},
+"catalogs_v1_pruning_shears/episode_00271": {
+"image": "2cfb9b2e0b60c6e6",
+"depth": "9e75af46982a0d62",
+"state": "5639d42f3a1dc534",
+"action": "2dbd6d0bada7da0a"
+},
+"catalogs_v1_pruning_shears/episode_00272": {
+"image": "6b68281e3f03bfef",
+"depth": "5b1ed191d985ef05",
+"state": "6b22aba408ef23c4",
+"action": "78a89445634ee0fe"
+},
+"catalogs_v1_pruning_shears/episode_00273": {
+"image": "55fd6aff2ced89ba",
+"depth": "e518fca8fb96f28c",
+"state": "d52ad7e540302274",
+"action": "73235121dacaa0f4"
+},
+"catalogs_v1_pruning_shears/episode_00274": {
+"image": "8ab7bc167fa2dc2e",
+"depth": "75c2c97c4e37fa74",
+"state": "52d1f714dc3ba61c",
+"action": "bec6cd65760f7062"
+},
+"catalogs_v1_pruning_shears/episode_00275": {
+"image": "0ff2fafa8b860994",
+"depth": "e63923c35de32690",
+"state": "b4a124843b2faa58",
+"action": "8da01896c5a6c19f"
+},
+"catalogs_v1_pruning_shears/episode_00276": {
+"image": "bcc75e5970f0fb1c",
+"depth": "c71fd5a0f5f2fc89",
+"state": "6b93d044b0f4c030",
+"action": "31098dacb19f32f3"
+},
+"catalogs_v1_pruning_shears/episode_00277": {
+"image": "72606adcc2fd2188",
+"depth": "67a01fe819b5acbc",
+"state": "463c09fdbef91391",
+"action": "ef59bb6cbabe0497"
+},
+"catalogs_v1_pruning_shears/episode_00278": {
+"image": "0433e1a4005e4568",
+"depth": "2708baf2d18d3502",
+"state": "30c523eaf8a90645",
+"action": "d52e4c0f77b0aaf2"
+},
+"catalogs_v1_pruning_shears/episode_00279": {
+"image": "86053f231bc1b401",
+"depth": "a5a8c07f9da39a2f",
+"state": "c0bc26f4c0f7da57",
+"action": "18af4454ddc08f86"
+},
+"catalogs_v1_pruning_shears/episode_00280": {
+"image": "abb2248fca1b57c3",
+"depth": "65dab57549d0a619",
+"state": "25080efc0c5a2986",
+"action": "b14110320c80b6f2"
+},
+"catalogs_v1_pruning_shears/episode_00281": {
+"image": "931023d4148d68f4",
+"depth": "854c8e6bb35d162d",
+"state": "d54f4bc16f8217ea",
+"action": "a66459fa8ab6da87"
+},
+"catalogs_v1_pruning_shears/episode_00282": {
+"image": "e980c77768da4e2c",
+"depth": "e6409e6a9db560dc",
+"state": "87a3c27a5b9c2313",
+"action": "15bb4ee6fcbe5e03"
+},
+"catalogs_v1_pruning_shears/episode_00283": {
+"image": "551fa363afb83a54",
+"depth": "d55fc167854dd867",
+"state": "d3c360d995aef295",
+"action": "8def990b3d0a996b"
+},
+"catalogs_v1_pruning_shears/episode_00284": {
+"image": "e36f001c05a8c1c2",
+"depth": "c5540339ea2ce32d",
+"state": "2bac3f67b562b629",
+"action": "5e403f4518003e21"
+},
+"catalogs_v1_pruning_shears/episode_00285": {
+"image": "c060d1bf379ae2a1",
+"depth": "50ee9647544fb625",
+"state": "dc38f35af4b5f8c2",
+"action": "db52bee21ef7fe79"
+},
+"catalogs_v1_pruning_shears/episode_00286": {
+"image": "4f854894dbc09873",
+"depth": "a58e3debdef832d1",
+"state": "2b4680d4d068c2ff",
+"action": "70b7670854c0e3a3"
+},
+"catalogs_v1_pruning_shears/episode_00287": {
+"image": "2ec7ccac251c39e1",
+"depth": "bf5d82e851fd34bb",
+"state": "0b398bab95b8820b",
+"action": "9ab3796f0fafcf9e"
+}
+}
