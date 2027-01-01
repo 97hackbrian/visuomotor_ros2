@@ -61,6 +61,36 @@ Mundo `ba55d4d12d53119e` (huella completa `6932f1be2e719dc4`, la misma en los do
 Solo con la portátil serían 4,2 h; solo con la PC de escritorio, 10,3. Por eso se repartió. Los equipos están en redes distintas y la PC de escritorio solo tiene wifi: lo de la portátil le llega por croc mientras se
 graba, en copia liviana (`share_catalogs.sh`). Se pesa una de cada seis en el ensayo, sin escribirla: de 50 MB (hoz) a 65 (rociador).
 
+## Lo que se grabó (2027-01-01, 17:27 a 20:28)
+
+| | Portátil | PC de escritorio | Total |
+|---|---|---|---|
+| Demostraciones, de lo planeado | 1440 de 1440 | 560 de 560 | **2000 de 2000** |
+| Al primer intento | 1440 | 560 | 2000 |
+| Por hora | 480 | 226 | |
+| Terminó | 20:28 | 19:56 | |
+
+- **Porcentajes:** los de la receta, exactos, en cada catálogo y en la parte de cada equipo (`recipe_report.txt`: ninguna diferencia).
+- **Revisión independiente** (`check_catalogs.py`, que mide cada una desde sus datos): **0 con fallas**. En las 1440 de la portátil:
+
+| Qué se midió | Mínimo | Mediana | Máximo |
+|---|---|---|---|
+| Imágenes, a 20 por segundo | 200 | 259 | 299 |
+| Imágenes del final, con todo quieto | 42 | 46 | 49 |
+| Lo que se mueve el brazo mientras cierra la garra, mm | 0,00 | 0,00 | 0,41 |
+| Mesa vista por la cámara contra donde la pone la pose del brazo, mm | 0,2 | 0,4 | 1,9 |
+| Punto de sujeción en la última imagen, columna de 256 | 128,3 | 128,5 | 128,9 |
+| Velocidad del brazo, m/s | 0,099 | 0,100 | 0,108 |
+| Giro ordenado, rad/s | 0,00 | 0,62 | 0,67 |
+| Distancia del brazo a sí mismo, mm | 17,8 | 29,2 | 29,2 |
+| Lo que se movieron las otras herramientas, mm | 0 | 0 | 0 |
+
+- **La revisión se probó antes** con 20 copias estropeadas a propósito (imágenes atrasadas, garra que no cierra, otra escena…): las encontró todas.
+- **Las láminas** con el inicio y el fin de cada demostración se miraron completas: la herramienta pedida siempre a la vista al empezar, y centrada, hojas adelante y con la garra cerrada al terminar.
+- Los cambios bruscos de luz (hasta 19 niveles de 255 entre dos imágenes) son la sombra de quien pasa. En la mesa real no pasan de 2,4.
+- El límite de 0,67 rad/s se aplica por separado al giro y a la inclinación, como en el puente real: sumados, el brazo llega a 0,77.
+- Cada demostración empieza con medio segundo quieta, como las reales de los modelos T (0,35 a 0,6 s).
+
 ## Lo que esto no dice
 
 - El experto sabe dónde está la herramienta: que la alcance no dice nada de si un modelo aprenderá a elegirla.

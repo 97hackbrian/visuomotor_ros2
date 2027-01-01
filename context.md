@@ -1185,6 +1185,15 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
     grabador se niega si sale otra.
 90. **Lo que pesa algo se mide antes de repartirlo (2027-01-01):** el plan de disco salía de un peso por demostración medido con otra duración y otra escena, y daba casi el doble. El ensayo, que no guarda nada, ahora dice cuánto
     habría pesado.
+91. **Que el grabador diga «sin problema» no prueba que los datos estén bien (2027-01-01):** su código de escena resume lo que hay apoyado en la mesa, y en 650 de las 2000 demostraciones no hay nada: ahí no comprobaba nada. Una
+    revisión aparte (`check_catalogs.py`) mide todo de nuevo desde los datos; la prueba más útil es física: la mesa que ve la cámara de profundidad tiene que estar donde la pose del brazo la pone (1,9 mm de error como máximo), y
+    delata un retraso de dos imágenes. Una revisión se prueba con datos estropeados a propósito antes de creerle.
+92. **Un programa de bash en marcha no se edita en su lugar (2027-01-01):** bash lo va leyendo mientras corre, y reescribir el archivo lo rompe a medias. Se escribe otro y se renombra encima (`git pull` ya lo hace así). Y a un
+    proceso de fondo la señal de interrupción no le llega: se termina con `TERM`.
+93. **Un programa que borra su copia de viaje tiene que negarse a trabajar donde están los originales (2027-01-01):** `share_catalogs.sh send` limpia su carpeta después de cada envío; apuntado por error a `datasets/raw_sim` habría
+    borrado demostraciones. Ahora lo rechaza.
+94. **Para pasar 31 GB por internet entre dos equipos, mandarlos mientras se generan (2027-01-01):** en partes de 1 GB, comprobadas al llegar, el envío terminó 13 minutos después de la grabación, y cada uno de los 6
+    cortes del relay costó repetir una parte y no todo.
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:

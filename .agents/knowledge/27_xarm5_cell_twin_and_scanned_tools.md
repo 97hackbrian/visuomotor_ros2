@@ -165,7 +165,19 @@ modelos y la comparación del artículo.
   parámetros aprende 90 tareas, y con 114 M empeora; *Data Scaling Laws* (ICLR 2025): agrandar la U-Net no ayuda. El T7 ya memoriza sus 421 demostraciones (ADE 2,8 mm en las suyas y 9,0 en las nuevas): falta variedad, no
   tamaño. IROS 2020 (Gubbi et al.): el spatial softmax promedia la posición de varios objetos.
 
-## 5d. Bitácora del 2026-12-30 al 2027-01-01 (103 commits): qué se hizo y dónde está el detalle
+## 5d. Las 2000 demostraciones: cómo se grabaron y cómo se sabe que están bien (2027-01-01)
+
+Resultado y cifras: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`, «Lo que se grabó». Procedimiento para otra tanda: skill `sim-demo-recording`.
+
+1. **Repartir y transferir a la vez.** La portátil grabó el 72 % de cada catálogo y la PC de escritorio el 28 %, en 3 h; lo de la portátil fue llegando allá por croc mientras se grababa (`share_catalogs.sh`).
+2. **Medir de nuevo, no creer.** `check_catalogs.py` no usa lo que anotó el grabador. La prueba que más dice: la altura de la mesa que ve la cámara de profundidad contra la que da la pose del brazo. Con imágenes atrasadas 0,1 s
+   da 9,5 mm; en las demostraciones, 1,9 como máximo.
+3. **Mirarlas.** Una lámina con el inicio y otra con el fin de las 288 de cada catálogo se revisan en un minuto, y ven lo que ninguna medida busca.
+4. **Dos equipos, un mismo resultado.** El dataset se arma en la PC de escritorio, de procesador inestable: cada demostración lleva una huella calculada en la portátil, y allá tiene que salir idéntica.
+5. **Validar sin trampa.** Las dos grabaciones de una misma escena (ir a una herramienta o a la otra) caen del mismo lado de la partición; `split_episodes` de `train.py` las repartiría al azar. Por eso se entrena con
+   `--val_episodes_file`.
+
+## 5e. Bitácora del 2026-12-30 al 2027-01-01 (103 commits): qué se hizo y dónde está el detalle
 
 | Día | Qué | Dónde |
 |---|---|---|
