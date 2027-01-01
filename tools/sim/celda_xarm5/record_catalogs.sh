@@ -6,7 +6,7 @@
 #   PART=0:10 REHEARSAL=1 …                                                                                    # goes through those and keeps nothing. ONLY=all: those with the five tools on the table
 # The plan comes from plan_catalogs.sh. How many of each thing: python3 tools/sim/celda_xarm5/demo_recipe.py --per-tool 400; what was really recorded: <folder>/recipe_report.txt.
 # If it is cut short, the same command goes on where it was: a whole episode is never recorded again. No ROS is needed.
-# RAM: each simulator takes some 6 GB. On the laptop (31 GB), 2 at most (SIMULATORS); it does not start if there is no room. Disk: some 95 MB per demonstration.
+# RAM: each simulator takes some 6 GB. On the laptop (31 GB), 2 at most (SIMULATORS); it does not start if there is no room. Disk: some 56 MB per demonstration.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
@@ -76,7 +76,7 @@ for T in "${CATALOGS[@]}"; do
     echo "== $T: $PART, $left to go ($(date +%H:%M))"
     [ "$left" -gt 0 ] || continue
     DISK=$(df -BG --output=avail "$REPO" | tail -1 | tr -dc 0-9)
-    [ "$DISK" -ge $((left / 10 + 20)) ] || { echo "$DISK GB of disk left; $left demonstrations take some $((left / 10)) GB: move the finished catalogues to the other computer first"; exit 1; }
+    [ "$DISK" -ge $((left * 7 / 100 + 20)) ] || { echo "$DISK GB of disk left; $left demonstrations take some $((left * 6 / 100)) GB: move the finished catalogues to the other computer first"; exit 1; }
     docker exec -u 0 "$C" bash -c "mkdir -p $BOX_ISAAC/demos_sim/$NAME && chmod 777 $BOX_ISAAC/demos_sim $BOX_ISAAC/demos_sim/$NAME && chown 1234:1234 $BOX_ISAAC/demos_sim/$NAME"
     [ ! -f "$DST/batch.json" ] || docker cp "$DST/batch.json" "$C:$BOX_ISAAC/demos_sim/$NAME/batch.json" >/dev/null      # the plan it started with: the recorder does not go on with another
     collect
@@ -100,7 +100,9 @@ for T in "${CATALOGS[@]}"; do
   docker exec "$C" bash -c "for k in \$(seq -s ' ' 0 $((N - 1))); do grep -ah '^TOTAL\|Traceback\|Error: \|holds another batch\|the plan \|rebuild the world\|\"problem\": \"[^\"]' /tmp/celda/record_\$k.log; done | cut -c1-260" || true
   [ -z "${REHEARSAL:-}" ] || continue
   cp "$SRC/attempts.jsonl" "$DST/attempts.jsonl" 2>/dev/null || true
-  [ ! -f "$DST/batch.json" ] || python3 "$HERE/demo_recipe.py" --report "$DST" > "$DST/recipe_report.txt" || true
+  # what was recorded against what was asked for; in the ROS container if the computer itself has no numpy
+  [ ! -f "$DST/batch.json" ] || python3 "$HERE/demo_recipe.py" --report "$DST" > "$DST/recipe_report.txt" 2>/dev/null ||
+    docker exec -w /ros "${ROS_CONTAINER:-visuomotor_ros2}" python3 "${HERE#"$REPO"/}/demo_recipe.py" --report "${DST#"$REPO"/}" > "$DST/recipe_report.txt" || true
   if [ "$(count)" -ge "$TOTAL" ]; then echo "$T: $(count) of $TOTAL saved in $DST"; else short=1; echo "$T: $((TOTAL - $(count))) missing; why, in attempts.jsonl. The same command tries them again"; fi
 done
 [ "$short" = 0 ] && echo DONE || exit 1
