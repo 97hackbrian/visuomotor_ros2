@@ -191,6 +191,7 @@ def main():
     ap.add_argument("--fotos", type=int, default=400)
     ap.add_argument("--voxel-mm", type=float, default=0.6)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--campos", type=Path, default=None, help="guarda el perfil, el relieve, el borde y el marco (.npz) y termina: con eso, fruit_picker_parts.py rehace la jaula con los cortes limpios")
     a = ap.parse_args()
     t0, u = time.time(), json.loads((a.tool / "union.json").read_text())
     col = yaml.safe_load((HERE.parent / "capture" / "herramientas.yaml").read_text())[a.tool.name]["contorno"]
@@ -240,6 +241,10 @@ def main():
         m, B = material(L, votos(D - 1.3, espejo))
         print(f"paralaje: corrige p5/50/95 {np.percentile(dx, [5, 50, 95]).round(2).tolist()} mm | {time.time() - t0:.0f} s", flush=True)
 
+    if a.campos:
+        np.savez_compressed(a.campos, s=L.s, r=L.r, ns=L.ns, nr=L.nr, th=L.th, D=D.astype(np.float32), B=B.astype(np.float32), espejo=espejo, marco=R, centro=c, du=DU)
+        print(f"escrito {a.campos}", flush=True)
+        return
     # volumen: lámina con ventanas, más lo que la lámina no describe
     h = a.voxel_mm
     lo, hi = V.min(0) - 4, V.max(0) + 4

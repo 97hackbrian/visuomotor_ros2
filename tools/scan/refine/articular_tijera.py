@@ -5,7 +5,8 @@
 
 ``REFINADO``: salida de refine.py con las dos mitades y el resorte sueltos en la misma malla (rehacer_tijera_fruta.sh). Reescribe ``modelo.usda`` y ``herramienta.usda``:
 
-    /tijera_fruta/cuerpo      mitad B: mango izquierdo con la correa y hoja derecha (cuerpo rígido)
+    /tijera_fruta/cuerpo      mitad B: mango izquierdo con la correa y hoja derecha (cuerpo rígido). La correa es blanda y se apoya en la mesa en cualquiera de las dos caras: van las dos formas,
+                              correa_arriba (como se escaneó, apoyada) y correa_abajo (la misma, reflejada), y environment_node.py muestra la que toca
     /tijera_fruta/brazo       mitad A: mango derecho y hoja izquierda (cuerpo rígido)
     /tijera_fruta/resorte     solo se ve; environment_node.py lo estira entre las dos mitades en cada cuadro
     /tijera_fruta/bisagra     eje vertical: 0 grados abierta, como se escaneó, y -CIERRE_DEG cerrada
@@ -49,6 +50,37 @@ def obj(ruta):
     return tuple(np.array(q, float) for q in (V, T, N)) + (np.array(F, int),)
 
 
+def giro(a):
+    w, x, y, z = a["rest_quat"]
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                     [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+
+
+def alturas(P, a):
+    """Altura sobre la mesa de los puntos ``P`` (marco de la herramienta) en la posición de descanso ``a``."""
+    return P @ giro(a)[2] + a["shift"][2]
+
+
+def a_la_altura(P, h, a):
+    """Los puntos ``P`` con la altura ``h`` sobre la mesa en la posición de descanso ``a``: solo cambia su z."""
+    Q, r = P.copy(), giro(a)[2]
+    Q[:, 2] = (h - a["shift"][2] - P[:, :2] @ r[:2]) / r[2]
+    return Q
+
+
+def apoyar_correa(P, h, a, mangos, piso=0.0002, desde=0.006):
+    """La correa sobre la mesa en la posición de descanso ``a``, si fuera blanda. ``h``: la altura de cada punto como se escaneó. En la tijera real pasa por debajo del mango y lo sostiene un
+    poco; aquí no choca, el mango baja hasta la mesa y la cinta quedaba 2,9 mm adentro (lo vio el usuario, 2026-12-31). Lo que está a menos de ``desde`` se aplasta hasta apoyarse en ``piso``, y lo que
+    pasa por debajo de un mango no lo atraviesa. ``mangos``: las mallas (V, F) que se ven, sin la correa."""
+    bajo = np.where(h < desde, piso + (h - h.min()) * (desde - piso) / (desde - h.min()), h)
+    R, s = giro(a), o3d.t.geometry.RaycastingScene()
+    for V, F in mangos:
+        s.add_triangles(o3d.core.Tensor((V @ R.T + a["shift"]).astype(np.float32)), o3d.core.Tensor(F.astype(np.uint32)))
+    X = a_la_altura(P, h, a) @ R.T + a["shift"]
+    techo = s.cast_rays(o3d.core.Tensor(np.c_[X[:, :2], np.full(len(X), -0.05), np.zeros((len(X), 2)), np.ones(len(X))].astype(np.float32)))["t_hit"].numpy() - 0.05
+    return a_la_altura(P, np.where(h < techo + 0.001, np.minimum(bajo, np.maximum(techo - 0.0001, 0.00005)), bajo), a)
+
+
 def main():
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
     d, pz = Path(sys.argv[1]), Path(sys.argv[2])
@@ -56,15 +88,17 @@ def main():
     baja, T = rep.get("bajado_z_mm", 0.0) / 1000, np.array(marcos["T_herramienta_tableroA"])                # T ya trae la bajada
     V, UV, N, F = obj(d / "visual.obj")
     c = V[F].mean(1).astype(np.float32)
-    dist = []
+    dist, sabe = [], d / "mitades.npy"                                         # assemble_parts.py ya sabe de qué mitad es cada cara
     for n in MITADES.values():                                                 # cada cara, de la pieza que tiene más cerca
         m = o3d.io.read_triangle_mesh(str(pz / n))
         s = o3d.t.geometry.RaycastingScene()
         s.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(m.translate((0, 0, -baja))))
         dist.append(s.compute_distance(o3d.core.Tensor(c)).numpy())
     dist = np.array(dist)
-    de = dist.argmin(0)
-    print("caras por pieza:", dict(zip(MITADES, np.bincount(de, minlength=3).tolist())), "| distancia a la suya, máx %.2f mm" % (1000 * dist.min(0).max()))
+    de = np.load(sabe).astype(int) if sabe.exists() else dist.argmin(0)
+    por_esquina = len(N) != len(V)                                             # una normal por vértice, o tres por cara
+    correa = de == 3                                                           # la que se reemplaza por sus dos formas
+    print("caras por pieza:", dict(zip([*MITADES, "correa"], np.bincount(de, minlength=4).tolist())), "| distancia a la suya, máx %.2f mm" % (1000 * dist.min(0).max()))
 
     # el material queda como lo escribió refine.py; lo demás se rehace
     st = Usd.Stage.Open(str(d / "modelo.usda"))
@@ -80,12 +114,28 @@ def main():
         m.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(V[usa].astype(np.float32)))
         m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(f), 3, np.int32)))
         m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(g.astype(np.int32).ravel()))
-        m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(N[usa].astype(np.float32)))
-        m.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+        m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy((N.reshape(-1, 3, 3)[de == i].reshape(-1, 3) if por_esquina else N[usa]).astype(np.float32)))
+        m.SetNormalsInterpolation(UsdGeom.Tokens.faceVarying if por_esquina else UsdGeom.Tokens.vertex)
         m.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
         UsdGeom.PrimvarsAPI(m).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(UV[usa].astype(np.float32)))
         UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(mat)
     UsdGeom.Xformable(st.GetPrimAtPath(f"{raiz}/resorte")).AddTransformOp().Set(Gf.Matrix4d(1.0))
+    if correa.any():
+        assert por_esquina, "la correa suelta necesita una normal por esquina"
+        caras = sorted(json.loads((d.parent / "refinado_v6" / "rest_poses.json").read_text())["rest_poses"], key=lambda a: abs(a["roll_deg"]))
+        usa, g = np.unique(F[correa], return_inverse=True)
+        g, n, h, mangos = g.reshape(-1, 3), N.reshape(-1, 3, 3)[correa], alturas(V[usa], caras[0]), [(V, F[(de == 0) | (de == 1)])]
+        for k, P, G, M, ve in (("correa_arriba", apoyar_correa(V[usa], h, caras[0], mangos), g, n, True), ("correa_abajo", apoyar_correa(V[usa], h, caras[1], mangos), g[:, ::-1], n[:, ::-1] * [1, 1, -1], False)):
+            m = UsdGeom.Mesh.Define(st, f"{raiz}/cuerpo/{k}")
+            m.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P.astype(np.float32)))
+            m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(G), 3, np.int32)))
+            m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(np.ascontiguousarray(G, np.int32).ravel()))
+            m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(M.reshape(-1, 3), np.float32)))
+            m.SetNormalsInterpolation(UsdGeom.Tokens.faceVarying)
+            m.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+            UsdGeom.PrimvarsAPI(m).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(UV[usa].astype(np.float32)))
+            m.CreateVisibilityAttr(UsdGeom.Tokens.inherited if ve else UsdGeom.Tokens.invisible)
+            UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(mat)
 
     marca = json.loads((d.parent / "sujecion_dos_mangos.json").read_text())    # la marca del usuario, en el tablero A
     p, x = T[:3, :3] @ np.array(marca["centro_m"]) + T[:3, 3], T[:3, :3] @ np.array(marca["eje_cierre"])

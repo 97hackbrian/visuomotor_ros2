@@ -15,6 +15,9 @@ Estado (2026-12-31): **hecho para las cinco herramientas**, todo en la portátil
   `hojas_tijera.py` y `correa_lazo.py` hacen las piezas delgadas como lo que son, una placa curva y una cinta. Bordes ondulados en una pieza vista por las dos caras: revisar primero
   la unión, ubicando en 3D los mismos puntos (tornillos, puntas) por separado en cada cara.
 
+- **Lo definitivo (2026-12-31, `experiments/escaneo_3d/2026-12-31_parts_and_materials/`):** las cinco herramientas están hechas pieza por pieza sobre la foto del teléfono del usuario, con el escaneo
+  como referencia de tamaño y altura, y un material por parte. Se rehacen con `tools/scan/refine/rebuild_{pruning_shears,fruit_picker,fruit_shears_parts,sickle,sprayer}.sh`.
+
 **Guía para quien escanea** (carta, con imágenes): `guia/guia_escaneo.tex`.
 
 ## 1. Idea

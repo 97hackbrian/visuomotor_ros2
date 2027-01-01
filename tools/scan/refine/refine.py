@@ -367,21 +367,22 @@ def centro_de_masa(mesh, pitch=0.001):
 # ---------------------------------------------------------------------------------------------------------------- textura
 
 
-def textura(mesh, views, T_tool_A, size, max_views, detalle_m=0.002, cajas=(), juntas=()):
-    """UV y textura. El color parejo es el promedio de las fotos (sin costuras ni brillos de una sola); el detalle más fino que ``detalle_m`` sale de una foto por zona.
-    ``cajas``: [(pasada, mínimo, máximo)]: dentro de esa caja (m) solo pintan las fotos de esa pasada; para una parte que se movió entre las dos caras.
-    ``juntas``: [(mínimo, máximo)]: el detalle de toda esa caja sale de la misma foto (una pantalla de vidrio refleja distinto en cada una)."""
+def desplegar(V, F, size):
+    """UV con xatlas. -> (de qué vértice sale cada uno, caras, UV, columna y fila de la imagen de cada texel pintado, su cara, sus pesos en ella, su punto y la normal de la cara)."""
     import xatlas
-    V = np.asarray(mesh.vertices).astype(np.float32)
-    F = np.asarray(mesh.triangles).astype(np.uint32)
+    V, F = np.asarray(V).astype(np.float32), np.asarray(F).astype(np.uint32)
     atlas = xatlas.Atlas()
     atlas.add_mesh(V * 1000, F)                                  # en mm: xatlas descarta triángulos de área < 1e-7, y en metros eran la mitad de la malla
     po = xatlas.PackOptions()
     po.resolution, po.padding, po.bilinear = size, 4, True        # islas separadas 4 texeles: sin sangrado al filtrar
     atlas.generate(pack_options=po)
     vmap, F2, UV = atlas[0]
-    V2 = V[vmap]
-    # rasterizar el atlas en la GPU: cada texel cuyo centro cae en un triángulo (con un margen de medio texel, sin grietas)
+    return (vmap, F2, UV, *texeles(V[vmap], F2, UV, size))
+
+
+def texeles(V2, F2, UV, size):
+    """Qué cae en cada texel de una imagen de ``size`` x ``size``: columna, fila, cara, pesos en ella, punto y normal de la cara."""
+    # en la GPU: cada texel cuyo centro cae en un triángulo (con un margen de medio texel, sin grietas)
     uvp = UV.astype(np.float64) * size - 0.5                      # centro del texel (x, y) en píxeles, y hacia arriba
     tri = torch.tensor(uvp[F2.astype(np.int64)], dtype=torch.float64, device=DEV)      # (T, 3, 2)
     mn = torch.floor(tri.min(1).values).long()
@@ -442,6 +443,15 @@ def textura(mesh, views, T_tool_A, size, max_views, detalle_m=0.002, cajas=(), j
     X = (1 - l1 - l2)[:, None] * V2[F2[t, 0]] + l1[:, None] * V2[F2[t, 1]] + l2[:, None] * V2[F2[t, 2]]
     n = np.cross(V2[F2[t, 1]] - V2[F2[t, 0]], V2[F2[t, 2]] - V2[F2[t, 0]])
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    return tx, ty, t, l1, l2, X, n
+
+
+def textura(mesh, views, T_tool_A, size, max_views, detalle_m=0.002, cajas=(), juntas=()):
+    """UV y textura. El color parejo es el promedio de las fotos (sin costuras ni brillos de una sola); el detalle más fino que ``detalle_m`` sale de una foto por zona.
+    ``cajas``: [(pasada, mínimo, máximo)]: dentro de esa caja (m) solo pintan las fotos de esa pasada; para una parte que se movió entre las dos caras.
+    ``juntas``: [(mínimo, máximo)]: el detalle de toda esa caja sale de la misma foto (una pantalla de vidrio refleja distinto en cada una)."""
+    vmap, F2, UV, tx, ty, t, l1, l2, X, n = desplegar(mesh.vertices, mesh.triangles, size)
+    V2 = np.asarray(mesh.vertices).astype(np.float32)[vmap]
     # proyectar las fotos (marco de la herramienta -> A -> cámara), con visibilidad por trazado de rayos sobre la malla
     scene = o3d.t.geometry.RaycastingScene()
     scene.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(mesh))
@@ -624,8 +634,11 @@ def textura(mesh, views, T_tool_A, size, max_views, detalle_m=0.002, cajas=(), j
 # ---------------------------------------------------------------------------------------------------------------- salida
 
 
-def escribir_usd(out, Vv, Fv, UV, Nv, Vc, Fc, grasp, masa_kg, com, nombre):
+def escribir_usd(out, Vv, Fv, UV, Nv, Vc, Fc, grasp, masa_kg, com, nombre, orm=False):
+    """``Nv``: una normal por vértice o tres por cara. ``orm``: hay ``orm.png`` con la rugosidad y el metal de cada parte (materials.py)."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
+
+    from materials import material_usd
     st = Usd.Stage.CreateNew(str(out / "modelo.usda"))
     UsdGeom.SetStageMetersPerUnit(st, 1.0)
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.z)
@@ -636,27 +649,11 @@ def escribir_usd(out, Vv, Fv, UV, Nv, Vc, Fc, grasp, masa_kg, com, nombre):
     m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(Fv), 3, np.int32)))
     m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(Fv.astype(np.int32).ravel()))
     m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(Nv.astype(np.float32)))
-    m.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+    m.SetNormalsInterpolation(UsdGeom.Tokens.vertex if len(Nv) == len(Vv) else UsdGeom.Tokens.faceVarying)
     m.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
     UsdGeom.PrimvarsAPI(m).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(
         Vt.Vec2fArray.FromNumpy(UV.astype(np.float32)))
-    mat = UsdShade.Material.Define(st, f"/{nombre}/materiales/escaneo")
-    sh = UsdShade.Shader.Define(st, f"/{nombre}/materiales/escaneo/superficie")
-    sh.CreateIdAttr("UsdPreviewSurface")
-    sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.6)
-    sh.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
-    sh.CreateInput("ior", Sdf.ValueTypeNames.Float).Set(1.2)       # F0 0,8 % (1,5 daría 4 %): la foto ya trae el reflejo
-    tx = UsdShade.Shader.Define(st, f"/{nombre}/materiales/escaneo/textura")
-    tx.CreateIdAttr("UsdUVTexture")
-    tx.CreateInput("file", Sdf.ValueTypeNames.Asset).Set("./textura.png")
-    tx.CreateInput("sourceColorSpace", Sdf.ValueTypeNames.Token).Set("sRGB")
-    rd = UsdShade.Shader.Define(st, f"/{nombre}/materiales/escaneo/uv")
-    rd.CreateIdAttr("UsdPrimvarReader_float2")
-    rd.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
-    tx.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(rd.ConnectableAPI(), "result")
-    tx.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)
-    sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(tx.ConnectableAPI(), "rgb")
-    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+    mat = material_usd(st, f"/{nombre}/materiales/escaneo", orm)
     UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(mat)
     c = UsdGeom.Mesh.Define(st, f"/{nombre}/colision")
     c.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(Vc.astype(np.float32)))
@@ -672,6 +669,8 @@ def escribir_usd(out, Vv, Fv, UV, Nv, Vc, Fc, grasp, masa_kg, com, nombre):
         g.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(q[0], Gf.Vec3d(*q[1:])))
         g.GetPrim().SetCustomDataByKey("ancho_m", float(grasp["ancho_m"]))
         g.GetPrim().SetCustomDataByKey("ejes", "x = cierre de los dedos, y = eje de la parte que se toma, z = hacia donde se retira la garra")
+        if grasp.get("mira"):                                               # la garra llega alineada con esa dirección (el recolector, boca arriba): poner_sujecion.py
+            g.GetPrim().SetCustomDataByKey("alinear", True)
     st.GetRootLayer().Save()
     # herramienta.usda: el modelo como cuerpo rígido con la masa medida
     s2 = Usd.Stage.CreateNew(str(out / "herramienta.usda"))
