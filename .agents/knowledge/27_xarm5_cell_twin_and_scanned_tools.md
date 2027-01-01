@@ -6,11 +6,14 @@ qué se decidió, por qué, y en qué se falló.
 ## 1. Decisiones del usuario que mandan
 
 - **Tarea:** aproximarse y cerrar la garra en el punto de sujeción. **No se levanta.** La subida de 4 cm del evaluador y del grabador es una comprobación oculta que nunca se guarda.
-- **Herramientas:** `tijera_poda`, `tijera_fruta`, `recolector`, `rociador`, `hoz`. El usuario marca los puntos de sujeción; no se cambian sin avisarle.
+- **Herramientas:** `pruning_shears` (tijera roja de poda), `fruit_shears` (naranja), `fruit_picker`, `sprayer`, `sickle`. Los escaneos conservan su carpeta en español (`datasets/scans/tijera_poda`…). El
+  usuario marca los puntos de sujeción; no se cambian sin avisarle.
 - **El brazo llega, se queda quieto y recién entonces cierra la garra.** Nada de movimientos mientras cierra.
 - **Agarres:** hojas siempre adelante en la imagen; tijera roja por un solo mango y naranja por los dos, con bisagra (usuario, 2026-12-31); rociador de frente, perpendicular al mango y cerca del cabezal (su segunda marca, 2026-12-31); recolector boca arriba, rodado al azar, con la cámara siempre en
   el mismo ángulo respecto de él, en su punto exacto y con la garra abierta del todo desde el inicio.
-- **Ambiente:** mitad `mesa_real` (fiel a las fotos) y mitad `exterior`; mesa baja o +10,4 cm; corrida hasta 7 cm; ArUco tapados al azar; la cámara no se mueve.
+- **Ambiente:** mitad `real_table` (fiel a las fotos) y mitad `outdoor`; mesa baja o +10,4 cm; corrida hasta 7 cm; la cámara no se mueve. El trapo, el papel o las hojas tapan cada ArUco a medias o del
+  todo. **Todo lo que varía se elige en porcentajes exactos y repetibles** (`demo_recipe.yaml`; usuario, 2026-12-31).
+- **Nombres en inglés** en todo lo nuevo: archivos, parámetros, opciones y claves (usuario, 2026-12-31).
 - **Experto:** el campo autónomo (`experts.Campo`). El PID, solo para un estudio secundario chico.
 - **Grabar y entrenar, solo con su autorización expresa.** Antes del lote, una demostración de cada herramienta a la vista.
 
@@ -35,7 +38,7 @@ qué se decidió, por qué, y en qué se falló.
    - Probar la opción elegida con error de altura: de frente exacto sujetaba 20 de 20, y con 4 mm de error, 14 de 20; girada, 40 de 40 en los dos casos.
    - Que la prueba automática pase no basta: hay que mirar el movimiento como lo miraría el usuario. Ahora se mide (`brazo_al_cerrar_mm`).
 4. **El piso del puente también vale para el experto** (brida a 0,205 m con la mesa baja): con el recolector muy ladeado, la garra se endereza 2–4° y toma 8 mm menos profundo.
-5. **Un sorteo por turnos puede atar factores.** Con Halton y cinco herramientas, cada una veía un quinto de los giros. `sorteo.py` reparte por bloques.
+5. **Un sorteo por turnos puede atar factores.** Con Halton y cinco herramientas, cada una veía un quinto de los giros. `pose_draw.py` reparte por bloques.
 6. **Una herramienta que rueda tiene pocas posiciones naturales.** Se encuentran soltándola en la física (`asentar_herramienta.py`) y se usan las que el robot puede alinear.
 7. **`done` = garra que ya no cambia y brazo quieto.**
 8. **El umbral de la garra está en dos lados** (`xarm5_real_params.yaml` y `jetson_policy_params.yaml`) y tiene que ser el mismo: cierra al 50 % y reabre bajo el 10 %.
@@ -60,12 +63,44 @@ qué se decidió, por qué, y en qué se falló.
 9. **Agarre de una tijera por los dos mangos:** muy abiertos, los dedos quedan 1 cm más arriba que cerrados, así que tienen que entrar por debajo de la mitad del mango y no tocar la mesa al
    terminar. Eso deja ±1,5 mm de altura (`experiments/celda_xarm5/2026-12-31_agarres`, §11).
 
+10. **Los brillos los pone el simulador, no la foto** (`materials.py`, `experiments/escaneo_3d/2026-12-31_parts_and_materials/`). El usuario notó que al sol no brillaban: el trazado de rayos
+   funciona, pero las herramientas tenían un solo material mate con los brillos de la foto pintados. Ahora cada parte lleva rugosidad y metal por texel (`orm.png`), y de la foto queda solo el
+   dibujo: cada píxel dividido por el promedio de alrededor, sin salirse de su pieza. Índice 1,4: con 1,5 lo negro salía gris, porque en la mesa simulada la luz llega pareja.
+11. **Un metal brillante muestra cada bulto.** Con el material bueno, las ondas de 0,5 mm de la profundidad parecían papel de aluminio arrugado. Primero la forma lisa, después el brillo.
+12. **La foto del teléfono del usuario es el mejor plano:** 0,09 mm por píxel contra 0,2 de la D435i. Su pose sale de detalles triangulados con el escaneo (≤ 0,4 mm), y se comprueba dejando libre la
+   distancia focal: tiene que volver a la de fábrica. Ahí se leen los contornos, y la misma foto pinta la pieza en su lugar. Las cinco herramientas quedaron hechas así (`*_parts.py` y
+   `assemble_parts.py`).
+13. **Pensar cómo se fabricó la pieza.** Las ventanas del recolector son cortes planos del molde: definidas así dejaron de ondular.
+14. **Si solo cambia lo que se ve, la física se copia, no se recalcula** (`FISICA_DE`), y se comprueba dato por dato: así no hay que repetir los agarres.
+15. **Una posición de descanso tiene que aguantar que la pongan de nuevo.** `asentar_herramienta.py` guardaba equilibrios de canto: el recolector se iba 51 mm. Ahora la repone y descarta la que se mueve.
+16. **Desde la foto todo calza; hay que mirarla en varias poses** (`lamina_realismo.py --en-poses 6`). Así aparecieron un hueco junto a la boquilla, la correa hundida en la mesa por una cara, y papel
+    pintado en la punta de un mango. Lo blando (la correa) lleva una forma por cara, y el nodo de ambiente muestra la que toca.
+17. **Al rehacer un modelo se pueden perder sus reglas de agarre en silencio.** El recolector perdió la marca `alinear` y salía boca abajo; el experto seguía dando 97 %. Después de cambiar una herramienta,
+    `compare_worlds.py ANTERIOR.usda NUEVO.usda`: solo tiene que cambiar lo que se quiso cambiar. Armar el mundo falla si `mira_max_deg` y la marca no van juntas.
+18. **Lo que solo se ve también tiene que respetar la física.** Las hojas del ambiente no chocan con nada, y por eso atravesaban las herramientas (lo vio el usuario). Se apoyan con un programa lineal
+    de tres incógnitas sobre un mapa de alturas (`leaves.py`: el centro de la hoja baja hasta que tres puntos lo sostienen) y siguen a la herramienta si se mueve. `check_leaves.py` lo comprueba contra las
+    mallas. El Script Node ejecuta el guion con globales y locales separados: dentro de una clase, al definirla, no se ven los nombres del propio guion.
+19. **El archivo del mundo no identifica al mundo:** solo nombra a las herramientas. El grabador y el evaluador guardan también `world_full_sha256` (`world_fingerprint.py`), con mallas y texturas.
+
+## 4b. Lo que se aprendió al parametrizar el ambiente (2026-12-31)
+
+1. **Probabilidad no es porcentaje.** Con un sorteo por demostración, «10 % tapado del todo» da entre 37 y 64 de 500. `demo_recipe.py` reparte cuotas exactas, parejas por herramienta y por tramo del lote,
+   y elige entre 40 órdenes el que menos ata un grupo con otro (V de Cramér dentro de cada escena: 0,16 como máximo con 500).
+2. **Si no cabe, cambia el lugar y no el porcentaje.** El plan de lo que tapa los ArUco y de las hojas es puro cálculo (`_plan_covers`), así que el grabador lo prueba antes de mover nada, y vuelve a sortear el
+   lugar de la herramienta. Lo aplicado se compara con lo pedido, y si difiere la demostración no se guarda.
+3. **Cada opción tiene que verse dentro de la demostración,** que dura unos 12 s. Con los tiempos viejos, la primera nube podía llegar a los 18 s, y la sombra de quien pasa apenas rozaba el borde de la mesa:
+   esas opciones habrían sido solo un número. Se ve con una imagen cada medio segundo, no con una foto.
+4. **Una capa más fuerte puede anular lo que escribe un nodo, sin error.** Isaac pone su exposición (0,02 s) en la capa de sesión de USD, y la automática de la cámara escribía en la raíz: no hacía nada.
+   Los valores se leían bien, pero la imagen no cambiaba. Lo mostró seguir la exposición cuadro por cuadro (había llegado a su tope). Lo que corrige algo se comprueba en el resultado, aquí el brillo de la
+   imagen, y el programa se niega a seguir si no llega.
+5. **Lo blando y visual (la correa) también tiene que apoyarse.** Al no chocar, queda donde la deje la pieza rígida: se aplasta contra la mesa con las mallas de las dos caras.
+
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 
-- 200 posiciones: 5 herramientas × 2 ambientes × 2 alturas × 10. Definitivas: `evaluacion_sim_v6` (y `v6_b`, el segundo juego, sin mirar). Un archivo de posiciones no se reescribe: si algo
+- 200 posiciones: 5 herramientas × 2 escenas × 2 alturas × 10. Definitivas: `evaluacion_sim_v9` (y `v9_b`, el segundo juego, sin mirar), con la misma receta que las demostraciones. Un archivo de posiciones no se reescribe: si algo
   cambia, versión nueva y registro en §9 del plan.
 - **Techo del experto: 200 de 200.** Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
-- Con ROS: 63 comprobaciones de 63 en 7 casos (2026-12-31).
+- Con ROS: 90 de 90 (10 casos, 9/9 en cada uno) (2026-12-31).
 
 ## 6. Errores propios que conviene no repetir
 

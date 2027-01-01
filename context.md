@@ -1147,6 +1147,23 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
 75. **La abertura de la garra decide dónde se puede tomar una herramienta (2026-12-31):** los dedos del AG1011 miden 29,5 mm de largo y se mueven en arco: abiertos quedan 1 cm más arriba que cerrados.
     Para abarcar los dos mangos de una tijera cuenta el punto más ancho que cubre el dedo, no el del centro, y el dedo tiene que entrar por debajo de la mitad del mango. Dibujarlo a escala sobre el
     modelo (`fotos_agarre.py --corre-mm`) respondió en minutos lo que en palabras no se veía, y el usuario pudo elegir.
+76. **Si algo no brilla, probar primero con una esfera cromada (2026-12-31):** el usuario sospechó del trazado de rayos porque las herramientas no brillaban al sol. Tres esferas de control al lado
+    (cromo, plástico brillante y el material en duda) separaron en una imagen al simulador, que funcionaba, del material, que era mate a propósito. Al arreglarlo apareció lo que el mate escondía: un
+    metal brillante muestra las ondas de medio milímetro del escaneo. Forma lisa y material van juntos (`experiments/escaneo_3d/2026-12-31_parts_and_materials/`).
+77. **La foto común del usuario era el mejor instrumento (2026-12-31):** una foto de teléfono desde arriba, con 0,09 mm por píxel, dio contornos que 480 tomas de la D435i no daban. Lo que falta es
+    saber dónde estaba la cámara: seis detalles triangulados con el escaneo bastan, y si al dejar libre la distancia focal vuelve a la de fábrica, la pose es buena. Conviene pedir esa foto al
+    empezar, no al final.
+78. **Tres fallos de 40 escondían una regla perdida (2026-12-31):** el recolector rehecho agarraba bien casi siempre, y lo fácil era culpar al umbral de la prueba y bajarlo. Al buscar la causa apareció
+    que salía boca abajo, contra lo pedido por el usuario: el programa nuevo no copiaba una marca del modelo. Antes de tocar un umbral, entender el fallo; y al reemplazar una pieza, comparar también
+    lo que no se ve (`tools/sim/celda_xarm5/compare_worlds.py`).
+79. **Lo decorativo también se revisa con una medida (2026-12-31):** el usuario vio hojas de árbol incrustadas en las herramientas; en todas las pruebas de agarre habían pasado inadvertidas, porque ahí
+    solo cuenta la física. Si algo tiene que cumplirse en todas las escenas («nada atraviesa a nada»), hace falta un programa que lo mida en cientos, no una mirada a seis imágenes
+    (`tools/sim/celda_xarm5/check_leaves.py`).
+80. **Un control automático que no actúa no da error (2026-12-31):** la exposición automática de la cámara simulada escribía en una capa de USD que otra, la de sesión, tapaba. Todo se leía bien y la imagen
+    no cambiaba: al sol, la mesa salía quemada, y con nubes, oscura. Estuvo así en todas las evaluaciones, y no se vio porque el experto no mira la imagen. Apareció al poner las 15 opciones de luz una al lado
+    de la otra. Si un lazo corrige algo, hay que comprobar el resultado (el brillo de la imagen) y no la orden, y que el programa se detenga si no llega (`camera_node.py`, `_exponer`).
+81. **«10 %» pedido por el usuario es un número, no una probabilidad (2026-12-31):** para que un lote de 500 tenga 50 ArUco tapados, ni 37 ni 64, hay que repartir cuotas, y que lo que no cabe cambie otra cosa
+    (aquí, el lugar de la herramienta). Y cada opción tiene que alcanzar a verse en lo que dura la demostración (`demo_recipe.py`, `environment_params.yaml`).
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:

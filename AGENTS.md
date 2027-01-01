@@ -496,20 +496,28 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Memoria Modular:* `.agents/knowledge/26_dppo_sim_v2_campaign_results.md` (y 25); lecciones 63–68 de `context.md`.
 
 30. **La celda del xArm5 en Isaac Sim con cinco herramientas escaneadas (2026-12-29 → 2026-12-31), para el paper de revista:**
-    - *Tarea (usuario):* aproximarse y cerrar la garra en el punto de sujeción de la herramienta; **no se levanta**. Herramientas: `tijera_poda`, `tijera_fruta`, `recolector`, `rociador`
-      y `hoz`. El usuario marca los puntos y las reglas de agarre (conocimiento 27 §1): avisarle antes de cambiar uno.
+    - *Tarea (usuario):* aproximarse y cerrar la garra en el punto de sujeción de la herramienta; **no se levanta**. Herramientas: `pruning_shears` (roja),
+      `fruit_shears` (naranja), `fruit_picker`, `sprayer` y `sickle`; sus escaneos siguen en `datasets/scans/{tijera_poda,tijera_fruta,recolector,rociador,hoz}`. El usuario marca los puntos y las reglas de agarre (conocimiento 27 §1): avisarle antes de cambiar uno.
     - ***No grabar demostraciones, ni de prueba, ni entrenar* hasta que el usuario lo autorice.** Antes del lote, una demostración de cada herramienta a su vista.
     - *Arquitectura:* la caja de control virtual va dentro del USD y habla el protocolo de UFACTORY; el driver y el puente reales se conectan con `robot_ip:=127.0.0.5`. El grabador y el
       evaluador usan las mismas funciones sin ROS. El mundo vive en `isaac_worlds/` (fuera de git; viaja con `pack_cell.sh`).
     - *Reglas:*
       1. Si cambia el mundo, el experto o una herramienta, repetir la evaluación del experto (vigente: 200 de 200) y `check_ros_flow.py` antes de grabar.
       2. Probar los agarres en las posiciones sorteadas, no en las de frente.
-      3. Las posiciones de evaluación no se reescriben: versión nueva y registro en el plan (§9). Las definitivas: `evaluacion_sim_v6` y `v6_b`.
+      3. Las posiciones de evaluación no se reescriben: versión nueva y registro en el plan (§9). Las definitivas: `evaluacion_sim_v9` y `v9_b`.
       4. **El brazo no se mueve mientras la garra cierra** (usuario, 2026-12-31): llega, se queda quieto y cierra. Las reacciones físicas de la herramienta sí valen: son realismo.
       5. Como mucho dos procesos de Isaac en la portátil.
       6. **Tijera roja por un solo mango; naranja por los dos, con bisagra, y se cierra con la garra** (usuario, 2026-12-31). En todas, la garra empieza abierta del todo y termina cerrada. La hoz y
          las tijeras aparecen por sus dos caras.
       7. CAD, fotos, escaneos y vistas externas de la celda nunca van a git (el repo es público).
+      8. Las herramientas se hacen pieza por pieza (`tools/scan/refine/*_parts.py`, `assemble_parts.py`) y cada parte lleva su material (`materials.py`: rugosidad y metal en `orm.png`). Los brillos los
+         pone el simulador, no la foto. Si solo cambia lo que se ve, la física se copia y se comprueba.
+      9. Después de cambiar una herramienta: `compare_worlds.py` contra el mundo anterior (que no se pierda una regla de agarre) y mirarla en varias poses (`lamina_realismo.py --en-poses 6`).
+      10. Las hojas, papeles y trapos del ambiente, y lo blando de las herramientas (la correa), se apoyan y no atraviesan nada (`leaves.py`; usuario, 2026-12-31). Si cambia una herramienta o el nodo de
+         ambiente, correr `check_leaves.py`.
+      11. **Todo lo que varía se elige en porcentajes exactos** en `demo_recipe.yaml` (usuario, 2026-12-31): herramienta, mesa elevada, escena, ArUco tapado a medias o del todo, iluminación, hojas, viento…
+         Si algo no cabe, se sortea otro lugar para la herramienta; nunca cambia el porcentaje. Qué significa cada opción, en `environment_params.yaml`.
+      12. **Nombres en inglés** (usuario, 2026-12-31): archivos, parámetros, opciones, claves y atributos nuevos. Herramientas: `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`.
     - *Documentos:* `tools/sim/celda_xarm5/README.md` (uso), `docs/plans/plan_restante_celda_5_herramientas.md` (lo que falta) y
       `docs/plans/plan_evaluacion_simulada_5_herramientas.md`.
     - *Memoria Modular:* `.agents/knowledge/27_xarm5_cell_twin_and_scanned_tools.md`; lecciones 69–75 de `context.md`.
@@ -754,15 +762,16 @@ CROC_SECRET=<código> croc --yes --overwrite --relay 4.getcroc.com:9009 --out <c
 
 # 59. Celda del xArm5 en Isaac: abrirla, probarla con el driver y el puente reales, y evaluar (experto, política quieta o un modelo) en las 200 posiciones fijas
 tools/sim/celda_xarm5/run_cell.sh gui --max-rtf 1.0                          # headless | stop | log
-python3 tools/sim/celda_xarm5/check_ros_flow.py --semilla 12 --herramienta recolector --elevacion 0.104       # en el contenedor de ROS, con xarm5_real.launch.py robot_ip:=127.0.0.5
-INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh experto experiments/celda_xarm5/evaluacion_sim_v6/posiciones.json <nombre>      # quieta | modelo … <checkpoint>
+python3 tools/sim/celda_xarm5/check_ros_flow.py --semilla 12 --herramienta fruit_picker --elevacion 0.104       # en el contenedor de ROS, con xarm5_real.launch.py robot_ip:=127.0.0.5
+INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh experto experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json <nombre>      # quieta | modelo … <checkpoint>
 
 # 60. Rehacer el mundo tras cambiar cell_params.yaml o una herramienta, y llevarlo a otro PC (README de la celda)
-bash tools/sim/celda_xarm5/agregar_herramienta.sh recolector=datasets/scans/recolector/refinado_v3
+bash tools/sim/celda_xarm5/agregar_herramienta.sh fruit_picker=datasets/scans/recolector/refinado_v5
 bash tools/sim/celda_xarm5/pack_cell.sh                                      # al disco WD; se pasa por croc, nunca a un sitio público
 
-# 61. Grabar en la celda: SOLO con la autorización del usuario
-INSTANCIAS=2 bash tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500 --elevada 0.3
+# 61. Cuántas demostraciones tocan de cada cosa (receta en porcentajes; no graba) y grabar en la celda: SOLO con la autorización del usuario
+python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500
+INSTANCIAS=2 bash tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500      # RECIPE=otra.yaml | ONLY=250:500 (la otra mitad, en otro equipo)
 ```
 
 ---
