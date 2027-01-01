@@ -1,0 +1,13 @@
+celda corriendo en isaac-sim-6.0-wayland (dominio ROS 42)
+trial 0: RESUMEN: 10/10 | 5 herramientas en la mesa; va a fruit_picker | error 0.22 mm, velocidad máxima 0.114 m/s | 0.04 mm como máximo
+trial 9: RESUMEN: 10/10 | 5 herramientas en la mesa; va a sickle | error 0.22 mm, velocidad máxima 0.110 m/s | 0.07 mm como máximo
+trial 29: RESUMEN: 10/10 | 5 herramientas en la mesa; va a pruning_shears | error 0.28 mm, velocidad máxima 0.118 m/s | 0.04 mm como máximo
+trial 50: RESUMEN: 10/10 | 5 herramientas en la mesa; va a fruit_picker | error 0.16 mm, velocidad máxima 0.094 m/s | 0.02 mm como máximo
+trial 31: RESUMEN: 10/10 | 5 herramientas en la mesa; va a fruit_shears | error 0.26 mm, velocidad máxima 0.107 m/s | 0.24 mm como máximo
+trial 44: RESUMEN: 10/10 | 5 herramientas en la mesa; va a pruning_shears | error 0.22 mm, velocidad máxima 0.096 m/s | 0.05 mm como máximo
+trial 47: RESUMEN: 10/10 | 5 herramientas en la mesa; va a sprayer | error 0.11 mm, velocidad máxima 0.069 m/s | 0.03 mm como máximo
+trial 92: RESUMEN: 10/10 | 5 herramientas en la mesa; va a fruit_shears | error 0.19 mm, velocidad máxima 0.102 m/s | 0.17 mm como máximo
+trial 99: RESUMEN: 10/10 | 5 herramientas en la mesa; va a sickle | error 0.17 mm, velocidad máxima 0.085 m/s | 0.05 mm como máximo
+trial 107: RESUMEN: 10/10 | 5 herramientas en la mesa; va a sprayer | error 0.11 mm, velocidad máxima 0.091 m/s | 0.03 mm como máximo
+RIGHT: 10 of 10
+deteniendo la celda

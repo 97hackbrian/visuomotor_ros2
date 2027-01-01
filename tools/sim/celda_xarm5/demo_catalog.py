@@ -91,7 +91,7 @@ def card(g, o):
 
 def cards(g, options=None):
     title, note, every = GROUPS[g]
-    return f'<div class="sec"><h3>{title} <code>{g}</code></h3><div class="cards{" three" if len(options or every) == 3 else ""}">{"".join(card(g, o) for o in options or every)}</div></div>'
+    return f'<div class="sec"><h3>{title} <code>{g}</code></h3><div class="cards{" three" if len(options or every) == 3 or g in ("dust", "branch", "passerby") else ""}">{"".join(card(g, o) for o in options or every)}</div></div>'
 
 
 def sides():

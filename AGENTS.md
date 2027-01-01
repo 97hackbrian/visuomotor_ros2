@@ -495,7 +495,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
       4. Los archivos pesados entre equipos van por croc, con relay fijo y `SHA256SUMS`.
     - *Memoria Modular:* `.agents/knowledge/26_dppo_sim_v2_campaign_results.md` (y 25); lecciones 63–68 de `context.md`.
 
-30. **La celda del xArm5 en Isaac Sim con cinco herramientas escaneadas (2026-12-29 → 2026-12-31), para el paper de revista:**
+30. **La celda del xArm5 en Isaac Sim con cinco herramientas escaneadas (2026-12-29 → 2027-01-01), para el paper de revista:**
     - *Tarea (usuario):* aproximarse y cerrar la garra en el punto de sujeción de la herramienta; **no se levanta**. Herramientas: `pruning_shears` (roja),
       `fruit_shears` (naranja), `fruit_picker`, `sprayer` y `sickle`; sus escaneos siguen en `datasets/scans/{tijera_poda,tijera_fruta,recolector,rociador,hoz}`. El usuario marca los puntos y las reglas de agarre (conocimiento 27 §1): avisarle antes de cambiar uno.
     - ***No grabar demostraciones, ni de prueba, ni entrenar* hasta que el usuario lo autorice.** Antes del lote, una demostración de cada herramienta a su vista.
@@ -504,7 +504,8 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Reglas:*
       1. Si cambia el mundo, el experto o una herramienta, repetir la evaluación del experto (vigente: 200 de 200) y `check_ros_flow.py` antes de grabar.
       2. Probar los agarres en las posiciones sorteadas, no en las de frente.
-      3. Las posiciones de evaluación no se reescriben: versión nueva y registro en el plan (§9). Las definitivas: `evaluacion_sim_v10` y `v10_b`.
+      3. Las posiciones de evaluación no se reescriben: versión nueva y registro en el plan (§9). Las definitivas: `evaluation_v11` (`all_tools.json` y `one_tool.json`) y `evaluation_v11_b`,
+         reservada para la época elegida.
       4. **El brazo no se mueve mientras la garra cierra** (usuario, 2026-12-31): llega, se queda quieto y cierra. Las reacciones físicas de la herramienta sí valen: son realismo.
       5. Como mucho dos procesos de Isaac en la portátil.
       6. **Tijera roja por un solo mango; naranja por los dos, con bisagra, y se cierra con la garra** (usuario, 2026-12-31). En todas, la garra empieza abierta del todo y termina cerrada. La hoz y
@@ -516,7 +517,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
       10. Las hojas, papeles y trapos del ambiente, y lo blando de las herramientas (la correa), se apoyan y no atraviesan nada (`leaves.py`; usuario, 2026-12-31). Si cambia una herramienta o el nodo de
          ambiente, correr `check_leaves.py` y `check_clearance.py` (el robot no atraviesa la rama ni la hoja que vuela).
       11. **Todo lo que varía se elige en porcentajes exactos** en `demo_recipe.yaml` (usuario, 2026-12-31): herramienta, mesa elevada, escena, ArUco tapado a medias o del todo, iluminación, hojas, viento…
-         Si algo no cabe, se sortea otro lugar para la herramienta; nunca cambia el porcentaje. Qué significa cada opción, en `environment_params.yaml`.
+         Si algo no cabe, se sortea otro lugar para la herramienta; nunca cambia el porcentaje. Qué significa cada opción, en `environment_params.yaml`. Cada catálogo los cumple por su cuenta.
       12. **La misma semilla da la misma escena en cualquier equipo** y venga lo que venga antes. Lo que coloca una hoja o un trapo usa `matmul` (`leaves.py`), nunca `@` ni `np.linalg`; `scene_sha` lo comprueba.
       13. **Las demostraciones van a 0,10 m/s y 0,67 rad/s como máximo, y sin retardos de la Jetson** (usuario, 2027-01-01; `limites` de `grabacion_params.yaml`). Los retardos, solo en la última evaluación de un
          modelo antes del robot real: `evaluar.sh modelo … --jetson-delays` y `ros_policy_trials.sh`.
@@ -524,6 +525,12 @@ El nodo de inferencia implementa dos capas independientes de detención:
          (`visuomotor_bringup/self_collision.py`), la misma en el experto, el puente simulado y el real; la caja de control recibe además un rango por articulación, porque no acepta mallas. Con otro acople:
          `build_collision_model.sh`, sin tocar código. El acople no se rehace (usuario). HOME2 lo deja a 4 mm del antebrazo: prohibida con la muñeca nueva. Guía: `tools/xarm5/collision/README.md`.
       15. **Nombres en inglés** (usuario, 2026-12-31): archivos, parámetros, opciones, claves y atributos nuevos. Herramientas: `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`.
+      16. **Cinco catálogos de 400 demostraciones, uno por herramienta** (usuario, 2027-01-01): mitad como su mesa real, limpia, y mitad al aire libre; en el 35 % de cada mitad están las cinco herramientas en la mesa y
+         el robot va solo a la del catálogo. Dos quedan al alcance y la misma escena se graba para las dos, idéntica hasta la última hoja: nada más que el selector puede decir cuál se pide. El plan
+         (`catalogs_v1/plan.json`) se calcula una vez y lo siguen los dos equipos; el grabador se niega si la escena sale distinta (`scene_sha`).
+      17. **Un solo modelo con selector** (usuario, 2027-01-01): cinco números en su propia entrada (`observation.*`), nunca en el estado de 8 D. Primero en la visión y en las acciones, con un interruptor para dejarlo
+         solo en las acciones. Sin implementar: conocimiento 27, §5c.
+      18. **Las dos evaluaciones del artículo** (usuario, 2027-01-01): las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas, por pares.
     - *Documentos:* `tools/sim/celda_xarm5/README.md` (uso), `docs/plans/plan_restante_celda_5_herramientas.md` (lo que falta) y
       `docs/plans/plan_evaluacion_simulada_5_herramientas.md`.
     - *Memoria Modular:* `.agents/knowledge/27_xarm5_cell_twin_and_scanned_tools.md`; lecciones 69–75 de `context.md`.
@@ -769,18 +776,22 @@ CROC_SECRET=<código> croc --yes --overwrite --relay 4.getcroc.com:9009 --out <c
 # 59. Celda del xArm5 en Isaac: abrirla, probarla con el driver y el puente reales, y evaluar (experto, política quieta o un modelo) en las 200 posiciones fijas
 tools/sim/celda_xarm5/run_cell.sh gui --max-rtf 1.0                          # headless | stop | log
 python3 tools/sim/celda_xarm5/check_ros_flow.py --semilla 12 --herramienta fruit_picker --elevacion 0.104       # en el contenedor de ROS, con xarm5_real.launch.py robot_ip:=127.0.0.5
-INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh experto experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json <nombre>      # quieta | modelo … <checkpoint>
+python3 tools/sim/celda_xarm5/check_ros_flow.py --trial experiments/celda_xarm5/evaluation_v11/all_tools.json:12        # con las cinco en la mesa
+INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh experto experiments/celda_xarm5/evaluation_v11/all_tools.json <nombre>      # o one_tool.json; quieta | modelo … <checkpoint>
 # Antes del robot real, con el modelo elegido: los retardos de la Jetson, y el programa de la Jetson por toda la cadena de ROS
-INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh modelo experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json <nombre> /ros/<checkpoint> --jetson-delays
-bash tools/sim/celda_xarm5/ros_policy_trials.sh experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json <nombre> <checkpoint> --ids 0,1,2,3,4,5,6,7,8,9
+INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh modelo experiments/celda_xarm5/evaluation_v11/all_tools.json <nombre> /ros/<checkpoint> --jetson-delays
+bash tools/sim/celda_xarm5/ros_policy_trials.sh experiments/celda_xarm5/evaluation_v11/all_tools.json <nombre> <checkpoint> --ids 0,1,2,3,4,5,6,7,8,9
 
 # 60. Rehacer el mundo tras cambiar cell_params.yaml o una herramienta, y llevarlo a otro PC (README de la celda)
 bash tools/sim/celda_xarm5/agregar_herramienta.sh fruit_picker=datasets/scans/recolector/refinado_v5
 bash tools/sim/celda_xarm5/pack_cell.sh                                      # al disco WD; se pasa por croc, nunca a un sitio público
 
-# 61. Cuántas demostraciones tocan de cada cosa (receta en porcentajes; no graba) y grabar en la celda: SOLO con la autorización del usuario
-python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500
-INSTANCIAS=2 bash tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500      # RECIPE=otra.yaml | ONLY=250:500 (la otra mitad, en otro equipo)
+# 61. Los catálogos de demostraciones: cuántas tocan de cada cosa, el plan con los lugares y el PDF con imágenes (nada de esto graba). Grabar, SOLO con la autorización del usuario
+python3 tools/sim/celda_xarm5/demo_recipe.py --per-tool 400
+tools/sim/celda_xarm5/plan_catalogs.sh demos experiments/celda_xarm5/catalogs_v2                        # otra receta: otro plan, en otra carpeta. El vigente es catalogs_v1
+tools/sim/celda_xarm5/demo_catalog.sh experiments/celda_xarm5/catalogs_v1 <carpeta fuera de git>
+REHEARSAL=1 PART=0:10 tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1      # ensayo: no guarda nada
+COMPUTER=laptop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1            # GRABA su parte de los cinco; en la PC de escritorio, COMPUTER=desktop
 
 # 62. El brazo contra sí mismo (tools/xarm5/collision/README.md): recargar las formas tras cambiar el acople, segunda opinión con FCL, el puente real contra la caja virtual, y cuánto tarda un ciclo en este equipo
 tools/xarm5/collision/build_collision_model.sh xarm5_wrist_v2

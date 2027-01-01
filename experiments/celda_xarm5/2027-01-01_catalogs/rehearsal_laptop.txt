@@ -1,0 +1,16 @@
+== fruit_picker: rehearsal of 0:50 (16:29); nothing is kept
+TOTAL rehearsed, nothing saved 25 | 358 s of wall clock | 1.01 times real time | 251 demonstrations per hour | 54 MB each, 230 KB per image
+TOTAL rehearsed, nothing saved 25 | 372 s of wall clock | 1.01 times real time | 242 demonstrations per hour | 55 MB each, 233 KB per image
+== fruit_shears: rehearsal of 0:50 (16:36); nothing is kept
+TOTAL rehearsed, nothing saved 25 | 395 s of wall clock | 1.01 times real time | 228 demonstrations per hour | 53 MB each, 193 KB per image
+TOTAL rehearsed, nothing saved 25 | 395 s of wall clock | 1.01 times real time | 228 demonstrations per hour | 54 MB each, 200 KB per image
+== pruning_shears: rehearsal of 0:50 (16:43); nothing is kept
+TOTAL rehearsed, nothing saved 25 | 392 s of wall clock | 1.03 times real time | 230 demonstrations per hour | 54 MB each, 208 KB per image
+TOTAL rehearsed, nothing saved 25 | 394 s of wall clock | 1.03 times real time | 228 demonstrations per hour | 55 MB each, 199 KB per image
+== sickle: rehearsal of 0:50 (16:50); nothing is kept
+TOTAL rehearsed, nothing saved 25 | 380 s of wall clock | 1.03 times real time | 237 demonstrations per hour | 50 MB each, 187 KB per image
+TOTAL rehearsed, nothing saved 25 | 379 s of wall clock | 1.03 times real time | 238 demonstrations per hour | 51 MB each, 189 KB per image
+== sprayer: rehearsal of 0:50 (16:57); nothing is kept
+TOTAL rehearsed, nothing saved 25 | 339 s of wall clock | 1.03 times real time | 266 demonstrations per hour | 62 MB each, 273 KB per image
+TOTAL rehearsed, nothing saved 25 | 345 s of wall clock | 1.01 times real time | 261 demonstrations per hour | 67 MB each, 281 KB per image
+DONE

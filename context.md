@@ -1179,6 +1179,13 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
 87. **Lo que un programa dice que admite, se prueba (2027-01-01):** la opción de dar el acople como un archivo de malla propio estaba escrita, documentada y rota; se vio recién al cargar dos acoples distintos. Y una librería en C que
     reutiliza memoria es un error que solo aparece con dos hilos a la vez: esa prueba se escribe junto con la librería.
 
+88. **Un dato para aprender a obedecer no puede delatar la respuesta por otro lado (2027-01-01):** con las cinco herramientas en la mesa y solo la pedida al alcance del brazo, ir a la más cercana acertaba en casi la mitad
+    de las escenas. Antes de grabar se pregunta qué regla tonta resolvería los datos y se mide cuánto acierta. La salida fue grabar la misma escena para dos herramientas, idéntica en todo menos en cuál se pide.
+89. **Un plan que siguen dos equipos se calcula una vez, se guarda y dice cómo tiene que salir (2027-01-01):** calcularlo en cada uno deja que el último decimal decida si un lugar sirve. El plan lleva el código de cada escena y el
+    grabador se niega si sale otra.
+90. **Lo que pesa algo se mide antes de repartirlo (2027-01-01):** el plan de disco salía de un peso por demostración medido con otra duración y otra escena, y daba casi el doble. El ensayo, que no guarda nada, ahora dice cuánto
+    habría pesado.
+
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
 1. **Eje 1 (Demostrador Experto para Datasets):** Comparación empírica de datasets generados por PID cartesiano vs. SOTA MPC vs. SOTA Impedancia Cartesiana.

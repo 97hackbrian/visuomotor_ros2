@@ -1,7 +1,7 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2027-01-01, 06:40. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
-evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió el 2026-12-31).
+Estado al 2027-01-01, 16:30. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
+evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió el 2027-01-01: «prepara y ten todo listo y calculado»).
 
 **Hecho el 2026-12-31:** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
 cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11). Después, las cinco se rehicieron pieza por pieza y con materiales que brillan
@@ -12,9 +12,8 @@ cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11
 **Comprobado el 2027-01-01, idea del usuario:** el T7, entrenado solo con datos reales, se acerca a la tijera roja en el mundo actual (26 de 28; con la cámara como en diciembre, 10 de 10, y casi por el mismo camino que el robot
 real). La simulación se parece a la realidad (`experiments/celda_xarm5/2027-01-01_real_model_T7/`).
 
-**Los dos equipos están listos** (2027-01-01): tienen el mismo mundo final (sha256 `f6d6004e6f6f71ee`), que da la misma escena con la misma semilla en cualquiera de los dos. Todos los casos del lote, con cuántas demostraciones tocan de
-cada uno y sus parámetros, se le mandaron al usuario en un PDF (`misc/simulation_showcase_2027-01-01/demonstration_cases_and_parameters.pdf`, privado). **Falta, del usuario:** su visto bueno para grabar, mirar los porcentajes de la receta y cambiar los que quiera
-(`python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`).
+**Los catálogos, listos para grabar** (usuario, 2027-01-01): cinco, uno por herramienta, de 400 demostraciones, con las cinco herramientas en la mesa en el 35 % (§B). Los dos equipos tienen el mismo mundo
+(sha256 `ba55d4d12d53119e`, huella completa `6932f1be2e719dc4`) y el mismo plan. **Falta, del usuario: la orden de grabar.**
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el
 artículo. Y decidir si el límite de altura del puente baja de 0,205 a 0,198 m, que es lo que pide el agarre por los dos mangos.
@@ -44,17 +43,21 @@ Los commits quedan locales y vuelven a la portátil por `git bundle`: los push s
 
 ## B. Cuando el usuario lo autorice: grabar
 
-Ensayado el 2026-12-31 con el mundo definitivo y sin guardar nada (`--rehearsal`): 20 recorridos de 20, cuatro por herramienta, con 2 s o más de señal de término. Repetido el 2027-01-01 a
-0,10 m/s y con el brazo cuidando sus 15 mm: 60 de 60 al primer intento, 12 por herramienta, 520 por hora con dos simuladores en la portátil. Ahí se vio que la tijera de fruta tarda un poco más en asentarse
-(su bisagra tiene resorte): los 2 s finales se cuentan desde que la garra y el brazo dejan de moverse, y con menos de 40 imágenes así la demostración no se guarda.
+**Qué:** cinco catálogos de 400, 2000 demostraciones (`experiments/celda_xarm5/catalogs_v1/plan.json`; guía: README de la celda, «Los catálogos»). En cada uno, 130 + 130 con su herramienta sola y 70 + 70 con las cinco en
+la mesa, en la mesa real y al aire libre. Las 700 con las cinco son 350 escenas grabadas dos veces, una para cada una de las dos herramientas al alcance.
 
-- A 0,10 m/s y 0,67 rad/s como máximo (usuario, 2027-01-01: una velocidad prudente para la Jetson; `experiments/celda_xarm5/2027-01-01_speed/`).
-- 500 demostraciones con el experto de campo y los porcentajes de `demo_recipe.yaml`: 100 por herramienta, mitad mesa real y mitad afuera, 30 % con la mesa elevada.
-- Repartidas según lo que rinde cada equipo con dos simuladores (550 por hora la portátil, unas 215 el escritorio): `INSTANCIAS=2 ONLY=0:360 grabar.sh demonstrations_sim_v1 500` en la portátil y
-  `INSTANCIAS=2 ONLY=360:500 grabar.sh demonstrations_sim_v1 500` en el escritorio, con la misma receta: unos 40 minutos. Solo la portátil, 55. El movimiento y las imágenes salen iguales en los dos (`2026-12-31_agarres`, §16). Los números de episodio no se pisan; las carpetas se juntan por croc.
-- Antes del lote completo, una demostración de cada herramienta a la vista del usuario.
-- Estudio secundario: 100 con el PID clásico (`--expert pid`), mismas semillas.
-- Después: `build_sim_dataset.py --forward`, `build_geometry_targets.py` y copia congelada.
+1. **Una demostración de cada herramienta a la vista del usuario**, antes del lote.
+2. En cada equipo, su parte de los cinco catálogos:
+   - `COMPUTER=laptop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1` (288 de cada uno, 1440);
+   - `COMPUTER=desktop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1` (112 de cada uno, 560).
+   Si se corta, el mismo comando sigue. Las carpetas se juntan por croc: los números de episodio no se pisan.
+3. `build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward`, y copia congelada.
+4. `build_geometry_targets.py`, si el modelo lleva la ayuda 3D (5a): con las cinco en la mesa tiene que reconstruir solo la pedida. Falta hacerlo; cada episodio lleva dónde está cada una (`others`).
+5. Estudio secundario: 100 con el PID clásico (`record_demos.py --expert pid`), con las mismas escenas.
+
+A 0,10 m/s y 0,67 rad/s como máximo (usuario; `experiments/celda_xarm5/2027-01-01_speed/`). Ensayado sin guardar nada: resultados en `experiments/celda_xarm5/2027-01-01_catalogs/`.
+
+**Después de grabar y antes de entrenar:** poner el selector en la red, primero en la visión y en las acciones (D), con un interruptor para dejarlo solo en las acciones (B) (conocimiento 27, §5c).
 
 ## C. Cuando el usuario lo pida: entrenar (escritorio, RTX 4090)
 
@@ -65,7 +68,7 @@ Un entrenamiento a la vez y con el CPU limitado (equipo inestable). La época se
 Las demostraciones y la comparación entre modelos van sin retardos. Con el modelo ya elegido, y antes de llevarlo al brazo, se le ponen los de la Jetson:
 
 1. **En la celda, con los retardos medidos en el robot** (imagen y pose atrasadas, 72 ms de inferencia con el brazo en movimiento, órdenes a ráfagas y filtro; `tools/sim/celda_xarm5/jetson_loop.py`):
-   `evaluar.sh modelo experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json <nombre> <checkpoint> --jetson-delays`. Son las mismas 200 posiciones, así que se compara por pares con el mismo modelo sin
+   `evaluar.sh modelo experiments/celda_xarm5/evaluation_v11/all_tools.json <nombre> <checkpoint> --jetson-delays`. Son las mismas 200 posiciones, así que se compara por pares con el mismo modelo sin
    retardos. El techo es el experto con esos mismos retardos. Si el modelo pierde éxitos ahí, se corrige antes de tocar el robot.
 2. **Con ROS, como en el robot real:** `policy_node`, `pose_smoother`, el puente y el driver oficial contra el robot simulado, en unos 10 casos. Mejor todavía con `policy_node` corriendo en la Jetson y la celda
    en la portátil: ahí los retardos son los de verdad (falta la red entre los dos). En un solo equipo: `tools/sim/celda_xarm5/ros_policy_trials.sh <posiciones> <nombre> <checkpoint>`.

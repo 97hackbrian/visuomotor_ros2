@@ -18,6 +18,7 @@ sys.path[:0] = [str(CELDA), str(REPO / "visuomotor_bringup/visuomotor_bringup")]
 import ensayo_numerico as N  # noqa: E402
 
 E, P = N.E, N.P
+ALL = ["fruit_picker", "fruit_shears", "pruning_shears", "sickle", "sprayer"]            # el orden del selector
 CERRADA, APERTURA = 0.7, {"fruit_picker": -0.0061, "pruning_shears": -0.0084}      # rad de la garra cerrada (da igual el valor) y dónde se detiene sobre cada herramienta
 
 
@@ -76,7 +77,7 @@ def grabar(tmp, i, tool, corto_s=0.0):
     (d / "meta.json").write_text(json.dumps({
         "episode": d.name, "demo": i, "expert": "campo", "t_close": t_cierre, "gripper_closed_rad": CERRADA, "lift_mm": 40.0, "world_sha256": "", "git_commit": "", "recorder_params": P,
         "camera": {"image_size": 256, "jpeg_quality": 95, "K": [E.FX, 0, E.CX, 0, E.FY, E.CY, 0, 0, 1]}, "robot": {"home3_joints_rad": list(puente.home)},
-        "environment": {"tool": tool, "scene": "real_table", "seed": i, "raise_m": 0.0, "rest_pose": 0,
+        "environment": {"tool": tool, "scene": "real_table", "seed": i, "raise_m": 0.0, "rest_pose": 0, "others": [{"tool": t, "xy": [0.7, 0.1], "yaw": 0.0} for t in ALL if t != tool] if i % 2 else [],
                         "conditions": {"lighting": "normal", "aruco": ["uncovered", "covered"], "aruco_cover": [None, "cloth"]}}}))
     return d
 
@@ -91,6 +92,7 @@ def dataset(tmp_path_factory):
     rutas = "".join(f"{grabar(paso, i, t)}\n" for i, t in enumerate(tools))
     r = subprocess.run([sys.executable, str(CELDA / "demo_writer.py"), str(crudo)], input=rutas, capture_output=True, text=True)
     assert r.stdout.count("ok ") == 2, r.stdout + r.stderr[-1500:]
+    (crudo / "batch.json").write_text(json.dumps({"recipe": {"tools": ALL}}))
     dst = base / "sim_xarm5.zarr"
     r = subprocess.run([sys.executable, str(CELDA / "build_sim_dataset.py"), str(dst), str(crudo)], capture_output=True, text=True, cwd=REPO)
     assert r.returncode == 0 and "EXCLUIDO" not in r.stdout, r.stdout + r.stderr[-2500:]
@@ -102,8 +104,9 @@ def dataset(tmp_path_factory):
 def test_termino_con_la_garra_cerrada_y_el_brazo_quieto(dataset, tool):
     state, action, attrs = dataset[tool]
     done, cierra = int(np.argmax(action[:, 8] > 0.5)), int(np.argmax(action[:, 7] < -0.005))
-    assert attrs["tool"] == tool and attrs["validation_verdict"] == "OK" and attrs["tools_on_table"] == "one"
-    assert attrs["selector"] == [float(t == tool) for t in ("fruit_picker", "pruning_shears")]
+    assert attrs["tool"] == tool and attrs["validation_verdict"] == "OK" and attrs["selector"] == [float(t == tool) for t in ALL]
+    assert (attrs["tools_on_table"], len(attrs["others"])) == (("one", 0) if tool == "fruit_picker" else ("all", 4))      # dónde está cada una, para la ayuda 3D
+    assert state.shape[1] == 8                                                              # el selector no entra en el estado
     assert (attrs["scene"], attrs["table"], attrs["lighting"], attrs["aruco_2"], attrs["aruco_2_cover"]) == ("real_table", "low", "normal", "covered", "cloth")
     assert 0 < cierra < done and np.all(np.diff(action[:, 8]) >= 0) and action[done:, 8].sum() >= 40      # 2 s
     assert np.abs(state[done:, 7] - state[-1, 7]).max() < 2.5e-4                           # la garra ya no se mueve

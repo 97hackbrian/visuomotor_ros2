@@ -410,7 +410,7 @@ for d in mine[int(a.share.split("/")[0])::int(a.share.split("/")[1])] if a.rehea
         r["problem"] = r["problem"] or (f"{lost} images are missing" if lost else "")
         if not a.rehearsal and not r["problem"]:
             save(stem, r, data)
-        if a.rehearsal and not a.compare and not r["problem"] and len(sizes) < 2:      # how much it would weigh, without writing it
+        if a.rehearsal and not a.compare and not r["problem"] and good % 6 == 0:      # how much one in six would weigh, without writing it
             from demo_writer import contents, packed
             sizes.append((len(packed(contents(describe(stem, r), raw_arrays(data)))) / 1e6, len(data[3])))
         good += not r["problem"]

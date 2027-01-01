@@ -13,6 +13,10 @@ qué se decidió, por qué, y en qué se falló.
   el mismo ángulo respecto de él, en su punto exacto y con la garra abierta del todo desde el inicio.
 - **Ambiente:** mitad `real_table` (fiel a las fotos) y mitad `outdoor`; mesa baja o +10,4 cm; corrida hasta 7 cm; la cámara no se mueve. El trapo, el papel o las hojas tapan cada ArUco a medias o del
   todo. **Todo lo que varía se elige en porcentajes exactos y repetibles** (`demo_recipe.yaml`; usuario, 2026-12-31).
+- **Cinco catálogos de 400 demostraciones, uno por herramienta** (usuario, 2027-01-01; antes, un lote de 500). Los mismos porcentajes en todos: la mitad como su mesa real, limpia, y la otra mitad repartida entre
+  las demás condiciones; y en el 35 %, **las cinco herramientas en la mesa y el robot va solo a la del catálogo**. Nada de catálogos de parejas: le parecieron muchos datos y mucho disco.
+- **Un solo modelo con un selector** de cinco números, como entrada aparte del estado (usuario, 2027-01-01). Quiere empezar con el selector también dentro de la visión. Sin implementar (§5c).
+- **Las dos evaluaciones del artículo** (usuario, 2027-01-01): todas las herramientas en la mesa, y que vaya a la indicada; y solo la indicada en la mesa.
 - **Nombres en inglés** en todo lo nuevo: archivos, parámetros, opciones y claves (usuario, 2026-12-31).
 - **Experto:** el campo autónomo (`experts.Campo`). El PID, solo para un estudio secundario chico.
 - **Grabar y entrenar, solo con su autorización expresa.** Antes del lote, una demostración de cada herramienta a la vista.
@@ -85,8 +89,8 @@ qué se decidió, por qué, y en qué se falló.
 
 ## 4b. Lo que se aprendió al parametrizar el ambiente (2026-12-31)
 
-1. **Probabilidad no es porcentaje.** Con un sorteo por demostración, «10 % tapado del todo» da entre 37 y 64 de 500. `demo_recipe.py` reparte cuotas exactas, parejas por herramienta y por tramo del lote,
-   y elige entre 40 órdenes el que menos ata un grupo con otro (V de Cramér dentro de cada escena: 0,16 como máximo con 500).
+1. **Probabilidad no es porcentaje.** Con un sorteo por demostración, «10 % tapado del todo» da entre 37 y 64 de 500. `demo_recipe.py` reparte cuotas exactas en cada catálogo, parejas a lo largo de él,
+   y elige entre 40 órdenes el que menos ata un grupo con otro (V de Cramér dentro de cada escena: 0,17 como máximo con 400).
 2. **Si no cabe, cambia el lugar y no el porcentaje.** El plan de lo que tapa los ArUco y de las hojas es puro cálculo (`_plan_covers`), así que el grabador lo prueba antes de mover nada, y vuelve a sortear el
    lugar de la herramienta. Lo aplicado se compara con lo pedido, y si difiere la demostración no se guarda.
 3. **Cada opción tiene que verse dentro de la demostración,** que dura unos 12 s. Con los tiempos viejos, la primera nube podía llegar a los 18 s, y la sombra de quien pasa apenas rozaba el borde de la mesa:
@@ -108,12 +112,20 @@ qué se decidió, por qué, y en qué se falló.
     robot en la cinemática inversa (`self_collision.py`; `tools/xarm5/collision/README.md`), con 15 mm como mínimo. La caja de control no acepta mallas, pero sí un rango por articulación: el puente se lo da al armar.
 11. **Con cinco ejes, una pose de la garra tiene una sola postura:** la cinemática inversa puede elegir cuándo girar o cuánto inclinarse en el camino, no cómo llegar a una pose final que no cabe. Con 15 mm y este acople, la
     muñeca gira de −138° a 94°, y las herramientas con las hojas hacia el robot quedan fuera (95 de 400 posiciones).
-12. **Una malla de URDF no es un sólido:** los eslabones son cascarones abiertos, y preguntar «¿está adentro?» contando cruces de un rayo dio choques que no existían. Toda medida de choque se compara con otra hecha por
+12. **Para aprender a obedecer, ninguna otra pista puede delatar la respuesta** (2027-01-01). Con las cinco en la mesa y solo la pedida al alcance, en el 40 a 50 % de las escenas era también la más cercana: un modelo
+    podía ignorar el selector. Por eso quedan siempre dos al alcance y la misma escena se graba para las dos. Tiene que ser la misma hasta la última hoja: lo que rodea (hojas, rama, hoja que vuela) se coloca
+    mirando a todas las herramientas por igual, nunca a la pedida (`_on_table`, `near` en `environment_node.py`; lo vigila una prueba).
+13. **Con las cinco, lo que manda es la mesa, no el brazo:** mide 70 × 75 cm. Dos al alcance y las cinco a la vista caben siempre que se sortee bastante; las cinco al alcance, nunca. Con la mesa elevada la cámara
+    queda 10 cm más cerca y alguna de las otras sale cortada por el borde: se acepta la mitad. Una rama solo cabe con las dos al alcance del mismo lado.
+14. **El plan se calcula una vez y se guarda** (`plan_catalogs.sh` → `catalogs_v1/plan.json`), con el lugar de cada herramienta y el `scene_sha` que tiene que salir. Los dos equipos lo siguen, y el grabador se niega si
+    la escena es otra. Un procesador sin AVX da las 2000 iguales.
+15. **Una malla de URDF no es un sólido:** los eslabones son cascarones abiertos, y preguntar «¿está adentro?» contando cruces de un rayo dio choques que no existían. Toda medida de choque se compara con otra hecha por
     otro método (FCL, `judge.sh`) antes de informarla.
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 
-- 200 posiciones: 5 herramientas × 2 escenas × 2 alturas × 10. Definitivas: `evaluacion_sim_v9` (y `v9_b`, el segundo juego, sin mirar), con la misma receta que las demostraciones. Un archivo de posiciones no se reescribe: si algo
+- 200 posiciones: 5 herramientas × 2 escenas × 2 alturas × 10, con la misma receta que las demostraciones. Definitivas: `evaluation_v11` (`all_tools.json` y `one_tool.json`, las mismas escenas con las cinco y con una) y
+  `evaluation_v11_b`, el segundo juego, sin mirar. Los intentos 2k y 2k+1 son la misma escena pidiendo una u otra herramienta. Un archivo de posiciones no se reescribe: si algo
   cambia, versión nueva y registro en §9 del plan.
 - **Techo del experto: 200 de 200 en cada juego.** La portátil y el escritorio dan lo mismo cifra por cifra (46 datos de 200 intentos), y las mismas imágenes a igual marca de tiempo. Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
 - Con ROS: 90 de 90 (10 casos, 9/9 en cada uno) (2026-12-31).
@@ -132,7 +144,29 @@ Idea del usuario: un modelo entrenado solo con datos reales, en el mundo actual 
 - **La cinemática que evita choques, con un modelo de verdad:** nada en 23 de 28; en las cuatro junto a la base el giro de la muñeca queda en su tope (94°) y llega igual.
 - Cómo correrlo: `try_real_model.sh` y, por la cadena de ROS, `DECEMBER=1 ros_policy_trials.sh`. La cámara de diciembre tiene el sensor RGB 31 mm a un costado (`december_wrist.py`).
 
+## 5c. Un modelo con selector: lo que se sabe antes de implementarlo (2027-01-01)
+
+**Opciones.** B: el selector entra solo en la red de acciones. D: además, dentro de la visión, con FiLM en los 8 bloques de la ResNet-18. Con la parte de la visión apagada, D es exactamente B: un desarrollo, dos
+modelos y la comparación del artículo.
+
+- **Comprobado en memoria sobre el T7, sin entrenar ni guardar:** 55 040 parámetros más (0,19 %), salida idéntica a la del T7 antes de entrenar; con el selector vacío la visión trabaja igual que hoy (capas sin sesgo
+  propio); el CUDA Graph lo acepta y cambia de herramienta sin volver a capturar; la visión pasa de 2,17 a 2,26 ms en la portátil (falta medirlo en la Jetson).
+- **Trampa:** sumar el selector como canales constantes justo antes del *spatial softmax* no cambia nada, porque el softmax los cancela.
+- **El problema que ataca, medido:** 8 de los 32 puntos del T7 siguen a la tijera y, con dos tijeras (12 imágenes reales unidas), quedan a medio camino (mediana 0,41 a 0,63). Aun así, en los 4 ensayos reales con dos tijeras
+  llegó a una, dos veces a cada una: lo que falta es poder elegir.
+- **Límite:** FiLM elige por aspecto, no por lugar. No distingue dos iguales, y el par difícil serán las dos tijeras (en el robot real la política se guio mucho por el color naranja rojizo).
+- **La ayuda 3D del T7 (5a)** reconstruye toda la escena: con D tendría que reconstruir solo la pedida. Los datos lo permiten: cada episodio lleva dónde está cada herramienta.
+- **Selector vacío:** dejarlo en cero en ~10 % de los ejemplos, para que también funcione sin pedir ninguna (BESO, RSS 2023, lo hace con la meta).
+- **Literatura (versiones publicadas; los números, leídos en las copias abiertas, hay que cotejarlos):** a favor, DeL-TaCo (ICLR 2023), con ResNet-18 y spatial softmax y tres objetos en la mesa: 22,4 % con FiLM contra 7,9 % uniendo la
+  tarea después de la visión; BC-Z (CoRL 2021), 100 tareas en una ResNet-18 con FiLM. En contra, BAKU (NeurIPS 2024): 0,90 contra 0,87 en LIBERO-90 y 0,79 contra 0,79 en Meta-World. Sobre la capacidad: BAKU con 10 M de
+  parámetros aprende 90 tareas, y con 114 M empeora; *Data Scaling Laws* (ICLR 2025): agrandar la U-Net no ayuda. El T7 ya memoriza sus 421 demostraciones (ADE 2,8 mm en las suyas y 9,0 en las nuevas): falta variedad, no
+  tamaño. IROS 2020 (Gubbi et al.): el spatial softmax promedia la posición de varios objetos.
+
 ## 6. Errores propios que conviene no repetir
+
+- Dar por hecho un solo modelo para las cinco herramientas sin consultarlo (2027-01-01): él esperaba cinco.
+- Proponer el selector dentro del estado (13 números) contra la regla del repo de que toda entrada nueva va en su propia clave. La idea buena, un vector aparte, fue suya.
+- Repetir una estimación de peso de otra época: dije 94 MB por demostración y 190 GB en total; medido, 55,5 MB y 111 GB (2027-01-01). El ensayo ahora dice cuánto pesaría cada una.
 
 - Dar por resuelto el agarre con tres posiciones de frente (después dio 26 de 40).
 - Leer al revés hacia dónde va la boca del recolector.

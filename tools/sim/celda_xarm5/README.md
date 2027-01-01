@@ -177,7 +177,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/sim/celda_xar
 - **Nada queda atado a nada:** cada herramienta recorre todos los lugares y giros (`pose_draw.py`) y todos los ambientes (`demo_recipe.py`). El recolector aparece rodado, en cada una de sus
   posiciones naturales de descanso por igual.
 - **El plan queda con los datos:** `batch.json` (receta y plan del catálogo) y `recipe_report.txt` (lo grabado contra lo pedido). En esa carpeta no se puede seguir con otro plan.
-- **Peso:** unos 55 MB por demostración.
+- **Peso y tiempo, medidos en el ensayo:** 55,5 MB por demostración y 477 por hora con dos simuladores en la portátil (`experiments/celda_xarm5/2027-01-01_catalogs/`).
 - **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
 - **Para probar el grabador sin grabar:** `REHEARSAL=1` hace todo el recorrido, no guarda nada y dice cuánto pesaría; `tests/test_build_sim_dataset.py` comprueba el resto de la cadena (del
   experto al dataset) sin abrir Isaac. Correr los dos después de tocar el experto, el grabador o el armado del dataset.

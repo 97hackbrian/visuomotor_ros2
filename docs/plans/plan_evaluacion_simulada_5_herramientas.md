@@ -177,3 +177,10 @@ el mismo para todos los modelos y se excluye de todos los pares.
   son idénticas a las de la v9 y la v9_b; las otras 95 pedían un giro de la muñeca que ya no se permite y se sortearon otra vez (solo cambian el lugar y el giro). Las de la v9 quedan como registro.
   - Techo del experto, con el mundo `f6d6004e6f6f71ee`: 200 de 200 en la v10 (portátil, `evaluaciones/expert_v10_laptop/`) y 200 de 200 en la v10_b (escritorio, `evaluaciones/expert_v10_b_desktop/`). Lo más cerca del brazo consigo
     mismo: 17,5 y 19,4 mm. El resumen de los 200 `scene_sha` de la v10_b salió en el escritorio como se había calculado en la portátil, `1b8a2213bb31bc3b` (el de la v10, `2a832fe4e11ffe24`).
+- **2027-01-01, 17:00, antes de grabar y de evaluar ningún modelo: las definitivas pasan a ser `evaluation_v11` y `evaluation_v11_b`**, por pedido del usuario: habrá un solo modelo con selector, y el artículo lleva dos evaluaciones, con las
+  cinco herramientas en la mesa (`all_tools.json`) y con solo la pedida (`one_tool.json`), de 200 intentos cada una y con las mismas escenas. Cambia la receta, igual que en las demostraciones: la mesa real va limpia, sin papeles ni
+  trapos. Celdas, criterio de éxito y reglas de exclusión, los mismos; se suman las preguntas S5 a S7 y las medidas `went_to`, `right_tool` y `others_moved_mm`. Ningún modelo nuevo se había evaluado con la v10 (solo el T7, como
+  prueba de realismo, en otras posiciones).
+  - Semillas de ambiente: 730000 a 730099 y 740000 a 740099, sin usar antes.
+  - **Techo del experto en la v11: 200 de 200 con las cinco** (portátil, `evaluaciones/expert_v11_all_tools_laptop/`), siempre a la pedida y sin mover las otras, **y 200 de 200 con una sola** (escritorio). Mundo
+    `ba55d4d12d53119e`, huella completa `6932f1be2e719dc4`: admite varias herramientas en la mesa, y las escenas de una sola salen idénticas a las de antes.

@@ -1,7 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 13:15 (**el T7 se acerca a la tijera roja en el mundo actual, 26 de 28: la simulación se parece a la realidad**; el brazo mantiene 15 mm consigo mismo; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
-> **el usuario repitió el 2027-01-01 que aún no se graben demostraciones ni se hagan pruebas en el robot real**; opción B de DPPO en pausa).
+> **Última actualización:** 2027-01-01, 16:30 (**cinco catálogos de 400 demostraciones, uno por herramienta, con las cinco en la mesa en el 35 %: listos para grabar en los dos equipos**; mundo `ba55d4d1`; las dos evaluaciones del
+> artículo, `evaluation_v11`; **falta la orden del usuario: repitió hoy que aún no se graben demostraciones ni se entrene**; nada de pruebas en el robot real; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
@@ -15,9 +15,12 @@
   control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,45 en el escritorio. `check_ros_flow.py` 10/10 con las cinco.
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar. **A 0,10 m/s y 0,67 rad/s como máximo, sin retardos de la Jetson** (usuario, 2027-01-01);
     los retardos, solo en la última evaluación antes del robot (plan restante, C2).
-  - **Receta del lote (usuario, 2026-12-31): LISTA.** Cuántas demostraciones tocan de cada cosa (herramienta, mesa elevada, escena, ArUco tapado a medias o del todo con papel, trapo u hojas, iluminación,
-    hojas, viento…) se elige en porcentajes exactos en `tools/sim/celda_xarm5/demo_recipe.yaml`; qué significa cada opción, en `environment_params.yaml`. Verla sin grabar:
-    `python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`. Los casos, en un PDF con imágenes, y los videos pegados a la muñeca: `misc/simulation_showcase_2027-01-01/` (privado, enviado al usuario el 2027-01-01). **Del usuario:** mirarlos y cambiar los porcentajes que quiera.
+  - **Los catálogos (usuario, 2027-01-01): LISTOS, sin grabar.** Cinco, uno por herramienta, de 400 (2000 en total), con los mismos porcentajes exactos (`demo_recipe.yaml`): mitad como su mesa real, limpia, y mitad al aire libre;
+    en el 35 % de cada mitad, las cinco en la mesa y el robot va a la del catálogo. Esas son 350 escenas grabadas dos veces, para las dos herramientas al alcance: solo cambia cuál se pide. El plan, fijo para los dos equipos:
+    `experiments/celda_xarm5/catalogs_v1/plan.json`. Cuántas de cada cosa: `demo_recipe.py --per-tool 400`. **Grabar, cuando lo diga:** `COMPUTER=laptop|desktop record_catalogs.sh experiments/celda_xarm5/catalogs_v1`, después de
+    mostrarle una demostración de cada herramienta. Resultados de los ensayos: `experiments/celda_xarm5/2027-01-01_catalogs/`. PDF con imágenes: `misc/demonstration_catalogs_v1/` (privado).
+  - **Un solo modelo con selector (usuario, 2027-01-01), sin implementar:** cinco números en su propia entrada, primero dentro de la visión y en las acciones, con un interruptor para dejarlo solo en las acciones. Conocimiento 27, §5c.
+  - **Las dos evaluaciones del artículo (usuario):** las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas: `experiments/celda_xarm5/evaluation_v11/` (`_b`, reservada para la época elegida).
   - **Nombres en inglés** en todo lo nuevo (usuario, 2026-12-31): `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`; escenas `real_table` (mitad, fiel a las fotos) y `outdoor`.
   - **Las 5 herramientas: LISTAS** (escaneadas el 2026-12-30; rehechas pieza por pieza el 2026-12-31: `experiments/escaneo_3d/2026-12-31_parts_and_materials/`). Modelos en `datasets/scans/`:
     `tijera_poda/refinado_v10`, `tijera_fruta/refinado_v8` (con bisagra; la correa se apoya en la mesa), `recolector/refinado_v5`, `rociador/refinado_v5`, `hoz/refinado_v3`. Se rehacen con
@@ -31,8 +34,9 @@
   - **El brazo contra sí mismo (usuario, 2027-01-01): 15 mm como mínimo** entre eslabones, acople, cámara y garra. Lo cumple la cinemática inversa (`visuomotor_bringup/self_collision.py`), la misma en el experto y en los dos
     puentes; la caja de control recibe un rango por articulación al armar. El acople no se rehace; con otro, `build_collision_model.sh`. Guía: `tools/xarm5/collision/README.md`. **Falta en el robot:** `self_collision_benchmark.py` en la
     Jetson, copiar el `.npz` y ver que la caja se detiene sola. HOME2, prohibida con la muñeca nueva.
-  - **Mundo final `f6d6004e6f6f71ee` (huella completa `1ff15add36925522`): experto 400 de 400** (v10 en la portátil, v10_b en el escritorio), ROS 100 de 100 (10 casos, 10/10 en cada uno), ensayo del grabador 60 de 60 (sin guardar nada). **Posiciones definitivas:
-    v10 y v10_b** (305 de 400 iguales a las anteriores; no hay herramientas con las hojas hacia el robot); ninguna anterior vale. Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`). Cada intento guarda `scene_sha`: dos equipos vieron la misma escena si coincide.
+  - **Mundo `ba55d4d12d53119e` (huella completa `6932f1be2e719dc4`), el mismo en los dos equipos.** Solo cambió el programa del ambiente, que admite varias herramientas en la mesa: las escenas de una salen idénticas a las de
+    antes (`f6d6004e`, respaldado en el WD). **Experto: 200 de 200 con las cinco en la mesa** (portátil; siempre a la pedida, las otras ni se mueven) **y 200 de 200 con una sola** (escritorio); con ROS, 10 casos de 10; ensayo del grabador, 250 de 250 sin guardar nada.
+    Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`).
   - **El T7 en el mundo actual (`experiments/celda_xarm5/2027-01-01_real_model_T7/`):** 26 de 28 sobre la tijera roja; con la cámara como en diciembre, 10 de 10. **En el robot real, el puente a 0,10 m/s y 0,67 rad/s, no a 0,05.**
   - **Pendiente del usuario, con el robot:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación; lo pide la tijera naranja, con ±1,5 mm de tolerancia) y probar si la garra real
     cierra cada tijera (fuerza del resorte estimada).
@@ -45,18 +49,14 @@
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
   Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). RTF por instancia sin política ~0,26 con N = 2–3; N = 3 usa 14,9 GB.
-  **Se reinició solo el 2026-12-17 20:48 bajo carga** (journal volátil: sin causa confirmada; CPU inestable, ver abajo).
-  Topes a mano (`tools/sim/host_power_caps.sh`; se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
-  **Perfil de energía `power-saver` desde el 2026-12-17 20:32, deliberado** (inestabilidad; no cambiarlo): los núcleos van a
-  ~1 GHz bajo carga y la celda del xArm5 corre a RTF 0,46–0,57 (1,3 en la portátil). Puerto 502 para la caja virtual en
-  rootless: `/etc/sysctl.d/99-puerto-502.conf` (`ip_unprivileged_port_start=502`, puesto por el usuario el 2026-12-29).
-  Git por `git bundle` + croc; latencia de la base con la GPU libre: p50 28,3 ms (`9080c04`).
+  Se reinició solo el 2026-12-17 bajo carga. Topes a mano (`tools/sim/host_power_caps.sh`; se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
+  **Perfil de energía `power-saver`, deliberado** (inestabilidad; no cambiarlo): la celda corre a RTF 0,46–0,57 (1,3 en la portátil). Puerto 502 en rootless: `/etc/sysctl.d/99-puerto-502.conf`.
+  Git por `git bundle` + croc. Libres el 2027-01-01: 1,4 TB NVMe en `/mnt/datadrive`, 62 GB de RAM (en la portátil, 179 GB de disco).
 - **Familia T (offline, cerrada el 2026-12-14):** T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30, T7 e30 (la mejor en
   la ruta de la Jetson: fallas 8/7/9 de 48). `experiments/replay_v8v9fd_T*/README.md`; carpetas en `/mnt/wdc/backup_bc/train_dec_v1/`.
 - **El escritorio i9-13900K es inestable** (16 de 21 replays en paralelo murieron con SIGSEGV/SIGILL). Un trabajo a la
   vez, 1 hilo de BLAS y `taskset -c 16-31` hasta revisar el CPU (BIOS/Intel Default o RMA).
-- **Archivo al WD (2026-12-06):** `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/` (`experiments/dataset_archive/2026-12-06/README.md`). `v7_done_fixed` está solo en `respaldo/`.
-- **Jetson y robot:** apagados desde el 2026-12-07 (código `951c115`, brazo fuera de HOME3).
+- **Jetson y robot:** apagados desde el 2026-12-07 (código `951c115`, brazo fuera de HOME3). Archivo al WD del 2026-12-06: `experiments/dataset_archive/2026-12-06/README.md` (`v7_done_fixed`, solo en `respaldo/`).
 
 ## 2. Datasets (niveles de AGENTS §2.3)
 
