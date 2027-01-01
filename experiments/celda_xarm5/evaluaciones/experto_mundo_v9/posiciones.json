@@ -1,0 +1,9998 @@
+{
+ "format": "cell_evaluation_positions",
+ "version": 2,
+ "pose_seed": 20261230,
+ "per_cell": 10,
+ "zone": {
+  "x_m": [
+   0.46,
+   0.66
+  ],
+  "y_m": [
+   -0.24,
+   0.24
+  ],
+  "giro_deg": 180
+ },
+ "recipe": {
+  "seed": 700000,
+  "tool": {
+   "pruning_shears": 20.0,
+   "fruit_shears": 20.0,
+   "fruit_picker": 20.0,
+   "sprayer": 20.0,
+   "sickle": 20.0
+  },
+  "table": {
+   "low": 50.0,
+   "raised": 50.0
+  },
+  "scene": {
+   "real_table": 50.0,
+   "outdoor": 50.0
+  },
+  "aruco": {
+   "uncovered": 60.0,
+   "partial": 30.0,
+   "covered": 10.0
+  },
+  "leaves_on_tool": {
+   "none": 40.0,
+   "one": 30.0,
+   "several": 30.0
+  },
+  "wind": {
+   "none": 30.0,
+   "light": 40.0,
+   "strong": 30.0
+  },
+  "dust": {
+   "absent": 50.0,
+   "present": 50.0
+  },
+  "branch": {
+   "absent": 70.0,
+   "present": 30.0
+  },
+  "passerby": {
+   "absent": 75.0,
+   "present": 25.0
+  },
+  "aruco_cover": {
+   "real_table": {
+    "paper": 40.0,
+    "cloth": 60.0
+   },
+   "outdoor": {
+    "paper": 30.0,
+    "cloth": 45.0,
+    "leaves": 25.0
+   }
+  },
+  "lighting": {
+   "real_table": {
+    "normal": 100.0,
+    "dim": 0.0,
+    "bright": 0.0
+   },
+   "outdoor": {
+    "full_sun": 30.0,
+    "sun_and_clouds": 15.0,
+    "leaf_shadow": 25.0,
+    "low_sun": 15.0,
+    "overcast": 15.0
+   }
+  },
+  "rest_pose": "equal",
+  "passerby_lighting": [
+   "full_sun",
+   "sun_and_clouds",
+   "leaf_shadow"
+  ]
+ },
+ "recipe_sha256": "daf1608831f689f2807874e09c023e05774f87c0975fdeb9808664067dc696c7",
+ "created_utc": "2027-01-01T00:23:25Z",
+ "note": "Environment seeds from recipe.seed on; the demonstrations use 10000 to 14999 and run_experts.py 5000 + i.",
+ "trials": [
+  {
+   "id": 0,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "paper",
+      "cloth"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6399,
+     0.1881
+    ],
+    "yaw": -85.16,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 0,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 0,
+    "seed": 702000
+   },
+   "redraws": 0
+  },
+  {
+   "id": 1,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703000,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "leaves"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5864,
+     0.0915
+    ],
+    "yaw": -40.49,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 1,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 0,
+    "seed": 703000
+   },
+   "redraws": 4
+  },
+  {
+   "id": 2,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5065,
+     -0.0315
+    ],
+    "yaw": 87.32,
+    "raise_m": 0.104,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 2,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 3,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 0,
+    "seed": 700000
+   },
+   "redraws": 0
+  },
+  {
+   "id": 3,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701000,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5902,
+     -0.1273
+    ],
+    "yaw": 37.18,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 3,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 0,
+    "seed": 701000
+   },
+   "redraws": 1
+  },
+  {
+   "id": 4,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704000,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6452,
+     -0.0504
+    ],
+    "yaw": 177.97,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 4,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "covered",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 0,
+    "seed": 704000
+   },
+   "redraws": 0
+  },
+  {
+   "id": 5,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703001,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6122,
+     0.2172
+    ],
+    "yaw": 15.51,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 5,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 1,
+    "seed": 703001
+   },
+   "redraws": 2
+  },
+  {
+   "id": 6,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704001,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6529,
+     -0.2302
+    ],
+    "yaw": 161.15,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 6,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "several",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 1,
+    "seed": 704001
+   },
+   "redraws": 0
+  },
+  {
+   "id": 7,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702001,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6297,
+     0.1934
+    ],
+    "yaw": -60.36,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 7,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 1,
+    "seed": 702001
+   },
+   "redraws": 0
+  },
+  {
+   "id": 8,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700001,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5102,
+     -0.0559
+    ],
+    "yaw": -164.43,
+    "raise_m": 0.0,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 8,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 2,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 1,
+    "seed": 700001
+   },
+   "redraws": 0
+  },
+  {
+   "id": 9,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701001,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5808,
+     0.1822
+    ],
+    "yaw": -9.83,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 9,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 1,
+    "seed": 701001
+   },
+   "redraws": 0
+  },
+  {
+   "id": 10,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703002,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5341,
+     -0.069
+    ],
+    "yaw": -78.96,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 10,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 2,
+    "seed": 703002
+   },
+   "redraws": 0
+  },
+  {
+   "id": 11,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701002,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5212,
+     -0.1653
+    ],
+    "yaw": 123.56,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 11,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 2,
+    "seed": 701002
+   },
+   "redraws": 1
+  },
+  {
+   "id": 12,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704002,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6569,
+     0.0437
+    ],
+    "yaw": 179.43,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 12,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 2,
+    "seed": 704002
+   },
+   "redraws": 0
+  },
+  {
+   "id": 13,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702002,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5814,
+     -0.0632
+    ],
+    "yaw": 31.89,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 13,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 2,
+    "seed": 702002
+   },
+   "redraws": 2
+  },
+  {
+   "id": 14,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700002,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6145,
+     -0.031
+    ],
+    "yaw": -79.57,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 14,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 2,
+    "seed": 700002
+   },
+   "redraws": 0
+  },
+  {
+   "id": 15,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703003,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5895,
+     0.0152
+    ],
+    "yaw": 162.83,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 15,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 3,
+    "seed": 703003
+   },
+   "redraws": 0
+  },
+  {
+   "id": 16,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704003,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6281,
+     0.059
+    ],
+    "yaw": -171.89,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 16,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 3,
+    "seed": 704003
+   },
+   "redraws": 0
+  },
+  {
+   "id": 17,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702003,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5857,
+     0.1779
+    ],
+    "yaw": -98.33,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 17,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 3,
+    "seed": 702003
+   },
+   "redraws": 0
+  },
+  {
+   "id": 18,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700003,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6103,
+     0.1547
+    ],
+    "yaw": -96.45,
+    "raise_m": 0.104,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 18,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 2,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 3,
+    "seed": 700003
+   },
+   "redraws": 0
+  },
+  {
+   "id": 19,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701003,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "leaves",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5699,
+     0.0774
+    ],
+    "yaw": -59.5,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 19,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 3,
+    "seed": 701003
+   },
+   "redraws": 0
+  },
+  {
+   "id": 20,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700004,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.4971,
+     0.0315
+    ],
+    "yaw": -84.15,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 20,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 4,
+    "seed": 700004
+   },
+   "redraws": 9
+  },
+  {
+   "id": 21,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703004,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5425,
+     0.1111
+    ],
+    "yaw": 57.66,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 21,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 4,
+    "seed": 703004
+   },
+   "redraws": 2
+  },
+  {
+   "id": 22,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702004,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6593,
+     0.0095
+    ],
+    "yaw": -30.58,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 22,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 4,
+    "seed": 702004
+   },
+   "redraws": 1
+  },
+  {
+   "id": 23,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701004,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5242,
+     -0.1129
+    ],
+    "yaw": 110.65,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 23,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "overcast",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 4,
+    "seed": 701004
+   },
+   "redraws": 1
+  },
+  {
+   "id": 24,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704004,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "paper",
+      "paper"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5564,
+     0.0402
+    ],
+    "yaw": -174.87,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 24,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 4,
+    "seed": 704004
+   },
+   "redraws": 0
+  },
+  {
+   "id": 25,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702005,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "leaves"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "present"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5317,
+     -0.2108
+    ],
+    "yaw": 41.28,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 25,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "present",
+    "turn": 5,
+    "seed": 702005
+   },
+   "redraws": 0
+  },
+  {
+   "id": 26,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701005,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5258,
+     -0.1627
+    ],
+    "yaw": -100.97,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 26,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 5,
+    "seed": 701005
+   },
+   "redraws": 0
+  },
+  {
+   "id": 27,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700005,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "covered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.515,
+     -0.0379
+    ],
+    "yaw": 87.76,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 27,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "covered",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 5,
+    "seed": 700005
+   },
+   "redraws": 7
+  },
+  {
+   "id": 28,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704005,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.586,
+     -0.0932
+    ],
+    "yaw": 169.07,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 28,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 5,
+    "seed": 704005
+   },
+   "redraws": 0
+  },
+  {
+   "id": 29,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703005,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5321,
+     0.0343
+    ],
+    "yaw": -80.13,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 29,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 5,
+    "seed": 703005
+   },
+   "redraws": 2
+  },
+  {
+   "id": 30,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701006,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6063,
+     -0.1959
+    ],
+    "yaw": -9.94,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 30,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 6,
+    "seed": 701006
+   },
+   "redraws": 0
+  },
+  {
+   "id": 31,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704006,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "leaves",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.544,
+     -0.108
+    ],
+    "yaw": 165.5,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 31,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 6,
+    "seed": 704006
+   },
+   "redraws": 0
+  },
+  {
+   "id": 32,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703006,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6062,
+     -0.2144
+    ],
+    "yaw": -90.33,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 32,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 6,
+    "seed": 703006
+   },
+   "redraws": 8
+  },
+  {
+   "id": 33,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700006,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5745,
+     -0.1662
+    ],
+    "yaw": 77.89,
+    "raise_m": 0.0,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 33,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 3,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 6,
+    "seed": 700006
+   },
+   "redraws": 3
+  },
+  {
+   "id": 34,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702006,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5227,
+     -0.229
+    ],
+    "yaw": -88.43,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 34,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 6,
+    "seed": 702006
+   },
+   "redraws": 4
+  },
+  {
+   "id": 35,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701007,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "partial"
+     ],
+     "aruco_cover": [
+      "paper",
+      "cloth"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5275,
+     -0.1357
+    ],
+    "yaw": -71.28,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 35,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "paper",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 7,
+    "seed": 701007
+   },
+   "redraws": 0
+  },
+  {
+   "id": 36,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702007,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5628,
+     -0.2283
+    ],
+    "yaw": -64.32,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 36,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 7,
+    "seed": 702007
+   },
+   "redraws": 0
+  },
+  {
+   "id": 37,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703007,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6186,
+     -0.0598
+    ],
+    "yaw": 87.95,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 37,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 7,
+    "seed": 703007
+   },
+   "redraws": 1
+  },
+  {
+   "id": 38,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704007,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "present"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6093,
+     -0.1718
+    ],
+    "yaw": 164.55,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 38,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "one",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "present",
+    "turn": 7,
+    "seed": 704007
+   },
+   "redraws": 0
+  },
+  {
+   "id": 39,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700007,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "paper",
+      "leaves"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5062,
+     0.0026
+    ],
+    "yaw": 65.88,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 39,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 7,
+    "seed": 700007
+   },
+   "redraws": 4
+  },
+  {
+   "id": 40,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700008,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6577,
+     -0.0554
+    ],
+    "yaw": -71.31,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 40,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 8,
+    "seed": 700008
+   },
+   "redraws": 2
+  },
+  {
+   "id": 41,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702008,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5591,
+     0.1269
+    ],
+    "yaw": -100.16,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 41,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "overcast",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 8,
+    "seed": 702008
+   },
+   "redraws": 0
+  },
+  {
+   "id": 42,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701008,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5943,
+     -0.064
+    ],
+    "yaw": -41.2,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 42,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 8,
+    "seed": 701008
+   },
+   "redraws": 0
+  },
+  {
+   "id": 43,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703008,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "leaves"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.575,
+     -0.0989
+    ],
+    "yaw": -84.17,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 43,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 8,
+    "seed": 703008
+   },
+   "redraws": 0
+  },
+  {
+   "id": 44,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704008,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.648,
+     -0.1436
+    ],
+    "yaw": 162.82,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 44,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 8,
+    "seed": 704008
+   },
+   "redraws": 0
+  },
+  {
+   "id": 45,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701009,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5601,
+     -0.0621
+    ],
+    "yaw": -175.78,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 45,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 9,
+    "seed": 701009
+   },
+   "redraws": 0
+  },
+  {
+   "id": 46,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702009,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6255,
+     -0.1488
+    ],
+    "yaw": 155.65,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 46,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 9,
+    "seed": 702009
+   },
+   "redraws": 0
+  },
+  {
+   "id": 47,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700009,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "cloth"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5054,
+     0.1164
+    ],
+    "yaw": -73.39,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 47,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 9,
+    "seed": 700009
+   },
+   "redraws": 2
+  },
+  {
+   "id": 48,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704009,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "covered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "cloth"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6002,
+     0.0166
+    ],
+    "yaw": 177.44,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 48,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 9,
+    "seed": 704009
+   },
+   "redraws": 0
+  },
+  {
+   "id": 49,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703009,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5774,
+     -0.0503
+    ],
+    "yaw": 2.23,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 49,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 9,
+    "seed": 703009
+   },
+   "redraws": 0
+  },
+  {
+   "id": 50,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703010,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6019,
+     0.019
+    ],
+    "yaw": -88.38,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 50,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 10,
+    "seed": 703010
+   },
+   "redraws": 1
+  },
+  {
+   "id": 51,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704010,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.614,
+     0.1118
+    ],
+    "yaw": -172.89,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 51,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 10,
+    "seed": 704010
+   },
+   "redraws": 0
+  },
+  {
+   "id": 52,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700010,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5995,
+     -0.1574
+    ],
+    "yaw": 96.24,
+    "raise_m": 0.0,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 52,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 2,
+    "lighting": "low_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 10,
+    "seed": 700010
+   },
+   "redraws": 1
+  },
+  {
+   "id": 53,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702010,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5635,
+     -0.1323
+    ],
+    "yaw": -83.0,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 53,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 10,
+    "seed": 702010
+   },
+   "redraws": 2
+  },
+  {
+   "id": 54,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701010,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6522,
+     0.0207
+    ],
+    "yaw": 145.57,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 54,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 10,
+    "seed": 701010
+   },
+   "redraws": 2
+  },
+  {
+   "id": 55,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703011,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6383,
+     -0.0323
+    ],
+    "yaw": 59.25,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 55,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "low_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "present",
+    "passerby": null,
+    "turn": 11,
+    "seed": 703011
+   },
+   "redraws": 1
+  },
+  {
+   "id": 56,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704011,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5744,
+     -0.1224
+    ],
+    "yaw": 167.08,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 56,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 11,
+    "seed": 704011
+   },
+   "redraws": 0
+  },
+  {
+   "id": 57,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702011,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "covered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5725,
+     -0.1828
+    ],
+    "yaw": -0.49,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 57,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "covered",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 11,
+    "seed": 702011
+   },
+   "redraws": 0
+  },
+  {
+   "id": 58,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701011,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5707,
+     -0.0577
+    ],
+    "yaw": -172.06,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 58,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 11,
+    "seed": 701011
+   },
+   "redraws": 3
+  },
+  {
+   "id": 59,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700011,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.483,
+     0.1482
+    ],
+    "yaw": 100.7,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 59,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 11,
+    "seed": 700011
+   },
+   "redraws": 3
+  },
+  {
+   "id": 60,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704012,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5769,
+     -0.0297
+    ],
+    "yaw": 178.23,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 60,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 12,
+    "seed": 704012
+   },
+   "redraws": 0
+  },
+  {
+   "id": 61,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701012,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5272,
+     0.0336
+    ],
+    "yaw": 100.1,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 61,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "overcast",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 12,
+    "seed": 701012
+   },
+   "redraws": 1
+  },
+  {
+   "id": 62,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700012,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5145,
+     -0.1696
+    ],
+    "yaw": -104.85,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 62,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 12,
+    "seed": 700012
+   },
+   "redraws": 9
+  },
+  {
+   "id": 63,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702012,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.533,
+     0.1952
+    ],
+    "yaw": 75.43,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 63,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 12,
+    "seed": 702012
+   },
+   "redraws": 1
+  },
+  {
+   "id": 64,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703012,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5218,
+     -0.0497
+    ],
+    "yaw": -123.29,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 64,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 12,
+    "seed": 703012
+   },
+   "redraws": 8
+  },
+  {
+   "id": 65,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703013,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "leaves"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5914,
+     -0.0703
+    ],
+    "yaw": -66.24,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 65,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 13,
+    "seed": 703013
+   },
+   "redraws": 3
+  },
+  {
+   "id": 66,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704013,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "leaves"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5789,
+     -0.0776
+    ],
+    "yaw": 169.72,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 66,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 13,
+    "seed": 704013
+   },
+   "redraws": 0
+  },
+  {
+   "id": 67,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700013,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6207,
+     0.2126
+    ],
+    "yaw": -55.16,
+    "raise_m": 0.104,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 67,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 2,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 13,
+    "seed": 700013
+   },
+   "redraws": 1
+  },
+  {
+   "id": 68,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701013,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5491,
+     -0.1152
+    ],
+    "yaw": 80.63,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 68,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 13,
+    "seed": 701013
+   },
+   "redraws": 0
+  },
+  {
+   "id": 69,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702013,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6524,
+     -0.2248
+    ],
+    "yaw": -5.33,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 69,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 13,
+    "seed": 702013
+   },
+   "redraws": 0
+  },
+  {
+   "id": 70,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701014,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "leaves",
+      "leaves"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5103,
+     0.1921
+    ],
+    "yaw": 101.0,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 70,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 14,
+    "seed": 701014
+   },
+   "redraws": 0
+  },
+  {
+   "id": 71,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702014,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5751,
+     0.0678
+    ],
+    "yaw": -178.9,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 71,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 14,
+    "seed": 702014
+   },
+   "redraws": 0
+  },
+  {
+   "id": 72,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704014,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "leaves",
+      "cloth"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6234,
+     0.0077
+    ],
+    "yaw": -178.72,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 72,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 14,
+    "seed": 704014
+   },
+   "redraws": 0
+  },
+  {
+   "id": 73,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700014,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5101,
+     -0.2085
+    ],
+    "yaw": 36.05,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 73,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 14,
+    "seed": 700014
+   },
+   "redraws": 7
+  },
+  {
+   "id": 74,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703014,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6291,
+     -0.0796
+    ],
+    "yaw": -77.31,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 74,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 14,
+    "seed": 703014
+   },
+   "redraws": 1
+  },
+  {
+   "id": 75,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702015,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5682,
+     0.1371
+    ],
+    "yaw": -58.73,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 75,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 15,
+    "seed": 702015
+   },
+   "redraws": 0
+  },
+  {
+   "id": 76,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704015,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6302,
+     -0.2132
+    ],
+    "yaw": 158.3,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 76,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 15,
+    "seed": 704015
+   },
+   "redraws": 0
+  },
+  {
+   "id": 77,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700015,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5165,
+     -0.0493
+    ],
+    "yaw": -68.28,
+    "raise_m": 0.0,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 77,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 2,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 15,
+    "seed": 700015
+   },
+   "redraws": 0
+  },
+  {
+   "id": 78,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703015,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6131,
+     0.0429
+    ],
+    "yaw": 143.82,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 78,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 15,
+    "seed": 703015
+   },
+   "redraws": 0
+  },
+  {
+   "id": 79,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701015,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6348,
+     -0.0564
+    ],
+    "yaw": 132.43,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 79,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 15,
+    "seed": 701015
+   },
+   "redraws": 0
+  },
+  {
+   "id": 80,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701016,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5861,
+     -0.0815
+    ],
+    "yaw": 14.52,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 80,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 16,
+    "seed": 701016
+   },
+   "redraws": 0
+  },
+  {
+   "id": 81,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703016,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.4836,
+     0.0029
+    ],
+    "yaw": 81.37,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 81,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 16,
+    "seed": 703016
+   },
+   "redraws": 2
+  },
+  {
+   "id": 82,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700016,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "covered",
+      "covered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5167,
+     0.1832
+    ],
+    "yaw": 74.1,
+    "raise_m": 0.104,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 82,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 2,
+    "lighting": "leaf_shadow",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "covered",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 16,
+    "seed": 700016
+   },
+   "redraws": 6
+  },
+  {
+   "id": 83,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702016,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "paper",
+      "cloth"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5464,
+     -0.0756
+    ],
+    "yaw": -23.0,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 83,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 16,
+    "seed": 702016
+   },
+   "redraws": 0
+  },
+  {
+   "id": 84,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704016,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6238,
+     0.1167
+    ],
+    "yaw": -167.04,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 84,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 16,
+    "seed": 704016
+   },
+   "redraws": 0
+  },
+  {
+   "id": 85,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702017,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "present"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6251,
+     -0.1969
+    ],
+    "yaw": -105.79,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 85,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "present",
+    "turn": 17,
+    "seed": 702017
+   },
+   "redraws": 0
+  },
+  {
+   "id": 86,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701017,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6042,
+     0.0154
+    ],
+    "yaw": -67.15,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 86,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 17,
+    "seed": 701017
+   },
+   "redraws": 1
+  },
+  {
+   "id": 87,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703017,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5125,
+     0.0027
+    ],
+    "yaw": -116.04,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 87,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 17,
+    "seed": 703017
+   },
+   "redraws": 0
+  },
+  {
+   "id": 88,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700017,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.4879,
+     -0.0716
+    ],
+    "yaw": -73.39,
+    "raise_m": 0.104,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 88,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 3,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 17,
+    "seed": 700017
+   },
+   "redraws": 0
+  },
+  {
+   "id": 89,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704017,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.588,
+     -0.0121
+    ],
+    "yaw": -178.65,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 89,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 17,
+    "seed": 704017
+   },
+   "redraws": 0
+  },
+  {
+   "id": 90,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702018,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "leaves",
+      "paper"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5322,
+     0.1578
+    ],
+    "yaw": 20.37,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 90,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "low_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 18,
+    "seed": 702018
+   },
+   "redraws": 0
+  },
+  {
+   "id": 91,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700018,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.623,
+     0.1624
+    ],
+    "yaw": -46.24,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 91,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "low_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 18,
+    "seed": 700018
+   },
+   "redraws": 34
+  },
+  {
+   "id": 92,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704018,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5805,
+     0.1838
+    ],
+    "yaw": -162.65,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 92,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "low_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 18,
+    "seed": 704018
+   },
+   "redraws": 1
+  },
+  {
+   "id": 93,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701018,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6296,
+     0.0057
+    ],
+    "yaw": -12.07,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 93,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 18,
+    "seed": 701018
+   },
+   "redraws": 0
+  },
+  {
+   "id": 94,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703018,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5916,
+     0.0681
+    ],
+    "yaw": -70.66,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 94,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 18,
+    "seed": 703018
+   },
+   "redraws": 5
+  },
+  {
+   "id": 95,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703019,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "leaves",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5964,
+     0.0637
+    ],
+    "yaw": 114.65,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 95,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "covered",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 19,
+    "seed": 703019
+   },
+   "redraws": 1
+  },
+  {
+   "id": 96,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701019,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5752,
+     -0.1273
+    ],
+    "yaw": -124.27,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 96,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 19,
+    "seed": 701019
+   },
+   "redraws": 2
+  },
+  {
+   "id": 97,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702019,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6594,
+     0.0578
+    ],
+    "yaw": 35.97,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 97,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 19,
+    "seed": 702019
+   },
+   "redraws": 0
+  },
+  {
+   "id": 98,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704019,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5678,
+     -0.0817
+    ],
+    "yaw": 167.82,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 98,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 19,
+    "seed": 704019
+   },
+   "redraws": 0
+  },
+  {
+   "id": 99,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700019,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.542,
+     -0.0394
+    ],
+    "yaw": -80.38,
+    "raise_m": 0.0,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 99,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 3,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 19,
+    "seed": 700019
+   },
+   "redraws": 5
+  },
+  {
+   "id": 100,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700020,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "present"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6104,
+     0.0364
+    ],
+    "yaw": -59.79,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 100,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "present",
+    "turn": 20,
+    "seed": 700020
+   },
+   "redraws": 8
+  },
+  {
+   "id": 101,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702020,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6122,
+     0.1434
+    ],
+    "yaw": 24.1,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 101,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 20,
+    "seed": 702020
+   },
+   "redraws": 1
+  },
+  {
+   "id": 102,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703020,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6347,
+     -0.0215
+    ],
+    "yaw": -85.49,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 102,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 20,
+    "seed": 703020
+   },
+   "redraws": 0
+  },
+  {
+   "id": 103,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701020,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5154,
+     0.1377
+    ],
+    "yaw": -158.16,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 103,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 20,
+    "seed": 701020
+   },
+   "redraws": 1
+  },
+  {
+   "id": 104,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704020,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6148,
+     -0.1112
+    ],
+    "yaw": 173.82,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 104,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 20,
+    "seed": 704020
+   },
+   "redraws": 1
+  },
+  {
+   "id": 105,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701021,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5764,
+     0.2331
+    ],
+    "yaw": 28.8,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 105,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 21,
+    "seed": 701021
+   },
+   "redraws": 0
+  },
+  {
+   "id": 106,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700021,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5511,
+     -0.1358
+    ],
+    "yaw": 41.14,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 106,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 21,
+    "seed": 700021
+   },
+   "redraws": 0
+  },
+  {
+   "id": 107,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702021,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5563,
+     0.2252
+    ],
+    "yaw": 75.93,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 107,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "covered",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 21,
+    "seed": 702021
+   },
+   "redraws": 2
+  },
+  {
+   "id": 108,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703021,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "partial",
+      "covered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5308,
+     -0.2218
+    ],
+    "yaw": -57.21,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 108,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "covered",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "one",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 21,
+    "seed": 703021
+   },
+   "redraws": 2
+  },
+  {
+   "id": 109,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704021,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5651,
+     0.151
+    ],
+    "yaw": -169.56,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 109,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 21,
+    "seed": 704021
+   },
+   "redraws": 1
+  },
+  {
+   "id": 110,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701022,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "covered",
+      "covered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "cloth"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5271,
+     0.0656
+    ],
+    "yaw": 46.31,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 110,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "one",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 22,
+    "seed": 701022
+   },
+   "redraws": 1
+  },
+  {
+   "id": 111,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704022,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5627,
+     0.2391
+    ],
+    "yaw": -159.3,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 111,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 22,
+    "seed": 704022
+   },
+   "redraws": 0
+  },
+  {
+   "id": 112,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703022,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "leaves"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6067,
+     -0.1933
+    ],
+    "yaw": -94.56,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 112,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "overcast",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 22,
+    "seed": 703022
+   },
+   "redraws": 0
+  },
+  {
+   "id": 113,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700022,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5078,
+     0.0321
+    ],
+    "yaw": 60.18,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 113,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 22,
+    "seed": 700022
+   },
+   "redraws": 8
+  },
+  {
+   "id": 114,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702022,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.4932,
+     -0.2036
+    ],
+    "yaw": 55.47,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 114,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 22,
+    "seed": 702022
+   },
+   "redraws": 0
+  },
+  {
+   "id": 115,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703023,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "leaves",
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.565,
+     -0.0213
+    ],
+    "yaw": 54.35,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 115,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 23,
+    "seed": 703023
+   },
+   "redraws": 0
+  },
+  {
+   "id": 116,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701023,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6066,
+     -0.0069
+    ],
+    "yaw": -171.12,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 116,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 23,
+    "seed": 701023
+   },
+   "redraws": 0
+  },
+  {
+   "id": 117,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702023,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5417,
+     0.2146
+    ],
+    "yaw": 165.59,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 117,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 23,
+    "seed": 702023
+   },
+   "redraws": 0
+  },
+  {
+   "id": 118,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700023,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5655,
+     -0.0689
+    ],
+    "yaw": 84.94,
+    "raise_m": 0.104,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 118,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 3,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 23,
+    "seed": 700023
+   },
+   "redraws": 5
+  },
+  {
+   "id": 119,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704023,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5287,
+     0.1905
+    ],
+    "yaw": -155.96,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 119,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 23,
+    "seed": 704023
+   },
+   "redraws": 0
+  },
+  {
+   "id": 120,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701024,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6039,
+     -0.0461
+    ],
+    "yaw": 179.22,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 120,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 24,
+    "seed": 701024
+   },
+   "redraws": 0
+  },
+  {
+   "id": 121,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703024,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6563,
+     -0.1567
+    ],
+    "yaw": 28.99,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 121,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 24,
+    "seed": 703024
+   },
+   "redraws": 0
+  },
+  {
+   "id": 122,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704024,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5842,
+     -0.0053
+    ],
+    "yaw": 179.06,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 122,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 24,
+    "seed": 704024
+   },
+   "redraws": 0
+  },
+  {
+   "id": 123,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702024,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5202,
+     -0.2254
+    ],
+    "yaw": 34.54,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 123,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 24,
+    "seed": 702024
+   },
+   "redraws": 0
+  },
+  {
+   "id": 124,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700024,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "paper",
+      "cloth"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5429,
+     -0.108
+    ],
+    "yaw": 90.84,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 124,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 24,
+    "seed": 700024
+   },
+   "redraws": 1
+  },
+  {
+   "id": 125,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704025,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "leaves"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.533,
+     -0.0469
+    ],
+    "yaw": 171.11,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 125,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 25,
+    "seed": 704025
+   },
+   "redraws": 0
+  },
+  {
+   "id": 126,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701025,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.534,
+     0.0697
+    ],
+    "yaw": 168.15,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 126,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 25,
+    "seed": 701025
+   },
+   "redraws": 0
+  },
+  {
+   "id": 127,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700025,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6074,
+     0.2207
+    ],
+    "yaw": 119.93,
+    "raise_m": 0.104,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 127,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 2,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 25,
+    "seed": 700025
+   },
+   "redraws": 0
+  },
+  {
+   "id": 128,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703025,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5863,
+     0.1812
+    ],
+    "yaw": 122.52,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 128,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 25,
+    "seed": 703025
+   },
+   "redraws": 3
+  },
+  {
+   "id": 129,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702025,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5247,
+     0.1232
+    ],
+    "yaw": 148.39,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 129,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 25,
+    "seed": 702025
+   },
+   "redraws": 0
+  },
+  {
+   "id": 130,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703026,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6185,
+     0.0337
+    ],
+    "yaw": -67.08,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 130,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 26,
+    "seed": 703026
+   },
+   "redraws": 2
+  },
+  {
+   "id": 131,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702026,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5538,
+     -0.1116
+    ],
+    "yaw": 108.26,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 131,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 26,
+    "seed": 702026
+   },
+   "redraws": 0
+  },
+  {
+   "id": 132,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700026,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5361,
+     -0.1504
+    ],
+    "yaw": 53.93,
+    "raise_m": 0.0,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 132,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 3,
+    "lighting": "low_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 26,
+    "seed": 700026
+   },
+   "redraws": 22
+  },
+  {
+   "id": 133,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701026,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "leaves",
+      "paper"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5108,
+     0.0881
+    ],
+    "yaw": -40.29,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 133,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 26,
+    "seed": 701026
+   },
+   "redraws": 0
+  },
+  {
+   "id": 134,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704026,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5657,
+     0.0674
+    ],
+    "yaw": -173.23,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 134,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 26,
+    "seed": 704026
+   },
+   "redraws": 0
+  },
+  {
+   "id": 135,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700027,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5481,
+     0.0254
+    ],
+    "yaw": 78.34,
+    "raise_m": 0.0,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 135,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 3,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 27,
+    "seed": 700027
+   },
+   "redraws": 12
+  },
+  {
+   "id": 136,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703027,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5755,
+     -0.1372
+    ],
+    "yaw": -55.01,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 136,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 27,
+    "seed": 703027
+   },
+   "redraws": 0
+  },
+  {
+   "id": 137,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704027,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5466,
+     -0.1112
+    ],
+    "yaw": 170.35,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 137,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "present",
+    "passerby": null,
+    "turn": 27,
+    "seed": 704027
+   },
+   "redraws": 0
+  },
+  {
+   "id": 138,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702027,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.556,
+     -0.1181
+    ],
+    "yaw": 62.54,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 138,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 27,
+    "seed": 702027
+   },
+   "redraws": 0
+  },
+  {
+   "id": 139,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701027,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6164,
+     -0.1807
+    ],
+    "yaw": -123.42,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 139,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 27,
+    "seed": 701027
+   },
+   "redraws": 2
+  },
+  {
+   "id": 140,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703028,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6481,
+     -0.1413
+    ],
+    "yaw": 25.72,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 140,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 28,
+    "seed": 703028
+   },
+   "redraws": 0
+  },
+  {
+   "id": 141,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701028,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6332,
+     -0.2027
+    ],
+    "yaw": -92.48,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 141,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 28,
+    "seed": 701028
+   },
+   "redraws": 0
+  },
+  {
+   "id": 142,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702028,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6268,
+     -0.0504
+    ],
+    "yaw": -148.26,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 142,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 28,
+    "seed": 702028
+   },
+   "redraws": 0
+  },
+  {
+   "id": 143,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700028,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5338,
+     -0.0093
+    ],
+    "yaw": 66.9,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 143,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 28,
+    "seed": 700028
+   },
+   "redraws": 6
+  },
+  {
+   "id": 144,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704028,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "paper",
+      "cloth"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5457,
+     0.013
+    ],
+    "yaw": 177.08,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 144,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 28,
+    "seed": 704028
+   },
+   "redraws": 0
+  },
+  {
+   "id": 145,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703029,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5284,
+     0.0805
+    ],
+    "yaw": 115.94,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 145,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 29,
+    "seed": 703029
+   },
+   "redraws": 2
+  },
+  {
+   "id": 146,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701029,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "cloth"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5522,
+     -0.1373
+    ],
+    "yaw": -96.65,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 146,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 29,
+    "seed": 701029
+   },
+   "redraws": 0
+  },
+  {
+   "id": 147,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704029,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5984,
+     -0.117
+    ],
+    "yaw": 170.33,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 147,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 29,
+    "seed": 704029
+   },
+   "redraws": 2
+  },
+  {
+   "id": 148,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702029,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5532,
+     -0.1892
+    ],
+    "yaw": -64.87,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 148,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 29,
+    "seed": 702029
+   },
+   "redraws": 1
+  },
+  {
+   "id": 149,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700029,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5479,
+     0.0292
+    ],
+    "yaw": -82.07,
+    "raise_m": 0.0,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 149,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 3,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 29,
+    "seed": 700029
+   },
+   "redraws": 24
+  },
+  {
+   "id": 150,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701030,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5251,
+     0.1851
+    ],
+    "yaw": 103.95,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 150,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": null,
+    "turn": 30,
+    "seed": 701030
+   },
+   "redraws": 2
+  },
+  {
+   "id": 151,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700030,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5696,
+     -0.2303
+    ],
+    "yaw": -118.45,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 151,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 30,
+    "seed": 700030
+   },
+   "redraws": 25
+  },
+  {
+   "id": 152,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702030,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.4883,
+     0.1917
+    ],
+    "yaw": 91.79,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 152,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 30,
+    "seed": 702030
+   },
+   "redraws": 1
+  },
+  {
+   "id": 153,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704030,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5503,
+     0.0834
+    ],
+    "yaw": -169.33,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 153,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 30,
+    "seed": 704030
+   },
+   "redraws": 0
+  },
+  {
+   "id": 154,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703030,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5877,
+     0.0269
+    ],
+    "yaw": -125.79,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 154,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 30,
+    "seed": 703030
+   },
+   "redraws": 2
+  },
+  {
+   "id": 155,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700031,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "present"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.4678,
+     -0.0477
+    ],
+    "yaw": 89.46,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 155,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "present",
+    "turn": 31,
+    "seed": 700031
+   },
+   "redraws": 10
+  },
+  {
+   "id": 156,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703031,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.4932,
+     -0.1192
+    ],
+    "yaw": -166.5,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 156,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 31,
+    "seed": 703031
+   },
+   "redraws": 5
+  },
+  {
+   "id": 157,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702031,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6079,
+     -0.0876
+    ],
+    "yaw": -95.09,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 157,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 31,
+    "seed": 702031
+   },
+   "redraws": 0
+  },
+  {
+   "id": 158,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701031,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.582,
+     -0.076
+    ],
+    "yaw": -159.39,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 158,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 31,
+    "seed": 701031
+   },
+   "redraws": 0
+  },
+  {
+   "id": 159,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704031,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5507,
+     -0.1899
+    ],
+    "yaw": 164.83,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 159,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 31,
+    "seed": 704031
+   },
+   "redraws": 0
+  },
+  {
+   "id": 160,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703032,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5741,
+     -0.2204
+    ],
+    "yaw": 57.67,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 160,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 32,
+    "seed": 703032
+   },
+   "redraws": 0
+  },
+  {
+   "id": 161,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704032,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.631,
+     -0.1188
+    ],
+    "yaw": 170.52,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 161,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 32,
+    "seed": 704032
+   },
+   "redraws": 1
+  },
+  {
+   "id": 162,
+   "cell": "fruit_picker|outdoor|low",
+   "request": {
+    "seed": 700032,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "covered"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.576,
+     -0.0505
+    ],
+    "yaw": 43.98,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 162,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "covered",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 32,
+    "seed": 700032
+   },
+   "redraws": 6
+  },
+  {
+   "id": 163,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702032,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.659,
+     -0.0745
+    ],
+    "yaw": -119.62,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 163,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 32,
+    "seed": 702032
+   },
+   "redraws": 0
+  },
+  {
+   "id": 164,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701032,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5815,
+     0.1572
+    ],
+    "yaw": -23.0,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 164,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 32,
+    "seed": 701032
+   },
+   "redraws": 1
+  },
+  {
+   "id": 165,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703033,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "present"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.651,
+     -0.2262
+    ],
+    "yaw": 28.11,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 165,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "present",
+    "turn": 33,
+    "seed": 703033
+   },
+   "redraws": 1
+  },
+  {
+   "id": 166,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701033,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5573,
+     -0.1142
+    ],
+    "yaw": -134.89,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 166,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 33,
+    "seed": 701033
+   },
+   "redraws": 0
+  },
+  {
+   "id": 167,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700033,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5503,
+     0.2057
+    ],
+    "yaw": -58.47,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 167,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 33,
+    "seed": 700033
+   },
+   "redraws": 7
+  },
+  {
+   "id": 168,
+   "cell": "pruning_shears|outdoor|raised",
+   "request": {
+    "seed": 702033,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6191,
+     -0.0277
+    ],
+    "yaw": -9.25,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 168,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "present",
+    "branch": "present",
+    "passerby": "absent",
+    "turn": 33,
+    "seed": 702033
+   },
+   "redraws": 1
+  },
+  {
+   "id": 169,
+   "cell": "sprayer|real_table|raised",
+   "request": {
+    "seed": 704033,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5708,
+     -0.1241
+    ],
+    "yaw": 170.81,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 169,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 33,
+    "seed": 704033
+   },
+   "redraws": 0
+  },
+  {
+   "id": 170,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702034,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.6106,
+     0.0963
+    ],
+    "yaw": -21.21,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 170,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 34,
+    "seed": 702034
+   },
+   "redraws": 0
+  },
+  {
+   "id": 171,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700034,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "leaves",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5338,
+     0.1744
+    ],
+    "yaw": 153.69,
+    "raise_m": 0.104,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 171,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 2,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 34,
+    "seed": 700034
+   },
+   "redraws": 0
+  },
+  {
+   "id": 172,
+   "cell": "sprayer|outdoor|low",
+   "request": {
+    "seed": 704034,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ],
+     "leaves_on_tool": "one",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.591,
+     0.2212
+    ],
+    "yaw": -159.9,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 172,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "overcast",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "one",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "present",
+    "passerby": null,
+    "turn": 34,
+    "seed": 704034
+   },
+   "redraws": 0
+  },
+  {
+   "id": 173,
+   "cell": "sickle|outdoor|raised",
+   "request": {
+    "seed": 703034,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.586,
+     0.0707
+    ],
+    "yaw": -74.95,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 173,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "leaf_shadow",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 34,
+    "seed": 703034
+   },
+   "redraws": 0
+  },
+  {
+   "id": 174,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701034,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6259,
+     0.0829
+    ],
+    "yaw": 19.68,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 174,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 34,
+    "seed": 701034
+   },
+   "redraws": 0
+  },
+  {
+   "id": 175,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703035,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "covered"
+     ],
+     "aruco_cover": [
+      "paper",
+      "cloth"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5694,
+     0.0319
+    ],
+    "yaw": 137.27,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 175,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "covered",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 35,
+    "seed": 703035
+   },
+   "redraws": 1
+  },
+  {
+   "id": 176,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702035,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "overcast",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "leaves"
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "present",
+     "branch": "present",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.61,
+     0.0151
+    ],
+    "yaw": 82.66,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 176,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "overcast",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "leaves",
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "present",
+    "branch": "present",
+    "passerby": null,
+    "turn": 35,
+    "seed": 702035
+   },
+   "redraws": 0
+  },
+  {
+   "id": 177,
+   "cell": "fruit_shears|outdoor|low",
+   "request": {
+    "seed": 701035,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "sun_and_clouds",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "cloth"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5524,
+     -0.0044
+    ],
+    "yaw": -150.79,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 177,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "sun_and_clouds",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 35,
+    "seed": 701035
+   },
+   "redraws": 0
+  },
+  {
+   "id": 178,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700035,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5656,
+     0.0342
+    ],
+    "yaw": -123.7,
+    "raise_m": 0.104,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 178,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 2,
+    "lighting": "normal",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 35,
+    "seed": 700035
+   },
+   "redraws": 2
+  },
+  {
+   "id": 179,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704035,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ],
+     "leaves_on_tool": "one",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6283,
+     0.2239
+    ],
+    "yaw": -155.96,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 179,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "full_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "one",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 35,
+    "seed": 704035
+   },
+   "redraws": 0
+  },
+  {
+   "id": 180,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703036,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5472,
+     0.1263
+    ],
+    "yaw": 58.59,
+    "raise_m": 0.0,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 180,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 1,
+    "lighting": "full_sun",
+    "aruco_1": "covered",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 36,
+    "seed": 703036
+   },
+   "redraws": 8
+  },
+  {
+   "id": 181,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702036,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5447,
+     -0.1036
+    ],
+    "yaw": -60.14,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 181,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 36,
+    "seed": 702036
+   },
+   "redraws": 3
+  },
+  {
+   "id": 182,
+   "cell": "fruit_shears|real_table|low",
+   "request": {
+    "seed": 701036,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.4925,
+     -0.06
+    ],
+    "yaw": -59.52,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 182,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 36,
+    "seed": 701036
+   },
+   "redraws": 0
+  },
+  {
+   "id": 183,
+   "cell": "fruit_picker|outdoor|raised",
+   "request": {
+    "seed": 700036,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "leaves",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6575,
+     0.2307
+    ],
+    "yaw": 115.47,
+    "raise_m": 0.104,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 183,
+    "tool": "fruit_picker",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 3,
+    "lighting": "leaf_shadow",
+    "aruco_1": "covered",
+    "aruco_1_cover": "leaves",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 36,
+    "seed": 700036
+   },
+   "redraws": 4
+  },
+  {
+   "id": 184,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704036,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5288,
+     0.0385
+    ],
+    "yaw": -172.99,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 184,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 36,
+    "seed": 704036
+   },
+   "redraws": 2
+  },
+  {
+   "id": 185,
+   "cell": "pruning_shears|outdoor|low",
+   "request": {
+    "seed": 702037,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "full_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5706,
+     0.1178
+    ],
+    "yaw": -93.15,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 185,
+    "tool": "pruning_shears",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "full_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 37,
+    "seed": 702037
+   },
+   "redraws": 1
+  },
+  {
+   "id": 186,
+   "cell": "fruit_picker|real_table|low",
+   "request": {
+    "seed": 700037,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.6312,
+     -0.0821
+    ],
+    "yaw": -71.25,
+    "raise_m": 0.0,
+    "rest_pose": 2
+   },
+   "plan": {
+    "demo": 186,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 2,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 37,
+    "seed": 700037
+   },
+   "redraws": 0
+  },
+  {
+   "id": 187,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704037,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "several",
+     "wind": "light",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.5968,
+     -0.1103
+    ],
+    "yaw": 164.65,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 187,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "low_sun",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "several",
+    "wind": "light",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 37,
+    "seed": 704037
+   },
+   "redraws": 0
+  },
+  {
+   "id": 188,
+   "cell": "sickle|real_table|raised",
+   "request": {
+    "seed": 703037,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5564,
+     -0.1689
+    ],
+    "yaw": 58.94,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 188,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 37,
+    "seed": 703037
+   },
+   "redraws": 1
+  },
+  {
+   "id": 189,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701037,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5683,
+     -0.2339
+    ],
+    "yaw": -129.63,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 189,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 37,
+    "seed": 701037
+   },
+   "redraws": 0
+  },
+  {
+   "id": 190,
+   "cell": "pruning_shears|real_table|low",
+   "request": {
+    "seed": 702038,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.5241,
+     -0.043
+    ],
+    "yaw": -175.63,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 190,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 38,
+    "seed": 702038
+   },
+   "redraws": 0
+  },
+  {
+   "id": 191,
+   "cell": "fruit_shears|real_table|raised",
+   "request": {
+    "seed": 701038,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      null,
+      null
+     ]
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.5462,
+     -0.1784
+    ],
+    "yaw": -104.82,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 191,
+    "tool": "fruit_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 38,
+    "seed": 701038
+   },
+   "redraws": 0
+  },
+  {
+   "id": 192,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700038,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5512,
+     -0.0635
+    ],
+    "yaw": -73.54,
+    "raise_m": 0.104,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 192,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 38,
+    "seed": 700038
+   },
+   "redraws": 0
+  },
+  {
+   "id": 193,
+   "cell": "sickle|outdoor|low",
+   "request": {
+    "seed": 703038,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "low_sun",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "paper"
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "sickle",
+    "xy": [
+     0.5148,
+     -0.1642
+    ],
+    "yaw": -108.92,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 193,
+    "tool": "sickle",
+    "scene": "outdoor",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "low_sun",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": null,
+    "turn": 38,
+    "seed": 703038
+   },
+   "redraws": 2
+  },
+  {
+   "id": 194,
+   "cell": "sprayer|outdoor|raised",
+   "request": {
+    "seed": 704038,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "covered",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "cloth",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "strong",
+     "dust": "present",
+     "branch": "absent",
+     "passerby": "present"
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6067,
+     -0.0362
+    ],
+    "yaw": 172.35,
+    "raise_m": 0.104,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 194,
+    "tool": "sprayer",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": null,
+    "lighting": "leaf_shadow",
+    "aruco_1": "covered",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "strong",
+    "dust": "present",
+    "branch": "absent",
+    "passerby": "present",
+    "turn": 38,
+    "seed": 704038
+   },
+   "redraws": 0
+  },
+  {
+   "id": 195,
+   "cell": "fruit_shears|outdoor|raised",
+   "request": {
+    "seed": 701039,
+    "scene": "outdoor",
+    "conditions": {
+     "lighting": "leaf_shadow",
+     "aruco": [
+      "partial",
+      "uncovered"
+     ],
+     "aruco_cover": [
+      "paper",
+      null
+     ],
+     "leaves_on_tool": "none",
+     "wind": "none",
+     "dust": "absent",
+     "branch": "absent",
+     "passerby": "absent"
+    },
+    "tool": "fruit_shears",
+    "xy": [
+     0.6137,
+     0.1442
+    ],
+    "yaw": 164.13,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 195,
+    "tool": "fruit_shears",
+    "scene": "outdoor",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "leaf_shadow",
+    "aruco_1": "partial",
+    "aruco_1_cover": "paper",
+    "aruco_2": "uncovered",
+    "aruco_2_cover": null,
+    "leaves_on_tool": "none",
+    "wind": "none",
+    "dust": "absent",
+    "branch": "absent",
+    "passerby": "absent",
+    "turn": 39,
+    "seed": 701039
+   },
+   "redraws": 1
+  },
+  {
+   "id": 196,
+   "cell": "sprayer|real_table|low",
+   "request": {
+    "seed": 704039,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "paper"
+     ]
+    },
+    "tool": "sprayer",
+    "xy": [
+     0.6542,
+     0.0474
+    ],
+    "yaw": -176.91,
+    "raise_m": 0.0,
+    "rest_pose": null
+   },
+   "plan": {
+    "demo": 196,
+    "tool": "sprayer",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": null,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "paper",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 39,
+    "seed": 704039
+   },
+   "redraws": 1
+  },
+  {
+   "id": 197,
+   "cell": "fruit_picker|real_table|raised",
+   "request": {
+    "seed": 700039,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "fruit_picker",
+    "xy": [
+     0.5055,
+     0.1909
+    ],
+    "yaw": 86.96,
+    "raise_m": 0.104,
+    "rest_pose": 3
+   },
+   "plan": {
+    "demo": 197,
+    "tool": "fruit_picker",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 3,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 39,
+    "seed": 700039
+   },
+   "redraws": 0
+  },
+  {
+   "id": 198,
+   "cell": "sickle|real_table|low",
+   "request": {
+    "seed": 703039,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "partial",
+      "partial"
+     ],
+     "aruco_cover": [
+      "cloth",
+      "cloth"
+     ]
+    },
+    "tool": "sickle",
+    "xy": [
+     0.6194,
+     -0.1035
+    ],
+    "yaw": 16.79,
+    "raise_m": 0.0,
+    "rest_pose": 0
+   },
+   "plan": {
+    "demo": 198,
+    "tool": "sickle",
+    "scene": "real_table",
+    "table": "low",
+    "rest_pose": 0,
+    "lighting": "normal",
+    "aruco_1": "partial",
+    "aruco_1_cover": "cloth",
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 39,
+    "seed": 703039
+   },
+   "redraws": 0
+  },
+  {
+   "id": 199,
+   "cell": "pruning_shears|real_table|raised",
+   "request": {
+    "seed": 702039,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "partial"
+     ],
+     "aruco_cover": [
+      null,
+      "cloth"
+     ]
+    },
+    "tool": "pruning_shears",
+    "xy": [
+     0.55,
+     -0.0034
+    ],
+    "yaw": 136.87,
+    "raise_m": 0.104,
+    "rest_pose": 1
+   },
+   "plan": {
+    "demo": 199,
+    "tool": "pruning_shears",
+    "scene": "real_table",
+    "table": "raised",
+    "rest_pose": 1,
+    "lighting": "normal",
+    "aruco_1": "uncovered",
+    "aruco_1_cover": null,
+    "aruco_2": "partial",
+    "aruco_2_cover": "cloth",
+    "leaves_on_tool": null,
+    "wind": null,
+    "dust": null,
+    "branch": null,
+    "passerby": null,
+    "turn": 39,
+    "seed": 702039
+   },
+   "redraws": 1
+  }
+ ]
+}

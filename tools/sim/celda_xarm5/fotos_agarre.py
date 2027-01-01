@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fotos de cómo toma el experto cada herramienta en la celda simulada: desde afuera (robot entero y de cerca) y con la cámara de la muñeca. No guarda demostraciones.
 
-    ./python.sh fotos_agarre.py MUNDO.usda SALIDA [--solo hoz,rociador] [--escenario mesa_real] [--elevacion 0.104]      # dentro de Isaac, sin ROS
+    ./python.sh fotos_agarre.py MUNDO.usda SALIDA [--solo sickle,sprayer] [--scene real_table] [--conditions '{"lighting": "dim"}'] [--elevacion 0.104]      # dentro de Isaac, sin ROS
 Cada herramienta queda con las hojas hacia adelante (el rociador, con el mango hacia el robot). Escribe ``<herramienta>_{abierta,cerrada}_{lejos,atras,frente,muneca}.jpg``.
 Las vistas de afuera muestran el acople del usuario: no se suben a git.
 """
@@ -17,8 +17,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("world")
 ap.add_argument("out")
 ap.add_argument("--solo", default="")
-ap.add_argument("--escenario", default="mesa_real")
+ap.add_argument("--scene", default="real_table")
 ap.add_argument("--elevacion", type=float, default=0.0)
+ap.add_argument("--semilla", type=int, default=700001, help="del ambiente")
+ap.add_argument("--conditions", type=json.loads, help='JSON, p. ej. {"lighting": "low_sun", "aruco": ["covered", "partial"]}; lo que falte lo sortea la semilla')
 ap.add_argument("--xy", type=float, nargs=2, default=[0.52, 0.0])
 ap.add_argument("--apoyos", nargs="?", const="todos", help="de la que rueda, una foto por cada posición natural, o solo las indicadas: 1,6")
 ap.add_argument("--corre-mm", type=float, default=0.0, help="prueba el punto de sujeción corrido a lo largo de la parte: + hacia las hojas, - hacia el mango. No cambia el modelo")
@@ -64,31 +66,31 @@ def shoot(tool, when, cmd, closed, frames):
     for name, (_, an) in CAMS.items():
         cv2.imwrite(f"{a.out}/{tool}_{when}_{name}.jpg", np.asarray(an.get_data())[:, :, 2::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
     cv2.imwrite(f"{a.out}/{tool}_{when}_muneca.jpg", frames[-1][1][:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
-    cuerpos = [x[c.AMB.ep.herramienta] for x in (c.AMB.cuerpos, c.AMB.brazos) if c.AMB.ep.herramienta in x]
+    cuerpos = [x[c.ENV.ep.tool] for x in (c.ENV.bodies, c.ENV.arms) if c.ENV.ep.tool in x]
     poses = [[list(map(float, p)), [q.GetReal(), *q.GetImaginary()]] for p, q in map(c.G["_pose"], cuerpos)]           # para dibujar la garra sobre el modelo
     Path(f"{a.out}/{tool}_{when}.json").write_text(json.dumps({"brida": c.brida().tolist(), "base": BASE.tolist(), "cuerpos": poses, "bisagra_deg": c.bisagra(), "apertura": c.apertura()}))
 
 
 try:
     Path(a.out).mkdir(parents=True, exist_ok=True)
-    todo = [(t, k) for t in c.herramientas() if not a.solo or t in a.solo.split(",") for k in range(len(c.info_herramienta(t).get("apoyos") or [0]))
+    todo = [(t, k) for t in c.herramientas() if not a.solo or t in a.solo.split(",") for k in range(len(c.info_herramienta(t).get("rest_poses") or [0]))
             if (k == 0 if not a.apoyos else a.apoyos == "todos" or str(k) in a.apoyos.split(","))]
     for tool in {t for t, _ in todo} if a.corre_mm else ():
         info = c.info_herramienta(tool)
-        info["agarre"] = (np.array(info["agarre"]) + np.array(info["eje"]) * a.corre_mm / 1000).tolist()
+        info["grasp"] = (np.array(info["grasp"]) + np.array(info["axis"]) * a.corre_mm / 1000).tolist()
     for tool, k in todo:
-        q = {"apoyo": k, "semilla": 700001, "escenario": a.escenario, "nivel": None, "herramienta": tool, "xy": list(a.xy), "giro": 0.0, "elevacion": a.elevacion}
-        ax = c.prever(q)["eje"]
+        q = {"rest_pose": k, "seed": a.semilla, "scene": a.scene, "conditions": a.conditions, "tool": tool, "xy": list(a.xy), "yaw": 0.0, "raise_m": a.elevacion}
+        ax = c.prever(q)["axis"]
         stands = abs(ax[2]) >= 0.17
-        q["giro"] = 180.0 if stands else -math.degrees(math.atan2(ax[1], ax[0]))
+        q["yaw"] = 180.0 if stands else -math.degrees(math.atan2(ax[1], ax[0]))
         if stands:
             q["xy"][0] += 0.08
-        if c.prever(q)["mira"]:                                             # atravesada, para que el brazo pueda alinearse con hacia dónde mira
+        if c.prever(q)["facing"]:                                             # atravesada, para que el brazo pueda alinearse con hacia dónde mira
             def falta(turn):
-                s = c.prever({**q, "giro": float(turn)})
+                s = c.prever({**q, "yaw": float(turn)})
                 g = E.meta(s)
-                return E.desvio(g, s["mira"]) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
-            q["giro"] = float(min(range(-180, 180, 5), key=falta))
+                return E.desvio(g, s["facing"]) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
+            q["yaw"] = float(min(range(-180, 180, 5), key=falta))
         c.CAM.grabar = None
         c.colocar_brazo(c.bridge.home)
         off = c.pedir_ambiente(q)

@@ -66,7 +66,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     from omni.graph.scriptnode.ogn.python.nodes import OgnScriptNode
 
     G = OgnScriptNode.__dict__
-    CAM, AMB, BOX = G["_CAM"], G["_AMB"], G["_CAJA"].caja
+    CAM, ENV, BOX = G["_CAM"], G["_ENV"], G["_CAJA"].caja
     CAM.publicar = False
     npa = lambda x: x.numpy() if hasattr(x, "numpy") else np.asarray(x)
     art = Articulation("/World/xarm5")
@@ -87,7 +87,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
 
     SimulationManager.register_callback(before_step, SimulationEvent.PHYSICS_PRE_STEP)
     SimulationManager.register_callback(after_step, SimulationEvent.PHYSICS_POST_STEP)
-    c = types.SimpleNamespace(app=app, P=P, E=E, B=B, I=I, G=G, CAM=CAM, AMB=AMB, BOX=BOX, bridge=bridge, S=S, FPS=FPS, PHYS_HZ=PHYS_HZ, sim_time=sim_time,
+    c = types.SimpleNamespace(app=app, P=P, E=E, B=B, I=I, G=G, CAM=CAM, ENV=ENV, BOX=BOX, bridge=bridge, S=S, FPS=FPS, PHYS_HZ=PHYS_HZ, sim_time=sim_time,
                               quat_of=quat_of, HOME=B.forward(bridge.home), arm=arm, grip=grip, np=np)
 
     def cuadro():
@@ -99,15 +99,15 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
 
     def sujecion():
         """Punto de sujeción ahora: posición, hacia dónde cierran los dedos, cuaternión y eje de la parte que se toma."""
-        p, o = G["_sujecion_ahora"](AMB.ep)
+        p, o = G["_grasp_now"](ENV.ep)
         w, (x, y, z) = o.GetReal(), o.GetImaginary()
         return np.array(p), math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), (x, y, z, w), np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)])
 
     def meta(yaw):
         """Pose de cierre del experto con la herramienta donde está ahora."""
         p, close, o, axis = sujecion()
-        s = AMB.ep.sujecion
-        return E.meta({**s, "xyz_m": p, "cierre_deg": math.degrees(close), "eje": axis, "mira": s["mira"] and E.mira_de(o)}, yaw)
+        s = ENV.ep.grasp
+        return E.meta({**s, "xyz_m": p, "close_deg": math.degrees(close), "axis": axis, "facing": s["facing"] and E.mira_de(o)}, yaw)
 
     def orden_pose(xyz, quat, cerrar):
         """Una orden al puente (posición de la brida y cuaternión en link_base) y un cuadro: 20 por segundo, como la política."""
@@ -129,8 +129,8 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
         BOX.reset(list(joints), 0.0)
 
     def pedir_ambiente(pedido):
-        """Aplica el ambiente y la herramienta, espera a que quede quieta y devuelve cuántos mm quedó de donde se pidió."""
-        AMB.pedido = json.dumps(pedido)
+        """Aplica el ambiente y la herramienta (las claves del pedido: environment_node.py), espera a que quede quieta y devuelve cuántos mm quedó de donde se pidió."""
+        ENV.request = json.dumps(pedido)
         cuadro()
         last, calm = None, 0
         for _ in range(90):
@@ -138,35 +138,44 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
             p = sujecion()[0]
             calm = calm + 1 if last is not None and np.linalg.norm(p - last) < 1e-4 else 0
             last = p
-            if AMB.cuadro >= 24 and calm >= 5:
+            if ENV.frame >= 24 and calm >= 5:
                 break
-        return 1000 * float(np.linalg.norm(sujecion()[0] - AMB.ep.sujecion["xyz_m"]))
+        if ENV.refused or ENV.ep.seed != pedido.get("seed", 0):
+            raise ValueError(f"el nodo de ambiente no aplicó el pedido: {ENV.refused}")
+        if CAM.brillo is not None and not 0.8 < CAM.brillo < 1.25:
+            raise RuntimeError(f"la exposición automática no actúa: la imagen quedó a {CAM.brillo:.2f} veces el brillo pedido, con {CAM.expo:.4g} s (camera_node.py, _exponer)")
+        return 1000 * float(np.linalg.norm(sujecion()[0] - ENV.ep.grasp["xyz_m"]))
 
     def episodio(pedido):
-        return G["_episodio"](pedido["semilla"], pedido["escenario"], pedido["nivel"], herramienta=pedido["herramienta"], xy=pedido["xy"], giro=pedido["giro"],
-                              elevacion=pedido["elevacion"], apoyo=pedido.get("apoyo"))
+        return G["_episode"](**pedido)
 
     def prever(pedido):
         """Dónde quedará el punto de sujeción con ese pedido, sin mover nada."""
-        return G["_prever_sujecion"](episodio(pedido))
+        return episodio(pedido).grasp
 
     def sobra(pedido):
         """Metros entre la herramienta y el borde de la mesa con ese pedido (negativo: cuelga)."""
-        return G["_sobra_en_la_mesa"](episodio(pedido))
+        return G["_table_margin"](episodio(pedido))
+
+    def no_cabe(pedido):
+        """Lo que ese pedido quiere sobre los ArUco o la herramienta y no entra con la herramienta en ese lugar. Lista vacía: entra todo."""
+        e = episodio(pedido)
+        G["_plan_covers"](e)
+        return e.misses
 
     def herramientas():
-        return [p.split("/")[-1] for p in AMB.c["herramientas"]]
+        return [p.split("/")[-1] for p in ENV.c["tools"]]
 
     def info_herramienta(nombre):
-        return next(v for k, v in AMB.c["herramientas"].items() if k.split("/")[-1] == nombre)
+        return next(v for k, v in ENV.c["tools"].items() if k.split("/")[-1] == nombre)
 
     def apertura():
         """Apertura medida del gripper en la escala de la política: 0 abierto, -0,01 cerrado (demo_writer.py)."""
         return -0.01 * float(S["q"][grip]) / bridge.closed
 
     c.__dict__.update(cuadro=cuadro, brida=brida, sujecion=sujecion, orden=orden, orden_pose=orden_pose, colocar_brazo=colocar_brazo, pedir_ambiente=pedir_ambiente,
-                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, volcada=lambda: G["_volcada"](AMB.ep), bisagra=lambda: G["_bisagra"](AMB.ep),
-                      estado_ambiente=lambda: G["_estado"](AMB.ep, True))
+                      prever=prever, herramientas=herramientas, info_herramienta=info_herramienta, apertura=apertura, armar=bridge.arm, meta=meta, sobra=sobra, no_cabe=no_cabe, volcada=lambda: G["_tipped_deg"](ENV.ep), bisagra=lambda: G["_hinge_deg"](ENV.ep),
+                      estado_ambiente=lambda: G["_state"](ENV.ep, True))
     return c
 
 

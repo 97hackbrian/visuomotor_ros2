@@ -22,6 +22,7 @@ import zarr
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO / "visuomotor_bringup"), str(REPO / "tools/xarm5"), str(Path(__file__).resolve().parent), str(REPO / "visuomotor_core")]
+import demo_recipe  # noqa: E402
 import experts as E  # noqa: E402
 from virtual_control_box import forward  # noqa: E402
 from visuomotor_bringup.xarm5_interface import quat_to_matrix, rpy_to_quat  # noqa: E402
@@ -63,7 +64,7 @@ def episode(npz, meta):
     grip = at(z["gripper"])
     order = z["command_gripper"][np.clip(np.searchsorted(z["command_stamp"], t, side="right") - 1, 0, None)]
     # la apertura ya no cambia y el brazo está quieto
-    closed = (t > meta["t_cierre"] + 0.3) & (np.abs(grip - grip[-1]) < 2e-4) & (np.linalg.norm(xyz - xyz[-1], axis=1) < 5e-4)
+    closed = (t > meta["t_close"] + 0.3) & (np.abs(grip - grip[-1]) < 2e-4) & (np.linalg.norm(xyz - xyz[-1], axis=1) < 5e-4)
     first = n - int(np.argmin(closed[::-1])) if not closed.all() else 0
     done = np.arange(n) >= first
     state = np.c_[xyz - np.array(home[:3]), quat, grip].astype(np.float32)
@@ -89,18 +90,18 @@ def episode(npz, meta):
     K = np.array(meta["camera"]["K"], float).reshape(3, 3)
     K256 = np.diag([256 / 640, 256 / 480, 1.0]) @ K
     K256[0, 2], K256[1, 2] = (K[0, 2] + 0.5) * 256 / 640 - 0.5, (K[1, 2] + 0.5) * 256 / 480 - 0.5
-    amb = meta["ambiente"]
+    env, got = meta["environment"], demo_recipe.from_episode(meta)
     attrs = {"source": "sim", "pose_source": "sim_joints", "xarm5_aligned": True, "frame": "link_base", "ee_frame": "xarm_tcp", "orientation_mode": "arm_plane", "relative_coordinates": True,
              "quaternion_hemisphere": "home", "home_xyz_m": list(home[:3]), "sampling_rate_hz": 20.0, "total_steps": n, "done_frames": int(done.sum()), "camera_K_256": K256.ravel().tolist(),
              "camera_K_640": K.ravel().tolist(), "camera_image_size_640": [640, 480], "cam_pose_source": "sim_joints", "cam_pose_frame": "camera_color_optical_frame in link_base (x right, y down, z forward)",
-             "depth_unit_m": 0.001, "depth_scale": 1.0, "depth_scale_correction": 1.0, "support_raised": amb["elevacion_m"] > 0.05, "support_raise_m": amb["elevacion_m"],
-             "table_z_m": CELL["celda"]["mesa"]["z_superior_m"] + amb["elevacion_m"], "T_opt_gripper_base": T_OPT_GRIPPER.tolist(),
+             "depth_unit_m": 0.001, "depth_scale": 1.0, "depth_scale_correction": 1.0, "support_raised": env["raise_m"] > 0.05, "support_raise_m": env["raise_m"],
+             "table_z_m": CELL["celda"]["mesa"]["z_superior_m"] + env["raise_m"], "T_opt_gripper_base": T_OPT_GRIPPER.tolist(),
              "gripper_drive_closed_rad": BRIDGE["xarm_gripper_joint_closed"], "gripper_policy_closed_pos": BRIDGE["gripper_policy_closed_pos"],
-             "tool": amb["herramienta"], "expert": meta["experto"], "scenario": amb["escenario"], "scenario_level": amb["nivel"], "seed": amb["semilla"], "environment": amb, "raw_episode": meta["episode"],
-             "raw_npz_sha256": meta["npz_sha256"], "raw_git_commit": meta["git_commit"], "world_sha256": meta["mundo_sha256"], "grasp_lift_mm": meta["subio_mm"], "validation_verdict": "OK" if not bad else "REVISAR",
-             "audit_flags": bad}
-    info = {"frames": n, "done": int(done.sum()), "visible": float(E.visible(np.c_[xyz, tilt_yaw(quat, xyz)], g[:, :3]).mean()), "vmax": float(step.max() / 0.05), "tool": amb["herramienta"],
-            "scenario": amb["escenario"], "raised": attrs["support_raised"], "start": (xyz[0] - np.array(home[:3])).tolist(), "grasp": g[-1, :3].tolist(), "bad": bad}
+             **got, "expert": meta["expert"], "seed": env["seed"], "environment": env, "recipe_sha256": meta.get("recipe_sha256", ""), "raw_episode": meta["episode"],
+             "raw_npz_sha256": meta["npz_sha256"], "raw_git_commit": meta["git_commit"], "world_sha256": meta["world_sha256"], "world_full_sha256": meta.get("world_full_sha256", ""),
+             "grasp_lift_mm": meta["lift_mm"], "validation_verdict": "OK" if not bad else "REVISAR", "audit_flags": bad}
+    info = {"frames": n, "done": int(done.sum()), "visible": float(E.visible(np.c_[xyz, tilt_yaw(quat, xyz)], g[:, :3]).mean()), "vmax": float(step.max() / 0.05), **got,
+            "raised": attrs["support_raised"], "start": (xyz[0] - np.array(home[:3])).tolist(), "grasp": g[-1, :3].tolist(), "bad": bad}
     return arrays, attrs, info, home, q_ref, pitch_yaw
 
 
@@ -139,7 +140,7 @@ root.attrs.update({"xarm5_conversion": {"builder": "build_sim_dataset.py", "conv
 ok = [v for v in report.values() if not v["bad"]]
 q = lambda key: np.percentile([v[key] for v in ok], [5, 50, 95]).round(3).tolist()
 print(f"{k} episodios, {sum(v['frames'] for v in ok)} cuadros | cuadros p5/50/95 {q('frames')} | done {q('done')} | a la vista {q('visible')} | velocidad máx {q('vmax')} m/s", flush=True)
-for key in ("tool", "scenario", "raised"):
+for key in ("tool", "scene", "table", "lighting", "aruco_1", "aruco_2"):
     print("  ", key, {str(x): sum(v[key] == x for v in ok) for x in sorted({v[key] for v in ok}, key=str)})
 from verify_training_dataset import training_check  # noqa: E402  (la misma prueba de carga y de un paso que los datasets reales)
 

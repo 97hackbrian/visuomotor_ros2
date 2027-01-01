@@ -41,6 +41,7 @@ EOF
 (cd "$DIR" && xargs -d '\n' sha256sum < "$T/lista.txt") > "$T/SHA256SUMS"
 sed -n '/^## En otro PC/,/^## Rehacer/p' "$HERE/README.md" | sed '$d' > "$T/LEEME.md"
 mkdir -p "$OUT"
-F="$OUT/celda_xarm5_$(date +%F).tar.gz"
+F="$OUT/celda_xarm5_$(date +%F)_$(sha256sum "$DIR/celda_xarm5.usda" | cut -c1-8).tar.gz"                # con la huella del mundo: el mismo día puede haber varios
+[ ! -e "$F" ] || { echo "ya existe $F"; exit 1; }
 tar -czf "$F" --owner=0 --group=0 -C "$DIR" -T "$T/lista.txt" -C "$T" SHA256SUMS LEEME.md
 echo "$F | $(wc -l < "$T/lista.txt") archivos, $(du -h "$F" | cut -f1) | sha256 $(sha256sum "$F" | cut -c1-16)…"

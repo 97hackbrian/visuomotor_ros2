@@ -66,9 +66,9 @@ def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=
 
 
 def meta(s, yaw_now=0.0):
-    """Pose de la brida para la sujeción ``s`` (el diccionario ``sujecion`` del ambiente). Es una sola: el brazo llega, se queda quieto y recién entonces cierra la garra
+    """Pose de la brida para la sujeción ``s`` (el diccionario ``grasp`` del ambiente). Es una sola: el brazo llega, se queda quieto y recién entonces cierra la garra
     (usuario, 2026-12-31: antes, con el recolector, terminaba de bajar mientras cerraba, y se veía como un empujón)."""
-    return make_goal(s["xyz_m"], math.radians(s["cierre_deg"]), yaw_now, s["eje"], s["mesa_m"], s["mira"], s["brida_m"], s.get("despeje_m"))
+    return make_goal(s["xyz_m"], math.radians(s["close_deg"]), yaw_now, s["axis"], s["table_m"], s["facing"], s["flange_m"], s.get("clearance_m"))
 
 
 def mira_de(quat):

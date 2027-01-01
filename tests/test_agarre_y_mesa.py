@@ -17,7 +17,7 @@ PUNTA_CERRADA = 0.180                                  # de la brida a las yemas
 def _nodo(*nombres):
     """Funciones de environment_node.py sin importar el archivo entero (necesita USD)."""
     text = (CELDA / "environment_node.py").read_text()
-    ns = {"np": np, "math": math, "_AMB": types.SimpleNamespace(c={})}
+    ns = {"np": np, "math": math, "_ENV": types.SimpleNamespace(c={})}
     for n in nombres:
         i = text.index(f"def {n}(")
         exec(text[i:text.index("\n\n\n", i)], ns)  # noqa: S102
@@ -93,10 +93,10 @@ def _barra(largo, ancho):
 
 
 def test_la_herramienta_cabe_entera_en_la_mesa():
-    ns = _nodo("_sobra_en_la_mesa")
-    ns["_AMB"].c.update(mesa_lados=[0.70, 0.75, 0.0], mesa_centro=[0.75, 0.0])             # de x = 0,40 a 1,10
-    e = lambda x, y, giro: types.SimpleNamespace(pose_xy=[x, y], pose_giro=giro, b={"huella": _barra(0.30, 0.02)})
-    s = ns["_sobra_en_la_mesa"]
+    ns = _nodo("_table_margin")
+    ns["_ENV"].c.update(table_sides=[0.70, 0.75, 0.0], table_center=[0.75, 0.0])             # de x = 0,40 a 1,10
+    e = lambda x, y, giro: types.SimpleNamespace(pose_xy=[x, y], pose_yaw=giro, b={"footprint": _barra(0.30, 0.02)})
+    s = ns["_table_margin"]
     assert s(e(0.50, 0.0, 0.0)) == pytest.approx(-0.05, abs=2e-3)                          # apunta al robot: cuelga 5 cm
     assert s(e(0.50, 0.0, 90.0)) == pytest.approx(0.09, abs=2e-3)                          # de costado, cabe
     assert s(e(0.75, 0.30, 90.0)) == pytest.approx(-0.075, abs=2e-3)
@@ -106,21 +106,11 @@ def test_la_herramienta_cabe_entera_en_la_mesa():
         assert s(e(0.55, 0.0, giro)) > real - 0.012
 
 
-def test_sorteo_de_la_posicion_de_descanso():
-    ns = _nodo("_apoyo_al_azar")
-    f = ns["_apoyo_al_azar"]
-    assert f({}, 0.3) is None
-    b = {"apoyos": [{"peso": p} for p in (0.70, 0.25, 0.05)]}
-    k = np.array([f(b, u) for u in (np.arange(6000) + 0.5) / 6000])
-    assert np.allclose(np.bincount(k) / 6000, 0.5 * np.array([0.70, 0.25, 0.05]) + 0.5 / 3, atol=2e-3)
-    assert f(b, 0.0) == 0 and f(b, 0.999999) == 2
-
-
 def _sujecion(rodado, mesa, giro_cuello=90, **extra):
-    """El diccionario ``sujecion`` del ambiente para un recolector rodado ``rodado`` grados, con el cuello a 46 mm de la mesa."""
+    """El diccionario ``grasp`` del ambiente para un recolector rodado ``rodado`` grados, con el cuello a 46 mm de la mesa."""
     p = [0.55, 0.05, mesa + 0.046]
     _, mira, cuello = _recolector(rodado, giro_cuello, p, mesa)
-    return {"xyz_m": p, "cierre_deg": 0.0, "eje": cuello.tolist(), "mesa_m": mesa, "mira": mira.tolist(), "brida_m": 0.170, **extra}
+    return {"xyz_m": p, "close_deg": 0.0, "axis": cuello.tolist(), "table_m": mesa, "facing": mira.tolist(), "flange_m": 0.170, **extra}
 
 
 @pytest.mark.parametrize("mesa", [E.MESA, E.MESA + 0.104])
@@ -129,7 +119,7 @@ def test_el_recolector_se_toma_a_su_profundidad_y_alineado(rodado, mesa):
     s = _sujecion(rodado, mesa)
     g = E.meta(s)
     assert g[2] >= mesa + E.CLEAR - 1e-9                               # no baja del mínimo del puente
-    assert E.desvio(g, s["mira"]) < 5.0                                # la cámara queda alineada con la boca
+    assert E.desvio(g, s["facing"]) < 5.0                                # la cámara queda alineada con la boca
     assert np.linalg.norm(g[:3] - s["xyz_m"]) == pytest.approx(0.170, abs=1e-6)
 
 
@@ -140,7 +130,7 @@ def test_hay_una_sola_pose_para_cerrar():
 
 
 def test_despeje_propio_de_una_herramienta():
-    """La tijera que se toma por los dos mangos baja más que las otras; sin ``despeje_m``, la brida no baja de mesa + CLEAR."""
-    s = {"xyz_m": [0.60, 0.0, E.MESA + 0.0075], "cierre_deg": 90.0, "eje": [1.0, 0.0, 0.0], "mesa_m": E.MESA, "mira": None, "brida_m": None}
+    """La tijera que se toma por los dos mangos baja más que las otras; sin ``clearance_m``, la brida no baja de mesa + CLEAR."""
+    s = {"xyz_m": [0.60, 0.0, E.MESA + 0.0075], "close_deg": 90.0, "axis": [1.0, 0.0, 0.0], "table_m": E.MESA, "facing": None, "flange_m": None}
     assert abs(E.meta(s)[2] - (E.MESA + E.CLEAR)) < 1e-9
-    assert abs(E.meta({**s, "despeje_m": 0.1785})[2] - (E.MESA + 0.1785)) < 1e-9
+    assert abs(E.meta({**s, "clearance_m": 0.1785})[2] - (E.MESA + 0.1785)) < 1e-9

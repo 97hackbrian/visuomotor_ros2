@@ -1,0 +1,27 @@
+# Recipe of a batch of demonstrations: what percentage of each thing (asked for by the user, 2026-12-31). Every group adds up to 100. Edit this file, or a copy: RECIPE=other.yaml grabar.sh …
+# The same recipe, seed and number of demonstrations always give the same batch. To see how many of each, without opening Isaac or recording:
+#   python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500
+# What each option means (how high is "low_sun", how much "partial" hides) is in environment_params.yaml.
+seed: 10000
+tool: {pruning_shears: 20, fruit_shears: 20, fruit_picker: 20, sprayer: 20, sickle: 20}
+rest_pose: equal                          # its faces or natural poses. With percentages: {sickle: [70, 30], fruit_picker: [25, 25, 25, 25]}
+table: {low: 70, raised: 30}              # raised: 10.4 cm higher
+scene: {real_table: 50, outdoor: 50}      # half faithful to the real table (user)
+
+# What lies over the ArUco of the table. There are two, and each one meets these percentages on its own
+aruco: {uncovered: 60, partial: 30, covered: 10}
+aruco_cover:                              # what covers it: a sheet of paper, a cloth or a pile of leaves
+  real_table: {paper: 40, cloth: 60}
+  outdoor: {paper: 30, cloth: 45, leaves: 25}
+
+# From here on, percentages within the demonstrations of each scene
+lighting:
+  real_table: {normal: 100, dim: 0, bright: 0}
+  outdoor: {full_sun: 30, sun_and_clouds: 15, leaf_shadow: 25, low_sun: 15, overcast: 15}
+
+# Outdoors only
+leaves_on_tool: {none: 40, one: 30, several: 30}
+wind: {none: 30, light: 40, strong: 30}
+dust: {absent: 50, present: 50}
+branch: {absent: 70, present: 30}         # a branch between the camera and the table
+passerby: {absent: 75, present: 25}       # someone walks by and the shadow crosses the table; only among those with the sun high enough

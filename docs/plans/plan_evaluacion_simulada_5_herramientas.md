@@ -19,12 +19,12 @@
 
 ## 2. Posiciones (fijadas antes de tener modelos)
 
-- **Celdas del diseño:** 5 herramientas × 2 ambientes (`mesa_real`, `exterior`) × 2 alturas de la mesa (baja y elevada +0,104 m) = 20 celdas.
+- **Celdas del diseño:** 5 herramientas × 2 escenas (`real_table`, `outdoor`) × 2 alturas de la mesa (baja y elevada +0,104 m) = 20 celdas.
 - **10 posiciones por celda: 200 intentos por modelo.** Se generan una vez con `evaluar.sh preparar` (semilla 20261230) y se guardan en
-  `experiments/celda_xarm5/evaluacion_sim_v4/posiciones.json` (sha256 `429deccc92f11692…`). Todas las evaluaciones usan ese archivo (las anteriores quedan como registro: §9).
-- **El recolector, rodado y boca arriba:** en cada celda aparece por turnos en las cinco posiciones naturales de descanso que el robot puede tomar con la cámara alineada a la boca, como
+  `experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json` (sha256 `96f6534cc681426d…`). Todas las evaluaciones usan ese archivo (las anteriores quedan como registro: §9).
+- **El recolector, rodado y boca arriba:** aparece por partes iguales en las cuatro posiciones naturales de descanso que el robot puede tomar con la cámara alineada a la boca, como
   en las demostraciones (pedido del usuario, 2026-12-31).
-- **Distintas de las de entrenamiento:** el grabador reparte lugar, giro, altura y posición de descanso por bloques (`sorteo.py`) y usa las semillas de ambiente 10000 a 14999;
+- **Distintas de las de entrenamiento:** el grabador reparte lugar y giro por bloques (`pose_draw.py`) y lo demás con la receta (`demo_recipe.py`), con las semillas de ambiente 10000 a 14999;
   el evaluador sortea las posiciones con su propio generador y el ambiente desde la semilla 700000. Misma zona de la mesa (`grabacion_params.yaml`, `zona`) y mismas
   restricciones por herramienta (`x_min_m`, `giro_robot_deg` del rociador): se evalúa dentro de la distribución de entrenamiento, con escenas que la política nunca vio.
 - Solo entran posiciones alcanzables para el puente (`Bridge.reachable`) y con la herramienta entera sobre la mesa, a 1 cm o más del borde. Igual que en el grabador.
@@ -133,3 +133,20 @@ el mismo para todos los modelos y se excluye de todos los pares.
   abajo, y dos posiciones de la v5 (ids 51 y 57) quedaban en el borde del alcance del brazo. La v6_b es igual a la v5_b. Ningún modelo se evaluó con la v5.
   **Techo del experto en la v6: 200 de 200** (`evaluaciones/experto_mundo_final/`): 40 de 40 con cada herramienta, por todas sus caras y posiciones de descanso; el brazo se mueve 0,32 mm como máximo al
   cerrar.
+- **2026-12-31, 18:40: las definitivas pasan a ser `evaluacion_sim_v8` y `evaluacion_sim_v8_b`** (mismas semillas), con la forma definitiva de las herramientas. A pedido del usuario se rehicieron las herramientas
+  pieza por pieza, con materiales que brillan (`experiments/escaneo_3d/2026-12-31_parts_and_materials/`). Cambió la forma de choque de la tijera de poda y del recolector; la física de las otras tres es
+  idéntica. El recolector, siempre boca arriba, descansa ahora en 4 giros (−23°, −12°, 8° y 31°) y no en 5: de 9 a 12 posiciones de evaluación en cada uno. Las de las otras herramientas son las mismas de la v7. Ningún modelo se evaluó con la v6.
+  - **La v7 se descartó el mismo día, sin usarse:** el recolector rehecho había perdido la marca que lo alinea con su boca, y salía en sus diez posiciones de descanso, también boca abajo. Lo mostró el
+    experto: tomaba bien, pero en un giro de 31° la garra llegaba derecha y no alineada, y 3 de 40 no quedaban sujetas. Ahora armar el mundo falla si esa marca falta, y `compare_worlds.py` muestra
+    qué cambió de una versión a otra.
+- **2026-12-31, 21:25: las definitivas pasan a ser `evaluacion_sim_v9` y `evaluacion_sim_v9_b`**, con el mundo `e8b689c75da355ab`. **La v8 se descartó sin usarse con ningún modelo y no está en git.** El usuario pidió
+  que todo lo que varía se elija en porcentajes exactos (`tools/sim/celda_xarm5/demo_recipe.yaml`), y la evaluación usa la misma receta que las demostraciones, con un cambio: la mitad con la mesa elevada,
+  para que cada celda del diseño tenga sus 10 intentos.
+  - Cada juego de 200 tiene por ArUco 120 libres, 60 tapados a medias y 20 del todo, y en las 100 de afuera 30 a pleno sol, 15 con nubes que pasan, 25 con sombra de hojas, 15 con sol bajo y 15 nublados.
+    Cada intento lo lleva anotado (`plan`), así que el resultado se puede abrir por condición. **Esos cortes son exploratorios:** el criterio único y el análisis registrado (§3 a §6) no cambian.
+  - Semillas: lugares, 20261230 y 20261231; ambientes, desde 700000 y desde 800000. Las demostraciones usan de 10000 a 14999.
+  - Los nombres quedan en inglés (pedido del usuario): `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`; `real_table` y `outdoor`; `low` y `raised`.
+  - Las hojas y los papeles del ambiente ya no atraviesan las herramientas, la correa de la tijera de fruta ya no traspasa la mesa, y la exposición automática de la cámara ahora sí actúa en el evaluador
+    (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §14). Nada de eso cambia las posiciones: el sorteo repetido con el mundo final da las mismas 400.
+  - El evaluador anota además la huella del mundo con sus herramientas y texturas (`mundo_completo_sha256`): el archivo del mundo solo las nombra.
+  - **Techo del experto en la v9: 200 de 200** (`evaluaciones/experto_mundo_v9/`).

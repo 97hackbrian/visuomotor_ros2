@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Cada herramienta en la celda vista desde donde el usuario tomó su foto real, con distintos ambientes, y sola: para juzgar a ojo el realismo. No guarda demostraciones.
 
-    ./python.sh lamina_realismo.py MUNDO.usda POSES/ SALIDA/ [--solo hoz,rociador] [--semillas 0:60]      # dentro de Isaac, sin ROS
+    ./python.sh lamina_realismo.py MUNDO.usda POSES/ SALIDA/ [--solo sickle,sprayer]      # dentro de Isaac, sin ROS
 ``POSES/pose_<herramienta>.json``: ``T_herramienta_camara`` (OpenCV), la pose de la cámara de la foto en el marco del modelo. La herramienta se apoya en la mesa sobre la cara que
-quedaba abajo en la foto, y se sostiene ahí en cada cuadro. Los ambientes salen de los mismos sorteos que las demostraciones: la mesa real y, entre las semillas pedidas, un exterior con
-sol fuerte, uno con sombra de hojas, el de sol más bajo y uno nublado. La exposición y los blancos se ajustan como en la cámara simulada (camera_node.py).
-Escribe ``<herramienta>_<ambiente>.png`` y ``ambientes.json``.
+quedaba abajo en la foto, y se sostiene ahí en cada cuadro. Los ambientes son los de las demostraciones: la mesa real y, al aire libre, sol pleno, sombra de hojas, sol bajo y nublado. La exposición y los blancos se ajustan como en la cámara simulada (camera_node.py).
+Escribe ``<herramienta>_<ambiente>.png``.
+
+Con ``--en-poses 5`` no hacen falta las poses de las fotos: cada herramienta aparece en la zona de las demostraciones como la dejaría un sorteo (apoyada por la física en cada una de sus caras o
+posiciones naturales, con otro giro), en un ambiente distinto cada vez, vista de costado. Escribe ``<herramienta>_pose<k>_<ambiente>.png``.
 """
 import argparse
 import json
@@ -20,8 +22,8 @@ ap.add_argument("world")
 ap.add_argument("poses", type=Path)
 ap.add_argument("out", type=Path)
 ap.add_argument("--solo", default="")
-ap.add_argument("--semillas", default="0:60")
-ap.add_argument("--ambientes", default="", help="solo estos: mesa_real,sol,hojas,sol_bajo,nublado,sola")
+ap.add_argument("--ambientes", default="", help="solo estos: real_table,full_sun,leaf_shadow,low_sun,overcast,alone")
+ap.add_argument("--en-poses", type=int, default=0, help="cuántas poses de cada herramienta, en la zona de las demostraciones")
 ap.add_argument("--foto", type=float, nargs=3, default=[1792, 4000, 2773], help="ancho, alto y distancia focal de la foto, en píxeles")
 ap.add_argument("--alto", type=int, default=1500)
 ap.add_argument("--instancia", type=int, default=0)
@@ -47,7 +49,7 @@ with Usd.EditContext(stage, stage.GetSessionLayer()):
     cam.CreateHorizontalApertureAttr(10.0 * a.foto[0] / a.foto[2])
     cam.CreateVerticalApertureAttr(10.0 * a.foto[1] / a.foto[2])
     cam.CreateClippingRangeAttr(Gf.Vec2f(0.02, 100.0))
-    for at in stage.GetPrimAtPath(c.AMB.c["camara"]).GetAttributes():           # la misma exposición que la cámara de la muñeca
+    for at in stage.GetPrimAtPath(c.ENV.c["camera"]).GetAttributes():           # la misma exposición que la cámara de la muñeca
         if at.GetName().startswith("exposure") and at.Get() is not None:
             cam.GetPrim().CreateAttribute(at.GetName(), at.GetTypeName()).Set(at.Get())
     pose_cam = UsdGeom.Xformable(cam).AddTransformOp()
@@ -111,33 +113,49 @@ def blancos(x, fuerza):
     return (255 * np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * np.clip(lin, 1e-6, None) ** (1 / 2.4) - 0.055)).clip(0, 255).astype(np.uint8)
 
 
-def elegir():
-    """Cuatro exteriores distintos entre las semillas pedidas, según lo que sorteó cada una."""
-    i0, i1 = map(int, a.semillas.split(":"))
-    L = []
-    for s in range(i0, i1):
-        e = G["_episodio"](s, "exterior", None)
+def en_poses(tool, ambientes):
+    ruta, orden = next(p for p in c.ENV.c["tools"] if p.split("/")[-1] == tool), ("real_table", "full_sun", "overcast", "leaf_shadow", "low_sun")
+    apoyos = c.info_herramienta(tool).get("rest_poses") or [None]
+    V = np.concatenate([np.array(UsdGeom.Mesh(p).GetPointsAttr().Get(), float) for p in Usd.PrimRange(stage.GetPrimAtPath(ruta)) if p.IsA(UsdGeom.Mesh) and p.GetName() == "visual"])
+    medio, largo = (V.min(0) + V.max(0)) / 2, float(np.linalg.norm(np.ptp(V, axis=0)))
+    for k in range(a.en_poses):
+        amb = orden[k % len(orden)]
+        giro = 35.0 + 137.0 * k
+        pide = {**ambientes[amb], "tool": tool, "xy": [0.56, 0.05 * (-1) ** k], "yaw": (giro + 180) % 360 - 180}
+        if apoyos[0]:
+            pide["rest_pose"] = int(round(k * len(apoyos) / a.en_poses)) % len(apoyos)
+        c.colocar_brazo(c.bridge.home)
+        corrida = c.pedir_ambiente(pide)
+        p, o = c.G["_pose"](c.ENV.bodies[ruta])                                # la herramienta donde la dejó la física
+        centro = np.array(p + Gf.Rotation(o).TransformDir(Gf.Vec3d(*medio.tolist())))
+        az, el = math.radians(-65.0 + 32.0 * k), math.radians((34.0, 48.0, 40.0, 56.0, 30.0)[k % 5])
+        ojo = centro + 1.02 * largo / (2 * math.tan(math.atan(0.5 * a.foto[1] / a.foto[2]))) * np.array([math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)])
         with Usd.EditContext(stage, stage.GetSessionLayer()):
-            G["_luz"](e)
-        L.append({"semilla": s, "cielo": e.cielo, "sol": float(getattr(e, "relacion", 0) or 0) if e.sol_I else 0.0, "altura": float(getattr(e, "altura", 0) or 0), "follaje": bool(e.follaje),
-                  "bruma": float(e.bruma), "nivel": e.nivel})
-    sol = [q for q in L if q["sol"] > 0.8]
-    r = {"sol": max((q for q in sol if not q["follaje"]), key=lambda q: q["sol"] + q["altura"] / 90), "hojas": max((q for q in sol if q["follaje"]), key=lambda q: q["sol"])}
-    usadas = {q["semilla"] for q in r.values()}
-    r["sol_bajo"] = min((q for q in L if q["sol"] > 0.25 and q["semilla"] not in usadas), key=lambda q: q["altura"])
-    r["nublado"] = min((q for q in L if q["semilla"] not in usadas | {r["sol_bajo"]["semilla"]}), key=lambda q: (q["sol"], q["bruma"]))
-    return r
+            pose_cam.Set(Gf.Matrix4d().SetLookAt(Gf.Vec3d(*ojo.tolist()), Gf.Vec3d(*centro.tolist()), Gf.Vec3d(0, 0, 1)).GetInverse())
+        for j in range(66):
+            c.cuadro()
+            if 14 < j < 50 and j % 4 == 0:
+                with Usd.EditContext(stage, stage.GetSessionLayer()):
+                    ajustar(np.asarray(an.get_data()), c.CAM.objetivo0 * c.ENV.ep.target)
+        im = blancos(np.asarray(an.get_data()), 1.0 if amb == "real_table" else c.ENV.p["camera"]["white_strength"])
+        cv2.imwrite(str(a.out / f"{tool}_pose{k}_{amb}.png"), im[:, :, ::-1])
+        print("LAMINA", tool, f"pose {k}", amb, "apoyo", pide.get("rest_pose"), f"quedó a {corrida:.1f} mm de su lugar", flush=True)
 
+
+# Mesa real y cuatro luces de afuera, sin nada sobre los ArUco ni sobre la herramienta
+SIN_NADA = {"aruco": ["uncovered", "uncovered"]}
+AFUERA = {**SIN_NADA, "leaves_on_tool": "none", "wind": "light", "dust": "absent", "branch": "absent", "passerby": "absent"}
 
 try:
     a.out.mkdir(parents=True, exist_ok=True)
-    ex = elegir()
-    ambientes = {"mesa_real": {"semilla": 700003, "escenario": "mesa_real"}, **{k: {**v, "escenario": "exterior"} for k, v in ex.items()}}
-    (a.out / "ambientes.json").write_text(json.dumps(ambientes, indent=1, ensure_ascii=False))
-    print("LAMINA ambientes", json.dumps(ex, ensure_ascii=False), flush=True)
+    ambientes = {"real_table": {"seed": 700003, "scene": "real_table", "conditions": {"lighting": "normal", **SIN_NADA}},
+                 **{k: {"seed": 700010 + i, "scene": "outdoor", "conditions": {"lighting": k, **AFUERA}} for i, k in enumerate(("full_sun", "leaf_shadow", "low_sun", "overcast"))}}
     for tool in [t for t in c.herramientas() if not a.solo or t in a.solo.split(",")]:
+        if a.en_poses:
+            en_poses(tool, ambientes)
+            continue
         T = np.array(json.loads((a.poses / f"pose_{tool}.json").read_text())["T_herramienta_camara"])
-        ruta = next(p for p in c.AMB.c["herramientas"] if p.split("/")[-1] == tool)
+        ruta = next(p for p in c.ENV.c["tools"] if p.split("/")[-1] == tool)
         V = np.concatenate([np.array(UsdGeom.Mesh(p).GetPointsAttr().Get(), float) for p in Usd.PrimRange(stage.GetPrimAtPath(ruta)) if p.IsA(UsdGeom.Mesh) and p.GetName() == "visual"])
         z = apoyo_de(V, T[:3, 2])
         x = -T[:3, 1] - z * (-T[:3, 1] @ z)                                     # lo de arriba de la foto queda hacia el fondo de la mesa (+x)
@@ -145,10 +163,14 @@ try:
         R = np.stack([x, np.cross(z, x), z])                                    # herramienta -> mundo
         Q = V @ R.T
         c.CAM.grabar = None
-        for amb, q in [x for x in [*ambientes.items(), ("sola", None)] if not a.ambientes or x[0] in a.ambientes.split(",")]:
-            pide = q or ambientes["mesa_real"]
+        sube = [np.array([2 * (x * z_ - w * y), 2 * (y * z_ + w * x), 1 - 2 * (x * x + y * y)]) for w, x, y, z_ in (q["rest_quat"] for q in c.info_herramienta(tool).get("rest_poses") or [])]
+        cara = {"rest_pose": int(np.argmax([u @ z for u in sube]))} if sube else {}                          # la cara de la foto: la correa de la tijera tiene una forma para cada una
+        for amb, q in [x for x in [*ambientes.items(), ("alone", None)] if not a.ambientes or x[0] in a.ambientes.split(",")]:
+            pide = q or ambientes["real_table"]
             c.colocar_brazo(c.bridge.home)
-            c.pedir_ambiente({"semilla": pide["semilla"], "escenario": pide["escenario"], "nivel": pide.get("nivel"), "herramienta": tool, "xy": CENTRO.tolist(), "giro": 180.0, "elevacion": 0.0})
+            c.pedir_ambiente({**pide, "tool": tool, "xy": CENTRO.tolist(), "yaw": 180.0, **cara})
+            with Usd.EditContext(stage, stage.GetSessionLayer()):               # como en la foto: sin hojas (y la herramienta no queda donde el sorteo la puso)
+                G["_show"]("/World/Environment/loose", False)
             if not q:                                                         # sola: sin mesa ni robot, luz pareja
                 with Usd.EditContext(stage, stage.GetSessionLayer()):
                     antes = []
@@ -158,24 +180,24 @@ try:
                             v = UsdGeom.Imageable(p).GetVisibilityAttr()
                             antes.append((v, v.Get()))
                             v.Set(UsdGeom.Tokens.invisible)
-                    G["_pon"]("/World/Luces/ambiente", "inputs:texture:file", Sdf.AssetPath(""))
-            e = c.AMB.ep
-            base = [CENTRO[0] - (Q[:, 0].min() + Q[:, 0].max()) / 2, CENTRO[1] - (Q[:, 1].min() + Q[:, 1].max()) / 2, c.AMB.c["mesa_z"] + e.elevacion - Q[:, 2].min() + 0.0004]
+                    G["_set"]("/World/Luces/ambiente", "inputs:texture:file", Sdf.AssetPath(""))
+            e = c.ENV.ep
+            base = [CENTRO[0] - (Q[:, 0].min() + Q[:, 0].max()) / 2, CENTRO[1] - (Q[:, 1].min() + Q[:, 1].max()) / 2, c.ENV.c["table_z"] + e.raise_m - Q[:, 2].min() + 0.0004]
             M = np.eye(4)
             M[:3, :3], M[:3, 3] = R, base
             with Usd.EditContext(stage, stage.GetSessionLayer()):
                 pose_cam.Set(Gf.Matrix4d(*(M @ T @ np.diag([1.0, -1, -1, 1])).T.flatten().tolist()))
-            meta = c.CAM.objetivo0 * e.objetivo
+            meta = c.CAM.objetivo0 * e.target
             for k in range(66):
-                G["_mover_herramienta"](ruta, base, 0.0, quat(R))
+                G["_move_tool"](ruta, base, 0.0, quat(R))
                 c.cuadro()
                 if 14 < k < 50 and k % 4 == 0:
                     with Usd.EditContext(stage, stage.GetSessionLayer()):
                         _, y = ajustar(np.asarray(an.get_data()), meta if q else 0.42)
-            im = blancos(np.asarray(an.get_data()), 1.0 if amb == "mesa_real" else (c.AMB.p["camara"]["fuerza_blancos"] if q else 0.0))
+            im = blancos(np.asarray(an.get_data()), 1.0 if amb == "real_table" else (c.ENV.p["camera"]["white_strength"] if q else 0.0))
             cv2.imwrite(str(a.out / f"{tool}_{amb}.png"), im[:, :, ::-1])
             print("LAMINA", tool, amb, f"luz media {y:.3f}, arriba en el modelo {np.round(z, 2).tolist()}", flush=True)
-        if a.ambientes and "sola" not in a.ambientes.split(","):
+        if a.ambientes and "alone" not in a.ambientes.split(","):
             continue
         with Usd.EditContext(stage, stage.GetSessionLayer()):                   # vuelve a mostrar lo que escondió
             for v, x in antes:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Evalúa una política en la celda simulada (evaluar_politica.py dentro de Isaac; la política en el contenedor de ROS 2). No graba demostraciones.
-#   tools/sim/celda_xarm5/evaluar.sh preparar experiments/celda_xarm5/evaluacion_sim_v6/posiciones.json --por-celda 10     # una vez
+#   tools/sim/celda_xarm5/evaluar.sh preparar experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json --por-celda 10     # una vez
 #   tools/sim/celda_xarm5/evaluar.sh experto  experiments/.../posiciones.json <nombre>                       # «política perfecta»: ~100 %
 #   tools/sim/celda_xarm5/evaluar.sh quieta   experiments/.../posiciones.json <nombre>                       # no se mueve: 0 %
 #   tools/sim/celda_xarm5/evaluar.sh modelo   experiments/.../posiciones.json <nombre> <checkpoint>          # una política entrenada
@@ -20,7 +20,7 @@ R="${ROS_CONTAINER:-visuomotor_ros2}"
 docker exec "$C" pgrep -f "[/]tmp/celda/(run_cell|record_demos|evaluar_politica).py" >/dev/null 2>&1 && { echo "ya hay una celda, un grabador o un evaluador corriendo en $C"; exit 1; }
 docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "el contenedor de Isaac no ve la GPU (ver grabar.sh)"; exit 1; }
 docker exec "$C" mkdir -p /tmp/celda
-for f in "$HERE"/{evaluar_politica,celda_sesion,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,evaluacion_params}.yaml \
+for f in "$HERE"/{evaluar_politica,celda_sesion,demo_recipe,world_fingerprint,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,evaluacion_params,demo_recipe,environment_params}.yaml \
          "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml \
          "$REPO"/deploy/jetson/config/jetson_policy_params.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
 docker exec -u 0 "$C" chown -R 1234:1234 /tmp/celda

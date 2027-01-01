@@ -2,7 +2,7 @@
 """Banco de pruebas de los demostradores expertos en la celda simulada, con el driver y el puente reales. NO graba demostraciones: solo mide.
 
 Con la celda y el launch corriendo (README, «Usarla»), en el contenedor de ROS:
-    python3 tools/sim/celda_xarm5/run_experts.py SALIDA --expertos campo,pid --intentos 0:10 [--escenario mesa_real] [--fija]
+    python3 tools/sim/celda_xarm5/run_experts.py SALIDA --expertos campo,pid --intentos 0:10 [--scene real_table] [--fija]
 Cada intento pide un ambiente, pone la herramienta en una posición del sorteo (Halton; la misma para todos los expertos), va a HOME3, se aproxima,
 cierra y, para saber si quedó sujeta, la levanta 4 cm. Escribe ``resultados.csv`` (una fila por intento) y ``trazas/*.npz``.
 """
@@ -32,8 +32,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("out")
 ap.add_argument("--expertos", default="campo,pid")
 ap.add_argument("--intentos", default="0:10")
-ap.add_argument("--escenario", default="mesa_real")
-ap.add_argument("--nivel", type=int, default=-1)
+ap.add_argument("--scene", default="real_table")
+ap.add_argument("--conditions", type=json.loads, help='JSON: {"lighting": "low_sun"}; lo que falte lo sortea la semilla')
 ap.add_argument("--herramienta", default="")
 ap.add_argument("--fija", action="store_true", help="la herramienta en su pose por defecto")
 ap.add_argument("--zona", type=float, nargs=4, default=[0.48, 0.66, -0.22, 0.22], help="x0 x1 y0 y1 del origen de la herramienta, en link_base")
@@ -73,10 +73,10 @@ def on_grasp(m):
 
 latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 n.create_subscription(RobotMsg, "/xarm/robot_states", on_robot, 50)
-n.create_subscription(PoseStamped, "/sim/herramienta/sujecion", on_grasp, 10)
+n.create_subscription(PoseStamped, "/sim/tool/grasp", on_grasp, 10)
 n.create_subscription(JointState, "/visuomotor/gripper_joint_states", lambda m: S.__setitem__("gripper", m.position[0]), 10)
-n.create_subscription(String, "/sim/ambiente/estado", lambda m: S.__setitem__("env", json.loads(m.data)), latched)
-pub, pub_grip, pub_env = n.create_publisher(PoseStamped, "/target_frame", 10), n.create_publisher(Float64MultiArray, "/position_controller/commands", 10), n.create_publisher(String, "/sim/ambiente/comando", 5)
+n.create_subscription(String, "/sim/environment/state", lambda m: S.__setitem__("env", json.loads(m.data)), latched)
+pub, pub_grip, pub_env = n.create_publisher(PoseStamped, "/target_frame", 10), n.create_publisher(Float64MultiArray, "/position_controller/commands", 10), n.create_publisher(String, "/sim/environment/command", 5)
 
 
 def spin(seconds, action=None, period=E.DT):
@@ -126,11 +126,11 @@ def halton(i, b):
 
 def trial(i, name):
     log.clear()
-    want = {"semilla": 5000 + i, "escenario": a.escenario, "elevacion": a.elevacion, **({"nivel": a.nivel} if a.nivel >= 0 else {}), **({"herramienta": a.herramienta} if a.herramienta else {})}
+    want = {"seed": 5000 + i, "scene": a.scene, "raise_m": a.elevacion, **({"conditions": a.conditions} if a.conditions else {}), **({"tool": a.herramienta} if a.herramienta else {})}
     x0, x1, y0, y1 = a.zona
     pose = [x0 + (x1 - x0) * halton(i + 1, 2), y0 + (y1 - y0) * halton(i + 1, 3), a.giro * (2 * halton(i + 1, 5) - 1)]
     if not a.fija:
-        want.update(xy=pose[:2], giro=pose[2])
+        want.update(xy=pose[:2], yaw=pose[2])
     r = {"intento": i, "experto": name, "x": round(pose[0], 4), "y": round(pose[1], 4), "giro": round(pose[2], 1), "exito": 0, "motivo": ""}
     call("disarm", 20)
     ok, msg = call("go_home3")
@@ -138,10 +138,10 @@ def trial(i, name):
         return {**r, "motivo": "HOME3: " + msg[:60]}
     S["env"] = None
     pub_env.publish(String(data=json.dumps(want)))
-    spin(6.0, lambda: bool(S["env"] and S["env"]["semilla"] == want["semilla"] and S["env"]["listo"]))
-    if not (S["env"] and S["env"]["semilla"] == want["semilla"] and S["env"]["listo"]):
+    spin(6.0, lambda: bool(S["env"] and S["env"]["seed"] == want["seed"] and S["env"]["ready"]))
+    if not (S["env"] and S["env"]["seed"] == want["seed"] and S["env"]["ready"]):
         return {**r, "motivo": "el ambiente no respondió"}
-    r.update(escenario=S["env"]["escenario"], mesa_mm=round(1000 * math.hypot(*S["env"]["mesa_dx_dy_m"]), 1))
+    r.update(escenario=S["env"]["scene"], mesa_mm=round(1000 * math.hypot(*S["env"]["table_dx_dy_m"]), 1))
     spin(0.6)
     ok, msg = call("arm", 30)
     if not ok:
@@ -150,8 +150,8 @@ def trial(i, name):
     cmd, t0 = [S["robot"].copy()], now()
 
     def meta(yaw):
-        (p, close, axis), s = S["grasp"], S["env"]["sujecion"]
-        return E.meta({**s, "xyz_m": p, "cierre_deg": math.degrees(close), "eje": axis, "mira": s["mira"] and S["mira"]}, yaw)
+        (p, close, axis), s = S["grasp"], S["env"]["grasp"]
+        return E.meta({**s, "xyz_m": p, "close_deg": math.degrees(close), "axis": axis, "facing": s["facing"] and S["mira"]}, yaw)
 
     def approach():
         p, close, axis = S["grasp"]
@@ -165,7 +165,7 @@ def trial(i, name):
     p, close, axis = S["grasp"]
     q, goal = S["robot"], meta(S["robot"][4])
     r.update(duracion_s=round(now() - t0, 2), empuje_mm=round(1000 * float(np.linalg.norm(p - start[0])), 2), error_xy_mm=round(1000 * float(np.linalg.norm(q[:2] - goal[:2])), 2),
-             error_z_mm=round(1000 * float(q[2] - goal[2]), 2), error_giro_deg=round((math.degrees(q[4] - goal[4]) + 180) % 360 - 180, 2), ancho_mm=round(1000 * S["env"]["sujecion"]["ancho_m"], 1))
+             error_z_mm=round(1000 * float(q[2] - goal[2]), 2), error_giro_deg=round((math.degrees(q[4] - goal[4]) + 180) % 360 - 180, 2), ancho_mm=round(1000 * S["env"]["grasp"]["width_m"], 1))
     if not arrived:
         call("disarm", 20)
         return {**r, "motivo": f"no llegó (error del controlador {S['err']})" if S["err"] else "no llegó"}

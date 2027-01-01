@@ -18,15 +18,15 @@ sys.path[:0] = [str(CELDA), str(REPO / "visuomotor_bringup/visuomotor_bringup")]
 import ensayo_numerico as N  # noqa: E402
 
 E, P = N.E, N.P
-CERRADA, APERTURA = 0.7, {"recolector": -0.0061, "tijera_poda": -0.0084}      # rad de la garra cerrada (da igual el valor) y dónde se detiene sobre cada herramienta
+CERRADA, APERTURA = 0.7, {"fruit_picker": -0.0061, "pruning_shears": -0.0084}      # rad de la garra cerrada (da igual el valor) y dónde se detiene sobre cada herramienta
 
 
 def sujecion(tool):
-    if tool == "recolector":                                                  # atravesado y rodado 7 grados
+    if tool == "fruit_picker":                                                  # atravesado y rodado 7 grados
         t = np.radians(7)
-        return {"xyz_m": [0.55, 0.0, 0.060], "cierre_deg": 0.0, "eje": [0.0, 1.0, 0.0], "mesa_m": E.MESA, "mira": [float(np.sin(t)), 0.0, -float(np.cos(t))],
-                "brida_m": 0.170}
-    return {"xyz_m": [0.55, 0.05, 0.030], "cierre_deg": 90.0, "eje": [1.0, 0.0, 0.0], "mesa_m": E.MESA, "mira": None, "brida_m": None}
+        return {"xyz_m": [0.55, 0.0, 0.060], "close_deg": 0.0, "axis": [0.0, 1.0, 0.0], "table_m": E.MESA, "facing": [float(np.sin(t)), 0.0, -float(np.cos(t))],
+                "flange_m": 0.170}
+    return {"xyz_m": [0.55, 0.05, 0.030], "close_deg": 90.0, "axis": [1.0, 0.0, 0.0], "table_m": E.MESA, "facing": None, "flange_m": None}
 
 
 def grabar(tmp, i, tool):
@@ -74,9 +74,10 @@ def grabar(tmp, i, tool):
     np.save(d / "color.npy", np.full((n, 48, 64, 3), 128, np.uint8))
     np.save(d / "depth.npy", np.full((n, 48, 64), 400, np.uint16))
     (d / "meta.json").write_text(json.dumps({
-        "episode": d.name, "experto": "campo", "t_cierre": t_cierre, "garra_cerrada_rad": CERRADA, "subio_mm": 40.0, "mundo_sha256": "", "git_commit": "", "parametros": P,
-        "camera": {"image_size": 256, "K": [E.FX, 0, E.CX, 0, E.FY, E.CY, 0, 0, 1]}, "robot": {"home3_joints_rad": list(puente.home)},
-        "ambiente": {"herramienta": tool, "escenario": "mesa_real", "nivel": 0, "semilla": i, "elevacion_m": 0.0}}))
+        "episode": d.name, "demo": i, "expert": "campo", "t_close": t_cierre, "gripper_closed_rad": CERRADA, "lift_mm": 40.0, "world_sha256": "", "git_commit": "", "recorder_params": P,
+        "camera": {"image_size": 256, "jpeg_quality": 95, "K": [E.FX, 0, E.CX, 0, E.FY, E.CY, 0, 0, 1]}, "robot": {"home3_joints_rad": list(puente.home)},
+        "environment": {"tool": tool, "scene": "real_table", "seed": i, "raise_m": 0.0, "rest_pose": 0,
+                        "conditions": {"lighting": "normal", "aruco": ["uncovered", "covered"], "aruco_cover": [None, "cloth"]}}}))
     return d
 
 
@@ -86,7 +87,7 @@ def dataset(tmp_path_factory):
     crudo, paso = base / "crudo", base / "paso"
     crudo.mkdir()
     paso.mkdir()
-    tools = ["recolector", "tijera_poda"]
+    tools = ["fruit_picker", "pruning_shears"]
     rutas = "".join(f"{grabar(paso, i, t)}\n" for i, t in enumerate(tools))
     r = subprocess.run([sys.executable, str(CELDA / "demo_writer.py"), str(crudo)], input=rutas, capture_output=True, text=True)
     assert r.stdout.count("ok ") == 2, r.stdout + r.stderr[-1500:]
@@ -97,18 +98,19 @@ def dataset(tmp_path_factory):
     return {t: (g[f"episode_{i}"]["state"][:], g[f"episode_{i}"]["action"][:], dict(g[f"episode_{i}"].attrs)) for i, t in enumerate(tools)}
 
 
-@pytest.mark.parametrize("tool", ["recolector", "tijera_poda"])
+@pytest.mark.parametrize("tool", ["fruit_picker", "pruning_shears"])
 def test_termino_con_la_garra_cerrada_y_el_brazo_quieto(dataset, tool):
     state, action, attrs = dataset[tool]
     done, cierra = int(np.argmax(action[:, 8] > 0.5)), int(np.argmax(action[:, 7] < -0.005))
     assert attrs["tool"] == tool and attrs["validation_verdict"] == "OK"
+    assert (attrs["scene"], attrs["table"], attrs["lighting"], attrs["aruco_2"], attrs["aruco_2_cover"]) == ("real_table", "low", "normal", "covered", "cloth")
     assert 0 < cierra < done and np.all(np.diff(action[:, 8]) >= 0) and action[done:, 8].sum() >= 30
     assert np.abs(state[done:, 7] - state[-1, 7]).max() < 2.5e-4                           # la garra ya no se mueve
     assert np.linalg.norm(state[cierra:, :3] - state[-1, :3], axis=1).max() < 6e-4         # y el brazo está quieto desde que empezó a cerrar
     assert state[cierra - 1, 7] == pytest.approx(0.0, abs=1e-6)                            # viaja abierta del todo
 
 
-@pytest.mark.parametrize("tool", ["recolector", "tijera_poda"])
+@pytest.mark.parametrize("tool", ["fruit_picker", "pruning_shears"])
 def test_la_orden_del_brazo_no_cambia_al_cerrar(dataset, tool):
     """Pedido del usuario (2026-12-31): nada de empujones mientras la garra cierra. En las acciones que aprende la política tampoco."""
     _, action, _ = dataset[tool]

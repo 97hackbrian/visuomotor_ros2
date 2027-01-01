@@ -14,6 +14,7 @@ sube con la garra (la prueba de ``record_demos.py``), choques o errores de la ca
 ``intentos.jsonl``, ``imagenes/<id>.jpg`` y ``resumen.json``. Si el CSV ya tiene un intento, lo salta: el mismo comando sigue donde quedó.
 """
 import argparse
+import collections
 import csv
 import json
 import math
@@ -31,9 +32,10 @@ ap.add_argument("posiciones")
 ap.add_argument("out", nargs="?")
 ap.add_argument("--politica", default="servidor", choices=["servidor", "experto"])
 ap.add_argument("--puerto", type=int, default=5791)
-ap.add_argument("--por-celda", type=int, default=10, help="preparar: intentos por herramienta, ambiente y altura de la mesa")
-ap.add_argument("--semilla", type=int, default=20261230, help="preparar: semilla del sorteo de posiciones (las demostraciones usan 10000 + i)")
+ap.add_argument("--por-celda", type=int, default=10, help="preparar: intentos por herramienta, escena y altura de la mesa")
+ap.add_argument("--semilla", type=int, default=20261230, help="preparar: semilla del lugar de cada herramienta")
 ap.add_argument("--semilla-ambiente", type=int, default=None, help="preparar: primera semilla de ambiente (sin esto, la de evaluacion_params.yaml); otra por juego de posiciones")
+ap.add_argument("--recipe", default=str(HERE / "demo_recipe.yaml"), help="preparar: los porcentajes de las demostraciones")
 ap.add_argument("--solo", default="", help="evaluar: ids separados por comas, o un rango a:b de la lista")
 ap.add_argument("--instancia", type=int, default=0, help="evaluar: con --de N, este simulador hace uno de cada N intentos (IP de la caja y puerto de la política propios)")
 ap.add_argument("--de", type=int, default=1)
@@ -45,7 +47,9 @@ ap.add_argument("--politica-params", default=str(HERE / "jetson_policy_params.ya
 ap.add_argument("--puente", nargs="+", default=[str(HERE / "xarm5_real_params.yaml"), str(HERE / "xarm5_wrist_v2_params.yaml")])
 a = ap.parse_args()
 sys.path.insert(0, str(HERE))
+import demo_recipe  # noqa: E402
 from celda_sesion import abrir  # noqa: E402
+from world_fingerprint import world_fingerprint  # noqa: E402
 
 c = abrir(a.world, a.params, a.puente, instancia=a.instancia)
 import cv2  # noqa: E402
@@ -66,42 +70,41 @@ FPS = c.FPS
 
 # ----------------------------------------------------------------------------------------------------------------- posiciones fijadas de antemano
 def preparar():
+    """Las posiciones de una evaluación, con la misma receta que las demostraciones salvo lo que diga ``recipe`` en evaluacion_params.yaml: los porcentajes, también exactos. Cada celda del
+    diseño (herramienta x escena x altura de la mesa) recibe la misma cantidad."""
     out = Path(a.posiciones)
     assert not out.exists(), f"ya existe {out}: las posiciones de una evaluación no se reescriben"
-    z, lista = P["zona"], []
-    global BASE_AMB
-    BASE_AMB = EV["semilla_ambiente_base"] if a.semilla_ambiente is None else a.semilla_ambiente
-    celdas = [(t, esc, elev) for t in c.herramientas() for esc in EV["escenarios"] for elev in EV["elevaciones_m"]]
-    for n, (tool, esc, elev) in enumerate(celdas):
-        info = c.info_herramienta(tool)
-        only, near = info.get("giro_robot_deg"), info.get("x_min_m")
-        for j in range(a.por_celda):
-            rng = np.random.default_rng([a.semilla, n, j])
-            for k in range(200):
-                u = rng.uniform(size=3)
-                x0 = max(z["x_m"][0], near) if near else z["x_m"][0]
-                xy = [x0 + (z["x_m"][1] - x0) * u[0], z["y_m"][0] + (z["y_m"][1] - z["y_m"][0]) * u[1]]
-                turn = z["giro_deg"] * (2 * u[2] - 1)
-                if only:
-                    turn = (math.degrees(math.atan2(xy[1], xy[0])) + only[0] + only[1] * (2 * u[2] - 1) + 180) % 360 - 180
-                q = {"semilla": BASE_AMB + len(lista), "escenario": esc, "nivel": None, "herramienta": tool,
-                     "xy": [round(v, 4) for v in xy], "giro": round(turn, 2), "elevacion": elev}
-                if info.get("apoyos"):                                     # la que rueda, en todas sus posiciones naturales por igual
-                    order = np.random.default_rng([a.semilla, n, 11]).permutation(len(info["apoyos"]))
-                    q["apoyo"] = int(order[j % len(order)])
-                s = c.prever(q)
-                g = E.meta(s)
-                if c.sobra(q) >= P["margen_mesa_m"] and c.bridge.reachable(g) and not (s["mira"] and E.desvio(g, s["mira"]) > P["mira_desvio_max_deg"]):
-                    break
-            else:
-                raise RuntimeError(f"{tool} {esc} {elev}: 200 posiciones seguidas fuera del alcance o de la mesa")
-            lista.append({"id": len(lista), "celda": f"{tool}|{esc}|{'elevada' if elev > 0.05 else 'baja'}", "pedido": q, "resorteos": k})
+    raw = {**yaml.safe_load(open(a.recipe)), **EV["recipe"]}
+    if a.semilla_ambiente is not None:
+        raw["seed"] = a.semilla_ambiente
+    recipe, tools, z, trials = demo_recipe.load(raw, c.ENV.p), c.herramientas(), P["zona"], []
+    n = a.por_celda * len(recipe["tool"]) * 4
+    rows = demo_recipe.batch(recipe, n, {t: len(c.info_herramienta(t).get("rest_poses") or []) for t in tools})
+    for d in rows:
+        info, rng = c.info_herramienta(d["tool"]), np.random.default_rng([a.semilla, d["demo"]])
+        only, x0 = info.get("robot_yaw_deg"), max(z["x_m"][0], info.get("x_min_m") or 0.0)
+        for k in range(300):
+            u = rng.uniform(size=3)
+            xy = [x0 + (z["x_m"][1] - x0) * u[0], z["y_m"][0] + (z["y_m"][1] - z["y_m"][0]) * u[1]]
+            yaw = z["giro_deg"] * (2 * u[2] - 1)
+            if only:
+                yaw = (math.degrees(math.atan2(xy[1], xy[0])) + only[0] + only[1] * (2 * u[2] - 1) + 180) % 360 - 180
+            q = {"seed": d["seed"], "scene": d["scene"], "conditions": demo_recipe.conditions(d), "tool": d["tool"], "xy": [round(v, 4) for v in xy], "yaw": round(yaw, 2),
+                 "raise_m": c.ENV.c["raise_m"] if d["table"] == "raised" else 0.0, "rest_pose": d["rest_pose"]}
+            s = c.prever(q)
+            g = E.meta(s)
+            if c.sobra(q) >= P["margen_mesa_m"] and c.bridge.reachable(g) and not (s["facing"] and E.desvio(g, s["facing"]) > P["mira_desvio_max_deg"]) and not c.no_cabe(q):
+                break
+        else:
+            raise RuntimeError(f"{d}: 300 posiciones seguidas que no sirven")
+        trials.append({"id": d["demo"], "cell": f"{d['tool']}|{d['scene']}|{d['table']}", "request": q, "plan": d, "redraws": k})
+    cells = collections.Counter(t["cell"] for t in trials)
+    assert len(cells) == 4 * len(recipe["tool"]) and set(cells.values()) == {a.por_celda}, cells
     out.parent.mkdir(parents=True, exist_ok=True)
-    meta = {"formato": "posiciones_evaluacion_celda", "version": 1, "semilla": a.semilla, "semilla_ambiente_base": BASE_AMB, "por_celda": a.por_celda, "zona": z, "escenarios": EV["escenarios"],
-            "elevaciones_m": EV["elevaciones_m"], "creado_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "nota": "Semillas de ambiente desde semilla_ambiente_base (las demostraciones usan 10000 + i y run_experts.py 5000 + i). Posiciones con su propio sorteo, no Halton."}
-    out.write_text(json.dumps({**meta, "intentos": lista}, indent=1, ensure_ascii=False))
-    print(f"PREPARADAS {len(lista)} posiciones en {len(celdas)} celdas -> {out}", flush=True)
+    meta = {"format": "cell_evaluation_positions", "version": 2, "pose_seed": a.semilla, "per_cell": a.por_celda, "zone": z, "recipe": recipe, "recipe_sha256": demo_recipe.fingerprint(recipe),
+            "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "note": "Environment seeds from recipe.seed on; the demonstrations use 10000 to 14999 and run_experts.py 5000 + i."}
+    out.write_text(json.dumps({**meta, "trials": trials}, indent=1, ensure_ascii=False))
+    print(f"PREPARADAS {len(trials)} posiciones en {len(cells)} celdas, {sum(t['redraws'] for t in trials)} lugares vueltos a sortear -> {out}", flush=True)
 
 
 # -------------------------------------------------------------------------------------------------------------------------------- la política
@@ -170,15 +173,17 @@ def error_cierre(f, goal):
 
 
 def intento(item, pol, salida):
-    q = item["pedido"]
+    q = item["request"]
     c.colocar_brazo(c.bridge.home)                                        # HOME3 exacto, como en el robot real
     corrida = c.pedir_ambiente(q)
-    r = {"id": item["id"], "celda": item["celda"], "herramienta": q["herramienta"], "escenario": q["escenario"], "elevacion_m": q["elevacion"],
-         "semilla_ambiente": q["semilla"], "corrida_mm": round(corrida, 1)}
+    r = {"id": item["id"], "celda": item["cell"], "herramienta": q["tool"], "escenario": q["scene"], "elevacion_m": q["raise_m"],
+         "semilla_ambiente": q["seed"], "corrida_mm": round(corrida, 1), **{k: v for k, v in item["plan"].items() if k not in ("demo", "tool", "scene", "table", "turn", "seed")}}
     if corrida > P["herramienta_corrida_max_mm"]:
         return {**r, "valido": False, "motivo": f"la herramienta quedó a {corrida:.0f} mm de su lugar"}
     if (tilt := c.volcada()) > P["herramienta_volcada_max_deg"]:
         return {**r, "valido": False, "motivo": f"la herramienta se volcó {tilt:.0f} grados"}
+    if c.ENV.ep.misses or c.ENV.ep.conditions != q["conditions"]:
+        return {**r, "valido": False, "motivo": f"el ambiente no es el de la receta: {c.ENV.ep.misses}"}
     frames = []
     c.CAM.grabar = frames
     c.armar()
@@ -244,14 +249,14 @@ def intento(item, pol, salida):
     return r
 
 
-CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
+CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "rest_pose", "lighting", "aruco_1", "aruco_1_cover", "aruco_2", "aruco_2_cover", "leaves_on_tool", "wind", "dust", "branch", "passerby", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
           "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "bisagra_deg", "brazo_al_cerrar_mm", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
           "error_giro_deg_al_cerrar", "hojas_adelante_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
 
 
 def evaluar():
     data = json.loads(Path(a.posiciones).read_text())
-    items = data["intentos"]
+    items = data["trials"]
     if a.solo:
         if ":" in a.solo:
             i0, i1 = map(int, a.solo.split(":"))
@@ -274,6 +279,7 @@ def evaluar():
     meta_path = salida / "evaluacion.json"
     import hashlib
     huella = {k: hashlib.sha256(Path(f).read_bytes()).hexdigest() for k, f in (("mundo_sha256", a.world), ("posiciones_sha256", a.posiciones))}
+    huella["mundo_completo_sha256"] = world_fingerprint(a.world)                      # con las herramientas y las texturas: el .usda solo las nombra
     if meta_path.exists():                                                    # solo se sigue lo que empezó con este mismo mundo y estas mismas posiciones
         antes = json.loads(meta_path.read_text())
         assert all(antes.get(k) == v for k, v in huella.items()), f"{salida}: esos intentos son de otro mundo o de otras posiciones; usa otro nombre"

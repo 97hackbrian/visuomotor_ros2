@@ -2,7 +2,7 @@
 
 Color rgb8 y profundidad 16UC1 en milímetros (0 = sin dato), con la misma marca de tiempo. Imita lo que hace la cámara real cuando cambia
 la luz: exposición y balance de blancos automáticos, con retardo. También compone el polvo, con la profundidad de cada píxel. El nodo
-"ambiente" dice qué aplicar; sin él, o en modo referencia, la imagen sale tal cual. No se edita aquí: lo escribe build_cell.py.
+"environment" dice qué aplicar; sin él, o en modo referencia, la imagen sale tal cual. No se edita aquí: lo escribe build_cell.py.
 """
 import array
 import collections
@@ -15,8 +15,9 @@ import numpy as np
 import carb
 import omni.usd
 import warp as wp
+from pxr import Usd
 
-_CAM = types.SimpleNamespace(listo=False, publicar=True, grabar=None, cola=collections.deque(maxlen=60), ultimo=None, expo=None, blancos=np.ones(3), t=0.0, motas=None, semilla=None)
+_CAM = types.SimpleNamespace(listo=False, publicar=True, grabar=None, cola=collections.deque(maxlen=60), ultimo=None, expo=None, blancos=np.ones(3), brillo=None, t=0.0, motas=None, semilla=None)
 
 
 @wp.func
@@ -137,6 +138,14 @@ def _motas(p):
     return m
 
 
+def _exponer(segundos):
+    """La exposición va en la capa de sesión. Isaac escribe ahí la suya (0,02 s) para la cámara que dibuja, y esa capa manda sobre la del archivo: escrita en la otra, la exposición automática
+    no hacía nada y afuera todo salía quemado u oscuro, sin ningún aviso (2026-12-31)."""
+    st = omni.usd.get_context().get_stage()
+    with Usd.EditContext(st, st.GetSessionLayer()):
+        _CAM.attr_expo.Set(float(segundos))
+
+
 def _automatica(p, muestra, dt):
     """Exposición y blancos automáticos de la D435i: corrigen el cuadro siguiente, no el actual."""
     c = _CAM
@@ -144,10 +153,11 @@ def _automatica(p, muestra, dt):
     lin = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
     y = lin @ [0.2126, 0.7152, 0.0722]
     meta = c.objetivo0 * p["objetivo"]
+    c.brillo = float(y.mean()) / meta                           # 1 = expuesta como se pidió; lo comprueban el grabador y el evaluador
     k = 0.75 if c.arranque > 0 else 1 - math.exp(-dt / c.tau_e)
     c.arranque -= 1
     c.expo = float(np.clip(c.expo * (meta / max(float(y.mean()), 1e-4)) ** k, 1e-6, 5.0))
-    c.attr_expo.Set(c.expo)
+    _exponer(c.expo)
     util = (y > 0.12) & (y < 0.92) & (lin.max(1) - lin.min(1) < 0.45 * lin.max(1))      # claros y poco coloridos: el mantel
     if p["blancos"] > 0 and util.sum() > 200:
         m = lin[util].mean(0) / c.blancos                       # color antes de la ganancia anterior
@@ -194,10 +204,10 @@ def _procesar(db, cuadro, rgb, prof):
     if p.get("reinicio"):
         p["reinicio"] = False
         c.arranque, c.blancos = 14, np.ones(3)
-        c.expo = c.expo or c.expo0
+        c.expo, c.brillo = c.expo or c.expo0, None
         if not p["automatica"]:
             c.expo = c.expo0
-            c.attr_expo.Set(c.expo0)
+            _exponer(c.expo0)
     if p["automatica"] or p["bruma"] > 0 or p["motas"] > 0:
         h, w = rgb.shape[:2]
         if getattr(c, "sal", None) is None:
@@ -205,7 +215,7 @@ def _procesar(db, cuadro, rgb, prof):
             yy, xx = np.mgrid[0:h, 0:w]
             u, v = (xx * 640 / w - 322) / 400, (yy * 480 / h - 240) / 400
             f = np.stack([np.ones_like(u), u, v, u * u, v * v, u * v, (u * u + v * v) ** 2], -1) @ np.array(c.real["coef"]).T
-            f = f * c.real["tinte"] if c.real["defecto_de_color"] else np.ones((h, w, 3))
+            f = f * c.real["tint"] if c.real["color_defect"] else np.ones((h, w, 3))
             c.plano = wp.array(f.astype(np.float32), dtype=wp.vec3, device=c.disp)
             c.neutro = wp.array(np.ones((h, w, 3), np.float32), dtype=wp.vec3, device=c.disp)
         motas = _motas(p)
@@ -217,11 +227,11 @@ def _procesar(db, cuadro, rgb, prof):
                           -math.log(max(1.0 - p["bruma"], 1e-3)) / 0.8, wp.vec3(*map(float, aire)), wp.vec3(*map(float, g)), float(c.t % 1000.0),
                           wp.vec2(a, 0.4 * a), int(p.get("semilla", 0))])
         real = p.get("real")
-        k1 = -c.real["afilado"] if real else 0.0                 # peso de los vecinos: negativo afila, como hace la D435i
+        k1 = -c.real["sharpening"] if real else 0.0                 # peso de los vecinos: negativo afila, como hace la D435i
         c.n = getattr(c, "n", 0) + 1
         wp.launch(_defectos, dim=(h, w), device=c.disp, outputs=[c.sal],
                   inputs=[c.medio, c.plano if real else c.neutro, k1, (1 + 2 * k1) ** 2, float(p.get("rojo", 1.0)),
-                          float(c.real["negro"]) if real else 0.0, float(c.real["ruido"]) if real else 0.0, c.n])
+                          float(c.real["black_level"]) if real else 0.0, float(c.real["noise"]) if real else 0.0, c.n])
         color = c.sal.numpy()
         if p["automatica"]:                                      # la cámara decide antes de su defecto de color
             _automatica(p, c.medio.numpy()[4::12, 4::12], dt)

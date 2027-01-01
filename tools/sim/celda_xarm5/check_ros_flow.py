@@ -33,8 +33,8 @@ GOAL = None                                                          # pose de l
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--semilla", type=int, default=-1, help="pide ese ambiente antes de empezar (sin esto, el mundo queda como esté)")
-ap.add_argument("--escenario", default="exterior")
-ap.add_argument("--nivel", type=int, default=3)
+ap.add_argument("--scene", default="outdoor")
+ap.add_argument("--conditions", type=json.loads, help='con --semilla, JSON: {"lighting": "low_sun", "aruco": ["covered", "uncovered"]}; lo que falte lo sortea la semilla')
 ap.add_argument("--elevacion", type=float, default=0.0, help="metros que sube la mesa")
 ap.add_argument("--herramienta", default="", help="con --semilla: cuál se usa (vacío = la primera del mundo)")
 ap.add_argument("--xy", type=float, nargs=2, default=[0.55, 0.0], help="con --semilla: dónde se apoya, en link_base, antes de correr la mesa")
@@ -127,26 +127,26 @@ spin(3)
 hz = len(state) / (now() - a)
 report("estado del driver", 90 < hz < 110, f"{hz:.0f} Hz simulados; la simulación va a {(now() - a) / (time.monotonic() - b):.2f} veces el tiempo real")
 if args.semilla >= 0:                                                # la mesa se corre en cada ambiente: el punto de sujeción, también
-    env, pub_env = [None], n.create_publisher(String, "/sim/ambiente/comando", 5)
-    n.create_subscription(String, "/sim/ambiente/estado", lambda m: env.__setitem__(0, json.loads(m.data)), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+    env, pub_env = [None], n.create_publisher(String, "/sim/environment/command", 5)
+    n.create_subscription(String, "/sim/environment/state", lambda m: env.__setitem__(0, json.loads(m.data)), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
     call("disarm", 20)
     call("go_home3")                                                 # con el brazo abajo, la herramienta caería sobre el gripper
     spin(1.0)
-    pub_env.publish(String(data=json.dumps({"semilla": args.semilla, "escenario": args.escenario, "nivel": args.nivel, "elevacion": args.elevacion, "xy": args.xy, "giro": args.giro,
-                                          **({"herramienta": args.herramienta} if args.herramienta else {}), **({"apoyo": args.apoyo} if args.apoyo is not None else {})})))
+    pub_env.publish(String(data=json.dumps({"seed": args.semilla, "scene": args.scene, "raise_m": args.elevacion, "xy": args.xy, "yaw": args.giro, **({"conditions": args.conditions} if args.conditions else {}),
+                                          **({"tool": args.herramienta} if args.herramienta else {}), **({"rest_pose": args.apoyo} if args.apoyo is not None else {})})))
     spin(4.0)
     e = env[0]
-    done = bool(e and e["semilla"] == args.semilla and e["listo"])
-    report("ambiente", done, "sin respuesta" if not e else f"semilla {e['semilla']}, {e['escenario']} nivel {e['nivel']}, cielo {e['cielo']}, mesa {e['mesa_dx_dy_m']} m, ArUco {e['aruco']}")
+    done = bool(e and e["seed"] == args.semilla and e["ready"])
+    report("ambiente", done, "sin respuesta" if not e else f"semilla {e['seed']}, {e['scene']} {e['conditions']}, cielo {e['sky']}, mesa {e['table_dx_dy_m']} m, tapado de cada ArUco {e['aruco_hidden']}")
     if done:
-        s = e["sujecion"]                                            # vertical, o perpendicular a la parte que se toma si está parada (mango del rociador)
+        s = e["grasp"]                                            # vertical, o perpendicular a la parte que se toma si está parada (mango del rociador)
         GOAL = experts.meta(s)
 if GOAL is None:                                                     # sin --semilla: la herramienta que está en la mesa, donde esté
     seen = []
-    n.create_subscription(PoseStamped, "/sim/herramienta/sujecion", seen.append, 10)
+    n.create_subscription(PoseStamped, "/sim/tool/grasp", seen.append, 10)
     spin(1.0)
     if not seen:
-        sys.exit("el mundo no publica /sim/herramienta/sujecion: no se mueve nada")
+        sys.exit("el mundo no publica /sim/tool/grasp: no se mueve nada")
     p, o = seen[-1].pose.position, seen[-1].pose.orientation
     GOAL = experts.make_goal([p.x, p.y, p.z], math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z)),
                              axis=[2 * (o.x * o.y - o.w * o.z), 1 - 2 * (o.x * o.x + o.z * o.z), 2 * (o.y * o.z + o.w * o.x)])

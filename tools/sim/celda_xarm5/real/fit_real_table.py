@@ -2,7 +2,7 @@
 """Dónde está la mesa real respecto del brazo, con las demostraciones de Free-Drive (la pose de la cámara sale de los encoders).
 
     python3 fit_real_table.py DATASET.zarr table_markers.yaml
-1. Cuánto se corren y giran los ArUco en cada demostración respecto de su posición nominal: va a ``mesa_real`` de ambiente_params.yaml.
+1. Cuánto se corren y giran los ArUco en cada demostración respecto de su posición nominal: va a ``real_table`` de environment_params.yaml.
 2. Bordes del mantel en el marco de los ArUco (recta robusta por borde): van a ``mesa`` de cell_params.yaml. Solo lee.
 """
 import math

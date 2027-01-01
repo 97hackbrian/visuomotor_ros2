@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Graba cómo toma el experto una herramienta, para comparar puntos de sujeción en video: dos vistas desde afuera y la cámara de la muñeca. No guarda demostraciones.
 
-    ./python.sh video_agarre.py MUNDO.usda SALIDA --solo recolector [--apoyos 0,1,2] [--elevacion 0.104]      # dentro de Isaac, sin ROS
+    ./python.sh video_agarre.py MUNDO.usda SALIDA --solo fruit_picker [--apoyos 0,1,2] [--conditions '{"lighting": "low_sun"}'] [--elevacion 0.104]      # dentro de Isaac, sin ROS
 Escribe ``<herramienta>_<posición>/{cerca,frente,muneca}_NNNN.jpg`` (20 por segundo de simulación) y ``datos.json`` con, por cuadro, cuánto se movió la herramienta desde el
 principio, la abertura, la brida y la fase, y cuánto se movió el brazo al cerrar. ``fotos_agarre.py`` hace lo mismo con fotos fijas. Las vistas de afuera muestran el acople del usuario: no se suben a git.
 """
@@ -18,8 +18,10 @@ ap.add_argument("world")
 ap.add_argument("out")
 ap.add_argument("--solo", required=True)
 ap.add_argument("--apoyos", default="0")
-ap.add_argument("--escenario", default="mesa_real")
+ap.add_argument("--scene", default="real_table")
 ap.add_argument("--elevacion", type=float, default=0.0)
+ap.add_argument("--semilla", type=int, default=700001, help="del ambiente")
+ap.add_argument("--conditions", type=json.loads, help='JSON, p. ej. {"lighting": "low_sun", "aruco": ["covered", "partial"]}; lo que falte lo sortea la semilla')
 ap.add_argument("--xy", type=float, nargs=2, default=[0.52, 0.0])
 ap.add_argument("--abierta-rad", type=float, default=0.0, help="cuánto cerrada viaja la garra: 0 = abierta del todo (89 mm); 0.36 = 55 mm")
 ap.add_argument("--desde-m", type=float, default=0.16, help="empieza a grabar cuando a la garra le falta esto para llegar")
@@ -62,14 +64,14 @@ def look(name, eye, target):
 
 try:
     for k in map(int, a.apoyos.split(",")):
-        q = {"semilla": 700001, "escenario": a.escenario, "nivel": None, "herramienta": a.solo, "xy": list(a.xy), "giro": 0.0, "elevacion": a.elevacion, "apoyo": k}
+        q = {"seed": a.semilla, "scene": a.scene, "conditions": a.conditions, "tool": a.solo, "xy": list(a.xy), "yaw": 0.0, "raise_m": a.elevacion, "rest_pose": k}
 
         def falta(turn):
-            s = c.prever({**q, "giro": float(turn)})
+            s = c.prever({**q, "yaw": float(turn)})
             g = E.meta(s)
-            return (E.desvio(g, s["mira"]) if s["mira"] else 0) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
+            return (E.desvio(g, s["facing"]) if s["facing"] else 0) + 0.02 * abs(turn + 90) + (0 if c.bridge.reachable(g) else 90)
 
-        q["giro"] = float(min(range(-180, 180, 5), key=falta))
+        q["yaw"] = float(min(range(-180, 180, 5), key=falta))
         out = Path(a.out) / f"{a.solo}_{k}"
         out.mkdir(parents=True, exist_ok=True)
         c.CAM.grabar = None

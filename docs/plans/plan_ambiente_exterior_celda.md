@@ -24,7 +24,9 @@ y un poco de polvo. Lo principal es la **iluminación**: el mundo anterior tení
   (`prepare_sky.py`) y con eso se alumbra: por eso ya no sale un fondo oscuro con la mesa a pleno sol.
 - No grabar demostraciones hasta tener las herramientas escaneadas.
 
-Uso: `/sim/ambiente/comando` con `{"semilla": 12, "escenario": "auto"}`; valores en `tools/sim/celda_xarm5/ambiente_params.yaml`.
+**Desde el 2026-12-31, qué porcentaje sale de cada cosa se elige en una receta** (pedido del usuario): `tools/sim/celda_xarm5/demo_recipe.yaml`, con porcentajes que se cumplen exactos. Reemplaza los
+niveles 0 a 3 y las probabilidades de este plan. Qué significa cada opción está en `environment_params.yaml`, y todos los nombres quedaron en inglés: `mesa_real` es ahora `real_table`; `exterior`,
+`outdoor`. Uso: `/sim/environment/command` con `{"seed": 12, "scene": "auto"}` (`tools/sim/celda_xarm5/README.md`, «La receta»).
 
 ## 0. Modo `mesa_real` (la mitad de las demostraciones)
 
@@ -76,6 +78,8 @@ Rangos iniciales, para calibrar mirando las imágenes. «Episodio» = se sortea 
 Reglas para que las demostraciones sigan siendo correctas:
 
 - Ninguna hoja a menos de 4 cm del punto de sujeción ni delante de él en los últimos 10 cm del descenso.
+- **Desde el 2026-12-31 (observación del usuario):** las hojas y los papeles se apoyan, no atraviesan nada y no están donde cierra la garra; las que quedan sobre la herramienta se mueven con ella y tapan
+  a lo sumo el 30 % (`tools/sim/celda_xarm5/leaves.py`; se comprueba con `check_leaves.py`).
 - El viento **no mueve la herramienta**: pesa cientos de gramos.
 - La vibración va solo en la imagen. El estado del robot no la ve, igual que en la realidad.
 - El experto usa la pose exacta, así que ningún efecto cambia sus movimientos.
@@ -87,17 +91,17 @@ a ± 3 mm y ± 1° de su posición. Son otra tarea y otro robot: orienta la prio
 
 ## 3. Cómo se construye
 
-- **Nodo «ambiente»** en el Node Graph del USD (`/World/Control/ambiente`), como la caja de control: todo queda dentro del mundo.
+- **Nodo «environment»** en el Node Graph del USD (`/World/Control/environment`), como la caja de control: todo queda dentro del mundo.
 - **Una semilla por episodio.** Con la misma semilla sale el mismo ambiente. El sorteo usa la secuencia de Halton, como las posiciones
   de la herramienta, para cubrir bien los rangos con pocos episodios.
-- **Por ROS:** `/sim/ambiente/comando` (semilla, nivel y factores activos) y `/sim/ambiente/estado` (valores aplicados). El recolector
+- **Por ROS:** `/sim/environment/command` (semilla, escena y condiciones) y `/sim/environment/state` (valores aplicados). El recolector
   guarda esos valores en cada episodio.
-- **Niveles:** 0 = laboratorio, idéntico al mundo actual; 1 = suave; 2 = medio; 3 = fuerte. Cada factor se enciende por separado.
-- **Parámetros** en `tools/sim/celda_xarm5/ambiente_params.yaml`; nada fijo en el código.
+- **Opciones y no niveles** (2026-12-31): cada factor tiene las suyas (`full_sun`, `low_sun`…) y la receta dice cuántas de cada una.
+- **Parámetros** en `tools/sim/celda_xarm5/environment_params.yaml`; nada fijo en el código.
 - La imagen pasa por un paso de cámara en la GPU (exposición, blancos, polvo) antes de publicarse en el mismo tópico.
 
-**Mezcla para los datos:** un ambiente nuevo en **cada** demostración; 50 % `mesa_real` (nivel 0–1), porque el robot real está ahí, y 50 %
-exterior (niveles 1, 2 y 3 en partes 40/40/20). En la simulación de ese estudio, pasar de 5 a 100 ambientes de entrenamiento
+**Mezcla para los datos:** un ambiente nuevo en **cada** demostración; 50 % `real_table`, porque el robot real está ahí, y 50 %
+`outdoor`, con los porcentajes de la receta. En la simulación de ese estudio, pasar de 5 a 100 ambientes de entrenamiento
 bajó la brecha de 0,4 a menos de 0,1.
 
 ## 4. Fases

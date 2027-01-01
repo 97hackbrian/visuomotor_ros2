@@ -259,3 +259,39 @@ hasta 12 mm hacia adelante al cerrarse. Cuatro intentos por caso:
 
   Isaac queda más cerca de la cámara del robot que del teléfono en el recolector, el rociador y la hoz; en las tijeras, igual que el teléfono. De cerca, la más floja es la tijera de poda (hojas
   redondeadas, resorte como una barra); después, los bordes del recolector.
+
+## 13. Las herramientas rehechas por piezas, comprobadas otra vez (2026-12-31, mundo `e8b689c75da355ab`)
+
+Las cinco se rehicieron pieza por pieza (`experiments/escaneo_3d/2026-12-31_parts_and_materials/`). La física de la tijera de fruta, el rociador y la hoz es idéntica; la tijera de poda y el recolector
+tienen forma de choque nueva.
+
+- **Experto: 200 de 200** en `evaluacion_sim_v9` (`../evaluaciones/experto_mundo_v9/`), con ambas alturas de mesa, las dos escenas y todas las caras y posiciones de descanso. 40 de 40 con cada una; al cerrar, el brazo se mueve 0,34 mm como máximo.
+- **Tijera de poda:** el mango mide 11,8 mm entre los dedos (15,5 en el modelo anterior). 40 de 40 ya con las posiciones de la v6 (`../evaluaciones/poda_por_piezas/`).
+- **Recolector:** el cuello es ahora un tubo de 23 mm con dos orejas atornilladas, y los dedos cierran sobre las orejas. Alineada la garra con la boca, cierra siempre a la misma abertura y al cerrar
+  lo corre 0,4 mm como máximo.
+  - Con la garra derecha y el recolector rodado 31°, los dedos tocan las orejas por las esquinas: queda tomado, pero al levantarlo resbala unos 12 mm. La alineación con la boca, pedida por el usuario para
+    que la cámara vea siempre lo mismo, es también la que da un agarre firme.
+- **Con ROS** (driver oficial y puente real): 90 de 90 (10 casos, 9/9 en cada uno). **Ensayo del grabador, sin guardar nada:** 12 de 12.
+
+## 14. La receta del lote, y cuatro cosas que no se veían (2026-12-31)
+
+**La receta (pedido del usuario).** Cuántas demostraciones tocan de cada cosa se elige en porcentajes, en `tools/sim/celda_xarm5/demo_recipe.yaml`, y se cumplen exactos: con 500, cada ArUco queda 300
+veces libre, 150 tapado a medias (30 a 70 %) y 50 del todo. El reparto es parejo por herramienta y por mitad del lote, y la misma receta da siempre el mismo lote (`demo_recipe.py`;
+`tests/test_demo_draws.py`). Si lo que tapa no cabe con la herramienta en ese lugar, cambia el lugar y no el porcentaje: pasa en un 5 a 7 % de los casos.
+
+**Las hojas se incrustaban en las herramientas (lo vio el usuario).** Iban a una altura fija y solo evitaban el punto de agarre. Ahora cada hoja cae como una placa rígida sobre un mapa de alturas de la
+herramienta, lo que tapa los ArUco y las hojas ya puestas, hasta que la sostienen tres puntos (`leaves.py`). Nada queda donde cierra la garra ni entre los mangos de la tijera con bisagra, y las que están
+encima se mueven con la herramienta. `check_leaves.py`, contra las mallas de verdad y en 1.200 escenas (las 400 posiciones de evaluación y 800 ambientes más): nada atraviesa nada, lo tapado a medias
+queda entre 28 y 70 %, lo tapado del todo al 100 %, y la herramienta se ve desde arriba en un 73 % o más.
+
+**La correa de la tijera de fruta traspasaba la mesa (lo vio el usuario).** En la tijera real la correa pasa por debajo del mango y lo sostiene un poco; aquí es solo visual, el mango baja hasta la mesa y
+la cinta quedaba 2,9 mm adentro. Ahora se apoya en la mesa en las dos caras, aplastada bajo el mango (`articular_tijera.py`, `refinado_v8`). La física es idéntica, dato por dato.
+
+**La exposición automática de la cámara no hacía nada en el grabador ni en el evaluador.** Isaac escribe la suya (0,02 s) en la capa de sesión, que manda sobre la que ponía nuestro nodo en el archivo.
+Afuera, al sol, la mesa salía quemada (237 de 255), y con nubes, oscura (70). Corregido, queda entre 163 y 178 con cualquier luz (en las fotos reales, 160 a 175). No había demostraciones grabadas. Ahora
+el grabador y el evaluador se niegan a seguir si la imagen no llega al brillo pedido. Las imágenes finales de las evaluaciones anteriores tienen ese defecto; sus resultados no cambian, porque el experto
+no mira la imagen.
+
+**La sombra de quien pasa no llegaba a la mesa.** La persona caminaba tan lejos que su sombra rozaba el borde: el 25 % de la receta habría sido solo un número. Ahora camina al lado de la mesa, sin atravesarla
+ni atravesar el robot, y su sombra pasa entre 5 y 30 cm más allá del centro, sobre la herramienta; a la persona no la ve ninguna cámara. Se comprobó en seis escenas, con una imagen cada medio segundo. Por lo
+mismo, la primera nube de `sun_and_clouds` pasa siempre entre los 2 y los 7 s: una demostración dura unos 12.

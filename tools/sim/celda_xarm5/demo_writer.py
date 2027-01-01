@@ -21,7 +21,7 @@ from virtual_control_box import forward  # noqa: E402
 
 def write(out, tmp):
     meta, raw = json.loads((tmp / "meta.json").read_text()), {f.stem: np.load(f) for f in tmp.glob("*.npy")}
-    stem, side, quality, closed = meta["episode"], meta["camera"]["image_size"], meta["parametros"]["imagen"]["jpeg_calidad"], meta.pop("garra_cerrada_rad")
+    stem, side, quality, closed = meta["episode"], meta["camera"]["image_size"], meta["camera"]["jpeg_quality"], meta.pop("gripper_closed_rad")
     robot, orders, grasps, t = raw["robot"], raw["orders"], raw["grasps"], raw["t"]
     pose = np.array([forward(q) for q in robot[:, 1:6]])
     pose[:, :3] *= 1000.0

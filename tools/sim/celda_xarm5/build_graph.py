@@ -2,7 +2,7 @@
 
 ``/World/Control/robot``   en cada paso de física: caja de control del xArm5 (Script Node) y después el reloj ``/clock``.
 ``/World/Control/camara``  en cada imagen: color, info y profundidad con los tópicos de realsense2_camera.
-``/World/Control/ambiente``  cielo, luz, viento, oclusiones y mesa por demostración (build_environment.py).
+``/World/Control/environment``  cielo, luz, viento, oclusiones y mesa por demostración (build_environment.py).
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def add_control(stage, robot_path, ctl):
          wires=[("execIn", "exec", "caja_de_control.execOut"), ("timeStamp", T.Double, "tiempo.simulationTime"), ("context", T.UInt64, "contexto.context")], pos=(700, 120))
 
 
-def add_camera_topics(stage, camera_path, cam, amb):
+def add_camera_topics(stage, camera_path, cam, env):
     g = make_graph(stage, "/World/Control/camara", "pipelineStageSimulation")
     w, h = cam["tamano"]
     node(stage, g, "imagen", "omni.graph.action.OnPlaybackTick", 2, execs=["tick"], pos=(0, 0))
@@ -90,15 +90,15 @@ def add_camera_topics(stage, camera_path, cam, amb):
             ("color_info", "ROS2CameraInfoHelper", 1, [("topicName", T.String, cam["topico_color_info"])]),
             ("profundidad_info", "ROS2CameraInfoHelper", 1, [("topicName", T.String, cam["topico_profundidad_info"])]))):
         node(stage, g, name, f"isaacsim.ros2.bridge.{kind}", version, values=common + extra, wires=base, pos=(820, 180 * i - 120))
-    a = amb["camara"]
-    real = {**amb["camara_real"], "coef": json.loads((HERE / "camara_real.json").read_text())["ganancia_coef_rgb"]}
+    a = env["camera"]
+    real = {**env["real_camera"], "coef": json.loads((HERE / "camara_real.json").read_text())["ganancia_coef_rgb"]}
     node(stage, g, "camara_d435i", "omni.graph.scriptnode.ScriptNode", 2,             # color y profundidad como la cámara real
          values=[("script", T.String, (HERE / "camera_node.py").read_text()), ("usePath", T.Bool, False), ("camara", T.String, camera_path),
                  ("topico_color", T.String, cam["topico_color"]), ("topico_profundidad", T.String, cam["topico_profundidad"]),
                  ("marco", T.String, cam["marco"]), ("rango_m", T.Double2, Gf.Vec2d(*cam["profundidad_rango_m"])),
-                 ("color_polvo", T.Double3, Gf.Vec3d(*amb["polvo"]["color_lineal"])), ("exposicion_base", T.Double, float(a["exposicion_base"])),
-                 ("objetivo_base", T.Double, float(a["objetivo_base"])), ("tau_exposicion_s", T.Double, float(a["tau_exposicion_s"])),
-                 ("tau_blancos_s", T.Double, float(a["tau_blancos_s"])), ("real", T.String, json.dumps(real))],
+                 ("color_polvo", T.Double3, Gf.Vec3d(*env["dust"]["color_linear"])), ("exposicion_base", T.Double, float(a["exposure_base"])),
+                 ("objetivo_base", T.Double, float(a["target_base"])), ("tau_exposicion_s", T.Double, float(a["exposure_tau_s"])),
+                 ("tau_blancos_s", T.Double, float(a["white_tau_s"])), ("real", T.String, json.dumps(real))],
          wires=[("execIn", "exec", "imagen.tick"), ("render", T.Token, "render.renderProductPath")], execs=["execOut"], pos=(820, 300))
 
 

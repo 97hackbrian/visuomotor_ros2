@@ -31,31 +31,60 @@ Al abrir, el mundo está en modo **referencia** (luz de laboratorio, sin variaci
 abajo, la herramienta cae sobre el gripper y sale empujada):
 
 ```bash
-ros2 topic pub --once /sim/ambiente/comando std_msgs/msg/String '{data: "{\"semilla\": 12, \"escenario\": \"auto\"}"}'
+ros2 topic pub --once /sim/environment/command std_msgs/msg/String '{data: "{\"seed\": 12, \"scene\": \"outdoor\", \"conditions\": {\"lighting\": \"low_sun\", \"aruco\": [\"covered\", \"uncovered\"]}}"}'
 ```
 
 | Campo | Qué hace |
 |---|---|
-| `semilla` | La misma semilla da el mismo ambiente |
-| `escenario` | `auto` (50 % `mesa_real`, 50 % `exterior`), `mesa_real`, `exterior` o `referencia` |
-| `nivel` | 0 a 3, opcional: cuánta variación |
-| `herramienta`, `xy`, `giro` | Opcionales: cuál se usa y dónde (link_base, grados), antes de correr la mesa. Las demás esperan escondidas |
-| `elevacion` | Opcional: metros que sube la mesa. `0.104` es la elevada de v9; sin este campo, la baja (44,5 cm del suelo) |
+| `seed` | El mismo pedido da siempre el mismo ambiente |
+| `scene` | `auto` (según la receta: 50 % y 50 %), `real_table`, `outdoor` o `reference` |
+| `conditions` | Opcional: qué opción de cada grupo (tabla de abajo). Lo que falte lo sortea la semilla con los porcentajes de la receta |
+| `tool`, `xy`, `yaw`, `rest_pose` | Opcionales: cuál se usa, dónde (link_base, grados), antes de correr la mesa, y sobre qué cara o posición natural. Las demás esperan escondidas |
+| `raise_m` | Opcional: metros que sube la mesa. `0.104` es la elevada de v9; sin este campo, la baja (44,5 cm del suelo) |
 
-- **`mesa_real`**: la mesa del laboratorio como la ve la D435i real. Mantel sacado de las fotos, posición y giro medidos con el brazo, y los
+- **`real_table`**: la mesa del laboratorio como la ve la D435i real. Mantel sacado de las fotos, posición y giro medidos con el brazo, y los
   defectos de color de la cámara. La mesa se mueve ~1 cm, como en la realidad. El suelo es el verde del mundo anterior (pedido del usuario).
-- **`exterior`**: otros cielos y soles, sombras de hojas, viento, polvo y la mesa corrida hasta 7 cm.
-- Los ArUco se tapan al azar en los dos.
+- **`outdoor`**: otros cielos y soles, sombras de hojas, viento, polvo y la mesa corrida hasta 7 cm.
+- Los ArUco se tapan en los dos, a medias o del todo, con papel, con un trapo o, afuera, con hojas.
 
-Todo está en un solo archivo, `celda_xarm5.usda`: los modos son del nodo `/World/Control/ambiente`, no mundos distintos.
+Todo está en un solo archivo, `celda_xarm5.usda`: las escenas son del nodo `/World/Control/environment`, no mundos distintos.
 
 **En el robot real, si se eleva la mesa,** hay que subir también el piso del puente (`workspace_z_min`, 0.205 para la mesa baja): 0.309 con 10,4 cm.
 
-Lo aplicado se lee en `/sim/ambiente/estado`: corrimiento de la mesa y `sujecion` (punto en link_base, dirección de cierre y ancho de la
-herramienta elegida). `/sim/herramienta/sujecion` publica dónde está ese punto **ahora**, medido en la física: es a donde debe ir el experto.
-Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
+Lo aplicado se lee en `/sim/environment/state`: las condiciones, cuánto quedó tapado de cada ArUco, el corrimiento de la mesa y `grasp` (punto en link_base, dirección de cierre y ancho de la
+herramienta elegida). `/sim/tool/grasp` publica dónde está ese punto **ahora**, medido en la física: es a donde debe ir el experto. Prueba: `check_environment.py`.
 
-**Cuánto se parece `mesa_real` a las fotos** (302 fotos reales; `real/compare_real.py`; detalle en
+## La receta: qué porcentaje de cada cosa
+
+`demo_recipe.yaml` dice cuántas demostraciones tocan de cada opción, en porcentajes (pedido del usuario, 2026-12-31). Se edita ese archivo, o una copia. Qué significa cada opción (qué tan alto
+está el sol en `low_sun`, cuánto tapa `partial`) está en `environment_params.yaml`; esos rangos van dentro del mundo, así que después de cambiarlos hay que rehacerlo (si no, el grabador se niega).
+La receta se cambia sin rehacer nada.
+
+```bash
+python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500                            # cuántas tocan de cada cosa, sin abrir Isaac ni grabar
+python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500 --csv lote.csv             # el lote entero, una fila por demostración
+python3 tools/sim/celda_xarm5/demo_recipe.py --report datasets/raw_sim/<nombre>     # lo que se grabó de verdad, contra lo pedido
+```
+
+| Grupo | Opciones | Con la receta actual |
+|---|---|---|
+| `tool` | las cinco | 20 % cada una |
+| `table` | `low`, `raised` | 70 y 30 % |
+| `scene` | `real_table`, `outdoor` | 50 y 50 % |
+| `aruco` (cada uno de los dos) | `uncovered`, `partial` (30 a 70 % del marcador), `covered` (entero, con su borde) | 60, 30 y 10 % |
+| `aruco_cover` | `paper`, `cloth`, `leaves` (solo afuera) | adentro 40 y 60 %; afuera 30, 45 y 25 % |
+| `lighting`, adentro | `normal`, `dim`, `bright` | 100, 0 y 0 % |
+| `lighting`, afuera | `full_sun`, `sun_and_clouds`, `leaf_shadow`, `low_sun`, `overcast` | 30, 15, 25, 15 y 15 % |
+| `leaves_on_tool`, afuera | `none`, `one`, `several` (2 a 5) | 40, 30 y 30 % |
+| `wind`, `dust`, `branch`, `passerby`, afuera | | 30/40/30, 50/50, 70/30 y 75/25 % |
+
+- **Exactos, no en promedio:** el 10 % de 500 son 50. Los de afuera son porcentajes de las demostraciones de afuera: `full_sun` son 75 de 250, el 15 % del total.
+- **Parejos:** cada herramienta recibe la misma proporción de cada cosa, y también cada mitad del lote.
+- **Repetible:** la misma receta, la misma semilla y la misma cantidad dan siempre el mismo lote.
+- **Si lo que tapa no cabe** con la herramienta en ese lugar, se vuelve a sortear el lugar de la herramienta. El porcentaje no cambia.
+- `aruco` habla de lo que se pone encima. En una de cada cinco posiciones la propia herramienta cae sobre parte de un ArUco: eso queda anotado aparte (`aruco_hidden_by_tool`).
+
+**Cuánto se parece `real_table` a las fotos** (302 fotos reales; `real/compare_real.py`; detalle en
 `experiments/celda_xarm5/2026-12-30_mesa_real/README.md`):
 
 | | Real | Simulado |
@@ -67,14 +96,16 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 
 ## Poner una herramienta escaneada
 
-1. Copiarla junto al mundo: `tools/sim/celda_xarm5/agregar_herramienta.sh rociador=datasets/scans/rociador/refinado`. Pasa la textura a 2048 px.
-2. Agregarla en `cell_params.yaml`, en `herramientas`: `{nombre: rociador, usd: celda_xarm5/herramientas/rociador/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la forma de choque y el punto de sujeción vienen en el archivo. La forma de choque la hace `tools/scan/refine/colision.py` (envolventes que siguen la superficie a 0,6 mm junto al punto de sujeción): hay que repetirla si se mueve ese punto.
+1. Copiarla junto al mundo: `tools/sim/celda_xarm5/agregar_herramienta.sh sprayer=datasets/scans/rociador/refinado_v5`. Pasa a 2048 px la textura y `orm.png`
+   (rugosidad y metal de cada parte: sin ella, la herramienta se ve mate).
+2. Agregarla en `cell_params.yaml`, en `herramientas`: `{nombre: sprayer, usd: celda_xarm5/herramientas/sprayer/herramienta.usda, posicion_xy_m: [0.62, 0.0], giro_deg: 0, friccion: 0.9}`. La masa, la forma de choque y el punto de sujeción vienen en el archivo. La forma de choque la hace `tools/scan/refine/colision.py` (envolventes que siguen la superficie a 0,6 mm junto al punto de sujeción): hay que repetirla si se mueve ese punto.
    - **Si rueda** (el recolector es casi un cilindro), no basta con la posición del escaneo: después de rehacer el mundo una vez, `asentar_herramienta.py` la suelta desde 24
-     giros y anota dónde descansa. Su salida va a `<refinado>/apoyos.json`; al copiar la herramienta otra vez y rehacer el mundo, cada demostración la pone en una de esas
-     posiciones, al azar (pedido del usuario, 2026-12-31).
+     giros y anota dónde descansa. Su salida va a `<refinado>/rest_poses.json`; al copiar la herramienta otra vez y rehacer el mundo, cada demostración la pone en una de esas
+     posiciones, por partes iguales (pedido del usuario, 2026-12-31). Las que no se quedan al ponerla de nuevo se descartan solas.
    - **Si se deja sobre cualquiera de sus dos caras** (la hoz y las dos tijeras), lo mismo: `asentar_herramienta.py` encuentra las dos y salen mitad y mitad.
    - **Si se para sobre su base** (el rociador), `base_plana_mm` en `tools/scan/capture/herramientas.yaml`: con 0,3 mm de desnivel se balancea sola y el experto falla.
-3. Rehacer el mundo (abajo).
+3. Rehacer el mundo (abajo), compararlo con el anterior (`python3 tools/sim/celda_xarm5/compare_worlds.py ANTERIOR.usda isaac_worlds/celda_xarm5.usda`: solo tiene que cambiar lo que se quiso
+   cambiar) y mirar la herramienta en varias poses y luces (`lamina_realismo.py … --en-poses 6`).
 4. Ensayar el experto sin abrir Isaac, con la altura del punto de sujeción sobre `link_base` (mesa baja y elevada). Tarda segundos y avisa si el brazo
    pasaría sus límites (C23, C24) o no llegaría:
 
@@ -82,7 +113,7 @@ Rangos: `ambiente_params.yaml`. Prueba: `check_environment.py`.
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo_numerico.py --alto 0.282 0.386
 ```
 
-5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta rociador --giro 150` (con `run_cell.sh` abierto). Debe dar 9/9.
+5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta sprayer --giro 150` (con `run_cell.sh` abierto). Debe dar 9/9.
 
 **El punto de sujeción** se marca con dos clics sobre el modelo: `tools/scan/capture/run_capture.sh agarre <carpeta>`. También se puede escribir con
 `tools/scan/refine/poner_sujecion.py <carpeta> --centro x y z --cierre-deg 90`. Su marco tiene x = cierre de los dedos, y = hacia las hojas, z = hacia donde se retira la garra.
@@ -107,7 +138,9 @@ de la que rueda). Las de afuera muestran el acople del usuario: no subirlas a gi
 ## Grabar demostraciones
 
 ```bash
-tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500 --elevada 0.3        # dos simuladores a la vez; sin ROS ni run_cell.sh
+tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500                     # el lote de la receta, con dos simuladores a la vez; sin ROS ni run_cell.sh
+RECIPE=otra.yaml tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v2 300    # con otros porcentajes
+ONLY=250:500 tools/sim/celda_xarm5/grabar.sh demonstrations_sim_v1 500        # la segunda mitad del mismo lote, en otro equipo
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_sim_dataset.py \
     datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/demonstrations_sim_v1 --forward
 ```
@@ -116,15 +149,15 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
   El archivo es el mismo si el equipo va rápido o lento.
 - **La cadena es la del robot** (experto a 20 Hz, límites del puente a 30 Hz, caja de control y física a 120 Hz), con las mismas funciones, pero sin red.
   Contra el driver y el puente reales, el brazo difiere 0,3 mm en la mediana y 3,8 mm en el peor instante (5 recorridos).
-- **Cada demostración:** HOME3 con una variación pequeña, ambiente y posición del sorteo, aproximación, cierre y 2 s quieto. Después, sin grabar, levanta la
+- **Cada demostración:** HOME3 con una variación pequeña, lo que le toca por la receta, un lugar sorteado en la mesa, aproximación, cierre y 2 s quieto. Después, sin grabar, levanta la
   herramienta 4 cm: si no sube con la garra, no se guarda. Las posiciones fuera del alcance del brazo se sortean de nuevo.
 - **La herramienta cabe entera en la mesa** (`margen_mesa_m`), y antes de grabar comprueba que esté donde se pidió (`herramienta_corrida_max_mm`) y sin volcarse
   (`herramienta_volcada_max_deg`): si no, no graba y repite en otro lugar.
-- **El sorteo no ata nada con nada** (`sorteo.py`): cada herramienta recorre todos los lugares, giros, alturas de mesa y ambientes. El recolector aparece rodado al azar, en una de sus
-  posiciones naturales de descanso.
+- **Nada queda atado a nada:** cada herramienta recorre todos los lugares y giros (`pose_draw.py`) y todos los ambientes (`demo_recipe.py`). El recolector aparece rodado, en cada una de sus
+  posiciones naturales de descanso por igual.
+- **La receta queda con los datos:** `batch.json` (receta y plan del lote) y `recipe_report.txt` (lo grabado contra lo pedido). En esa carpeta no se puede seguir con otra receta.
 - **Ninguna imagen se pierde:** la cámara las entrega en una cola. Si faltara alguna, la demostración se repite.
-- Se turnan todas las herramientas del mundo: 500 demostraciones son 100 de cada una.
-- **Para probar el grabador sin grabar:** `record_demos.py … --ensayo` hace todo el recorrido y no guarda nada; `tests/test_build_sim_dataset.py` comprueba el resto de la cadena (del
+- **Para probar el grabador sin grabar:** `record_demos.py … --rehearsal` hace todo el recorrido y no guarda nada; `tests/test_build_sim_dataset.py` comprueba el resto de la cadena (del
   experto al dataset) sin abrir Isaac. Correr los dos después de tocar el experto, el grabador o el armado del dataset.
 - Si se corta, el mismo comando sigue donde quedó. Parámetros: `grabacion_params.yaml`.
 
@@ -145,13 +178,13 @@ Git trae los programas, las medidas y las recetas de Docker. El mundo en sí (US
 git**: pesa y lleva el acople sacado del CAD. Va en un paquete aparte, por croc o USB. El contenedor de Isaac monta esa carpeta en `/workspace/isaac_worlds`
 (`docker/isaac/compose.yaml`); si no la monta, los programas usan el lugar de antes, `robo_imitate/xarm_bringup/isaac` (`rutas.sh`).
 
-1. En el PC de origen: `tools/sim/celda_xarm5/pack_cell.sh` `<carpeta>` deja ahí `celda_xarm5_<fecha>.tar.gz`. Sin carpeta, en el disco WD: `/mnt/wdc/backup_bc/isaac_respaldos/`.
+1. En el PC de origen: `tools/sim/celda_xarm5/pack_cell.sh` `<carpeta>` deja ahí `celda_xarm5_<fecha>_<huella>.tar.gz`. Sin carpeta, en el disco WD: `/mnt/wdc/backup_bc/isaac_respaldos/`.
 2. En el PC nuevo, con GPU NVIDIA, Docker y NVIDIA Container Toolkit:
 
 ```bash
 git clone https://github.com/97hackbrian/visuomotor_ros2.git ~/Documents/gits/visuomotor_ros2
 W=~/Documents/gits/visuomotor_ros2/isaac_worlds; mkdir -p -m 777 $W
-tar xzf celda_xarm5_<fecha>.tar.gz -C $W && (cd $W && sha256sum -c SHA256SUMS)
+tar xzf celda_xarm5_<fecha>_<huella>.tar.gz -C $W && (cd $W && sha256sum -c SHA256SUMS)
 ```
 
 3. Crear los dos contenedores, Isaac Sim (`docker/isaac/README.md`) y ROS 2 con el driver (`docker/README.md`), y compilar el repo.
@@ -172,9 +205,12 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | Archivo | Para qué |
 |---|---|
 | `build_cell.py`, `build_robot.py`, `build_graph.py` | mundo, robot con la muñeca, y Node Graph |
-| `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py` | caja de control, cámara y ambiente; se copian dentro del USD |
+| `virtual_control_box.py`, `control_box_node.py`, `camera_node.py`, `environment_node.py`, `leaves.py` | caja de control, cámara, ambiente y hojas que se apoyan; se copian dentro del USD |
 | `check_cell.py`, `check_ros_flow.py`, `render_cell.py` | física, prueba con ROS e imágenes |
 | `check_collision.py`, `check_gripper_stop.py` | choque C31 y tope de la garra |
+| `demo_recipe.py` + `.yaml`, `environment_params.yaml`, `pose_draw.py` | qué le toca a cada demostración, qué significa cada opción y dónde va la herramienta |
+| `check_leaves.py` | que ninguna hoja, papel ni trapo atraviese la herramienta, otra hoja, la mesa o el lugar de la garra, y que cada ArUco quede tan tapado como se pidió |
+| `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con todo lo que trae |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
 | `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
 | `simulated_bridge.py` | lo que hace `xarm5_bridge`, sin ROS: lo comparten el grabador y el ensayo sin simulador |

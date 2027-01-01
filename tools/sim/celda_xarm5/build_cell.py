@@ -30,6 +30,7 @@ except ImportError:                                  # el Python de Isaac trae y
     import yaml
 
 from build_graph import add_camera_topics, add_control, find_camera  # noqa: E402
+from leaves import save_roof  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -340,6 +341,29 @@ def build_markers(stage, markers_yaml, top, tex_dir, isaac_dir, margin, tones):
         add_mesh(stage, f"/World/Marcadores/aruco_{mid}", pts, [4], [3, 2, 1, 0], mat, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
 
 
+def roof(stage, path, pose=None, parte=""):
+    """La herramienta (o una ``parte``) vista desde arriba como descansa en la mesa: su altura en una grilla de 3 mm (leaves.py). Las hojas del ambiente se apoyan en ella en vez de atravesarla."""
+    P, F, n, R, d = [], [], 0, np.eye(3), np.zeros(3)
+    if pose:
+        w, x, y, z = pose["rest_quat"]
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+        d = np.array(pose["shift"], float)
+    oculta = "correa_abajo" if R[2, 2] > 0 else "correa_arriba"                 # de la correa, solo la forma que se ve en esta cara
+    for p in Usd.PrimRange(stage.GetPrimAtPath(path)):
+        if p.IsA(UsdGeom.Mesh) and p.GetName() != oculta and UsdGeom.Imageable(p).ComputePurpose() != UsdGeom.Tokens.guide and str(p.GetPath()).startswith(path + parte):
+            m = np.array(UsdGeom.XformCache().ComputeRelativeTransform(p, stage.GetPrimAtPath(path))[0])
+            V, f, k = np.array(UsdGeom.Mesh(p).GetPointsAttr().Get(), float) @ m[:3, :3] + m[3, :3], np.array(UsdGeom.Mesh(p).GetFaceVertexIndicesAttr().Get()), UsdGeom.Mesh(p).GetFaceVertexCountsAttr().Get()
+            assert set(k) == {3}, f"{p.GetPath()}: se esperaban triángulos"
+            P.append(V)
+            F.append(f.reshape(-1, 3) + n)
+            n += len(V)
+    P = np.concatenate(P) @ R.T + d
+    if not pose:
+        P[:, 2] -= P[:, 2].min()
+    return save_roof(P, np.concatenate(F))
+
+
 def footprint(stage, path, pose=None):
     """Hasta dónde llega la herramienta sobre la mesa desde su origen, cada 5 grados (función de soporte de su sombra). ``pose``: posición de descanso, si rueda."""
     P = []
@@ -349,9 +373,9 @@ def footprint(stage, path, pose=None):
             P.append(np.array(UsdGeom.Mesh(p).GetPointsAttr().Get(), float) @ m[:3, :3] + m[3, :3])
     P = np.concatenate(P)
     if pose:
-        w, x, y, z = pose["cuat_apoyo"]
+        w, x, y, z = pose["rest_quat"]
         P = P @ np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
-                          [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]).T + pose["desp"]
+                          [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]).T + pose["shift"]
     a = np.radians(np.arange(0, 360, 5))
     return (P[:, :2] @ np.stack([np.cos(a), np.sin(a)])).max(0).round(4).tolist()
 
@@ -406,21 +430,24 @@ def add_tool(stage, isaac_dir, t, top):
     q = local.ExtractRotationQuat()
     box = UsdGeom.BBoxCache(0, ["default", "render"]).ComputeRelativeBound(g.GetPrim(), g.GetPrim()).ComputeAlignedRange()
     reach = max(math.hypot(a - c[0], b - c[1]) for a in (box.GetMin()[0], box.GetMax()[0]) for b in (box.GetMin()[1], box.GetMax()[1]))
-    rolls = (Path(isaac_dir) / t["usd"]).with_name("apoyos.json")                             # solo las que ruedan (asentar_herramienta.py)
-    rolls = json.loads(rolls.read_text())["apoyos"] if rolls.exists() else None
+    rolls = (Path(isaac_dir) / t["usd"]).with_name("rest_poses.json")                         # solo las que ruedan o tienen dos caras (asentar_herramienta.py)
+    rolls = json.loads(rolls.read_text())["rest_poses"] if rolls.exists() else None
     mira = local.TransformDir(Gf.Vec3d(0, 0, -1)) if grasp.GetCustomDataByKey("alinear") else None      # hacia dónde tiene que mirar la cámara: la garra llega en esa dirección
+    assert bool(mira) == ("mira_max_deg" in t), f"{t['nombre']}: mira_max_deg y la marca 'alinear' del punto de sujeción van juntas (sin ella saldría también boca abajo)"
     if mira and rolls:                                                                       # solo las posiciones en que el robot puede alinearse con ella
-        down = lambda r: math.degrees(math.acos(min(max(-Gf.Rotation(Gf.Quatd(*r["cuat_apoyo"])).TransformDir(mira)[2], -1.0), 1.0)))
+        down = lambda r: math.degrees(math.acos(min(max(-Gf.Rotation(Gf.Quatd(*r["rest_quat"])).TransformDir(mira)[2], -1.0), 1.0)))
         rolls = [r for r in rolls if down(r) <= float(t["mira_max_deg"])]
         assert rolls, f"{t['nombre']}: ninguna posición de descanso mira a menos de {t['mira_max_deg']} grados de la vertical"
     for r in rolls or []:
-        r["huella"] = footprint(stage, path, r)
+        r["footprint"], r["roof"], r["roof_arm"] = footprint(stage, path, r), roof(stage, path, r), roof(stage, path, r, "/brazo") if hinge else None
         if mira:
-            r["mira"] = [float(v) for v in Gf.Rotation(Gf.Quatd(*r["cuat_apoyo"])).TransformDir(mira)]
+            r["facing"] = [float(v) for v in Gf.Rotation(Gf.Quatd(*r["rest_quat"])).TransformDir(mira)]
     hinge = hinge and {k: list(v) if hasattr(v, "__len__") else float(v) for k, v in hinge.items()}
-    return path, {"apoyos": rolls, "bisagra": hinge or None, "huella": footprint(stage, path), "mira": mira and [float(v) for v in mira], "pos": [*map(float, t["posicion_xy_m"]), top + rest], "giro": float(t["giro_deg"]), "agarre": [float(v) for v in c],
-                  "cierre_deg": math.degrees(math.atan2(x[1], x[0])), "eje": [float(v) for v in y], "cuat": [float(q.GetReal()), *map(float, q.GetImaginary())],
-                  "giro_robot_deg": t.get("giro_robot_deg"), "brida_m": t.get("brida_m"), "despeje_m": t.get("despeje_m"), "x_min_m": t.get("x_min_m"), "ancho_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radio_m": reach}
+    straps = [f"{path}/cuerpo/{k}" for k in ("correa_arriba", "correa_abajo")]                 # una correa blanda: una forma para cada cara (environment_node.py muestra la que toca)
+    straps = straps if all(stage.GetPrimAtPath(k) for k in straps) else None
+    return path, {"rest_poses": rolls, "hinge": hinge or None, "straps": straps, "footprint": footprint(stage, path), "roof": None if rolls else roof(stage, path), "facing": mira and [float(v) for v in mira], "pos": [*map(float, t["posicion_xy_m"]), top + rest], "yaw": float(t["giro_deg"]), "grasp": [float(v) for v in c],
+                  "close_deg": math.degrees(math.atan2(x[1], x[0])), "axis": [float(v) for v in y], "quat": [float(q.GetReal()), *map(float, q.GetImaginary())],
+                  "robot_yaw_deg": t.get("giro_robot_deg"), "flange_m": t.get("brida_m"), "clearance_m": t.get("despeje_m"), "x_min_m": t.get("x_min_m"), "width_m": float(grasp.GetCustomDataByKey("ancho_m") or 0), "radius_m": reach}
 
 
 def build_lights(stage, c):
@@ -465,7 +492,7 @@ def main():
     ap.add_argument("--isaac-dir", required=True, help="carpeta del mundo, raíz de las rutas relativas: /workspace/isaac_worlds (visuomotor_ros2/isaac_worlds)")
     ap.add_argument("--params", default=str(HERE / "cell_params.yaml"))
     ap.add_argument("--markers", required=True, help="table_markers.yaml")
-    ap.add_argument("--ambiente", default=str(HERE / "ambiente_params.yaml"))
+    ap.add_argument("--environment", default=str(HERE / "environment_params.yaml"))
     ap.add_argument("--old-world", default="/workspace/robo_imitate/xarm_bringup/isaac/new_world_3.usda", help="el mundo del Lite 6: de ahí salen la base Husky y el suelo")
     ap.add_argument("--robot", default="celda_xarm5/robot/xarm5_gripper.usd")
     ap.add_argument("--out", default="celda_xarm5.usda")
@@ -499,23 +526,23 @@ def main():
     build_markers(stage, a.markers, top, tex, isaac, float(c["mesa"]["margen_papel_aruco_m"]), c["mesa"]["aruco_papel_toner"])
     tools = dict(add_tool(stage, isaac, t, top) for t in c["herramientas"])
     for i, (path, info) in enumerate(tools.items()):                      # en la mesa solo la primera; las demás esperan escondidas detrás del robot
-        info["espera"] = [-2.0, -2.0 - 0.5 * i, 0.02]
+        info["waiting"] = [-2.0, -2.0 - 0.5 * i, 0.02]
         if i:
-            UsdGeom.Xform(stage.GetPrimAtPath(path)).GetOrderedXformOps()[0].Set(Gf.Vec3d(*info["espera"]))
+            UsdGeom.Xform(stage.GetPrimAtPath(path)).GetOrderedXformOps()[0].Set(Gf.Vec3d(*info["waiting"]))
             UsdGeom.Imageable(stage.GetPrimAtPath(path)).MakeInvisible()
     build_lights(stage, c)
     robot = add_robot(stage, isaac, a.robot, z0)
     if robot:                                         # el control va dentro del USD: caja virtual y tópicos de la cámara
         add_control(stage, "/World/xarm5", params["control"])
-        amb = yaml.safe_load(Path(a.ambiente).read_text())
+        env = yaml.safe_load(Path(a.environment).read_text())
         camera = find_camera(stage, "/World/xarm5")
-        for i in range(1, int(amb["mantel"]["texturas"])):
+        for i in range(1, int(env["tablecloth"]["textures"])):
             if not (tex / f"mantel_normal_{i}.png").exists():
                 cloth_textures(tex, seed=i, name=f"mantel_normal_{i}.png")
         corners = yaml.safe_load(Path(a.markers).read_text())["table_markers"]["corners_base_m"]
         from build_environment import add_environment
-        add_environment(stage, isaac, params, c, tools, [np.mean(np.array(v, float)[:, :2], 0) for v in corners.values()], top, camera, amb)
-        add_camera_topics(stage, camera, params["camara_ros"], amb)
+        add_environment(stage, isaac, params, c, tools, [np.array(v, float)[:, :2] for v in corners.values()], top, camera, env)
+        add_camera_topics(stage, camera, params["camara_ros"], env)
     stage.GetRootLayer().Save()
     bb = UsdGeom.BBoxCache(0, ["default", "render"])
     boxes = {q.GetName(): bb.ComputeWorldBound(q).ComputeAlignedRange() for r in ("/World/BaseHusky", "/World/Mesa")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Comprueba el ambiente variable de la celda con el mundo corriendo (Isaac Sim sin ventana). No guarda nada en el USD.
 
-    cd /isaac-sim && ./python.sh check_environment.py MUNDO.usda SALIDA [--semillas 0:12] [--escenario auto] [--nivel -1] [--tiempo]
+    cd /isaac-sim && ./python.sh check_environment.py MUNDO.usda SALIDA [--semillas 0:12] [--scene auto] [--conditions '{"lighting": "low_sun"}'] [--tiempo]
 Por cada semilla: imagen de la cámara de la muñeca, brillo, píxeles quemados, ArUco leídos y cuánto de la herramienta queda visible. Al
 final repite una semilla (debe salir la misma imagen) y mide el costo por cuadro.
 """
@@ -14,8 +14,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("world")
 ap.add_argument("out")
 ap.add_argument("--semillas", default="0:12", help="rango a:b o lista a,b,c")
-ap.add_argument("--escenario", default="auto")
-ap.add_argument("--nivel", type=int, default=-1)
+ap.add_argument("--scene", default="auto")
+ap.add_argument("--conditions", type=json.loads, help="JSON; lo que falte lo sortea cada semilla con los porcentajes de la receta")
 ap.add_argument("--elevacion", type=float, default=0.0, help="metros que sube la mesa")
 ap.add_argument("--externa", action="store_true")
 ap.add_argument("--tiempo", action="store_true")
@@ -69,10 +69,11 @@ G = M.__dict__
 D = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), cv2.aruco.DetectorParameters())
 
 
-def ask(seed, scenario, level, n=42):
-    G["_AMB"].pedido = json.dumps({"semilla": seed, "escenario": scenario, "nivel": None if level < 0 else level, "elevacion": a.elevacion})
+def ask(seed, scene, conditions=None, n=42):
+    G["_ENV"].request = json.dumps({"seed": seed, "scene": scene, "conditions": conditions, "raise_m": a.elevacion})
     for _ in range(n):
         app.update()
+    assert not G["_ENV"].refused, G["_ENV"].refused
     return G["_CAM"].color.copy()
 
 
@@ -87,27 +88,27 @@ def lineal(im):
     return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722]
 
 
-ref = ask(0, "referencia", 0)
-cv2.imwrite(f"{a.out}/referencia.png", ref[:, :, ::-1])
+ref = ask(0, "reference")
+cv2.imwrite(f"{a.out}/reference.png", ref[:, :, ::-1])
 print("REF media", round(float(ref.mean()), 1), "| lineal", round(float(lineal(ref[4::12, 4::12]).mean()), 4), "| ArUco", sorted(np.ravel(D.detectMarkers(ref)[1]).tolist() if D.detectMarkers(ref)[1] is not None else []), flush=True)
 seeds = list(range(*map(int, a.semillas.split(":")))) if ":" in a.semillas else list(map(int, a.semillas.split(",")))
 i0 = seeds[0]
 if a.video:
     n = 0
     for s in seeds:
-        ask(s, a.escenario, a.nivel, 30)
+        ask(s, a.scene, a.conditions, 30)
         for k in range(int(30 * a.video)):
             app.update()
             if k % 2 == 0:
                 w, o = G["_CAM"].color, np.asarray(ext.get_data())[:, :, :3]
                 cv2.imwrite(f"{a.out}/{n:05d}.jpg", np.hstack([w, cv2.resize(o, (640, 480))])[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 93])
                 n += 1
-        print("VIDEO", s, G["_AMB"].ep.escenario, G["_AMB"].ep.nivel, G["_AMB"].ep.cielo, flush=True)
+        print("VIDEO", s, G["_ENV"].ep.scene, G["_ENV"].ep.conditions, G["_ENV"].ep.sky, flush=True)
     seeds = []
-rows, hide = [], ("/World/Ambiente/sueltas", "/World/Ambiente/ramita", "/World/Ambiente/volando")
+rows, hide = [], ("/World/Environment/loose", "/World/Environment/branch", "/World/Environment/flying")
 for s in seeds:
-    im = ask(s, a.escenario, a.nivel)
-    e, seen = G["_AMB"].ep, tool_pixels()
+    im = ask(s, a.scene, a.conditions)
+    e, seen = G["_ENV"].ep, tool_pixels()
     state = [stage.GetPrimAtPath(p).GetAttribute("visibility").Get() for p in hide]
     with Usd.EditContext(stage, stage.GetSessionLayer()):
         [stage.GetPrimAtPath(p).GetAttribute("visibility").Set("invisible") for p in hide]
@@ -117,9 +118,9 @@ for s in seeds:
     with Usd.EditContext(stage, stage.GetSessionLayer()):
         [stage.GetPrimAtPath(p).GetAttribute("visibility").Set(v) for p, v in zip(hide, state)]
     ids = D.detectMarkers(im)[1]
-    r = {"semilla": s, "escenario": e.escenario, "nivel": e.nivel, "cielo": e.cielo, "media": round(float(im.mean()), 1), "quemados_%": round(100 * float((im.min(2) >= 253).mean()), 2),
-         "oscuros_%": round(100 * float((im.max(2) <= 6).mean()), 2), "visible": round(seen / max(total, 1), 3), "aruco": e.aruco, "leidos": sorted(np.ravel(ids).tolist()) if ids is not None else [],
-         "mesa": list(e.mesa), "expo": round(G["_CAM"].expo or 0, 5)}
+    r = {"semilla": s, "escenario": e.scene, "condiciones": e.conditions, "cielo": e.sky, "media": round(float(im.mean()), 1), "quemados_%": round(100 * float((im.min(2) >= 253).mean()), 2),
+         "oscuros_%": round(100 * float((im.max(2) <= 6).mean()), 2), "visible": round(seen / max(total, 1), 3), "aruco_tapado": e.hidden, "leidos": sorted(np.ravel(ids).tolist()) if ids is not None else [],
+         "mesa": list(e.table), "expo": round(G["_CAM"].expo or 0, 5)}
     rows.append(r)
     print("AMB", json.dumps(r, ensure_ascii=False), flush=True)
     cv2.imwrite(f"{a.out}/s{s:03d}.png", im[:, :, ::-1])
@@ -128,40 +129,39 @@ for s in seeds:
 json.dump(rows, open(f"{a.out}/resumen.json", "w"), indent=1, ensure_ascii=False)
 if not a.video:
     # Sorteo de 1000 demostraciones, sin dibujarlas
-    q = [G["_episodio"](s, "auto", None) for s in range(1000)]
-    real = [e for e in q if e.real]
+    q = [G["_episode"](s) for s in range(1000)]
     r = lambda v, k=1000: np.round(k * np.percentile(v, [0, 50, 100]), 1).tolist()
-    print("MEZCLA de 1000: mesa_real", len(real), "| corrimiento de la mesa mm min/med/max: mesa_real", r([np.hypot(*e.mesa) for e in real]), "exterior", r([np.hypot(*e.mesa) for e in q if not e.real]),
-          "| con algún ArUco tapado", sum(e.aruco != ["libre", "libre"] for e in q), flush=True)
+    print("SORTEO de 1000: real_table", sum(e.real for e in q), "| corrimiento de la mesa mm min/med/max: real_table", r([np.hypot(*e.table) for e in q if e.real]), "outdoor", r([np.hypot(*e.table) for e in q if e.outdoor]),
+          "| con algún ArUco tapado", sum(e.conditions["aruco"] != ["uncovered"] * 2 for e in q), flush=True)
 
-    # Rastro: la misma escena (los dos ArUco libres) viniendo de la referencia y viniendo de otra con un trapo sobre el ArUco. Debe dar lo mismo que
+    # Rastro: la misma escena (los dos ArUco sin tapar) viniendo de la referencia y viniendo de otra con una tela sobre el ArUco. Debe dar lo mismo que
     # repetirla. Sin el reinicio del DLSS en environment_node.py da "MAL".
-    def mean(seed, scenario):
-        ask(seed, scenario, 0)
+    bare, cloth = {"aruco": ["uncovered", "uncovered"]}, {"aruco": ["partial", "uncovered"], "aruco_cover": ["cloth", None]}
+
+    def mean(seed, scene, conditions=None):
+        ask(seed, scene, conditions)
         w = []
         for _ in range(6):
             app.update()
             w.append(G["_CAM"].color.astype(np.float32).mean(-1))
         return cv2.GaussianBlur(np.mean(w, 0), (0, 0), 1.0)[130:260, 410:560]      # alrededor del ArUco de la derecha, lejos de la herramienta
 
-    q = [G["_episodio"](s, "mesa_real", 0) for s in range(200)]
-    clean = next(e.semilla for e in q if e.aruco == ["libre", "libre"])
-    dirty = next(e.semilla for e in q if e.aruco[0] == "parcial" and e.u["aruco_tipo_0"] >= 0.55)
     w = []
-    for before in ((0, "referencia"), (0, "referencia"), (dirty, "mesa_real")):
+    for before in ((0, "reference"), (0, "reference"), (1, "real_table", cloth)):
         mean(*before)
-        w.append(mean(clean, "mesa_real"))
+        w.append(mean(2, "real_table", bare))
     d = [np.abs(w[0] - v - np.median(w[0] - v)).mean() for v in w[1:]]
     print("RASTRO de la escena anterior (niveles):", round(float(d[1]), 2), "| al repetir la misma:", round(float(d[0]), 2), "|", "bien" if d[1] < d[0] + 0.5 else "MAL", flush=True)
-    x, y = ask(i0, a.escenario, a.nivel).astype(int), None
-    ask(i0 + 1, a.escenario, a.nivel)
-    y = ask(i0, a.escenario, a.nivel).astype(int)
-    print("REPETIR misma semilla: diferencia media", round(float(np.abs(x - y).mean()), 2), "niveles; distinta semilla:", round(float(np.abs(x - ask(i0 + 1, a.escenario, a.nivel).astype(int)).mean()), 2), flush=True)
+    x = ask(i0, a.scene, a.conditions).astype(int)
+    ask(i0 + 1, a.scene, a.conditions)
+    y = ask(i0, a.scene, a.conditions).astype(int)
+    print("REPETIR misma semilla: diferencia media", round(float(np.abs(x - y).mean()), 2), "niveles; distinta semilla:", round(float(np.abs(x - ask(i0 + 1, a.scene, a.conditions).astype(int)).mean()), 2), flush=True)
 if a.tiempo:
     seg.detach()
     if ext is not None:
         ext.detach()
-    for tag, args in (("referencia", (0, "referencia", 0)), ("mesa real 1", (3, "mesa_real", 1)), ("exterior 1", (3, "exterior", 1)), ("exterior 3", (3, "exterior", 3)), ("exterior 3 b", (5, "exterior", 3))):
+    still, heavy = {"wind": "none", "leaves_on_tool": "none"}, {"lighting": "leaf_shadow", "wind": "strong", "leaves_on_tool": "several", "dust": "present", "branch": "present"}
+    for tag, args in (("reference", (0, "reference")), ("real_table", (3, "real_table")), ("outdoor, quieto", (3, "outdoor", still)), ("outdoor, con todo", (3, "outdoor", heavy)), ("outdoor, con todo, b", (5, "outdoor", heavy))):
         ask(*args)
         t = time.perf_counter()
         for _ in range(90):

@@ -1,7 +1,7 @@
 # Evaluación de políticas en la celda simulada (evaluar_politica.py). Tiempos de SIMULACIÓN. Diseño: docs/plans/plan_evaluacion_simulada_5_herramientas.md
-escenarios: [mesa_real, exterior]     # cada celda del diseño: herramienta x escenario x altura de la mesa
-elevaciones_m: [0.0, 0.104]           # baja y elevada (la de v9)
-semilla_ambiente_base: 700000         # las demostraciones usan 10000 + i y run_experts.py 5000 + i: no se pisan
+# Las posiciones salen de la misma receta que las demostraciones (demo_recipe.yaml), con estos cambios: la mitad con la mesa elevada, para que cada celda del diseño (herramienta x escena x altura)
+# tenga los mismos intentos, y otras semillas (las demostraciones usan 10000 a 14999 y run_experts.py 5000 + i).
+recipe: {seed: 700000, table: {low: 50, raised: 50}}
 semilla_politica: 0                   # ruido de la difusión del intento k: semilla_politica + k
 experto: campo                        # el de las demostraciones, para la comprobación con la «política perfecta»
 quieto_inicio_s: 0.5                  # como record_demos.py: brazo quieto en HOME3 antes de la primera acción
