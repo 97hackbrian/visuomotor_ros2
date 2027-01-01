@@ -1,7 +1,8 @@
 # Cinco catálogos de demostraciones, con las cinco herramientas en la mesa en un tercio de ellas (2027-01-01)
 
 **Pedido del usuario:** un catálogo por herramienta, de 400 demostraciones; la mitad como su mesa real y el resto repartido entre las demás condiciones; en una parte de cada catálogo (30 a 35 %), las cinco herramientas en la
-mesa y el robot va solo a la del catálogo. Es para un solo modelo con selector, y sirve igual para cinco modelos separados o para uno sin selector. **Nada se grabó:** todo lo de aquí es plan, cálculo y ensayo.
+mesa y el robot va solo a la del catálogo. Es para un solo modelo con selector, y sirve igual para cinco modelos separados o para uno sin selector. **Autorizado y en grabación desde las 17:27 del 2027-01-01**; lo de abajo
+hasta «Cuánto tarda» es el plan, el cálculo y el ensayo previos.
 
 ## Qué lleva cada catálogo
 
@@ -45,7 +46,7 @@ Mundo `ba55d4d12d53119e` (huella completa `6932f1be2e719dc4`, la misma en los do
 | **Experto con las cinco en la mesa** (`evaluation_v11/all_tools.json`, portátil) | **200 de 200**, siempre a la pedida; las otras se movieron 0,0 mm; el brazo nunca a menos de 18,2 mm de sí mismo |
 | Experto con una sola (`one_tool.json`, escritorio) | **200 de 200**; nunca a menos de 18,2 mm de sí mismo. Las 200 escenas son las que calcula la portátil |
 | Driver y puente del robot real contra el robot simulado, con las cinco en la mesa (`check_ros_trials.sh`) | 10 casos de 10, 10/10 en cada uno; error de llegada 0,28 mm o menos |
-| Ensayo del grabador, sin guardar nada | portátil, 50 de cada catálogo: **250 de 250 al primer intento** (`rehearsal_laptop.txt`). PC de escritorio, sus 560: en curso |
+| Ensayo del grabador, sin guardar nada | **449 de 449 al primer intento:** portátil, 50 de cada catálogo (`rehearsal_laptop.txt`) y 133 más con las cinco en la mesa (83 de `fruit_picker`, 50 de `fruit_shears`); PC de escritorio, 66 de `fruit_picker` |
 
 ## Cuánto tarda y cuánto ocupa
 
@@ -53,11 +54,12 @@ Mundo `ba55d4d12d53119e` (huella completa `6932f1be2e719dc4`, la misma en los do
 |---|---|---|---|
 | Parte de cada catálogo | 288 (72 %) | 112 (28 %) | 400 |
 | Demostraciones | 1440 | 560 | 2000 |
-| Por hora, con dos simuladores | 477 (medido) | ~215 | |
-| Tiempo | 3,0 h | 2,6 h | **unas 3 h**, a la vez |
+| Por hora, con dos simuladores | 477 (medido) | 195 (medido) | |
+| Tiempo | 3,0 h | 2,9 h | **unas 3 h**, a la vez |
 | Disco (55,5 MB cada una, medido) | 80 GB, con 179 libres | 31 GB, con 1,4 TB libres | 111 GB |
 
-Solo con la portátil serían 4,2 h. Se pesa una de cada seis en el ensayo, sin escribirla: de 50 MB (hoz) a 65 (rociador).
+Solo con la portátil serían 4,2 h; solo con la PC de escritorio, 10,3. Por eso se repartió. Los equipos están en redes distintas y la PC de escritorio solo tiene wifi: lo de la portátil le llega por croc mientras se
+graba, en copia liviana (`share_catalogs.sh`). Se pesa una de cada seis en el ensayo, sin escribirla: de 50 MB (hoz) a 65 (rociador).
 
 ## Lo que esto no dice
 

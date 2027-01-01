@@ -95,3 +95,20 @@ def test_the_evaluations_are_paired_balanced_and_new(plan, sets):
     used |= {t["request"]["seed"] for f in EXP.glob("evaluacion_sim_v*/posiciones.json") for t in json.loads(f.read_text()).get("trials", [])}
     used |= {t["request"]["seed"] for f in EXP.glob("evaluation_v*/all_tools.json") if f.parent.name != sets["name"] for t in json.loads(f.read_text())["trials"]}
     assert not used & {t["request"]["seed"] for t in every}                     # no environment of the demonstrations nor of any other evaluation
+
+
+def test_validation_has_the_same_mixture_and_never_splits_a_scene(plan):
+    """Both recordings of a scene with the five tools go to the same side: otherwise the network would be validated on tables it has seen."""
+    spec = importlib.util.spec_from_file_location("validation_split", CELL / "validation_split.py")
+    validation_split = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(validation_split)
+    rows = [{**{k: d[k] for k in ("tool", "tools_on_table", "scene", "table", "lighting", "seed")}, "name": f"{t}_{d['demo']}"} for t, c in plan["catalogs"].items() for d in c]
+    val = validation_split.choose(rows)
+    assert val == validation_split.choose(list(rows)) and 190 <= len(val) <= 210
+    picked = [r for r in rows if r["name"] in set(val)]
+    per = collections.Counter((r["tool"], r["tools_on_table"], r["scene"]) for r in picked)
+    assert all(per[t, "one", s] == 13 and 6 <= per[t, "all", s] <= 8 for t in TOOLS for s in ("real_table", "outdoor"))
+    assert set(collections.Counter(r["seed"] for r in picked if r["tools_on_table"] == "all").values()) == {2}
+    for key in ("table", "lighting"):
+        whole, some = collections.Counter(r[key] for r in rows), collections.Counter(r[key] for r in picked)
+        assert all(abs(some[v] / len(picked) - whole[v] / len(rows)) < 0.05 for v in whole), key

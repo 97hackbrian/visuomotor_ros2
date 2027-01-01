@@ -195,6 +195,8 @@ docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/sim/celda_xar
     datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward"           # los cinco en un dataset
 ```
 
+- **Para validar:** el armado deja al lado `…_val_episodes.json`, una de cada diez demostraciones, con la misma mezcla que el resto; las dos grabaciones de una misma escena van siempre al mismo lado (`validation_split.py`). Se
+  entrena con `train.py --val_episodes_file`. `…_episodes.csv` dice qué es cada episodio.
 - **Las mismas demostraciones sirven para todo:** con el selector en la visión, solo en las acciones, sin selector o con cinco modelos separados. Cada una lleva qué herramienta se pidió (`tool`, `selector`) y
   cuáles había en la mesa (`others`).
 - **Revisar lo grabado** (`check_catalogs.py`, en el host): vuelve a medir cada demostración desde sus datos, sin fiarse de lo que anotó el grabador: que la imagen y la pose sean del mismo instante (la mesa que ve la
@@ -299,7 +301,7 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `check_self_contact.py` | si la cinemática fallara, el brazo simulado choca de verdad consigo mismo y la caja lo detiene (C31) |
 | `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con los archivos que usa (la misma en todos los equipos) |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
-| `record_catalogs.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
+| `record_catalogs.sh`, `record_demos.py`, `demo_writer.py`, `check_catalogs.py`, `share_catalogs.sh`, `light_copy.py`, `build_sim_dataset.py`, `validation_split.py` | grabar demostraciones, revisarlas, pasarlas al equipo que entrena y armar el dataset |
 | `simulated_bridge.py` | lo que hace `xarm5_bridge`, sin ROS: lo comparten el grabador y el ensayo sin simulador |
 | `tools/xarm5/collision/` | el brazo contra sí mismo: la cinemática inversa que conoce el acople, la cámara y la garra, y sus comprobaciones (15 mm como mínimo; la usan el experto y los dos puentes) |
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |

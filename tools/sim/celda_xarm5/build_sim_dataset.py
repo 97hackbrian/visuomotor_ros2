@@ -9,14 +9,20 @@ Cada episodio lleva ``tool`` (la que se pidió), ``selector`` (lo mismo en núme
 selector no entra en ``state``: es una entrada aparte, y la regla del proyecto es que el estado solo lleve lo que miden los sensores.
 Agrega depth, cam_pose_base (lo que pide build_geometry_targets.py --from-dataset), joints y grasp_pose_base (punto de sujeción real; no es entrada).
 Escribe en una carpeta temporal, verifica y recién entonces reemplaza al derivado anterior. No toca los crudos.
+Al lado deja ``<dst>_episodes.csv`` (qué es cada episodio) y ``<dst>_val_episodes.json``: una de cada diez queda para validar, con la misma mezcla que el resto y sin repartir entre los dos lados las dos
+grabaciones de una misma escena (validation_split.py). Se entrena con ``train.py --val_episodes_file``.
 """
 import argparse
+import csv
 import hashlib
 import json
 import math
+import multiprocessing
+import os
 import shutil
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +32,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO / "visuomotor_bringup"), str(REPO / "tools/xarm5"), str(Path(__file__).resolve().parent), str(REPO / "visuomotor_core")]
 import demo_recipe  # noqa: E402
 import experts as E  # noqa: E402
+import validation_split  # noqa: E402
 from virtual_control_box import forward  # noqa: E402
 from visuomotor_bringup.xarm5_interface import quat_to_matrix, rpy_to_quat  # noqa: E402
 
@@ -33,6 +40,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("dst")
 ap.add_argument("raw", nargs="+")
 ap.add_argument("--forward", action="store_true", help="además, un paso de entrenamiento en la GPU")
+ap.add_argument("--jobs", type=int, default=max((os.cpu_count() or 4) // 4, 2), help="how many demonstrations at once")
 a = ap.parse_args()
 # color óptico (x derecha, y abajo, z adelante) en la brida: D435i en el acople de 18 grados
 s, c = math.sin(E.A), math.cos(E.A)
@@ -105,7 +113,7 @@ def episode(npz, meta, tools):
              **got, "selector": selector, "others": env.get("others", []), "expert": meta["expert"], "seed": env["seed"], "environment": env, "recipe_sha256": meta.get("recipe_sha256", ""), "raw_episode": meta["episode"],
              "raw_npz_sha256": meta["npz_sha256"], "raw_git_commit": meta["git_commit"], "world_sha256": meta["world_sha256"], "world_full_sha256": meta.get("world_full_sha256", ""),
              "grasp_lift_mm": meta["lift_mm"], "validation_verdict": "OK" if not bad else "REVISAR", "audit_flags": bad}
-    info = {"frames": n, "done": int(done.sum()), "visible": float(E.visible(np.c_[xyz, tilt_yaw(quat, xyz)], g[:, :3]).mean()), "vmax": float(step.max() / 0.05), **got,
+    info = {"frames": n, "done": int(done.sum()), "visible": float(E.visible(np.c_[xyz, tilt_yaw(quat, xyz)], g[:, :3]).mean()), "vmax": float(step.max() / 0.05), **got, "seed": env["seed"],
             "raised": attrs["support_raised"], "start": (xyz[0] - np.array(home[:3])).tolist(), "grasp": g[-1, :3].tolist(), "bad": bad}
     return arrays, attrs, info, home, q_ref, pitch_yaw
 
@@ -126,24 +134,36 @@ orders = {tuple(json.loads((Path(r) / "batch.json").read_text())["recipe"]["tool
 assert len(orders) <= 1, f"los crudos tienen distintas herramientas: {orders}"
 tools = list(orders.pop()) if orders else sorted({json.loads(f.read_text())["environment"]["tool"] for r in a.raw for f in Path(r).glob("episode_*.json")})
 root.attrs["tools"] = tools
-for raw in map(Path, a.raw):
-    for js in sorted(raw.glob("episode_*.json")):
-        meta = json.loads(js.read_text())
-        npz = js.with_suffix(".npz")
-        assert hashlib.sha256(npz.read_bytes()).hexdigest() == meta["npz_sha256"], f"sha256 distinto: {npz}"
-        arrays, attrs, info, h, qr, _ = episode(npz, meta, tools)
+
+
+def convert(js):
+    """One demonstration, written in a place of its own; the main process then gives it its number."""
+    meta = json.loads(js.read_text())
+    npz = js.with_suffix(".npz")
+    assert hashlib.sha256(npz.read_bytes()).hexdigest() == meta["npz_sha256"], f"sha256 distinto: {npz}"
+    arrays, attrs, info, h, qr, _ = episode(npz, meta, tools)
+    if not info["bad"]:
+        g = zarr.open_group(str(tmp / f"{js.parent.name}.{js.stem}"), mode="w")
+        for name, v in arrays.items():
+            g.create_dataset(name, data=v, chunks=(1, *v.shape[1:]) if name in ("image", "state", "action", "depth") else v.shape)
+        g.attrs.update({**attrs, "source_raw": js.parent.name})
+    return info, h, qr
+
+
+files = [js for raw in map(Path, a.raw) for js in sorted(raw.glob("episode_*.json"))]
+with ProcessPoolExecutor(a.jobs, mp_context=multiprocessing.get_context("fork")) as pool:
+    for js, (info, h, qr) in zip(files, pool.map(convert, files, chunksize=4)):
         assert home is None or np.allclose(h, home), "crudos con distinto HOME3"
         home, q_ref = h, qr
         if info["bad"]:
-            print("EXCLUIDO", js.stem, info["bad"], flush=True)
-            report[f"{raw.name}/{js.stem}"] = info
+            print("EXCLUIDO", js.parent.name, js.stem, info["bad"], flush=True)
+            report[f"{js.parent.name}/{js.stem}"] = info
             continue
-        g = root.create_group(f"episode_{k}")
-        for name, v in arrays.items():
-            g.create_dataset(name, data=v, chunks=(1, *v.shape[1:]) if name in ("image", "state", "action", "depth") else v.shape)
-        g.attrs.update({**attrs, "source_raw": raw.name})
-        report[f"episode_{k}"] = {**info, "raw": f"{raw.name}/{js.stem}"}
+        (tmp / f"{js.parent.name}.{js.stem}").rename(tmp / f"episode_{k}")
+        report[f"episode_{k}"] = {**info, "raw": f"{js.parent.name}/{js.stem}"}
         k += 1
+        if k % 200 == 0:
+            print(f"   {k} de {len(files)}", flush=True)
 root.attrs.update({"xarm5_conversion": {"builder": "build_sim_dataset.py", "converter_version": 1, "relative_coordinates": True, "quaternion_hemisphere": "home", "quaternion_reference_xyzw": q_ref.tolist(),
                                         "orientation_mode": "arm_plane", "home_xyz_m": list(home[:3]), "home_rpy_rad": list(home[3:]), "source_raw": a.raw, "timestamp": time.time(),
                                         "note": "Simulación. HOME3 de la muñeca nueva (gripper y D435i a 18 grados): no mezclar con datos de la muñeca anterior sin revisar la home."}})
@@ -163,4 +183,11 @@ if dst.exists():
     shutil.rmtree(dst)
 tmp.rename(dst)
 dst.with_name(dst.stem + "_report.json").write_text(json.dumps({"episodes": report, "training": tr}, indent=1, default=str))
-print("escrito", dst, flush=True)
+rows = [{"name": n, **{x: v[x] for x in ("raw", "tool", "tools_on_table", "scene", "table", "lighting", "seed", "frames", "done")}} for n, v in report.items() if not v["bad"]]
+val = validation_split.choose(rows)
+with open(dst.with_name(dst.stem + "_episodes.csv"), "w", newline="") as fh:
+    w = csv.DictWriter(fh, [*rows[0], "val"])
+    w.writeheader()
+    w.writerows({**r, "val": int(r["name"] in set(val))} for r in rows)
+dst.with_name(dst.stem + "_val_episodes.json").write_text(json.dumps({"val_episodes": val, "dataset": dst.name, "rule": "validation_split.py: a tenth of each catalogue, and both recordings of a scene on the same side"}, indent=1))
+print(f"escrito {dst}: {k - len(val)} para entrenar y {len(val)} para validar", flush=True)

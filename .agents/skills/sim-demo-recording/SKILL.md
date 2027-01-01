@@ -38,7 +38,8 @@ python3 tools/sim/celda_xarm5/episode_video.py <carpeta fuera de git> datasets/r
 
 1. `recipe_report.txt` de cada catálogo: lo grabado contra lo pedido, sin «different». `check_catalogs.py` sobre los cinco: 2000 revisadas, 0 mal.
 2. Juntar en la PC de escritorio las partes de los dos equipos (los números no se pisan).
-3. `build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward`, y `verify_training_dataset.py`.
+3. `build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward`, y `verify_training_dataset.py`. Deja la lista de validación (`…_val_episodes.json`): las dos grabaciones de una
+   escena quedan del mismo lado.
 4. Copia congelada, `STATE.md` y registro en `experiments/celda_xarm5/`.
 
 ## Errores vistos
