@@ -60,6 +60,11 @@ def structure(g) -> dict:
             "conversion": {k: conv.get(k) for k in CONV_KEYS}, "episode_keys": eps}
 
 
+def closes_once(s, a) -> bool:
+    """The gripper starts open, is ordered to close just once and ends closed on something."""
+    return bool(abs(s[0, 7]) < 3e-4 and a[0, 7] == 0 and a[-1, 7] < -0.005 and (np.diff(a[:, 7]) <= 0).all() and s[-1, 7] < -0.0012)
+
+
 def physics(g, eps, min_done: int) -> dict:
     conv = dict(g.attrs).get("xarm5_conversion", {})
     home = np.asarray(conv.get("home_xyz_m", [0, 0, 0]), dtype=np.float64)
@@ -67,6 +72,7 @@ def physics(g, eps, min_done: int) -> dict:
     q_ref = np.asarray(conv.get("quaternion_reference_xyzw") or [0, 0, 0, 1], dtype=np.float64)
     rate = 20.0
     L, done_n, done_bad, grip, qnorm, hemi, step, vmax, p_all, p0, pf = [], [], 0, [], [], [], [], [], [], [], []
+    not_closing = 0
     for k in eps:
         e = g[k]
         s, a = np.asarray(e["state"], dtype=np.float64), np.asarray(e["action"], dtype=np.float64)
@@ -81,6 +87,7 @@ def physics(g, eps, min_done: int) -> dict:
         else:
             done_bad += 1
         grip.append(float(np.abs(np.r_[s[:, 7], a[:, 7]]).max()))
+        not_closing += not closes_once(s, a)
         qn = np.linalg.norm(s[:, 3:7], axis=1)
         qnorm.append(float(np.abs(qn - 1).max()))
         hemi.append(float((s[:, 3:7] @ q_ref).min()))
@@ -96,7 +103,7 @@ def physics(g, eps, min_done: int) -> dict:
     return {"episodes": len(eps), "frames": int(len(P)), "duration_s_p5_50_95": q(L),
             "done_frames_min_p50": [int(min(done_n)), int(np.median(done_n))],
             "episodes_with_bad_done": done_bad,
-            "gripper_max_abs": round(max(grip), 6), "quat_norm_max_dev": round(max(qnorm), 6),
+            "gripper_max_abs": round(max(grip), 6), "episodes_gripper_not_closing_once": not_closing, "quat_norm_max_dev": round(max(qnorm), 6),
             "hemisphere_min_dot": round(min(hemi), 4), "max_step_mm_p50_95_max": [round(1000 * x, 1) for x in q(step, (50, 95, 100))],
             "max_speed_m_s_p50_95": q(vmax, (50, 95)),
             "tcp_xyz_min": np.round(P.min(0), 3).tolist(), "tcp_xyz_max": np.round(P.max(0), 3).tolist(),
@@ -154,6 +161,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default="")
     ap.add_argument("--require-pose-source", default="",
                     help="exigir este pose_source en TODOS los episodios (droid_rgbd = poses de DROID-SLAM)")
+    ap.add_argument("--expected", nargs="*", default=[], choices=["home", "gripper"],
+                    help="differences that are on purpose: 'home', HOME3 is another one (the wrist of 2026-12-29); 'gripper', the "
+                         "demonstrations close the gripper, and then each one has to start open, close once and end closed")
     a = ap.parse_args(argv)
     res = {}
     for tag, path in (("dataset", a.dataset), ("reference", a.reference)):
@@ -167,7 +177,7 @@ def main(argv=None) -> int:
                     "physics": physics(g, st["episode_keys"], a.min_done_frames),
                     "training": training_check(root, st["episode_keys"], a.forward and tag == "dataset", a.batch_size)}
     d, r = res["dataset"], res["reference"]
-    issues = []
+    issues, expected = [], []
     missing = sorted(set(r["structure"]["arrays"]) - set(d["structure"]["arrays"]))
     if missing:                                     # los arreglos EXTRA (sellos, inliers...) el cargador los ignora
         issues.append(f"faltan arreglos de la referencia: {missing}")
@@ -177,7 +187,8 @@ def main(argv=None) -> int:
             issues.append(f"{name}: {d['structure']['arrays'].get(name)} vs {r['structure']['arrays'].get(name)}")
     for k in ("relative_coordinates", "quaternion_hemisphere", "orientation_mode", "home_xyz_m", "home_rpy_rad"):
         if d["structure"]["conversion"].get(k) != r["structure"]["conversion"].get(k):
-            issues.append(f"convención {k}: {d['structure']['conversion'].get(k)} vs {r['structure']['conversion'].get(k)}")
+            (expected if k.startswith("home") and "home" in a.expected else issues).append(
+                f"convención {k}: {d['structure']['conversion'].get(k)} vs {r['structure']['conversion'].get(k)}")
     if d["training"]["action_offset"] != r["training"]["action_offset"]:
         issues.append(f"desfase acción/estado {d['training']['action_offset']} vs {r['training']['action_offset']}")
     if d["training"]["batch_shapes"] != r["training"]["batch_shapes"]:
@@ -185,7 +196,11 @@ def main(argv=None) -> int:
     p = d["physics"]
     if p["episodes_with_bad_done"]:
         issues.append(f"{p['episodes_with_bad_done']} episodios con done ausente, corto o no contiguo")
-    if p["gripper_max_abs"] > 1e-6:
+    if "gripper" in a.expected:
+        expected.append(f"la pinza se cierra (máx {p['gripper_max_abs']})")
+        if p["episodes_gripper_not_closing_once"]:
+            issues.append(f"{p['episodes_gripper_not_closing_once']} episodios en que la pinza no empieza abierta, cierra una vez y termina cerrada")
+    elif p["gripper_max_abs"] > 1e-6:
         issues.append(f"pinza distinta de 0 (máx {p['gripper_max_abs']})")
     if p["quat_norm_max_dev"] > 1e-3 or p["hemisphere_min_dot"] < 0:
         issues.append(f"cuaternión: norma ±{p['quat_norm_max_dev']}, hemisferio mín {p['hemisphere_min_dot']}")
@@ -216,7 +231,7 @@ def main(argv=None) -> int:
               + "; ".join(f"{k}: {n}" for k, n in res["conversion_flags"].items()))
     if res.get("extra_arrays"):
         print(f"Arreglos extra (el cargador de entrenamiento los ignora): {res['extra_arrays']}")
-    res["issues"] = issues
+    res["issues"], res["expected_differences"] = issues, expected
     res["verdict"] = "LISTO para entrenar (consistente con la referencia)" if not issues else "REVISAR"
     w = 30
     print(f"{'':{w}s} {'DATASET':>34s} {'REFERENCIA':>34s}")
@@ -231,6 +246,8 @@ def main(argv=None) -> int:
         print(f"{k:{w}s} {str(d['structure']['conversion'].get(k))[:34]:>34s} {str(r['structure']['conversion'].get(k))[:34]:>34s}")
     if "forward_backward" in d["training"]:
         print(f"{'paso de entrenamiento (GPU)':{w}s} {str(d['training']['forward_backward'])}")
+    for x in expected:
+        print("Diferencia esperada:", x)
     print("\nPROBLEMAS:" if issues else "\nSin problemas de estructura, convenciones, física ni entrenamiento.")
     for i in issues:
         print(" -", i)

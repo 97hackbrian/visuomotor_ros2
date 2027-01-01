@@ -8,7 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "xarm5"))
 
-from verify_training_dataset import pose_sources  # noqa: E402
+import numpy as np  # noqa: E402
+
+from verify_training_dataset import closes_once, pose_sources  # noqa: E402
 
 
 class PoseSourcesTest(unittest.TestCase):
@@ -24,6 +26,22 @@ class PoseSourcesTest(unittest.TestCase):
             g.create_group("episode_2")
             by = pose_sources(g, ["episode_0", "episode_1", "episode_2"])
         self.assertEqual(by, {"droid_rgbd": ["episode_0", "episode_1"], "sin pose_source": ["episode_2"]})
+
+
+class GripperTest(unittest.TestCase):
+    """With ``--expected gripper`` each demonstration has to start open, close once and end closed."""
+
+    def test_closes_once(self):
+        s, a = np.zeros((60, 8)), np.zeros((60, 9))
+        a[30:, 7], s[36:, 7] = -0.01, -0.006
+        self.assertTrue(closes_once(s, a))
+        for spoil in (lambda s, a: a.__setitem__((slice(50, None), 7), 0.0),     # opens again
+                      lambda s, a: s.__setitem__((slice(None), 7), 0.0),         # never closes
+                      lambda s, a: s.__setitem__((0, 7), -0.006),                # starts closed
+                      lambda s, a: a.__setitem__((slice(None), 7), 0.0)):        # no order
+            x, y = s.copy(), a.copy()
+            spoil(x, y)
+            self.assertFalse(closes_once(x, y))
 
 
 if __name__ == "__main__":
