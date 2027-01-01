@@ -15,6 +15,9 @@ qué se decidió, por qué, y en qué se falló.
   todo. **Todo lo que varía se elige en porcentajes exactos y repetibles** (`demo_recipe.yaml`; usuario, 2026-12-31).
 - **Cinco catálogos de 400 demostraciones, uno por herramienta** (usuario, 2027-01-01; antes, un lote de 500). Los mismos porcentajes en todos: la mitad como su mesa real, limpia, y la otra mitad repartida entre
   las demás condiciones; y en el 35 %, **las cinco herramientas en la mesa y el robot va solo a la del catálogo**. Nada de catálogos de parejas: le parecieron muchos datos y mucho disco.
+- **Dónde puede aparecer cada herramienta** (usuario, 2027-01-01: que quede escrito): la tabla está en el README de la celda, «Dónde puede aparecer cada herramienta». En corto, la que se pide: en la franja que el brazo alcanza
+  (0,46–0,66 m adelante, ±0,24 m), nunca con las hojas o la boca hacia el robot, entera sobre la mesa; **el rociador, de pie y de frente (±5°), ni volteado ni lejos**; el recolector, boca arriba y en cuatro apoyos; las tijeras y
+  la hoz, por sus dos caras. Las que solo acompañan pueden estar en cualquier lugar y giro, porque nadie las pide en esa escena.
 - **Un solo modelo con un selector** de cinco números, como entrada aparte del estado (usuario, 2027-01-01). Quiere empezar con el selector también dentro de la visión. Sin implementar (§5c).
 - **Las dos evaluaciones del artículo** (usuario, 2027-01-01): todas las herramientas en la mesa, y que vaya a la indicada; y solo la indicada en la mesa.
 - **Nombres en inglés** en todo lo nuevo: archivos, parámetros, opciones y claves (usuario, 2026-12-31).
@@ -161,6 +164,27 @@ modelos y la comparación del artículo.
   tarea después de la visión; BC-Z (CoRL 2021), 100 tareas en una ResNet-18 con FiLM. En contra, BAKU (NeurIPS 2024): 0,90 contra 0,87 en LIBERO-90 y 0,79 contra 0,79 en Meta-World. Sobre la capacidad: BAKU con 10 M de
   parámetros aprende 90 tareas, y con 114 M empeora; *Data Scaling Laws* (ICLR 2025): agrandar la U-Net no ayuda. El T7 ya memoriza sus 421 demostraciones (ADE 2,8 mm en las suyas y 9,0 en las nuevas): falta variedad, no
   tamaño. IROS 2020 (Gubbi et al.): el spatial softmax promedia la posición de varios objetos.
+
+## 5d. Bitácora del 2026-12-30 al 2027-01-01 (103 commits): qué se hizo y dónde está el detalle
+
+| Día | Qué | Dónde |
+|---|---|---|
+| 30 | Escaneo de las cinco herramientas con la D435i: captura guiada, unión de pasadas, tallado, hojas finas por mapa de alturas, color corregido | `docs/escaneo_3d/README.md`, `experiments/escaneo_3d/2026-12-30_cinco_herramientas/` |
+| 30 | Ambiente al aire libre (cielos, nubes, sombras, viento, polvo, rama) y la mesa real medida con las grabaciones del usuario | `docs/plans/plan_ambiente_exterior_celda.md`, `experiments/celda_xarm5/2026-12-30_mesa_real/` |
+| 30 | Expertos: PID actual y campo autónomo; elegido el campo | `docs/research/controladores_expertos.md` |
+| 30 | Garra simulada rígida (armadura de 0,005 kg·m²) y choque C31 medido | README de la celda, «Qué se parece a lo real y qué no» |
+| 30 | Grabador rápido con la hora de la simulación, reparto entre equipos y geometría 3D desde datos simulados | `experiments/celda_xarm5/2026-12-30_grabador/` |
+| 30 | Evaluador de políticas y evaluación prerregistrada | `experiments/celda_xarm5/2026-12-30_evaluador/`, `docs/plans/plan_evaluacion_simulada_5_herramientas.md` |
+| 31 | Agarres: formas de choque ajustadas, brazo quieto al cerrar, recolector boca arriba en el punto del usuario, rociador más arriba, tijera naranja con bisagra, dos caras | `experiments/celda_xarm5/2026-12-31_agarres/` |
+| 31 | Herramientas rehechas pieza por pieza, con materiales | `experiments/escaneo_3d/2026-12-31_parts_and_materials/` |
+| 31 | Umbral de la garra (cierra al 50 %, reabre bajo el 10 %) | `experiments/celda_xarm5/2026-12-31_umbral_garra/` |
+| 31 | Receta con porcentajes exactos, hojas y papeles que se apoyan, exposición de la cámara, nombres en inglés | `demo_recipe.yaml`, §4b |
+| 1 | La misma semilla da la misma escena en cualquier equipo | §4b, puntos 6 a 8 |
+| 1 | Demostraciones a 0,10 m/s y 0,67 rad/s; los retardos de la Jetson, solo en la última evaluación | `experiments/celda_xarm5/2027-01-01_speed/` |
+| 1 | El brazo a 15 mm o más de sí mismo, con el acople de la cámara, en el experto, la simulación y el puente real | `experiments/celda_xarm5/2027-01-01_self_collision/`, `tools/xarm5/collision/README.md` |
+| 1 | El T7, entrenado solo con datos reales, llega a la tijera en la simulación: 26 de 28 | `experiments/celda_xarm5/2027-01-01_real_model_T7/`, §5b |
+| 1 | Cinco catálogos de 400, las cinco herramientas en la mesa, plan único, dos evaluaciones y un modelo con selector | `experiments/celda_xarm5/2027-01-01_catalogs/`, §5c |
+| 1 | Dónde puede aparecer cada herramienta, por escrito y dibujado | README de la celda; `experiments/celda_xarm5/catalogs_v1/places.png` |
 
 ## 6. Errores propios que conviene no repetir
 

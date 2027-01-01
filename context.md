@@ -1244,6 +1244,11 @@ El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:
     Los criterios de parada por pérdida sugerían la época ~8: para DP se eligen checkpoints por comportamiento.
   - *Estado:* el modelo aún NO se ha probado en el xArm5 físico.
 
+- **Celda del xArm5 en Isaac Sim con cinco herramientas (2026-12-29 → 2027-01-01), para el paper de revista:**
+  - La celda real clonada (brazo, garra, D435i, base, mesa) con el driver y el puente reales; cinco herramientas escaneadas; experto 200 de 200 con una sola y con las cinco en la mesa.
+  - **Demostraciones:** cinco catálogos de 400, grabándose desde el 2027-01-01 (`experiments/celda_xarm5/catalogs_v1/`). Detalle y bitácora: conocimiento 27; uso: `tools/sim/celda_xarm5/README.md`.
+  - **Sigue:** un solo modelo con selector, entrenarlo cuando el usuario lo diga, y las dos evaluaciones del artículo (`evaluation_v11`).
+
 **Roadmap Experimental Inmediato:**
 1. **Despliegue en el xArm5 real del checkpoint seleccionado** (Fase 22): montar la D435i con la imagen derecha en
    HOME3, dry-run, luego armado a 5 cm/s; medir éxito de aproximación y error final frente a las tijeras.

@@ -498,7 +498,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
 30. **La celda del xArm5 en Isaac Sim con cinco herramientas escaneadas (2026-12-29 → 2027-01-01), para el paper de revista:**
     - *Tarea (usuario):* aproximarse y cerrar la garra en el punto de sujeción de la herramienta; **no se levanta**. Herramientas: `pruning_shears` (roja),
       `fruit_shears` (naranja), `fruit_picker`, `sprayer` y `sickle`; sus escaneos siguen en `datasets/scans/{tijera_poda,tijera_fruta,recolector,rociador,hoz}`. El usuario marca los puntos y las reglas de agarre (conocimiento 27 §1): avisarle antes de cambiar uno.
-    - ***No grabar demostraciones, ni de prueba, ni entrenar* hasta que el usuario lo autorice.** Antes del lote, una demostración de cada herramienta a su vista.
+    - **Grabar los cinco catálogos: autorizado por el usuario el 2027-01-01.** *Entrenar, todavía no,* ni grabar otra cosa: hasta que lo diga.
     - *Arquitectura:* la caja de control virtual va dentro del USD y habla el protocolo de UFACTORY; el driver y el puente reales se conectan con `robot_ip:=127.0.0.5`. El grabador y el
       evaluador usan las mismas funciones sin ROS. El mundo vive en `isaac_worlds/` (fuera de git; viaja con `pack_cell.sh`).
     - *Reglas:*
@@ -528,9 +528,11 @@ El nodo de inferencia implementa dos capas independientes de detención:
       16. **Cinco catálogos de 400 demostraciones, uno por herramienta** (usuario, 2027-01-01): mitad como su mesa real, limpia, y mitad al aire libre; en el 35 % de cada mitad están las cinco herramientas en la mesa y
          el robot va solo a la del catálogo. Dos quedan al alcance y la misma escena se graba para las dos, idéntica hasta la última hoja: nada más que el selector puede decir cuál se pide. El plan
          (`catalogs_v1/plan.json`) se calcula una vez y lo siguen los dos equipos; el grabador se niega si la escena sale distinta (`scene_sha`).
-      17. **Un solo modelo con selector** (usuario, 2027-01-01): cinco números en su propia entrada (`observation.*`), nunca en el estado de 8 D. Primero en la visión y en las acciones, con un interruptor para dejarlo
+      17. **Dónde puede aparecer cada herramienta está escrito** (usuario, 2027-01-01): README de la celda, «Dónde puede aparecer cada herramienta». La que se pide, solo donde el brazo llega y nunca con las hojas hacia el robot; el
+         rociador, de pie y de frente, ni volteado ni lejos. Las que acompañan, en cualquier parte. Las mismas reglas valen al ponerlas a mano en el robot real. Si cambia una regla, cambiarla en los dos lados.
+      18. **Un solo modelo con selector** (usuario, 2027-01-01): cinco números en su propia entrada (`observation.*`), nunca en el estado de 8 D. Primero en la visión y en las acciones, con un interruptor para dejarlo
          solo en las acciones. Sin implementar: conocimiento 27, §5c.
-      18. **Las dos evaluaciones del artículo** (usuario, 2027-01-01): las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas, por pares.
+      19. **Las dos evaluaciones del artículo** (usuario, 2027-01-01): las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas, por pares.
     - *Documentos:* `tools/sim/celda_xarm5/README.md` (uso), `docs/plans/plan_restante_celda_5_herramientas.md` (lo que falta) y
       `docs/plans/plan_evaluacion_simulada_5_herramientas.md`.
     - *Memoria Modular:* `.agents/knowledge/27_xarm5_cell_twin_and_scanned_tools.md`; lecciones 69–75 de `context.md`.

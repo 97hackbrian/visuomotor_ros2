@@ -1,7 +1,7 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 16:30 (**cinco catálogos de 400 demostraciones, uno por herramienta, con las cinco en la mesa en el 35 %: listos para grabar en los dos equipos**; mundo `ba55d4d1`; las dos evaluaciones del
-> artículo, `evaluation_v11`; **falta la orden del usuario: repitió hoy que aún no se graben demostraciones ni se entrene**; nada de pruebas en el robot real; opción B de DPPO en pausa).
+> **Última actualización:** 2027-01-01, 17:35 (**GRABANDO los cinco catálogos: 2000 demostraciones, autorizadas por el usuario hoy**; mundo `ba55d4d1`, plan `bc61f1cc`; entrenar todavía no; nada de pruebas en el robot real; opción B
+> de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
@@ -15,10 +15,13 @@
   control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,45 en el escritorio. `check_ros_flow.py` 10/10 con las cinco.
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar. **A 0,10 m/s y 0,67 rad/s como máximo, sin retardos de la Jetson** (usuario, 2027-01-01);
     los retardos, solo en la última evaluación antes del robot (plan restante, C2).
-  - **Los catálogos (usuario, 2027-01-01): LISTOS, sin grabar.** Cinco, uno por herramienta, de 400 (2000 en total), con los mismos porcentajes exactos (`demo_recipe.yaml`): mitad como su mesa real, limpia, y mitad al aire libre;
+  - **GRABACIÓN EN MARCHA desde el 2027-01-01, ~17:40** (usuario: «ahora sí vas a proceder a tomar todas las demostraciones»). Entrega pedida: las 2000, completas, verificadas y listas para entrenar en la PC de escritorio.
+    - Portátil: 288 de cada catálogo (`tmux attach -t record`; registro `/tmp/record_laptop.log`). PC de escritorio: las otras 112, en su propia sesión. Fin estimado: ~3 h de grabación.
+    - Si se corta, el mismo comando sigue: `COMPUTER=laptop|desktop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1`. Quedan en `datasets/raw_sim/catalogs_v1_<herramienta>/`.
+    - Después: copia liviana de la portátil a la PC de escritorio por croc (`light_copy.py`), `build_sim_dataset.py … --forward`, `verify_training_dataset.py` y copia congelada. Skill: `.agents/skills/sim-demo-recording/SKILL.md`.
+  - **Los catálogos (usuario, 2027-01-01).** Cinco, uno por herramienta, de 400 (2000 en total), con los mismos porcentajes exactos (`demo_recipe.yaml`): mitad como su mesa real, limpia, y mitad al aire libre;
     en el 35 % de cada mitad, las cinco en la mesa y el robot va a la del catálogo. Esas son 350 escenas grabadas dos veces, para las dos herramientas al alcance: solo cambia cuál se pide. El plan, fijo para los dos equipos:
-    `experiments/celda_xarm5/catalogs_v1/plan.json`. Cuántas de cada cosa: `demo_recipe.py --per-tool 400`. **Grabar, cuando lo diga:** `COMPUTER=laptop|desktop record_catalogs.sh experiments/celda_xarm5/catalogs_v1`, después de
-    mostrarle una demostración de cada herramienta. Resultados de los ensayos: `experiments/celda_xarm5/2027-01-01_catalogs/`. PDF con imágenes: `misc/demonstration_catalogs_v1/` (privado).
+    `experiments/celda_xarm5/catalogs_v1/plan.json`. Cuántas de cada cosa: `demo_recipe.py --per-tool 400`. Dónde puede aparecer cada herramienta: README de la celda. Ensayos: `experiments/celda_xarm5/2027-01-01_catalogs/`. PDF con imágenes: `misc/demonstration_catalogs_v1/` (privado).
   - **Un solo modelo con selector (usuario, 2027-01-01), sin implementar:** cinco números en su propia entrada, primero dentro de la visión y en las acciones, con un interruptor para dejarlo solo en las acciones. Conocimiento 27, §5c.
   - **Las dos evaluaciones del artículo (usuario):** las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas: `experiments/celda_xarm5/evaluation_v11/` (`_b`, reservada para la época elegida).
   - **Nombres en inglés** en todo lo nuevo (usuario, 2026-12-31): `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`; escenas `real_table` (mitad, fiel a las fotos) y `outdoor`.
@@ -30,7 +33,7 @@
     empieza abierta del todo y termina cerrada. **El brazo llega, se queda quieto y recién entonces cierra.** Que la herramienta ruede un poco al cerrar está bien. La hoz y las tijeras, por sus dos caras.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
-  - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
+  - **Entrenar, todavía NO autorizado.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
   - **El brazo contra sí mismo (usuario, 2027-01-01): 15 mm como mínimo** entre eslabones, acople, cámara y garra. Lo cumple la cinemática inversa (`visuomotor_bringup/self_collision.py`), la misma en el experto y en los dos
     puentes; la caja de control recibe un rango por articulación al armar. El acople no se rehace; con otro, `build_collision_model.sh`. Guía: `tools/xarm5/collision/README.md`. **Falta en el robot:** `self_collision_benchmark.py` en la
     Jetson, copiar el `.npz` y ver que la caja se detiene sola. HOME2, prohibida con la muñeca nueva.
@@ -54,8 +57,7 @@
   Git por `git bundle` + croc. Libres el 2027-01-01: 1,4 TB NVMe en `/mnt/datadrive`, 62 GB de RAM (en la portátil, 179 GB de disco).
 - **Familia T (offline, cerrada el 2026-12-14):** T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30, T7 e30 (la mejor en
   la ruta de la Jetson: fallas 8/7/9 de 48). `experiments/replay_v8v9fd_T*/README.md`; carpetas en `/mnt/wdc/backup_bc/train_dec_v1/`.
-- **El escritorio i9-13900K es inestable** (16 de 21 replays en paralelo murieron con SIGSEGV/SIGILL). Un trabajo a la
-  vez, 1 hilo de BLAS y `taskset -c 16-31` hasta revisar el CPU (BIOS/Intel Default o RMA).
+- **El escritorio i9-13900K es inestable** (16 de 21 replays en paralelo murieron con SIGSEGV/SIGILL): un trabajo a la vez, 1 hilo de BLAS y `taskset -c 16-31` hasta revisar el CPU.
 - **Jetson y robot:** apagados desde el 2026-12-07 (código `951c115`, brazo fuera de HOME3). Archivo al WD del 2026-12-06: `experiments/dataset_archive/2026-12-06/README.md` (`v7_done_fixed`, solo en `respaldo/`).
 
 ## 2. Datasets (niveles de AGENTS §2.3)
@@ -81,14 +83,13 @@
   = v7 época 200. Ensayo del 2026-11-30: v8 8/8 estándar (8/10 con todos), v7 6/7; detalle en
   `experiments/xarm5_real_trials/2026-11-30/NOTES.md`.
 - **v8 época 125:** elegida por comportamiento (F1 del done 0,761); conocimiento 20.
-- **T1 e35 y T3 e35 en el robot (2026-12-07, preliminar):** 8/8 paradas automáticas a la altura de la herramienta; con
-  distractores el done cruzó en 19/31 y pasado el done la política sigue bajando (piso 0,15 m obligatorio).
-  `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
+- **T1 e35 y T3 e35 en el robot (2026-12-07, preliminar):** 8/8 paradas automáticas a la altura de la herramienta; con distractores el done cruzó en 19/31 y pasado el done la política sigue bajando
+  (piso 0,15 m obligatorio). `experiments/xarm5_real_trials/2026-12-07/NOTES.md`.
 - **Simulación:** `train_500_dataV7_fixed`, `dppo_v7_rl_finetuned` y `benchmark_comparison` restaurados del WD; el resto, archivado.
 
 ## 4. Pendientes, en orden
 
-- **Celda simulada:** plan restante (arriba); grabar cuando el usuario lo autorice (F6). Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
+- **Celda simulada:** terminar la grabación y entregar el dataset (arriba); después, el selector en la red (conocimiento 27, §5c) y entrenar cuando el usuario lo diga. Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
 - **Ciencia de Datos: ENTREGADO** (conocimiento 26, `experiments/rl_sim_v2/`). Del mundo anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
    pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,
@@ -126,8 +127,7 @@
   entre días, y así se le explica al usuario al empezar.
 - **Alcance:** el xArm5 llega a 700 mm (±0,47 m laterales a la altura de la tarea), lo que no es lo mismo que la caja
   del puente. Siempre se dan las dos cifras, y la caja la decide el usuario.
-- **Respaldo y archivo:** `/mnt/wdc/backup_bc/respaldo` (v7_done_fixed y su modelo) y `/mnt/wdc/backup_bc/visuomotor_ros2_archivo_2026-12-06/`
-  (lo no usado ahora, 2026-12-06). Copiar con rsync o tar y verificar con sha256; nunca con Thunar.
+- **Respaldo y archivo:** en `/mnt/wdc/backup_bc/` (`respaldo/` y `visuomotor_ros2_archivo_2026-12-06/`). Copiar con rsync o tar y verificar con sha256; nunca con Thunar.
 - **Diapositivas INFONOR:**
   - Se editan solo en `presentacion_infonor2026/` y se compilan solo cuando el usuario lo pide.
   - Términos técnicos en inglés y tono académico; nunca "esta tesis".

@@ -86,8 +86,8 @@ Parámetro `homes_blocked_with_tool` del puente.
 | F3. Ambiente | Husky redimensionada con ruedas sin deformar, suelo anterior en plano, mesa blanca, ArUco 12 y 14, luz (`build_cell.py` → `celda_xarm5.usda`) | **Primera versión hecha**, ya con el robot: medidas exactas, ArUco a 5–7 píxeles de la foto real y el mismo encuadre desde la muñeca |
 | F4. Software | Caja virtual en el Node Graph; tópicos de la D435i (color, profundidad, info) (`build_graph.py`) | **Hecho en la portátil**: el launch del robot real funciona cambiando la IP (`check_ros_flow.py`) |
 | F5. Herramientas | Escaneo de las 5 (`docs/escaneo_3d/README.md`) | Diferencia ≤ 1 mm con calibre y visto bueno del usuario |
-| F6. Datos | Experto en simulación, a 20 Hz y con el formato del dataset real | Después de cerrar el mundo |
-| F7. Modelo | Receta de T7 con los datos nuevos; velocidad, DPPO e Isaac Lab | Después de F6 |
+| F6. Datos | Experto en simulación, a 20 Hz y con el formato del dataset real: cinco catálogos de 400 (`experiments/celda_xarm5/catalogs_v1/`) | **Grabándose desde el 2027-01-01** |
+| F7. Modelo | Un solo modelo con selector (conocimiento 27, §5c), con la receta de T7; velocidad, DPPO e Isaac Lab | Después de F6, cuando el usuario lo diga |
 
 F1–F4 avanzan con una tijera provisoria. F5 va en paralelo.
 

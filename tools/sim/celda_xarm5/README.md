@@ -98,6 +98,39 @@ python3 tools/sim/celda_xarm5/demo_recipe.py --report datasets/raw_sim/catalogs_
 - **Cambiar los porcentajes:** editar `demo_recipe.yaml` (o una copia, con `--recipe`) y hacer otro plan. Qué significa cada opción (qué tan alto está el sol en `low_sun`, cuánto tapa `partial`) está en
   `environment_params.yaml`; esos rangos van dentro del mundo, así que después de cambiarlos hay que rehacerlo (si no, el grabador se niega).
 
+## Dónde puede aparecer cada herramienta
+
+Los lugares son **cuasialeatorios**: un sorteo repetible recorre parejo todo el alcance del brazo y todos los giros (`pose_draw.py`), y lo que no cumple estas reglas se vuelve a sortear. Una vez sorteados quedan fijos en el
+plan (`catalogs_v1/plan.json`). Dibujo de las 2000: `experiments/celda_xarm5/catalogs_v1/places.png` (`plot_places.py`). **En el robot real valen las mismas reglas al poner a mano la herramienta que se va a pedir.**
+
+**Para cualquier herramienta a la que va el robot:**
+
+| Regla | Por qué | Dónde está |
+|---|---|---|
+| Su centro, a 0,46–0,66 m adelante de la base y hasta 0,24 m a cada lado (antes de correr la mesa) | es la franja que el brazo alcanza; más allá no llega a cerrar | `zona`, en `grabacion_params.yaml` |
+| El brazo llega a la pose de cierre y baja los últimos 6 cm sin salirse de la caja del puente ni quedar a menos de 15 mm de sí mismo | alcance y cinemática de cinco ejes, con el acople de la cámara | `Bridge.reachable` (`simulated_bridge.py`), `self_collision.py` |
+| **Nunca con las hojas o la boca hacia el robot** | las hojas quedan siempre adelante en la imagen (usuario), y la muñeca solo gira de −138° a 94° | la misma regla; en las 2000, de −128° a 94° |
+| Entera sobre la mesa, a 1 cm o más del borde | colgada se vuelca | `margen_mesa_m` |
+| Los papeles, trapos, hojas y la rama que le tocan tienen que caber | nada atraviesa nada | `_plan_covers` (`environment_node.py`) |
+
+**Además, según la herramienta:**
+
+| Herramienta | Cómo puede aparecer | Lo que no puede pasar | Dónde está |
+|---|---|---|---|
+| `sprayer` | de pie, con el mango hacia el robot (±5° de la línea a la base) y su centro a 0,52 m o más adelante | **volteado, de costado o lejos**: el brazo se inclina solo en su propio plano y no podría acomodar la garra perpendicular al mango. Más cerca, el codo se pliega de más. El punto de sujeción queda entre 0,46 y 0,67 m de la base | `giro_robot_deg: [180, 5]`, `x_min_m: 0.52` en `cell_params.yaml` |
+| `fruit_picker` | boca arriba, en sus cuatro apoyos naturales (giros de −23°, −12°, 8° y 31°) y donde la cámara puede mirar dentro de la boca con 8° de error o menos | boca abajo, o rodado a más de 37° (un dedo tocaría la mesa). Por eso casi siempre sale de costado: solo el 10 % apunta adelante | `mira_max_deg: 37`, `mira_desvio_max_deg: 8` |
+| `pruning_shears` | sobre cualquiera de sus dos caras, mitad y mitad | | `rest_poses.json` de cada una |
+| `fruit_shears` | sobre cualquiera de sus dos caras, mitad y mitad; la brida baja a 0,198 m para tomar los dos mangos | más de 1,5 mm de error de altura: se escapa o los dedos tocan la mesa | `despeje_m: 0.1785`, `brida_z_min_m` |
+| `sickle` | sobre cualquiera de sus dos caras, mitad y mitad | | `rest_poses.json` |
+
+**Con las cinco en la mesa** (`several_tools`, en `grabacion_params.yaml`): las dos que están al alcance, la pedida y su par, cumplen todo lo anterior y además quedan a la vista desde HOME3, a 3 cm o más de otra
+herramienta y con 2 cm libres para la garra y la cámara en toda la bajada. **Las otras tres pueden estar en cualquier lugar y giro**, también donde el brazo no llegaría: un rociador volteado o lejos puede salir ahí, pero en
+esa escena nadie lo pide. Así se ven en la realidad, y el modelo aprende a ignorarlas. Con la mesa elevada basta que se vea la mitad de cada una.
+
+Lo comprueban `tests/test_catalog_plan.py`, el experto (200 de 200 con las cinco y con una sola) y el grabador, que no guarda una demostración si la herramienta no queda sujeta.
+
+## Cuánto se parece a la realidad
+
 **Cuánto se parece `real_table` a las fotos** (302 fotos reales; `real/compare_real.py`; detalle en
 `experiments/celda_xarm5/2026-12-30_mesa_real/README.md`):
 
@@ -164,6 +197,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 bash -c "python3 tools/sim/celda_xar
 
 - **Las mismas demostraciones sirven para todo:** con el selector en la visión, solo en las acciones, sin selector o con cinco modelos separados. Cada una lleva qué herramienta se pidió (`tool`, `selector`) y
   cuáles había en la mesa (`others`).
+- Para mirar una grabada: `python3 tools/sim/celda_xarm5/episode_video.py <carpeta> datasets/raw_sim/catalogs_v1_sickle/episode_00000.json`.
 - Cada catálogo queda en `datasets/raw_sim/catalogs_v1_<herramienta>/`, y se reparte entre los dos equipos para que ninguna herramienta quede asociada a uno.
 - **Más rápido que el tiempo real, pero con la hora de la simulación.** Todo lleva el tiempo simulado: 20 imágenes por segundo exactas y el brazo a 120 Hz.
   El archivo es el mismo si el equipo va rápido o lento.

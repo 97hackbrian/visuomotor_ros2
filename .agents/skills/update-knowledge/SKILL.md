@@ -66,6 +66,9 @@ de ruta, actualizar el hook.
   - 18: elección del estimador (DROID-SLAM).
   - 19: el pipeline de v8 a mano.
   - 20: el entrenamiento con v8.
+  - 21: demostraciones en Free-Drive. 22: la profundidad como entrada. 23: dataset único v8 + v9 + Free-Drive.
+  - 24: Isaac Sim en Docker. 25 y 26: RL en simulación v2.
+  - 27: la celda del xArm5 en Isaac Sim, las cinco herramientas, los catálogos de demostraciones y el modelo con selector.
 - Cada cifra lleva su fuente (archivo JSON, CSV o log) y se da como distribución (mediana, p90 y máximo), nunca como
   el mejor caso.
 
@@ -82,6 +85,7 @@ de ruta, actualizar el hook.
 - **Skills actuales:**
   - `update-knowledge` (esta);
   - `xarm5-real-robot-trials` (ensayos de la política en el xArm5 real, de punta a punta; v0.1 sin probar, se ajusta tras cada sesión);
+  - `sim-demo-recording` (catálogos de demostraciones en la celda simulada, v1.0);
   - `v8-handheld-demo-collection` (demos a mano con la D435i, procedimiento de 2026-11-25/26);
   - `realsense-vio-data-collection`;
   - `droid-slam-offline-vio`;

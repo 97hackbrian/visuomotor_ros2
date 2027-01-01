@@ -1,7 +1,7 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
 Estado al 2027-01-01, 16:30. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
-evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió el 2027-01-01: «prepara y ten todo listo y calculado»).
+evaluador están listos. **El usuario autorizó grabar los cinco catálogos el 2027-01-01, a las 17:20.** Entrenar, todavía no.
 
 **Hecho el 2026-12-31:** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
 cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11). Después, las cinco se rehicieron pieza por pieza y con materiales que brillan
@@ -13,7 +13,7 @@ cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11
 real). La simulación se parece a la realidad (`experiments/celda_xarm5/2027-01-01_real_model_T7/`).
 
 **Los catálogos, listos para grabar** (usuario, 2027-01-01): cinco, uno por herramienta, de 400 demostraciones, con las cinco herramientas en la mesa en el 35 % (§B). Los dos equipos tienen el mismo mundo
-(sha256 `ba55d4d12d53119e`, huella completa `6932f1be2e719dc4`) y el mismo plan. **Falta, del usuario: la orden de grabar.**
+(sha256 `ba55d4d12d53119e`, huella completa `6932f1be2e719dc4`) y el mismo plan. **Grabándose desde el 2027-01-01, ~17:40.**
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el
 artículo. Y decidir si el límite de altura del puente baja de 0,205 a 0,198 m, que es lo que pide el agarre por los dos mangos.
@@ -41,7 +41,7 @@ Ninguna de estas tareas graba demostraciones ni entrena:
 
 Los commits quedan locales y vuelven a la portátil por `git bundle`: los push salen solo de la portátil.
 
-## B. Cuando el usuario lo autorice: grabar
+## B. Grabar (autorizado el 2027-01-01)
 
 **Qué:** cinco catálogos de 400, 2000 demostraciones (`experiments/celda_xarm5/catalogs_v1/plan.json`; guía: README de la celda, «Los catálogos»). En cada uno, 130 + 130 con su herramienta sola y 70 + 70 con las cinco en
 la mesa, en la mesa real y al aire libre. Las 700 con las cinco son 350 escenas grabadas dos veces, una para cada una de las dos herramientas al alcance.

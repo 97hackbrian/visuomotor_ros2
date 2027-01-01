@@ -94,6 +94,12 @@ La carpeta `.agents/knowledge/` es la **memoria a largo plazo persistente**. El 
   * `22_depth_input_evaluation.md`: la profundidad como entrada con cámara en la muñeca (literatura, datos v8 medidos,
     impacto en el código, matriz de opciones y plan de ablación).
 
+  * `23_combined_dataset_v8v9fd_and_archive.md`: dataset único v8 + v9 + Free-Drive, familia T y archivo al WD.
+  * `24_isaac_sim_docker_rootless.md`: Isaac Sim en Docker rootful y rootless.
+  * `25_rl_sim_v2_env_fidelity.md` y `26_dppo_sim_v2_campaign_results.md`: RL en simulación v2 y su resultado.
+  * `27_xarm5_cell_twin_and_scanned_tools.md`: la celda del xArm5 en Isaac Sim, las cinco herramientas escaneadas, los catálogos de
+    demostraciones, dónde puede aparecer cada herramienta y el modelo con selector.
+
 ### Paso 4: Sincronización de `context.md` y `AGENTS.md`
 * **`context.md`:** Actualizar la sección de **Lecciones Aprendidas y Troubleshooting** con los nuevos casos resueltos, y actualizar el **Roadmap y Estado Actual**.
 * **`AGENTS.md`:** Garantizar que el contrato maestro refleje las reglas operativas vigentes (ejecución Docker como hackbrian con `-u 1000`, Git en host local, dimensiones de tensores, directivas headless y comandos de referencia rápida).
@@ -111,6 +117,8 @@ Actualizar las habilidades permanentes en `.agents/skills/`:
 * `v8-handheld-demo-collection/SKILL.md` (v1.0: recolección a mano con la D435i que funcionó el 2026-11-25/26)
 * `xarm5-free-drive-collection/SKILL.md` (v0.1: recolección moviendo el xArm5 a mano en Free-Drive; sin probar en el
   brazo; registrada también en `.claude/skills/`)
+* `sim-demo-recording/SKILL.md` (v1.0, 2027-01-01: planificar, ensayar y grabar los catálogos en la celda simulada, y armar el dataset;
+  registrada también en `.claude/skills/`)
 * `realsense-vio-data-collection/SKILL.md`, `droid-slam-offline-vio/SKILL.md`
 
 ### Paso 6: Protocolo Interactivo de Aprendizaje (`/learn`)

@@ -97,7 +97,7 @@ def dataset(tmp_path_factory):
     r = subprocess.run([sys.executable, str(CELDA / "build_sim_dataset.py"), str(dst), str(crudo)], capture_output=True, text=True, cwd=REPO)
     assert r.returncode == 0 and "EXCLUIDO" not in r.stdout, r.stdout + r.stderr[-2500:]
     g = zarr.open_group(str(dst), mode="r")
-    return {t: (g[f"episode_{i}"]["state"][:], g[f"episode_{i}"]["action"][:], dict(g[f"episode_{i}"].attrs)) for i, t in enumerate(tools)}
+    return {"base": base, **{t: (g[f"episode_{i}"]["state"][:], g[f"episode_{i}"]["action"][:], dict(g[f"episode_{i}"].attrs)) for i, t in enumerate(tools)}}
 
 
 @pytest.mark.parametrize("tool", ["fruit_picker", "pruning_shears"])
@@ -131,3 +131,20 @@ def test_un_final_corto_queda_afuera(tmp_path):
     subprocess.run([sys.executable, str(CELDA / "demo_writer.py"), str(crudo)], input=rutas, capture_output=True, text=True, check=True)
     r = subprocess.run([sys.executable, str(CELDA / "build_sim_dataset.py"), str(tmp_path / "x.zarr"), str(crudo)], capture_output=True, text=True, cwd=REPO)
     assert r.stdout.count("EXCLUIDO") == 1 and "done corto" in r.stdout, r.stdout + r.stderr[-1500:]
+
+
+def test_a_light_copy_gives_the_same_dataset(dataset, tmp_path):
+    """Without the 640 x 480 pictures (light_copy.py), what travels to the computer that trains gives the same arrays."""
+    crudo, out = dataset["base"] / "crudo", tmp_path / "light"
+    for _ in range(2):                                                         # the second time there is nothing left to copy
+        r = subprocess.run([sys.executable, str(CELDA / "light_copy.py"), str(out), str(crudo)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+    assert "0 copied now, 2 in all" in r.stdout
+    z = np.load(out / "crudo/episode_00000.npz")
+    assert "color_jpeg" not in z.files and "image" in z.files and "depth" in z.files
+    dst = tmp_path / "light_xarm5.zarr"
+    r = subprocess.run([sys.executable, str(CELDA / "build_sim_dataset.py"), str(dst), str(out / "crudo")], capture_output=True, text=True, cwd=REPO)
+    assert r.returncode == 0, r.stdout + r.stderr[-1500:]
+    a, b = zarr.open_group(str(dataset["base"] / "sim_xarm5.zarr"), mode="r"), zarr.open_group(str(dst), mode="r")
+    for e in ("episode_0", "episode_1"):
+        assert sorted(a[e].array_keys()) == sorted(b[e].array_keys()) and all(np.array_equal(a[e][k][:], b[e][k][:]) for k in a[e].array_keys())
