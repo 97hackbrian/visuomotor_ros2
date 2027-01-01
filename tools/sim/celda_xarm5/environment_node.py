@@ -7,6 +7,7 @@ A demonstration asks for one through ``/sim/environment/command`` (JSON) and rea
 seed decides everything else: the tone of the cloth, when a cloud passes, where each leaf falls. The same request always gives the same environment, and nothing here changes the robot's state.
 Do not edit it inside the world: build_cell.py writes it (tools/sim/celda_xarm5/environment_node.py).
 """
+import hashlib
 import json
 import math
 import sys
@@ -17,7 +18,7 @@ import numpy as np
 import omni.usd
 from pxr import Gf, Sdf, Usd, UsdGeom, Vt
 
-_ENV = types.SimpleNamespace(p=None, node=None, ep=None, t=0.0, frame=0, cache={})
+_ENV = types.SimpleNamespace(p=None, node=None, ep=None, t=0.0, frame=0, cache={}, shaken=False)
 _DIMS = ("scene lighting sky yaw elevation cloudiness tint tubes temperature wind_level foliage passerby leaves leaves_n branch wind wind_az "
          "dust haze specks target table_r table_a aruco_0 aruco_1 cover_0 cover_1 tablecloth relief tone warmth").split()
 _PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127]
@@ -147,7 +148,7 @@ def _plan_light(e):
     for _ in range(60):
         az = math.radians(q["azimuth_deg"] + e.sky_yaw)
         d = np.array([math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)])
-        h = d[:2] / np.linalg.norm(d[:2])
+        h = d[:2] / math.hypot(*d[:2])
         side, center = np.array([-h[1], h[0]]), middle + h * min(max(shadow - past, 0.70), 1.9)
         way = np.abs((center + np.linspace(-1.6, 1.6, 33)[:, None] * side)[:, None] - [middle, [0.02, -0.015]])      # to the centre of the table and of the robot's base
         if not walks or not (way < np.array([c["table_sides"][:2], [0.87, 0.75]]) / 2 + 0.28).all(2).any():     # whoever walks by does not go through either: if needed, the sky turns
@@ -203,8 +204,8 @@ def _episode(seed, scene="auto", conditions=None, tool=None, xy=None, yaw=None, 
 def _carry(e):
     """A function that takes a point (x, y) of the nominal table to the table of this demonstration."""
     g = math.radians(e.table_yaw)
-    c0, R = np.array(_ENV.c["table_center"]), np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]])
-    return lambda q: R @ (np.asarray(q, float) - c0) + c0 + e.table
+    c0, R = np.array(_ENV.c["table_center"]), [[math.cos(g), math.sin(g)], [-math.sin(g), math.cos(g)]]
+    return lambda q: matmul(np.asarray(q, float) - c0, R) + c0 + e.table
 
 
 def _predict_grasp(e):
@@ -253,7 +254,7 @@ def _plan_covers(e):
         alone.paint(body)
         g, a, z = np.array(e.grasp["xyz_m"][:2]), math.radians(e.grasp["close_deg"]), q["gripper_m"]
         axes = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])                                   # across the open gripper, and along the part it holds
-        grip = lambda X: (np.abs((X[:, :2] - g) @ axes) < z).all(1)  # noqa: E731
+        grip = lambda X: (np.abs(matmul(X[:, :2] - g, axes)) < z).all(1)  # noqa: E731
         if e.b.get("hinge"):                          # shears sweep whatever lies between their handles when they close
             swept, arm = lambda X: inside_hull(X, body), HeightMap()  # noqa: E731
             arm.paint(place(roof_points(e.b["roof_arm"]), *at))
@@ -292,7 +293,7 @@ def _plan_covers(e):
         if kind and not cover:
             e.misses.append(f"aruco_{i + 1} {state} with {kind}")
         if state != "covered":
-            bare.append(place(np.c_[S - middle, np.zeros(4)] * (1 + 2 * (c["aruco_border_m"] + 0.002) / np.linalg.norm(S[1] - S[0])), middle, 0.0))
+            bare.append(place(np.c_[S - middle, np.zeros(4)] * (1 + 2 * (c["aruco_border_m"] + 0.002) / math.hypot(*(S[1] - S[0]))), middle, 0.0))
     # Loose leaves: first the ones on the tool; the rest on the table without touching it. They may lie on one another, but not on an ArUco that has to be seen
     asked = e.conditions.get("leaves_on_tool", "none") if e.tool else "none"
     wanted = {"none": 0, "one": 1, "several": int(round(_between(q["several"], e.u["leaves_n"])))}[asked]
@@ -305,7 +306,8 @@ def _plan_covers(e):
         for _ in range(80):
             spot = body[r.integers(len(body)), :2] + r.normal(0, 0.012, 2) if on else carry([r.uniform(x0, x1), r.uniform(y0, y1)])
             o = drop(table, L, spot, r.uniform(0, 2 * math.pi), r.random() < 0.3)
-            over = 0.0 if o is None else float((alone.height(o[2]) > 0).mean())                                       # how much of the leaf is over the tool: a good part, or nothing
+            # How much of the leaf is over the tool: a good part, or nothing. The maps are one cell larger on every side; what has to lie ON it is measured without that margin, or it may lie next to it
+            over = 0.0 if o is None else under(o[2][:, :2], roof_hides(e.b["roof"]), *at) if on else float((alone.height(o[2]) > 0).mean())
             if o is None or o[3] > q["tilt_max_deg"] or not free(o[2]) or (over < 0.15 if on else over > 0) or (not on and swept(o[2]).any()) or any(inside_hull(o[2], S).any() for S in bare):
                 continue
             if on:                                    # the tool has to remain in view
@@ -324,6 +326,9 @@ def _plan_covers(e):
     if e.on_tool < {"none": 0, "one": 1, "several": q["several"][0]}[asked]:
         e.misses.append(f"{asked} leaves on the tool")
     e.loose, e.highest = (pos, rot, scale, kinds), float(table.H.max())
+    # What was laid and where, to 0.1 mm: if two computers, or two runs, give the same one for the same demonstration, they saw the same scene
+    laid = [[k, *(np.round([*v, a], 4) + 0.0).tolist()] for k, v, a in filter(None, e.covers)] + (np.c_[pos, rot, scale][scale > 1e-3].round(4) + 0.0).tolist()
+    e.scene_sha = hashlib.sha256(json.dumps(laid).encode()).hexdigest()[:12]
 
 
 # ------------------------------------------------------------------------------------------------ putting it in the scene
@@ -520,7 +525,7 @@ def apply(seed, scene="auto", conditions=None, **tool):
         _light(e)
         _objects(e)
     _ENV.ep, _ENV.t, _ENV.frame = e, 0.0, 0
-    _shared().imagen = {"automatica": not e.ref, "objetivo": e.target, "bruma": e.haze, "motas": e.specks, "viento": e.wind, "semilla": e.seed, "reinicio": True,      # read by camera_node.py
+    _shared().imagen = {"automatica": not e.ref, "objetivo": e.target, "bruma": e.haze, "motas": e.specks, "viento": e.wind, "semilla": e.seed, "reinicio": True, "since": _now(),      # read by camera_node.py
                         "blancos": 0.0 if e.ref else (1.0 if e.real else _ENV.p["camera"]["white_strength"]), "real": not e.ref, "rojo": e.red}
     with _session():
         _continuous(e, 0.0)
@@ -564,13 +569,19 @@ def _continuous(e, t):
             _show(A + "/passerby", inside)
     # The camera shakes only in the image: the robot's state does not see it
     v = _ENV.p["wind"]
-    if w or getattr(e, "_shook", False):
+    if w or _ENV.shaken:                              # the first time without wind, it takes away the turn that the scene before left on the camera (2027-01-01)
         n = lambda k: math.sin(2 * math.pi * (3.1 + 1.7 * k) * t + k) * 0.6 + math.sin(2 * math.pi * (6.3 + 0.9 * k) * t + 2 * k) * 0.4
         mm, deg = v["shake_mm"] * gust, v["shake_deg"] * gust
         R = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), deg * n(0)) * Gf.Rotation(Gf.Vec3d(0, 1, 0), deg * n(1)) * Gf.Rotation(Gf.Vec3d(0, 0, 1), deg * n(2)))
         R.SetTranslateOnly(Gf.Vec3d(*(1e-3 * mm * np.array([n(3), n(4), n(5)])).tolist()))
         _set(_ENV.c["camera"], "xformOp:transform", R * _ENV.cam0)
-        e._shook = True
+        _ENV.shaken = bool(w)
+
+
+def _now():
+    """Simulated time (s) since the simulator was opened."""
+    from isaacsim.core.simulation_manager import SimulationManager
+    return SimulationManager._simulation_manager_interface.get_simulation_time_monotonic()
 
 
 def _grasp_now(e):
@@ -587,8 +598,7 @@ def _grasp_now(e):
 def _publish_grasp(e):
     p, o = _grasp_now(e)
     m = _ENV.Pose()
-    from isaacsim.core.simulation_manager import SimulationManager
-    ns = int(round(SimulationManager._simulation_manager_interface.get_simulation_time_monotonic() * 1e9))
+    ns = int(round(_now() * 1e9))
     m.header.stamp.sec, m.header.stamp.nanosec, m.header.frame_id = ns // 10**9, ns % 10**9, "link_base"
     m.pose.position.x, m.pose.position.y, m.pose.position.z = p
     m.pose.orientation.w, (m.pose.orientation.x, m.pose.orientation.y, m.pose.orientation.z) = o.GetReal(), o.GetImaginary()
@@ -597,7 +607,7 @@ def _publish_grasp(e):
 
 def _state(e, ready):
     """Everything asked for and applied: it goes to the state topic and into each recorded demonstration."""
-    return {"seed": e.seed, "scene": e.scene, "ready": ready, "conditions": e.conditions, "misses": e.misses, "table_dx_dy_m": list(e.table), "table_yaw_deg": round(e.table_yaw, 2), "raise_m": e.raise_m,
+    return {"seed": e.seed, "scene": e.scene, "scene_sha": e.scene_sha, "ready": ready, "conditions": e.conditions, "misses": e.misses, "table_dx_dy_m": list(e.table), "table_yaw_deg": round(e.table_yaw, 2), "raise_m": e.raise_m,
             "tool": e.tool and e.tool.split("/")[-1], "rest_pose": e.rest_pose, "roll_deg": None if e.rest_pose is None else e.b["rest_poses"][e.rest_pose]["roll_deg"], "grasp": e.grasp,
             "aruco_hidden": e.hidden, "aruco_hidden_by_tool": e.hidden_by_tool, "leaves": {"on_tool": e.on_tool, "on_table": e.on_table}, "sky": e.sky,
             "sun": None if e.sun_dir is None else {"elevation_deg": round(e.elevation, 1), "azimuth_deg": round(math.degrees(math.atan2(e.sun_dir[1], e.sun_dir[0])) % 360, 1), "sun_sky_ratio": round(e.sun_ratio, 2)},

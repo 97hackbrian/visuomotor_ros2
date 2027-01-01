@@ -36,7 +36,7 @@ ros2 topic pub --once /sim/environment/command std_msgs/msg/String '{data: "{\"s
 
 | Campo | Qué hace |
 |---|---|
-| `seed` | El mismo pedido da siempre el mismo ambiente |
+| `seed` | El mismo pedido da siempre el mismo ambiente, en cualquier equipo y venga lo que venga antes |
 | `scene` | `auto` (según la receta: 50 % y 50 %), `real_table`, `outdoor` o `reference` |
 | `conditions` | Opcional: qué opción de cada grupo (tabla de abajo). Lo que falte lo sortea la semilla con los porcentajes de la receta |
 | `tool`, `xy`, `yaw`, `rest_pose` | Opcionales: cuál se usa, dónde (link_base, grados), antes de correr la mesa, y sobre qué cara o posición natural. Las demás esperan escondidas |
@@ -80,7 +80,8 @@ python3 tools/sim/celda_xarm5/demo_recipe.py --report datasets/raw_sim/<nombre> 
 
 - **Exactos, no en promedio:** el 10 % de 500 son 50. Los de afuera son porcentajes de las demostraciones de afuera: `full_sun` son 75 de 250, el 15 % del total.
 - **Parejos:** cada herramienta recibe la misma proporción de cada cosa, y también cada mitad del lote.
-- **Repetible:** la misma receta, la misma semilla y la misma cantidad dan siempre el mismo lote.
+- **Repetible:** la misma receta, la misma semilla y la misma cantidad dan siempre el mismo lote, y cada demostración la misma escena en cualquier equipo. `scene_sha` (en cada demostración y en cada intento
+  de evaluación) resume qué quedó puesto y dónde: si dos equipos dan el mismo, vieron la misma escena.
 - **Si lo que tapa no cabe** con la herramienta en ese lugar, se vuelve a sortear el lugar de la herramienta. El porcentaje no cambia.
 - `aruco` habla de lo que se pone encima. En una de cada cinco posiciones la propia herramienta cae sobre parte de un ArUco: eso queda anotado aparte (`aruco_hidden_by_tool`).
 

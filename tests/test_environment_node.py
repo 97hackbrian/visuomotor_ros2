@@ -129,3 +129,34 @@ def test_what_is_missing_is_drawn_with_the_recipe_and_the_rest_is_refused(node):
         with pytest.raises(ValueError, match=says):
             node["_episode"](1, scene, asked)
     assert node["_episode"](1, "reference").conditions == {} and math.isclose(node["_episode"](1, "reference").target, 1.0)
+
+
+def test_a_scene_without_wind_puts_the_camera_back(node, monkeypatch):
+    """It kept the last turn that the wind of the scene before had given it, up to 0.2 degrees (2027-01-01)."""
+    moved, env = [], node["_ENV"]
+    monkeypatch.setitem(node, "_set", lambda path, *_: moved.append(path))
+    monkeypatch.setitem(node, "Gf", MagicMock(**{"Matrix4d.return_value.SetRotate.return_value.__mul__": lambda *_: 0, "Rotation.return_value.__mul__": lambda *_: 0}))
+    monkeypatch.setitem(env.c, "camera", "/camera")
+    monkeypatch.setattr(env, "cam0", 1, raising=False)
+    for wind, times in (("strong", 1), ("none", 1), ("none", 0)):
+        e = plan(node, 3, scene="outdoor", conditions={"lighting": "overcast", "wind": wind, "branch": "absent"})
+        e.flights, e.sun_I, moved[:] = [], 0.0, []
+        node["_continuous"](e, 0.5)
+        assert moved.count("/camera") == times
+
+
+def test_the_scene_digest_tells_scenes_apart(node):
+    a, b, other = (plan(node, k, scene="outdoor").scene_sha for k in (5, 5, 6))
+    assert a == b != other
+
+
+def test_the_specks_do_not_depend_on_what_was_before():
+    for m in ("carb", "omni", "omni.usd", "pxr", "warp"):
+        sys.modules.setdefault(m, MagicMock())
+    G = {"__name__": "camera"}
+    exec(compile((CELL / "camera_node.py").read_text(), "camera", "exec"), G)  # noqa: S102
+    scene, other = {"semilla": 5, "motas": 8, "viento": 0.6}, {"semilla": 9, "motas": 8, "viento": 0.0}
+    first = G["_motas"](scene, 2.0)
+    G["_CAM"].t = 300.0
+    G["_motas"](other, 1.0)
+    assert (G["_motas"](scene, 2.0) == first).all() and not (G["_motas"](scene, 3.0) == first).all()

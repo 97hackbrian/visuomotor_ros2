@@ -14,11 +14,17 @@ import numpy as np
 STEP = 0.003                                           # side of each cell of the map (m)
 
 
+def matmul(P, M):
+    """``P @ M``, always adding in the same order. The linear algebra library changes the last digit from one processor to another, and a leaf is symmetrical: that digit decided to which side it fell,
+    and the same seed gave another scene on another computer (2027-01-01). Nothing that places a cover or a leaf may use ``@`` or ``np.linalg``."""
+    return sum(P[..., k, None] * np.asarray(M)[k] for k in range(len(M)))
+
+
 def leaf_shape(n=25, m=11, bend=0.10, width=0.36, fold=0.05):
     """A leaf of length 1, arched along it and folded at the midrib: points (n * m, 3) and four-sided faces."""
     t, u = np.meshgrid(np.linspace(0, 1, n), np.linspace(-1, 1, m), indexing="ij")
     half_width = width * np.sin(np.pi * t**0.85).clip(0) ** 0.9
-    P = np.stack([t - 0.5, half_width * u, (bend + fold * np.abs(u)) * np.sin(np.pi * t)], -1).reshape(-1, 3)
+    P = np.stack([t - 0.5, half_width * u, (bend + fold * np.abs(u)) * np.sin(np.pi * t)], -1).reshape(-1, 3).round(9)      # both halves exactly alike
     i, k = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing="ij")
     a = (i * m + k).ravel()
     return P, np.stack([a, a + m, a + m + 1, a + 1], 1)
@@ -31,7 +37,7 @@ def cover_shape(kind, i, n=48):
     z = 0.0025 + amp * (1 + np.sin(9 * x + 3 * y + i) * np.cos(7 * y - i))
     t, near_edge = np.arctan2(y, x), (2 * np.maximum(np.abs(x), np.abs(y))) ** 8
     k = side * (1 + (kind == "cloth") * near_edge * (0.035 * np.sin(5 * t + i) + 0.018 * np.sin(11 * t + 2 * i)))
-    return np.c_[(x * k).ravel(), (y * k).ravel(), z.ravel()]
+    return np.c_[(x * k).ravel(), (y * k).ravel(), z.ravel()].round(9)
 
 
 def save_roof(P, F, step=STEP):
@@ -77,7 +83,7 @@ def roof_hides(t):
 def place(P, spot, yaw):
     """The points ``P`` turned ``yaw`` (rad) and taken to ``spot`` (x, y)."""
     c, s = math.cos(yaw), math.sin(yaw)
-    return np.c_[P[:, :2] @ np.array([[c, s], [-s, c]]) + spot, P[:, 2]]
+    return np.c_[matmul(P[:, :2], [[c, s], [-s, c]]) + spot, P[:, 2]]
 
 
 class HeightMap:
@@ -109,11 +115,12 @@ class HeightMap:
 def settle(X, h):
     """The lowest plane that passes over everything: ``X`` (n, 2), points of the leaf from its centre; ``h``, how much each one has to rise. -> (height of the centre, slope in x, in y) or None.
 
-    A linear program with three unknowns. The centre comes down until three points around it hold it; it is solved with a few points, adding the one that ends up pierced."""
+    A linear program with three unknowns. The centre comes down until three points around it hold it; it is solved with a few points, adding the one that ends up pierced. What is compared is rounded first:
+    between two points that demand the same, the first one wins on every computer."""
     def cross(a, b):
         return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
-    a = np.radians(np.arange(7, 360, 45))
-    S = list(dict.fromkeys([int(np.argmax(h)), *np.argmax(X @ np.stack([np.cos(a), np.sin(a)]), 0).tolist()]))          # the most demanding point and those on the edges
+    X, h, a = X.round(7), h.round(7), np.radians(np.arange(7, 360, 45))
+    S = list(dict.fromkeys([int(np.argmax(h)), *np.argmax(matmul(X, [np.cos(a), np.sin(a)]).round(7), 0).tolist()]))    # the most demanding point and those on the edges
     if len(S) < 3:
         return None
     for _ in range(80):
@@ -127,10 +134,12 @@ def settle(X, h):
         v = np.where((bary > -1e-9).all(1), (bary * h[t]).sum(1), -np.inf)
         if not np.isfinite(v.max()):
             return None
-        t = t[v > v.max() - 1e-7][:60]                                         # on a tie, the one that leaves none pierced
-        p = np.linalg.solve(np.concatenate([np.ones((len(t), 3, 1)), X[t]], 2), h[t][..., None])[..., 0]
-        p = p[np.argmin((h[S] - (p[:, :1] + p[:, 1:] @ X[S].T)).max(1))]
-        missing = h - (p[0] + X @ p[1:])
+        k = np.flatnonzero(v.round(9) > v.max().round(9) - 1.005e-7)[:60]      # on a tie, the one that leaves none pierced
+        u, w, hu, hw = (B - A)[k], (C - A)[k], (h[t[:, 1]] - h[t[:, 0]])[k], (h[t[:, 2]] - h[t[:, 0]])[k]
+        sx, sy = (hu * w[:, 1] - hw * u[:, 1]) / d[k], (u[:, 0] * hw - w[:, 0] * hu) / d[k]
+        p = np.stack([h[t[k, 0]] - sx * A[k, 0] - sy * A[k, 1], sx, sy], 1)     # the plane through the three
+        p = p[np.argmin((h[S] - (p[:, :1] + p[:, 1:2] * X[S, 0] + p[:, 2:] * X[S, 1])).max(1).round(9))]
+        missing = (h - (p[0] + X[:, 0] * p[1] + X[:, 1] * p[2])).round(9)
         q = int(np.argmax(missing))
         if missing[q] < 5e-5 or q in S:
             return p if missing[q] < 5e-4 else None
@@ -141,26 +150,26 @@ def settle(X, h):
 def drop(hmap, L, spot, yaw, flipped=False, gap=0.0007):
     """Drops the leaf ``L`` (points in m, centred at the origin) on ``spot``. -> (position, 3 x 3 rotation, its points in place, tilt in degrees), or None if nothing holds it."""
     c, s = math.cos(yaw), math.sin(yaw)
-    R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]) @ (np.diag([1.0, -1.0, -1.0]) if flipped else np.eye(3))
+    R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]) * ([1.0, -1.0, -1.0] if flipped else 1.0)
     best = (1.0, R)
     for v in range(12):                                                        # what lies under it changes as it tilts: repeat until it is still
-        P = L @ R.T
+        P = matmul(L, R.T)
         r = settle(P[:, :2], hmap.height(P + [*spot, 0]) - P[:, 2])
         if r is None:
             break
         missing = math.hypot(r[1], r[2])
-        best = min(best, (missing, R), key=lambda q: q[0])
+        best = min(best, (missing, R), key=lambda q: round(q[0], 9))
         if missing < 0.01:
             break
         k = 1.0 if v < 4 else 0.5                                              # a V-shaped leaf rocks between its two sides: with half steps it stays in the middle
         n = np.array([-k * r[1], -k * r[2], 1.0]) / math.hypot(k * missing, 1.0)
         x, y = -n[1], n[0]                                                     # turns around (x, y, 0) just enough to take the vertical to n
         K = np.array([[0, 0, y], [0, 0, -x], [-y, x, 0]])
-        R = (np.eye(3) + K + K @ K / (1 + n[2])) @ R
+        R = matmul(np.eye(3) + K + matmul(K, K) / (1 + n[2]), R)
     missing, R = best
     if missing > 0.12 or abs(R[2, 2]) < 0.75:
         return None
-    P = L @ R.T
+    P = matmul(L, R.T)
     z = float((hmap.height(P + [*spot, 0]) - P[:, 2]).max()) + gap
     return np.array([*spot, z]), R, P + [*spot, z], math.degrees(math.acos(min(abs(R[2, 2]), 1.0)))
 
@@ -181,7 +190,7 @@ def inside_hull(X, P):
     """Which points ``X`` fall within the convex hull of ``P``? Hinged shears sweep whatever lies between their handles when they close."""
     a = np.radians(np.arange(0, 360, 5))
     d = np.stack([np.cos(a), np.sin(a)])
-    return (X[:, :2] @ d <= (P[:, :2] @ d).max(0) + 1e-9).all(1)
+    return (matmul(X[:, :2], d) <= matmul(P[:, :2], d).max(0) + 1e-9).all(1)
 
 
 def cover_outline(kind, i, n=48):
@@ -202,7 +211,7 @@ def marker_points(corners, margin=0.0, n=24):
     """Even points of an ArUco given by its four corners in order, ``margin`` (m) larger on every side: counting those under something tells how much of it is hidden."""
     Q = np.asarray(corners, float)[:, :2]
     a, b = np.meshgrid((np.arange(n) + 0.5) / n, (np.arange(n) + 0.5) / n)
-    side = np.linalg.norm(Q[1] - Q[0])
+    side = math.hypot(*(Q[1] - Q[0]))
     a, b = ((q.ravel() - 0.5) * (1 + 2 * margin / side) + 0.5 for q in (a, b))
     return ((1 - a) * (1 - b))[:, None] * Q[0] + (a * (1 - b))[:, None] * Q[1] + (a * b)[:, None] * Q[2] + ((1 - a) * b)[:, None] * Q[3]
 
@@ -210,4 +219,4 @@ def marker_points(corners, margin=0.0, n=24):
 def under(X, hides, spot, yaw):
     """The part of the points ``X`` that ends up under something placed at ``spot`` with ``yaw``. ``hides``: says which points of its own frame it covers."""
     c, s = math.cos(yaw), math.sin(yaw)
-    return float(hides((X - spot) @ np.array([[c, -s], [s, c]])).mean())
+    return float(hides(matmul(X - spot, [[c, -s], [s, c]])).mean())

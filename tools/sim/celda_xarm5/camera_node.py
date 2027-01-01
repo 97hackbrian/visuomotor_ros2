@@ -124,7 +124,8 @@ def _iniciar(db):
     c.listo = True
 
 
-def _motas(p):
+def _motas(p, t):
+    """Las motas, ``t`` segundos después de poner la escena."""
     c = _CAM
     if c.semilla != (p["semilla"], p["motas"]):
         r = np.random.default_rng([p["semilla"], 5])
@@ -134,7 +135,7 @@ def _motas(p):
         c.semilla = (p["semilla"], p["motas"])
     m = c.motas.copy()
     if len(m):
-        m[:, :2] = (m[:, :2] + c.motas_v * c.t + 20) % [680, 520] - 20
+        m[:, :2] = (m[:, :2] + c.motas_v * t + 20) % [680, 520] - 20
     return m
 
 
@@ -218,20 +219,22 @@ def _procesar(db, cuadro, rgb, prof):
             f = f * c.real["tint"] if c.real["color_defect"] else np.ones((h, w, 3))
             c.plano = wp.array(f.astype(np.float32), dtype=wp.vec3, device=c.disp)
             c.neutro = wp.array(np.ones((h, w, 3), np.float32), dtype=wp.vec3, device=c.disp)
-        motas = _motas(p)
+        # Las motas, la bruma y el ruido siguen el tiempo de esta escena: contaban desde que se abrió el simulador, y la misma demostración salía distinta según cuántas hubiera antes (2027-01-01)
+        propio = t - p.get("since", 0.0)
+        motas = _motas(p, propio)
         g = c.blancos
         a = p["viento"] * 0.8 + 0.1
         aire = np.array(db.inputs.color_polvo)
         wp.launch(_componer, dim=(h, w), device=c.disp, outputs=[c.medio],
                   inputs=[rgb, prof, wp.array(motas if len(motas) else np.zeros((1, 4)), dtype=wp.vec4, device=c.disp), len(motas),
-                          -math.log(max(1.0 - p["bruma"], 1e-3)) / 0.8, wp.vec3(*map(float, aire)), wp.vec3(*map(float, g)), float(c.t % 1000.0),
+                          -math.log(max(1.0 - p["bruma"], 1e-3)) / 0.8, wp.vec3(*map(float, aire)), wp.vec3(*map(float, g)), float(propio),
                           wp.vec2(a, 0.4 * a), int(p.get("semilla", 0))])
         real = p.get("real")
         k1 = -c.real["sharpening"] if real else 0.0                 # peso de los vecinos: negativo afila, como hace la D435i
-        c.n = getattr(c, "n", 0) + 1
         wp.launch(_defectos, dim=(h, w), device=c.disp, outputs=[c.sal],
                   inputs=[c.medio, c.plano if real else c.neutro, k1, (1 + 2 * k1) ** 2, float(p.get("rojo", 1.0)),
-                          float(c.real["black_level"]) if real else 0.0, float(c.real["noise"]) if real else 0.0, c.n])
+                          float(c.real["black_level"]) if real else 0.0, float(c.real["noise"]) if real else 0.0,
+                          (int(p.get("semilla", 0)) * 100003 + round(1000 * propio)) & 0x7FFFFFFF])
         color = c.sal.numpy()
         if p["automatica"]:                                      # la cámara decide antes de su defecto de color
             _automatica(p, c.medio.numpy()[4::12, 4::12], dt)

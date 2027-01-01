@@ -95,6 +95,11 @@ qué se decidió, por qué, y en qué se falló.
    Los valores se leían bien, pero la imagen no cambiaba. Lo mostró seguir la exposición cuadro por cuadro (había llegado a su tope). Lo que corrige algo se comprueba en el resultado, aquí el brillo de la
    imagen, y el programa se niega a seguir si no llega.
 5. **Lo blando y visual (la correa) también tiene que apoyarse.** Al no chocar, queda donde la deje la pieza rígida: se aplasta contra la mesa con las mallas de las dos caras.
+6. **La misma semilla no basta para tener la misma escena** (2027-01-01). Una hoja es simétrica y puede caer hacia cualquiera de sus dos lados: lo decidía el último decimal, y `@` y `np.linalg` suman en otro
+   orden en cada procesador. En 76 de 100 escenas de afuera había hojas en otro lugar al cambiar de biblioteca. Lo que coloca algo usa `matmul` (siempre el mismo orden) y redondea antes de comparar; hay una
+   prueba que lo vigila. Se comprueba sin otro equipo: `OPENBLAS_CORETYPE=Prescott` y `NPY_DISABLE_CPU_FEATURES=AVX2,FMA3,F16C,AVX` tienen que dar el mismo `scene_sha`.
+7. **Una escena no puede heredar nada de la anterior.** Sin viento, la cámara se quedaba con el último temblor (hasta 0,2° y 0,5 mm), y las motas, la bruma y el ruido seguían el reloj del simulador. Repetir en
+   el mismo orden no lo muestra: hay que mostrar las mismas escenas **en otro orden** y comparar las imágenes.
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 

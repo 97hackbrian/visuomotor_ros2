@@ -1,4 +1,5 @@
 """Las hojas del ambiente se apoyan y no atraviesan nada (tools/sim/celda_xarm5/leaves.py)."""
+import ast
 import math
 import sys
 from pathlib import Path
@@ -144,3 +145,28 @@ def test_a_map_says_what_it_hides():
     P = np.array([[0, 0, 0.02], [0.1, 0, 0.02], [0.1, 0.05, 0.02], [0, 0.05, 0.02]], float)
     hides = H.roof_hides(H.save_roof(P, np.array([[0, 1, 2], [0, 2, 3]]), 0.001))
     assert hides(np.array([[0.05, 0.02], [0.05, 0.06], [-0.01, 0.02], [5.0, 5.0]])).tolist() == [True, False, False, False]
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_the_last_digit_does_not_decide_to_which_side_a_leaf_falls(seed):
+    """Every processor rounds its own way, and a leaf is symmetrical: the same seed gave another scene on another computer (2027-01-01)."""
+    r, m = np.random.default_rng(seed), H.HeightMap()
+    if seed % 2:
+        m.paint(caja((0.690, 0.705), (-0.1, 0.1), 0.012))
+    L = H.leaf_shape(bend=r.uniform(0.05, 0.18), width=r.uniform(0.26, 0.4))[0] * r.uniform(0.045, 0.075)
+    where = r.uniform([0.68, -0.05], [0.72, 0.05]), r.uniform(0, 2 * math.pi), r.random() < 0.4
+    a, b = (H.drop(m, L + noise, *where) for noise in (0.0, r.normal(0, 1e-13, L.shape)))
+    assert (a is None) == (b is None)
+    assert a is None or np.abs(a[2] - b[2]).max() < 1e-6
+
+
+def test_nothing_that_lays_something_uses_the_linear_algebra_library():
+    """It adds in a different order on each processor (``matmul``). ``save_roof`` only runs when the world is built."""
+    cell = Path(H.__file__).parent
+    for name, last in (("leaves.py", None), ("environment_node.py", "_light")):
+        functions = [f for f in ast.parse((cell / name).read_text()).body if isinstance(f, ast.FunctionDef | ast.ClassDef)]
+        names = [f.name for f in functions]
+        for f in functions[:names.index(last) if last else None]:
+            for n in ast.walk(f) if f.name != "save_roof" else ():
+                assert not isinstance(n, ast.BinOp) or not isinstance(n.op, ast.MatMult), f"{name}, {f.name}: @"
+                assert not isinstance(n, ast.Attribute) or n.attr not in ("linalg", "dot", "einsum"), f"{name}, {f.name}: {n.attr}"

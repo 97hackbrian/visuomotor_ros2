@@ -1167,6 +1167,9 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
 82. **Una huella tiene que contar lo que se usa, no lo que hay en la carpeta (2027-01-01):** con el mismo mundo, la portátil y el escritorio anotaban huellas distintas por los archivos sueltos de cada uno, y un
     lote repartido habría parecido grabado en dos mundos. Se vio al comparar los dos equipos antes de grabar (`world_fingerprint.py`). Y si dos corridas salen iguales cifra por cifra, mirar el reloj antes de
     alegrarse: dice si de verdad corrieron las dos.
+83. **«Reproducible» se prueba en otro equipo y en otro orden (2027-01-01):** todo salía igual al repetir en la portátil, pero en el escritorio las mismas semillas daban hojas en otro lugar y la cámara corrida unos
+    píxeles. Eran tres errores distintos: un empate que resolvía el redondeo de cada procesador, un temblor de cámara heredado de la escena anterior y un polvo atado al reloj del simulador. La física era
+    idéntica, así que ninguna tabla de resultados lo mostraba: lo mostró comparar las imágenes (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §15).
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:

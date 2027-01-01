@@ -177,7 +177,8 @@ def intento(item, pol, salida):
     c.colocar_brazo(c.bridge.home)                                        # HOME3 exacto, como en el robot real
     corrida = c.pedir_ambiente(q)
     r = {"id": item["id"], "celda": item["cell"], "herramienta": q["tool"], "escenario": q["scene"], "elevacion_m": q["raise_m"],
-         "semilla_ambiente": q["seed"], "corrida_mm": round(corrida, 1), **{k: v for k, v in item["plan"].items() if k not in ("demo", "tool", "scene", "table", "turn", "seed")}}
+         "semilla_ambiente": q["seed"], "corrida_mm": round(corrida, 1), **{k: v for k, v in item["plan"].items() if k not in ("demo", "tool", "scene", "table", "turn", "seed")},
+         "scene_sha": c.ENV.ep.scene_sha}                                 # qué quedó puesto y dónde: tiene que ser igual en cualquier equipo
     if corrida > P["herramienta_corrida_max_mm"]:
         return {**r, "valido": False, "motivo": f"la herramienta quedó a {corrida:.0f} mm de su lugar"}
     if (tilt := c.volcada()) > P["herramienta_volcada_max_deg"]:
@@ -249,7 +250,7 @@ def intento(item, pol, salida):
     return r
 
 
-CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "rest_pose", "lighting", "aruco_1", "aruco_1_cover", "aruco_2", "aruco_2_cover", "leaves_on_tool", "wind", "dust", "branch", "passerby", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
+CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "rest_pose", "lighting", "aruco_1", "aruco_1_cover", "aruco_2", "aruco_2_cover", "leaves_on_tool", "wind", "dust", "branch", "passerby", "scene_sha", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
           "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "bisagra_deg", "brazo_al_cerrar_mm", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
           "error_giro_deg_al_cerrar", "hojas_adelante_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
 
