@@ -55,6 +55,7 @@ else:                                                                      # a w
         sys.exit(f"{a.plan} has no catalogue {a.catalog!r}")
     PLAN = {"catalog": a.catalog, "plan_sha256": hashlib.sha256(Path(a.plan).read_bytes()).hexdigest(), **{k: whole[k] for k in ("recipe", "recipe_sha256", "rest_poses", "rules")}, "demonstrations": whole["catalogs"][a.catalog]}
 RECIPE = PLAN["recipe"]
+WHICH = 0 if a.compare else RECIPE["tools"].index(a.catalog)                # each catalogue with its own variation of where the arm starts
 from isaacsim import SimulationApp  # noqa: E402
 
 app = SimulationApp({"headless": True, "renderer": "RealTimePathTracing", "width": 640, "height": 480, "disable_viewport_updates": True,
@@ -202,7 +203,7 @@ def pick(d, attempt=0):
     the scene is also recorded for another catalogue, so it does not change: only how the arm starts does."""
     if not a.compare and (attempt == 0 or d["tools_on_table"] == "all"):
         return d["request"], d["redraws"]
-    z, rng = P["zona"], np.random.default_rng([RECIPE["seed"], d["demo"], attempt])
+    z, rng = P["zona"], np.random.default_rng([RECIPE["seed"], WHICH, d["demo"], attempt])
     if a.compare:                                                          # the same poses as run_experts.py, with its default zone
         tool, u = list(TOOLS)[d["demo"] % len(TOOLS)], [halton(d["demo"] + 1, b) for b in (2, 3, 5)]
         return {"seed": 5000 + d["demo"], "scene": "real_table", "tool": tool, "xy": [0.48 + 0.18 * u[0], -0.22 + 0.44 * u[1]], "yaw": 60.0 * (2 * u[2] - 1)}, 0
@@ -227,7 +228,7 @@ def pick(d, attempt=0):
 
 def demo(d, attempt):
     i, (q, redrawn) = d["demo"], pick(d, attempt)
-    rng, n = np.random.default_rng([RECIPE["seed"], i, attempt, 1]), P["inicio"]
+    rng, n = np.random.default_rng([RECIPE["seed"], WHICH, i, attempt, 1]), P["inicio"]
     start = np.array([*HOME[:3], *I.arm_plane_params(I.rpy_to_quat(*HOME[3:]), I.arm_azimuth(HOME[:3]))])
     if not a.compare:
         start = start + rng.normal(0, [n["ruido_m"]] * 3 + [n["ruido_rad"]] * 2)

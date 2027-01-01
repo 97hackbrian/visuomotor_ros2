@@ -125,7 +125,7 @@ def _fill(r, R, rng, have=(), by=()):
     fill("table", r["table"], within=(*by, "scene"))
     for s in COVERS:
         here = lambda d: d["scene"] == s  # noqa: B023, E731
-        fill("lighting", r["lighting"][s], here, by)
+        fill("lighting", r["lighting"][s], here, ("table", *by))                # each light as often with the table low as raised
         for m in (1, 2):
             fill(f"aruco_{m}", r["aruco"][s], here, by)
             fill(f"aruco_{m}_cover", r["aruco_cover"][s], lambda d: d["scene"] == s and d[f"aruco_{m}"] != "uncovered", (f"aruco_{m}",))  # noqa: B023

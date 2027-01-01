@@ -22,6 +22,7 @@ PLAN = json.loads((DATA / "plan.json").read_text())
 C, R, N = PLAN["catalogs"], PLAN["recipe"], PLAN["per_tool"]
 TOOLS = tuple(t for t in ("pruning_shears", "fruit_shears", "sickle", "fruit_picker", "sprayer") if t in C)
 D = [d for t in TOOLS for d in C[t]]
+LIGHTS = ("normal", "dim", "bright", "full_sun", "leaf_shadow", "sun_and_clouds", "low_sun", "overcast")
 j = lambda d: d["last_joint_deg"]  # noqa: E731
 way = lambda d: "facing" if d["tool"] == "sprayer" else "ahead" if -45 <= j(d) < 45 else "left" if -100 <= j(d) < -45 else "back_left" if j(d) < -100 else "right"  # noqa: E731
 side = lambda d: f"{d['tool']}_{(d['rest_pose'] or 0) + 1}"  # noqa: E731
@@ -90,7 +91,7 @@ def card(g, o):
 
 def cards(g, options=None):
     title, note, every = GROUPS[g]
-    return f'<div class="sec"><h3>{title} <code>{g}</code></h3><div class="cards">{"".join(card(g, o) for o in options or every)}</div></div>'
+    return f'<div class="sec"><h3>{title} <code>{g}</code></h3><div class="cards{" three" if len(options or every) == 3 else ""}">{"".join(card(g, o) for o in options or every)}</div></div>'
 
 
 def sides():
@@ -107,7 +108,7 @@ def sides():
 def directions():
     """Which way each tool points. It is not in the recipe: it comes out of the place and the yaw."""
     K = {"ahead": "hacia adelante", "left": "a la izquierda", "right": "a la derecha", "back_left": "atrás y a la izquierda", "facing": "de frente al robot"}
-    B = "".join(f'<tr><td><code>{t}</code></td>{"".join(cell(sum(way(d) == k for d in C[t]), -1) for k in K)}</tr>' for t in TOOLS)
+    B = "".join(f'<tr><td><code>{t}</code></td>{"".join(f'<td class="n"><b>{pct(x)}</b><span>{x}</span></td>' if (x := sum(way(d) == k for d in C[t])) else '<td class="n q">no</td>' for k in K)}</tr>' for t in TOOLS)
     return f'<table class="grid"><tr><th>catálogo</th>{"".join(f"<th class=n>{v}</th>" for v in K.values())}</tr>{B}</table>'
 
 
@@ -184,7 +185,7 @@ def examples(t):
 keys = ("tool", "tools_on_table", "rest_pose", "scene", "lighting", "table", "aruco_1", "aruco_1_cover", "aruco_2", "aruco_2_cover", "leaves_on_tool", "wind", "dust", "branch", "passerby")
 different = len({tuple(d[k] for k in keys) for d in D})
 inside, outside = possible()
-dots = lambda n: f"{n:,}".replace(",", ".")  # noqa: E731
+dots = lambda n: f"{n:,}".replace(",", ".") if n > 9999 else str(n)  # noqa: E731
 scenes = len({d["shared"] for d in D if d["shared"] is not None})
 
 
@@ -204,7 +205,7 @@ td,th{padding:1.3px 4px;border-bottom:1px solid #e3e6ea;text-align:left;vertical
 .cap{display:flex;justify-content:space-between;padding:3px 6px 0}.card p{margin:1px 6px;font-size:7.9pt;color:#3f4650}.six{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.six code{font-size:6.6pt}.six .one{aspect-ratio:1}
 .matrix{display:grid;grid-template-columns:17mm repeat(5,1fr);gap:5px 6px}.matrix.four{grid-template-columns:17mm repeat(4,1fr)}.w{min-width:44px!important}.matrix .card p{margin:2px 5px 0}.head{text-align:center}.head code,.light code{font-size:7.2pt}.light{align-self:center}.empty{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#f3f4f6;color:#8a919a}
 .grid td,.grid th{padding:3px 5px}.grid td span{color:#5b6470;margin-left:6px;display:inline-block;min-width:21px}.grid .first td{border-top:1.6px solid #b9c0c8}.grid .sum td{border-top:1.6px solid #5b6470}.few{background:#fdf1d8}.none{background:#f9dcd8}
-.pair{display:grid;grid-template-columns:1.25fr 1fr;gap:10mm}.pair>div{min-width:0}.top{margin-top:11px}"""
+.cards.three{grid-template-columns:1fr 1fr 1fr}.grid td:first-child{white-space:nowrap}.pair{display:grid;grid-template-columns:1.25fr 1fr;gap:10mm}.pair>div{min-width:0}.top{margin-top:11px}"""
 html = f"""<!doctype html><html lang="es"><meta charset="utf-8"><title>Los catálogos de demostraciones</title><style>{css}</style><body>
 <h1>Los {len(TOOLS)} catálogos de demostraciones</h1>
 <p class="s"><b>Uno por herramienta, de {N} demostraciones cada uno: {dots(len(D))} en total.</b> Los porcentajes son de un catálogo (100 % = {N}), y los {len(TOOLS)} tienen los mismos: solo cambia la herramienta a la que va el robot:
@@ -218,8 +219,8 @@ html = f"""<!doctype html><html lang="es"><meta charset="utf-8"><title>Los catá
 {dots(len(D))} demostraciones entran <b>{different}</b>; están una por una en <code>planned_demonstrations.csv</code>. Las tablas dicen cuánto toca de cada cruce.</p>
 <h3>A. Luz × altura de la mesa, en cada catálogo</h3>{main_table()}
 <p class="note">Cuántas de {N}; en chico, con su herramienta sola + con las cinco.</p>
-<div class="top"><h3>Hacia dónde apunta la herramienta</h3>{directions()}<p class="note">No está en la receta: sale de sortear el lugar y el giro. Hacia el robot nunca, porque la muñeca no llega; el rociador, siempre de frente.</p></div></div>
-<div class="page"><p class="s">En las tablas que siguen, los porcentajes son de las {dots(len(D))}.</p>
+<div class="top"><h3>Hacia dónde apunta la herramienta</h3>{directions()}<p class="note">No está en la receta: sale de sortear el lugar y el giro. Hacia el robot nunca, porque la muñeca no llega; el rociador, siempre de frente.</p></div>
+<p class="s top">En las tablas que siguen, los porcentajes son de las {dots(len(D))}.</p>
 <div class="pair"><div><h3>B. Los dos ArUco a la vez</h3>{aruco_table()}</div><div><h3>C. Alguien pasa, según la luz</h3>{passerby_table()}</div></div>
 <div class="top"><h3>D. Al aire libre: hojas × viento × polvo × rama</h3>{outdoor_table()}</div>
 <p class="note top">A, B, C y D se reparten por separado, para que nada quede atado: por ejemplo, el polvo no aparece más con una herramienta que con otra.</p></div>
