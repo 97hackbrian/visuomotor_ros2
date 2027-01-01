@@ -154,12 +154,25 @@ def anywhere(c, tool, footprint, u):
     return None if r[0] + r[2] > lx or r[1] + r[3] > ly else {"xy": [round(float(v), 4) for v in mid + [x * math.cos(g) - y * math.sin(g), x * math.sin(g) + y * math.cos(g)]], "yaw": round(yaw, 2)}
 
 
+def first_ones(shared, rng):
+    """In each scene, which of the two tools within reach is placed first, and in which of the 8 parts of the reach (near or far, by 4 across), in turns. What fits most easily would otherwise leave some
+    parts nearly empty: near the robot and in the middle, 2 sickles out of 140."""
+    turn, parts, out = dict.fromkeys(shared[0]["rest_poses"], 0), {}, []
+    for d in shared:
+        t = min(d["pair"], key=lambda t: (turn[t], rng.random()))
+        if turn[t] % 8 == 0:
+            parts[t] = rng.permutation(8)
+        out.append((t, int(parts[t][turn[t] % 8])))
+        turn[t] += 1
+    return out
+
+
 def place_all(job):
     """A scene with all the tools: the two of ``pair`` within reach, and the rest around. The same one for both."""
-    world, seed, d, alone_too = job
+    world, seed, d, alone_too, (first, part) = job
     c, G = cell(world), cell(world)["G"]
     M, base, branch = c["M"], asked(c, d), d.get("branch") == "present"
-    order = [*d["pair"], *sorted((t for t in d["rest_poses"] if t not in d["pair"]), key=lambda t: -max(c["tools"][t]["footprint"]))]      # the largest first: they are the hardest to fit
+    order = [first, *(t for t in d["pair"] if t != first), *sorted((t for t in d["rest_poses"] if t not in d["pair"]), key=lambda t: -max(c["tools"][t]["footprint"]))]      # the largest first: they are the hardest to fit
     table = G["_episode"](**base, tool=order[0], xy=[0.55, 0.0], yaw=0.0, rest_pose=d["rest_poses"][order[0]])                            # where this demonstration has the table
     hidden = [np.mean([G["_carry"](table)(v) for v in S], 0) for S, state in zip(G["_ENV"].c["aruco_corners"], base["conditions"]["aruco"]) if state != "uncovered"]
     for n in range(6000):
@@ -168,6 +181,8 @@ def place_all(job):
             mine = t in d["pair"]
             for _ in range(60):
                 u = rng.uniform(size=3)
+                if t == first and n < 600:                                     # if that part does not do with these tools, any other
+                    u[:2] = (part // 4 + u[0]) / 2, (part % 4 + u[1]) / 4
                 at = where(c, t, u) if mine else anywhere(c, t, G["_at_rest"](c["tools"][t], d["rest_poses"][t])["footprint"], u)
                 if at is None or mine and branch and L and at["xy"][1] * ask[order[0]]["xy"][1] < 0:              # with a branch, the two on the same side: it hangs on the other
                     continue
@@ -233,7 +248,7 @@ def main():
     with ProcessPoolExecutor(a.jobs) as pool:
         if a.what == "demos":
             rows, shared = demo_recipe.catalogs(r, a.per_tool, faces(c))
-            S = list(pool.map(place_all, [(a.world, r["seed"], d, False) for d in shared], chunksize=2))
+            S = list(pool.map(place_all, [(a.world, r["seed"], d, False, f) for d, f in zip(shared, first_ones(shared, np.random.default_rng([r["seed"], 8])))], chunksize=2))
             one = iter(pool.map(place_one, [(a.world, r["seed"], k, d) for k, t in enumerate(r["tools"]) for d in rows[t] if d["tools_on_table"] == "one"], chunksize=8))
             out = {t: [next(one) if d["tools_on_table"] == "one" else {**d, **S[d["shared"]]["by_tool"][t], "redraws": S[d["shared"]]["redraws"]} for d in rows[t]] for t in r["tools"]}
             write(a.out, {"format": "demonstration_catalogs", "version": 1, "per_tool": a.per_tool, **head(r)}, "catalogs", out)
@@ -244,7 +259,7 @@ def main():
             best = min((demo_recipe._shared(r, n, faces(c), np.random.default_rng([a.seed, k]), {"real_table": 50, "outdoor": 50}, half) for k in range(40)), key=demo_recipe.association)
             for d in best:
                 d["seed"] = a.seed + d["shared"]
-            S = list(pool.map(place_all, [(a.world, a.seed, d, True) for d in best], chunksize=1))
+            S = list(pool.map(place_all, [(a.world, a.seed, d, True, f) for d, f in zip(best, first_ones(best, np.random.default_rng([a.seed, 8])))], chunksize=1))
             T = [{"id": 2 * d["shared"] + k, "cell": f"{t}|{d['scene']}|{d['table']}", "request": s["by_tool"][t]["request"], "plan": {"demo": 2 * d["shared"] + k, **demo_recipe._seen_from(d, t)}}
                  for d, s in zip(best, S) for k, t in enumerate(d["pair"])]
             cells = {x: sum(t["cell"] == x for t in T) for x in {t["cell"] for t in T}}
