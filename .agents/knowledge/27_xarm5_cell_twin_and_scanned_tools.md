@@ -1,4 +1,4 @@
-# 27 · La celda del xArm5 en Isaac Sim y las cinco herramientas escaneadas (2026-12-29 → 2026-12-31)
+# 27 · La celda del xArm5 en Isaac Sim y las cinco herramientas escaneadas (2026-12-29 → 2027-01-01)
 
 Base del paper de revista: Diffusion Policy con cinco herramientas, en simulación y en el robot real. Uso diario: `tools/sim/celda_xarm5/README.md`. Aquí queda lo que no se ve en el código:
 qué se decidió, por qué, y en qué se falló.
@@ -118,9 +118,24 @@ qué se decidió, por qué, y en qué se falló.
 - **Techo del experto: 200 de 200 en cada juego.** La portátil y el escritorio dan lo mismo cifra por cifra (46 datos de 200 intentos), y las mismas imágenes a igual marca de tiempo. Política quieta: 0. Cualquier cambio del mundo, del experto o de una herramienta obliga a repetir esa comprobación.
 - Con ROS: 90 de 90 (10 casos, 9/9 en cada uno) (2026-12-31).
 
+## 5b. ¿Se parece la simulación a la realidad? El T7 con la tijera roja (2027-01-01, `experiments/celda_xarm5/2027-01-01_real_model_T7/`)
+
+Idea del usuario: un modelo entrenado solo con datos reales, en el mundo actual y sin tocarlo. Si se acerca a la tijera como en el laboratorio, la simulación sirve.
+
+- **Sí se parece.** Con la cámara donde estaba en diciembre, 10 de 10; en el lugar del ensayo real 39 el camino queda a 15 mm del real (mediana) y la señal de término llega a 0,19 en los dos. La tijera reconstruida calza con
+  la de las fotos reales a 1 mm.
+- **Mundo actual tal cual: 26 de 28** sobre la tijera (mediana 30 mm). Las dos que pierde son con la tijera girada −90° y +45°.
+- **No es por ver la garra** (con ella sin dibujar, lo mismo), sino por el lugar nuevo de la cámara: inclinada 18° y a 11 cm del eje, en un brazo de cinco ejes, girarla la hace mirar hacia un lado. Un modelo de antes no
+  lo sabe; el nuevo se entrena con esa muñeca.
+- **El tope de velocidad del puente importa con la cámara nueva:** la brida va a 7–9 cm/s (p95) para que la cámara vaya a 4–5. Con 5 cm/s se recorta el avance y no el giro, y en un lugar de diez la pierde. En el robot real,
+  los topes de las demostraciones (0,10 y 0,67).
+- **La cinemática que evita choques, con un modelo de verdad:** nada en 23 de 28; en las cuatro junto a la base el giro de la muñeca queda en su tope (94°) y llega igual.
+- Cómo correrlo: `try_real_model.sh` y, por la cadena de ROS, `DECEMBER=1 ros_policy_trials.sh`. La cámara de diciembre tiene el sensor RGB 31 mm a un costado (`december_wrist.py`).
+
 ## 6. Errores propios que conviene no repetir
 
 - Dar por resuelto el agarre con tres posiciones de frente (después dio 26 de 40).
 - Leer al revés hacia dónde va la boca del recolector.
 - Proponer mover el punto del usuario antes de buscar cómo respetarlo; se podía.
+- Comparar dos muñecas con los topes de velocidad de una sola: el T7 «perdía» la tijera por el tope, no por la garra (2027-01-01). Y dar una causa con un solo lugar probado: en los otros nueve el tope no cambiaba nada.
 - Descartar su sospecha sobre el escaneo porque el gancho estaba bien ubicado: el resto de la jaula sí estaba mal.

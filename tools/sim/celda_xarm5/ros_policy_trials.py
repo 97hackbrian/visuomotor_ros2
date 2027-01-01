@@ -25,6 +25,8 @@ from std_srvs.srv import Trigger
 from xarm_msgs.msg import RobotMsg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parents[3] / "visuomotor_bringup/visuomotor_bringup"))
+import december_wrist  # noqa: E402
 import experts  # noqa: E402
 from visuomotor_bringup.xarm5_interface import rpy_to_quat  # noqa: E402
 
@@ -34,10 +36,12 @@ ap.add_argument("positions")
 ap.add_argument("out")
 ap.add_argument("--ids", default="0,1,2,3,4,5,6,7,8,9")
 ap.add_argument("--max-s", type=float, default=45.0, help="simulated seconds that the policy has (evaluacion_params.yaml)")
+ap.add_argument("--december", action="store_true", help="a model trained with the wrist of December 2026: it only approaches, and a trial is good if it ends with the tool under the centre of the picture (each "
+                "position brings tool_xyz_m, the middle of the tool)")
 a = ap.parse_args()
 rclpy.init()
 n = rclpy.create_node("ros_policy_trials", parameter_overrides=[Parameter("use_sim_time", value=True)])
-S = {"robot": None, "grip": None, "tool": None, "env": None, "episode": "", "raw": []}
+S = {"robot": None, "grip": None, "tool": None, "env": None, "episode": "", "raw": [], "status": []}
 now = lambda: n.get_clock().now().nanoseconds * 1e-9  # noqa: E731
 keep = lambda key, f=lambda m: m: lambda m: S.__setitem__(key, f(m))  # noqa: E731
 latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -47,6 +51,7 @@ n.create_subscription(PoseStamped, "/sim/tool/grasp", keep("tool"), 10)
 n.create_subscription(String, "/sim/environment/state", keep("env", lambda m: json.loads(m.data)), latched)
 n.create_subscription(String, "/policy_node/episode_state", keep("episode", lambda m: m.data), latched)
 n.create_subscription(PoseStamped, "/target_frame_raw", lambda m: S["raw"].append((now(), time.monotonic())), 50)
+n.create_subscription(String, "/xarm5_bridge/status", lambda m: S["status"].append(dict(w.split("=", 1) for w in m.data.split() if "=" in w)), 10)
 pub_env = n.create_publisher(String, "/sim/environment/command", 5)
 pub_target = n.create_publisher(PoseStamped, "/target_frame", 10)
 pub_grip = n.create_publisher(Float64MultiArray, "/position_controller/commands", 10)
@@ -94,6 +99,39 @@ def lift():
     return 1000 * (S["tool"].pose.position.z - z0)
 
 
+def over_the_tool(tool):
+    """Where the arm is: time, flange (m, quaternion), how far from the middle of the tool the centre of the picture falls on the table (mm), and the camera from it (m)."""
+    xyz, quat = np.array(S["robot"].pose[:3]) / 1000, rpy_to_quat(*S["robot"].pose[3:6])
+    s, c = math.sin(experts.A), math.cos(experts.A)
+    C = december_wrist.matrix(xyz, quat) @ np.array([[0, -c, -s, experts.CAM[0]], [1, 0, 0, experts.CAM[1]], [0, -s, c, experts.CAM[2]], [0, 0, 0, 1]])
+    ray = C[:3, :3] @ [(320 - experts.CX) / experts.FX, (240 - experts.CY) / experts.FY, 1.0]
+    hit = C[:3, 3] + ray * (tool[2] - C[2, 3]) / ray[2]
+    return [now(), *xyz, *quat, 1000 * float(np.linalg.norm(hit[:2] - tool[:2])), float(np.linalg.norm(tool - C[:3, 3]))]
+
+
+def approach(item, r):
+    """The model goes until it says that it is done, it has been still for four seconds, or its time is over."""
+    spin(10.0, until=lambda: S["episode"].startswith("INFERENCE"))              # policy_node first takes the arm to its own HOME3
+    t0, tool, rows, why = now(), np.array(item["tool_xyz_m"]), [], "time"
+    S["status"].clear()
+    while now() - t0 < a.max_s:
+        spin(0.05)
+        rows.append(over_the_tool(tool))
+        back = next((x for x in reversed(rows) if x[0] < rows[-1][0] - 4.0), None)
+        if S["robot"].err or S["episode"].startswith("DONE") or (back and np.linalg.norm(np.subtract(rows[-1][1:4], back[1:4])) < 0.004):
+            why = f"robot error {S['robot'].err}" if S["robot"].err else "done" if S["episode"].startswith("DONE") else "still"
+            break
+    notes, near = [x["ik_note"] for x in S["status"] if "ik_note" in x], [float(x["self_distance_mm"]) for x in S["status"] if "self_distance_mm" in x]
+    gaps = 1000 * np.diff([x for x, _ in S["raw"]])
+    call("/policy_node/stop_episode", 10)
+    np.savez_compressed(out / f"trace_{item['id']}.npz", rows=np.array(rows), columns=["t", "x", "y", "z", "qx", "qy", "qz", "qw", "centre_to_tool_mm", "camera_to_tool_m"])
+    r.update(ended=why, seconds=round(now() - t0, 2), robot_error=int(S["robot"].err), flange_end_m=[round(float(v), 4) for v in rows[-1][1:4]], centre_to_tool_end_mm=round(rows[-1][8], 1), camera_to_tool_end_m=round(rows[-1][9], 3),
+             commands=len(S["raw"]), command_gap_ms=[round(float(x)) for x in np.percentile(gaps, [50, 95])] if len(gaps) > 20 else None, status_read=len(notes), status_with_a_changed_order=sum(x not in ("none", "") for x in notes),
+             self_distance_mm=min(near, default=None), success=bool(rows[-1][8] < 60 and rows[-1][9] < 0.35 and not S["robot"].err))
+    r["reason"] = "" if r["success"] else why
+    return r
+
+
 def trial(item):
     q = item["request"]
     call("/policy_node/stop_episode", 10)
@@ -109,6 +147,8 @@ def trial(item):
     spin(0.5)
     S["raw"].clear()
     must("/policy_node/start_episode")
+    if a.december:
+        return approach(item, r)
     t0, closes, goal = now(), None, experts.meta(e["grasp"])
     while now() - t0 < a.max_s and not S["episode"].startswith("DONE") and not S["robot"].err:
         spin(0.05)

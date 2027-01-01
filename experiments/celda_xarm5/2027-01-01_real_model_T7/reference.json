@@ -1,0 +1,48 @@
+[
+ {
+  "id": 0,
+  "label": "reference, side 0",
+  "request": {
+   "seed": 810000,
+   "scene": "real_table",
+   "conditions": {
+    "lighting": "normal",
+    "aruco": [
+     "uncovered",
+     "uncovered"
+    ]
+   },
+   "tool": "pruning_shears",
+   "xy": [
+    0.56,
+    0.0
+   ],
+   "yaw": 0.0,
+   "raise_m": 0.0,
+   "rest_pose": 0
+  }
+ },
+ {
+  "id": 1,
+  "label": "reference, side 1",
+  "request": {
+   "seed": 810000,
+   "scene": "real_table",
+   "conditions": {
+    "lighting": "normal",
+    "aruco": [
+     "uncovered",
+     "uncovered"
+    ]
+   },
+   "tool": "pruning_shears",
+   "xy": [
+    0.56,
+    0.0
+   ],
+   "yaw": 0.0,
+   "raise_m": 0.0,
+   "rest_pose": 1
+  }
+ }
+]

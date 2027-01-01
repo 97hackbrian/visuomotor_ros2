@@ -26,8 +26,8 @@ from celda_sesion import abrir  # noqa: E402
 c = abrir(a.world, str(HERE / "grabacion_params.yaml"), [str(HERE / "xarm5_real_params.yaml"), str(HERE / "xarm5_wrist_v2_params.yaml")], instancia=a.instance)
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
-import omni.replicator.core as rep  # noqa: E402
 import omni.usd  # noqa: E402
+from outside_view import View, text  # noqa: E402
 from pxr import Gf, Sdf, Usd, UsdGeom  # noqa: E402
 
 E, P, G = c.E, c.P, c.G
@@ -73,68 +73,6 @@ MINIMUM = 1000 * c.bridge.ik.min_distance
 # The worst of the old evaluation with the sickle (v9_b, trial 106): the blades point back toward the robot, and the mount went by the forearm at 8 mm
 TIGHT = {"seed": 800106, "scene": "real_table", "conditions": {"lighting": "normal", **CLEAR}, "tool": "sickle"}
 TIGHT_PLACE = {"xy": [0.5574, 0.047], "yaw": -118.82, "raise_m": 0.104, "rest_pose": 0}
-
-
-def linear(x):
-    s = x[..., :3].astype(np.float32) / 255.0
-    return np.where(s <= 0.04045, s / 12.92, ((s + 0.055) / 1.055) ** 2.4)
-
-
-class View:
-    """A camera outside, exposed like the one on the wrist: its exposure and white balance settle before the picture, and stay there."""
-
-    def __init__(self, name, size, fov):
-        self.size, self.gain, self.half, self.seen = size, np.ones(3), math.radians(fov) / 2, np.eye(4)
-        with session():
-            cam = UsdGeom.Camera.Define(stage, f"/World/CamarasFotos/{name}")
-            wide = 20.0 * math.tan(math.radians(fov) / 2)
-            cam.CreateFocalLengthAttr(10.0)
-            cam.CreateHorizontalApertureAttr(wide)
-            cam.CreateVerticalApertureAttr(wide * size[1] / size[0])
-            cam.CreateClippingRangeAttr(Gf.Vec2f(0.02, 200.0))
-            for at in stage.GetPrimAtPath(c.ENV.c["camera"]).GetAttributes():
-                if at.GetName().startswith("exposure") and at.Get() is not None:
-                    cam.GetPrim().CreateAttribute(at.GetName(), at.GetTypeName()).Set(at.Get())
-            self.pose = UsdGeom.Xformable(cam).AddTransformOp()
-        self.time, self.rgb = cam.GetPrim().GetAttribute("exposure:time"), rep.AnnotatorRegistry.get_annotator("rgb")
-        self.rgb.attach(rep.create.render_product(str(cam.GetPath()), size))
-
-    def look(self, eye, target):
-        """From ``eye`` to ``target``, in the frame of the robot's base (m)."""
-        M = Gf.Matrix4d().SetLookAt(Gf.Vec3d(*map(float, np.asarray(eye) + BASE)), Gf.Vec3d(*map(float, np.asarray(target) + BASE)), Gf.Vec3d(0, 0, 1))
-        self.seen = np.array(M)                                               # world to camera: what the last picture was taken with comes one or two frames later
-        with session():
-            self.pose.Set(M.GetInverse())
-
-    def project(self, p):
-        """Pixel of a point of the robot's base frame."""
-        x, y, z, _ = np.r_[np.asarray(p, float) + BASE, 1.0] @ self.seen
-        f = self.size[0] / (2 * math.tan(self.half))
-        return int(self.size[0] / 2 - f * x / z), int(self.size[1] / 2 + f * y / z)
-
-    def settle(self, light):
-        """One step of the automatic exposure, and the white balance of what it sees now."""
-        x = linear(np.asarray(self.rgb.get_data())[4::16, 4::16]).reshape(-1, 3)
-        y = x @ [0.2126, 0.7152, 0.0722]
-        with session():
-            self.time.Set(float(np.clip(self.time.Get() * (light / max(float(y.mean()), 1e-4)) ** 0.75, 1e-6, 5.0)))
-        pale = (y > 0.12) & (y < 0.92) & (x.max(1) - x.min(1) < 0.45 * x.max(1))
-        if pale.sum() > 100:
-            m = x[pale].mean(0)
-            self.gain = np.clip(m[1] / np.maximum(m, 1e-4), 0.6, 1.7)
-
-    def read(self):
-        """The picture with its white balance, as a table of 256 values per colour: 50 times faster than pixel by pixel."""
-        x = linear(np.repeat(np.arange(256, dtype=np.uint8)[:, None], 3, 1)) * self.gain
-        table = (255 * np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.clip(x, 1e-6, None) ** (1 / 2.4) - 0.055)).clip(0, 255).astype(np.uint8)
-        return cv2.LUT(np.ascontiguousarray(np.asarray(self.rgb.get_data())[..., :3]), table[None])
-
-
-def text(im, s, at, size=0.9, color=(255, 255, 255), back=None):
-    (w, h), _ = cv2.getTextSize(s, cv2.FONT_HERSHEY_DUPLEX, size, 1)
-    if back is not None:
-        cv2.rectangle(im, (at[0] - 10, at[1] - h - 10), (at[0] + w + 10, at[1] + 12), back, -1)
-    cv2.putText(im, s, at, cv2.FONT_HERSHEY_DUPLEX, size, color, 1, cv2.LINE_AA)
 
 
 REACHES = {"camera mount": c.bridge.ik.model.parts["camera_mount"][c.bridge.ik.model.parts["camera_mount"][:, 0] > 0.055], "camera": c.bridge.ik.model.parts["camera"]}
@@ -484,14 +422,14 @@ def tools(view):
 
 try:
     if a.part == "tools":
-        tools(View("turntable", (1280, 960), 38.0))
+        tools(View(c, "turntable", (1280, 960), 38.0))
     elif a.part == "scenes":
-        views = [View("outside", (1280, 960), 44.0), View("close", (640, 480), 36.0)]
+        views = [View(c, "outside", (1280, 960), 44.0), View(c, "close", (640, 480), 36.0)]
         for name, spec in SCENES.items():
             if not a.only or name in a.only.split(","):
                 scene(name, *spec, views)
     else:
-        views = [View("wrist", (1280, 960), 34.0), View("outside", (640, 480), 44.0)]
+        views = [View(c, "wrist", (1280, 960), 34.0), View(c, "outside", (640, 480), 44.0)]
         if a.part == "clearance":
             clearance(views)
         elif a.part == "cases":

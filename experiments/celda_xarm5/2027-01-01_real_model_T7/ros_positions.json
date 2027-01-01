@@ -1,0 +1,425 @@
+{
+ "note": "T7 with the red shears, from run_today",
+ "trials": [
+  {
+   "id": 39,
+   "cell": "as in real trial 39",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.7299236141212045,
+     0.028330468272978374
+    ],
+    "yaw": 44.3
+   },
+   "tool_xyz_m": [
+    0.732,
+    0.0178,
+    0.0298
+   ]
+  },
+  {
+   "id": 38,
+   "cell": "as in real trial 38",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.720623040822053,
+     -0.0010750843551132552
+    ],
+    "yaw": -38.8
+   },
+   "tool_xyz_m": [
+    0.7233,
+    -0.0108,
+    0.0298
+   ]
+  },
+  {
+   "id": 40,
+   "cell": "as in real trial 40",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.7165739566305047,
+     -0.027572687338515464
+    ],
+    "yaw": -28.8
+   },
+   "tool_xyz_m": [
+    0.7194,
+    -0.0374,
+    0.0298
+   ]
+  },
+  {
+   "id": 41,
+   "cell": "as in real trial 41",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.7311186269698056,
+     -0.0029355784519639293
+    ],
+    "yaw": -1.0
+   },
+   "tool_xyz_m": [
+    0.7335,
+    -0.0129,
+    0.0298
+   ]
+  },
+  {
+   "id": 34,
+   "cell": "as in real trial 34",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.6789724589430893,
+     0.024560942039801123
+    ],
+    "yaw": -1.3
+   },
+   "tool_xyz_m": [
+    0.6811,
+    0.0141,
+    0.0298
+   ]
+  },
+  {
+   "id": 16,
+   "cell": "as in real trial 16",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 1,
+    "xy": [
+     0.5360781191934921,
+     0.17922111865611476
+    ],
+    "yaw": -54.5
+   },
+   "tool_xyz_m": [
+    0.5121,
+    0.1182,
+    0.0295
+   ]
+  },
+  {
+   "id": 101,
+   "cell": "cell 1, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.45223992142780806,
+     0.23737410484020285
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.4524,
+    0.2247,
+    0.0299
+   ]
+  },
+  {
+   "id": 102,
+   "cell": "cell 2, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.45004998536376406,
+     0.00716364302090948
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.4524,
+    -0.0055,
+    0.0299
+   ]
+  },
+  {
+   "id": 103,
+   "cell": "cell 3, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.4478581720494531,
+     -0.2232468734073482
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.4524,
+    -0.2359,
+    0.0299
+   ]
+  },
+  {
+   "id": 104,
+   "cell": "cell 4, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.5512756933292403,
+     0.23642022811102992
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.5514,
+    0.2247,
+    0.0298
+   ]
+  },
+  {
+   "id": 105,
+   "cell": "cell 5, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.5490855842068467,
+     0.0062097755173537265
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.5514,
+    -0.0055,
+    0.0298
+   ]
+  },
+  {
+   "id": 106,
+   "cell": "cell 6, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.5468935970618459,
+     -0.22420061279630457
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.5514,
+    -0.2359,
+    0.0298
+   ]
+  },
+  {
+   "id": 107,
+   "cell": "cell 7, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.6502794886854885,
+     0.23547820650474732
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.6504,
+    0.2247,
+    0.0298
+   ]
+  },
+  {
+   "id": 108,
+   "cell": "cell 8, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.6480893576309151,
+     0.005267572199150715
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.6504,
+    -0.0055,
+    0.0298
+   ]
+  },
+  {
+   "id": 109,
+   "cell": "cell 9, side 0",
+   "request": {
+    "seed": 810000,
+    "scene": "real_table",
+    "conditions": {
+     "lighting": "normal",
+     "aruco": [
+      "uncovered",
+      "uncovered"
+     ]
+    },
+    "tool": "pruning_shears",
+    "raise_m": 0.0,
+    "rest_pose": 0,
+    "xy": [
+     0.6458975043497984,
+     -0.22514317944986115
+    ],
+    "yaw": 0.0
+   },
+   "tool_xyz_m": [
+    0.6504,
+    -0.2359,
+    0.0298
+   ]
+  }
+ ]
+}

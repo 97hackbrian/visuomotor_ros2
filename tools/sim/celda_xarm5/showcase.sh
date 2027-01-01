@@ -12,7 +12,7 @@ source "$HERE/rutas.sh"
 docker exec "$C" pgrep -f "[/]tmp/celda/(run_cell|record_demos|evaluar_politica).py" >/dev/null 2>&1 && { echo "a simulator is already running in $C"; exit 1; }
 RAW="/tmp/showcase_$(date +%s)"
 docker exec "$C" mkdir -p /tmp/celda
-for f in "$HERE"/{showcase,celda_sesion,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,environment_params}.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/{xarm5_interface,self_collision}.py "$REPO"/visuomotor_bringup/config/xarm5/self_collision/xarm5_wrist_v2.{yaml,npz} \
+for f in "$HERE"/{showcase,outside_view,celda_sesion,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,environment_params}.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/{xarm5_interface,self_collision}.py "$REPO"/visuomotor_bringup/config/xarm5/self_collision/xarm5_wrist_v2.{yaml,npz} \
          "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
 docker cp "$POS" "$C:/tmp/celda/showcase_positions.json" >/dev/null
 docker exec -u 0 "$C" chown -R 1234:1234 /tmp/celda

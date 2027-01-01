@@ -8,7 +8,7 @@ reconstruida) y prueba de velocidad.
 Un mundo igual a la celda real, en hardware y sobre todo en software, para **volver a grabar los datos en simulación** y
 entrenar un modelo nuevo con la receta de T7. El modelo debe funcionar en la simulación y, con el mismo flujo, en el robot.
 
-- **Ahora:** solo tener el mundo tal cual. No se valida T7 ni ningún modelo.
+- **Ahora:** solo tener el mundo tal cual. No se valida T7 ni ningún modelo. (El 2027-01-01 el usuario pidió probar el T7 como medida de cuánto se parece a la realidad: `experiments/celda_xarm5/2027-01-01_real_model_T7/`.)
 - **T7 no se reutiliza:** nunca vio el gripper ni la cámara nueva. Se reutilizan su receta y su cadena de datos.
 - **Dónde:** el procesamiento va en `practicas-Disc`. Portátil: código, plan y captura con la D435i.
 - El mundo anterior queda intacto: respaldo de solo lectura (185 archivos con `SHA256SUMS`) en

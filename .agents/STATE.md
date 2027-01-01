@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 07:25 (**el brazo mantiene 15 mm consigo mismo, acople de la cámara incluido**, en la simulación y en el puente real; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
+> **Última actualización:** 2027-01-01, 13:15 (**el T7 se acerca a la tijera roja en el mundo actual, 26 de 28: la simulación se parece a la realidad**; el brazo mantiene 15 mm consigo mismo; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
 > **el usuario repitió el 2027-01-01 que aún no se graben demostraciones ni se hagan pruebas en el robot real**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
@@ -33,6 +33,7 @@
     Jetson, copiar el `.npz` y ver que la caja se detiene sola. HOME2, prohibida con la muñeca nueva.
   - **Mundo final `f6d6004e6f6f71ee` (huella completa `1ff15add36925522`): experto 400 de 400** (v10 en la portátil, v10_b en el escritorio), ROS 100 de 100 (10 casos, 10/10 en cada uno), ensayo del grabador 60 de 60 (sin guardar nada). **Posiciones definitivas:
     v10 y v10_b** (305 de 400 iguales a las anteriores; no hay herramientas con las hojas hacia el robot); ninguna anterior vale. Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`). Cada intento guarda `scene_sha`: dos equipos vieron la misma escena si coincide.
+  - **El T7 en el mundo actual (`experiments/celda_xarm5/2027-01-01_real_model_T7/`):** 26 de 28 sobre la tijera roja; con la cámara como en diciembre, 10 de 10. **En el robot real, el puente a 0,10 m/s y 0,67 rad/s, no a 0,05.**
   - **Pendiente del usuario, con el robot:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación; lo pide la tijera naranja, con ±1,5 mm de tolerancia) y probar si la garra real
     cierra cada tijera (fuerza del resorte estimada).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
@@ -88,8 +89,7 @@
 ## 4. Pendientes, en orden
 
 - **Celda simulada:** plan restante (arriba); grabar cuando el usuario lo autorice (F6). Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
-- **Ciencia de Datos: ENTREGADO** (informe y presentación). Detalle: conocimiento 26 y `experiments/rl_sim_v2/`. Menores del mundo
-  anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
+- **Ciencia de Datos: ENTREGADO** (conocimiento 26, `experiments/rl_sim_v2/`). Del mundo anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
    pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,
    T4, v7), programa `experiments/xarm5_real_trials/campaign_2026-12/schedule.csv` (474 intentos), modelos en

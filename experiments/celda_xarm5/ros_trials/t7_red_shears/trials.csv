@@ -1,0 +1,8 @@
+id,cell,scene_sha,ended,seconds,robot_error,flange_end_m,centre_to_tool_end_mm,camera_to_tool_end_m,commands,command_gap_ms,status_read,status_with_a_changed_order,self_distance_mm,success,reason
+39,as in real trial 39,4f53cda18c2b,still,33.18,0,"[0.6809, 0.0032, 0.1977]",42.4,0.185,761,"[50, 75]",33,0,29.2,True,
+34,as in real trial 34,4f53cda18c2b,time,45.05,0,"[0.6438, 0.0586, 0.1988]",45.3,0.207,999,"[50, 75]",45,0,29.2,True,
+41,as in real trial 41,4f53cda18c2b,time,45.05,0,"[0.6614, -0.0076, 0.1983]",8.8,0.202,1000,"[50, 75]",45,0,29.2,True,
+101,"cell 1, side 0",4f53cda18c2b,time,45.04,0,"[0.5697, 0.2912, 0.1977]",58.9,0.253,999,"[50, 75]",45,15,19.2,True,
+105,"cell 5, side 0",4f53cda18c2b,still,31.12,0,"[0.4359, 0.0028, 0.1979]",2.6,0.223,721,"[50, 68]",32,0,29.2,True,
+107,"cell 7, side 0",4f53cda18c2b,still,35.02,0,"[0.6129, 0.2541, 0.1977]",20.7,0.2,799,"[50, 83]",35,0,29.2,True,
+109,"cell 9, side 0",4f53cda18c2b,done,43.18,0,"[0.542, 0.1039, 0.2596]",431.9,0.531,962,"[50, 75]",43,0,29.2,False,done

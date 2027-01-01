@@ -183,3 +183,9 @@ datasets/scans/
 
 # Evaluación simulada de la celda: una imagen final por intento (pesan y se regeneran)
 experiments/celda_xarm5/evaluaciones/*/imagenes/
+
+# T7 en la celda simulada: fotos y cuadros de cada intento (las vistas de afuera muestran el acople del usuario)
+experiments/celda_xarm5/2027-01-01_real_model_T7/**/images/
+experiments/celda_xarm5/2027-01-01_real_model_T7/**/frames/
+experiments/celda_xarm5/2027-01-01_real_model_T7/_*/
+experiments/celda_xarm5/ros_trials/*/*.log

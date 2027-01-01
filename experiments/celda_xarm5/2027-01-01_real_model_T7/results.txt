@@ -1,0 +1,30 @@
+trial                            centre to tool (mm)  camera to tool (m)  over it  done max
+39     real                      23                   0.15                True     0.194   
+       simulated, december       16                   0.10                True     0.187   
+       simulated, today          35                   0.19                True     0.008   
+       simulated, today, 5 cm/s  423                  0.39                False    0.997   
+38     real                      71                   0.12                True     0.14    
+       simulated, december       7                    0.10                True     0.277   
+       simulated, today          11                   0.20                True     0.197   
+       simulated, today, 5 cm/s  8                    0.20                True     0.192   
+40     real                      164                  0.19                False    0.12    
+       simulated, december       8                    0.10                True     0.435   
+       simulated, today          31                   0.20                True     0.024   
+       simulated, today, 5 cm/s  29                   0.20                True     0.137   
+41     real                      25                   0.10                True     0.995   
+       simulated, december       15                   0.09                True     0.198   
+       simulated, today          22                   0.20                True     0.202   
+       simulated, today, 5 cm/s  12                   0.19                True     0.101   
+34     real                      20                   0.17                True     0.004   
+       simulated, december       9                    0.09                True     0.067   
+       simulated, today          8                    0.21                True     0.01    
+       simulated, today, 5 cm/s  8                    0.20                True     0.082   
+16     real                      4                    0.18                True     0.201   
+       simulated, december       48                   0.10                True     0.007   
+       simulated, today          62                   0.19                True     0.129   
+       simulated, today, 5 cm/s  46                   0.19                True     0.008   
+
+december: {"trials": 10, "over_the_tool": 10, "ci95": [72, 100], "not_over": [], "centre_to_tool_mm": {"median": 16.0, "p90": 42.0, "max": 48.0}, "said_done": 0, "gripper_pushed_the_tool": 0, "stopped_by_contact_C31": 0, "trials_with_changed_orders": [], "camera_follows_tool_r": [0.997, 0.963], "orders": 7676, "orders_changed_to_keep_clear": 0, "orders_slowed": 0, "closest_to_itself_mm": null}
+today: {"trials": 28, "over_the_tool": 26, "ci95": [77, 98], "not_over": [[130, "cell 5, blades turned -90", 216.5, 0.31], [132, "cell 5, blades turned +45", 107.5, 0.236]], "centre_to_tool_mm": {"median": 30.0, "p90": 62.0, "max": 216.0}, "said_done": 1, "gripper_pushed_the_tool": 11, "stopped_by_contact_C31": 4, "trials_with_changed_orders": [101, 102, 111, 112, 132], "camera_follows_tool_r": [0.807, 0.945], "orders": 25583, "orders_changed_to_keep_clear": 1525, "orders_slowed": 12, "closest_to_itself_mm": 15.3}
+today, 5 cm/s: {"trials": 10, "over_the_tool": 7, "ci95": [40, 89], "not_over": [[39, "as in real trial 39", 423.2, 0.389], [130, "cell 5, blades turned -90", 215.2, 0.311], [132, "cell 5, blades turned +45", 219.8, 0.32]], "centre_to_tool_mm": {"median": 37.0, "p90": 240.0, "max": 423.0}, "said_done": 2, "gripper_pushed_the_tool": 1, "stopped_by_contact_C31": 0, "trials_with_changed_orders": [39, 130, 132], "camera_follows_tool_r": [0.52, 0.407], "orders": 11002, "orders_changed_to_keep_clear": 995, "orders_slowed": 0, "closest_to_itself_mm": 15.0}
+today, gripper not drawn: {"trials": 4, "over_the_tool": 2, "ci95": [15, 85], "not_over": [[130, "cell 5, blades turned -90", 180.9, 0.27], [132, "cell 5, blades turned +45", 107.1, 0.238]], "centre_to_tool_mm": {"median": 86.0, "p90": 159.0, "max": 181.0}, "said_done": 1, "gripper_pushed_the_tool": 1, "stopped_by_contact_C31": 1, "trials_with_changed_orders": [131, 132], "camera_follows_tool_r": [null, null], "orders": 3499, "orders_changed_to_keep_clear": 51, "orders_slowed": 2, "closest_to_itself_mm": 15.5}

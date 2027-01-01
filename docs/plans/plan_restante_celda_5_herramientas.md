@@ -9,6 +9,9 @@ cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11
 
 **Hecho el 2027-01-01:** el brazo nunca queda a menos de 15 mm de sí mismo, con el acople de la cámara, la cámara y la garra (`experiments/celda_xarm5/2027-01-01_self_collision/`).
 
+**Comprobado el 2027-01-01, idea del usuario:** el T7, entrenado solo con datos reales, se acerca a la tijera roja en el mundo actual (26 de 28; con la cámara como en diciembre, 10 de 10, y casi por el mismo camino que el robot
+real). La simulación se parece a la realidad (`experiments/celda_xarm5/2027-01-01_real_model_T7/`).
+
 **Los dos equipos están listos** (2027-01-01): tienen el mismo mundo final (sha256 `f6d6004e6f6f71ee`), que da la misma escena con la misma semilla en cualquiera de los dos. Todos los casos del lote, con cuántas demostraciones tocan de
 cada uno y sus parámetros, se le mandaron al usuario en un PDF (`misc/simulation_showcase_2027-01-01/demonstration_cases_and_parameters.pdf`, privado). **Falta, del usuario:** su visto bueno para grabar, mirar los porcentajes de la receta y cambiar los que quiera
 (`python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`).
@@ -73,4 +76,6 @@ Las demostraciones y la comparación entre modelos van sin retardos. Con el mode
 2. Llevar a la Jetson el puente nuevo (abrir la garra al armar; el brazo no se acerca a sí mismo), `xarm5_wrist_v2_params.yaml`, las formas de choque (`xarm5_wrist_v2.npz`, por scp: no están en git) y el modelo.
    Antes de mover: `ros2 run visuomotor_bringup self_collision_benchmark.py` en la Jetson tiene que decir FITS, y con el usuario en la parada de emergencia se comprueba que la caja de control detiene sola a J5 cerca de 95° (`tools/xarm5/collision/README.md`).
    **HOME2 queda prohibida con el acople nuevo:** lo deja a 4 mm del antebrazo.
+   **Los topes del puente, los mismos de las demostraciones (0,10 m/s y 0,67 rad/s).** `xarm5_real_params.yaml` trae 0,05 y 0,5, que eran para la muñeca anterior: con la cámara nueva la brida tiene que ir más rápido para
+   apuntar igual, y a 0,05 el T7 perdió la tijera en un lugar donde a 0,10 llega (`experiments/celda_xarm5/2027-01-01_real_model_T7/`, §3). El techo lo decide el usuario.
 3. Ensayos con el protocolo de `plan_evaluacion_robot_real.md`, ahora con las cinco herramientas y cierre de la garra.

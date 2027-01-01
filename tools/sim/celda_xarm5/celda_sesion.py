@@ -18,8 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_delay.kit", kit=""):
-    """Abre el mundo y devuelve un espacio de nombres con la celda lista (simulación corriendo, brazo donde esté)."""
+def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_delay.kit", kit="", prepare=None):
+    """Abre el mundo y devuelve un espacio de nombres con la celda lista (simulación corriendo, brazo donde esté). ``prepare(stage)``: cambios solo para esta sesión, antes de que empiece la física."""
     from isaacsim import SimulationApp
 
     app = SimulationApp({"headless": True, "renderer": "RealTimePathTracing", "width": 640, "height": 480, "disable_viewport_updates": True,
@@ -58,6 +58,8 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
         box_node = next(p for p in stage.Traverse() if p.GetAttribute("inputs:ms_min_por_paso"))
         box_node.GetAttribute("inputs:ms_min_por_paso").Set(0.0)
         box_node.GetAttribute("inputs:ip").Set(f"127.0.0.{5 + instancia}")
+        if prepare:
+            prepare(stage)
     tl.set_time_codes_per_second(FPS)
     tl.play()
     for _ in range(30):
