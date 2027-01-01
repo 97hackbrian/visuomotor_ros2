@@ -81,6 +81,7 @@ qué se decidió, por qué, y en qué se falló.
     de tres incógnitas sobre un mapa de alturas (`leaves.py`: el centro de la hoja baja hasta que tres puntos lo sostienen) y siguen a la herramienta si se mueve. `check_leaves.py` lo comprueba contra las
     mallas. El Script Node ejecuta el guion con globales y locales separados: dentro de una clase, al definirla, no se ven los nombres del propio guion.
 19. **El archivo del mundo no identifica al mundo:** solo nombra a las herramientas. El grabador y el evaluador guardan también `world_full_sha256` (`world_fingerprint.py`), con mallas y texturas.
+    Cuenta solo los archivos que el mundo usa, los mismos 56 del paquete: la primera versión contaba toda la carpeta, y con el mismo mundo daba una huella distinta en cada equipo.
 
 ## 4b. Lo que se aprendió al parametrizar el ambiente (2026-12-31)
 

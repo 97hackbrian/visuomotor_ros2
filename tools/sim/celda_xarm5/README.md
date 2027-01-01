@@ -188,6 +188,8 @@ tar xzf celda_xarm5_<fecha>_<huella>.tar.gz -C $W && (cd $W && sha256sum -c SHA2
 ```
 
 3. Crear los dos contenedores, Isaac Sim (`docker/isaac/README.md`) y ROS 2 con el driver (`docker/README.md`), y compilar el repo.
+   Cada demostración y cada evaluación guardan la huella completa del mundo (`world_full_sha256`, `mundo_completo_sha256`): cuenta solo los archivos que el mundo usa, los mismos del paquete, así que tiene
+   que ser igual en los dos PC.
 4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 8/8 (9/9 con `--semilla`).
 
 Con eso se usa el mundo. Para **rehacerlo** con los programas hace falta además el mundo anterior, de donde salen la base Husky y el suelo (`robo_imitate/xarm_bringup/isaac/new_world_3.usda` y lo que usa, 255 MB).
@@ -210,7 +212,7 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `check_collision.py`, `check_gripper_stop.py` | choque C31 y tope de la garra |
 | `demo_recipe.py` + `.yaml`, `environment_params.yaml`, `pose_draw.py` | qué le toca a cada demostración, qué significa cada opción y dónde va la herramienta |
 | `check_leaves.py` | que ninguna hoja, papel ni trapo atraviese la herramienta, otra hoja, la mesa o el lugar de la garra, y que cada ArUco quede tan tapado como se pidió |
-| `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con todo lo que trae |
+| `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con los archivos que usa (la misma en todos los equipos) |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
 | `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
 | `simulated_bridge.py` | lo que hace `xarm5_bridge`, sin ROS: lo comparten el grabador y el ensayo sin simulador |
