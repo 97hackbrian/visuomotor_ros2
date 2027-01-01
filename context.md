@@ -1170,6 +1170,14 @@ Durante las primeras evaluaciones en inferencia con un modelo entrenado con ~60 
 83. **«Reproducible» se prueba en otro equipo y en otro orden (2027-01-01):** todo salía igual al repetir en la portátil, pero en el escritorio las mismas semillas daban hojas en otro lugar y la cámara corrida unos
     píxeles. Eran tres errores distintos: un empate que resolvía el redondeo de cada procesador, un temblor de cámara heredado de la escena anterior y un polvo atado al reloj del simulador. La física era
     idéntica, así que ninguna tabla de resultados lo mostraba: lo mostró comparar las imágenes (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §15).
+84. **Un resultado alarmante también se comprueba antes de contarlo (2027-01-01):** informé que el acople atravesaba el antebrazo en 51 de 400 trayectorias; no lo tocaba en ninguna (pasaba a 8 mm). El cálculo preguntaba si un
+    punto estaba «adentro» de una malla abierta. Lo destapó contradecirlo con un segundo método, y lo cerró un dibujo. Medidas de choque: dos métodos distintos, y mirar el caso peor.
+85. **Un lazo de control en Python falla por las esperas, no por la cuenta (2027-01-01):** un cálculo de medio milisegundo tardaba 25 dentro del nodo, por los turnos entre hilos y la limpieza de memoria. Sirvió pasar los bucles a
+    una función en C que no suelta el turno, `gc.freeze()`, un intervalo de cambio de hilo de 2 ms y medir el percentil 99 en el propio nodo, no en un programa aparte.
+86. **Una tolerancia que se aplica en cada ciclo se acumula (2027-01-01):** dejar pasar 0,02 mm «por redondeo» respecto del ciclo anterior hacía bajar la distancia de 15,00 a 14,86 mm en segundos. La tolerancia va contra el
+    límite fijo, nunca contra el valor anterior.
+87. **Lo que un programa dice que admite, se prueba (2027-01-01):** la opción de dar el acople como un archivo de malla propio estaba escrita, documentada y rota; se vio recién al cargar dos acoples distintos. Y una librería en C que
+    reutiliza memoria es un error que solo aparece con dos hilos a la vez: esa prueba se escribe junto con la librería.
 
 ### 6. Metodología Científica para Publicaciones: Los Dos Ejes de Investigación
 El proyecto adopta un diseño factorial riguroso de dos dimensiones ortogonales:

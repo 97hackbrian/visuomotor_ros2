@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A trained model through the whole chain of the real robot, against the simulated one: policy_node, pose_smoother, xarm5_bridge and the official driver (ros_policy_trials.sh starts them).
 
-    python3 tools/sim/celda_xarm5/ros_policy_trials.py experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json OUT_DIR [--ids 0,1,2] [--max-s 45]
+    python3 tools/sim/celda_xarm5/ros_policy_trials.py experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json OUT_DIR [--ids 0,1,2] [--max-s 45]
 It is the last check before the real robot (user, 2027-01-01): the program of the Jetson, with its own clock and messages, in a few of the positions of the simulated evaluation and with the same criterion of
 success: the tool comes up with the gripper and the policy stops by itself. It only accepts the simulated control box: without the clock of the simulator nothing moves.
 """

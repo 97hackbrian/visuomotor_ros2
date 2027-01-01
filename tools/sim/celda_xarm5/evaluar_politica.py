@@ -252,6 +252,7 @@ def intento(item, pol, salida):
     frames = []
     c.CAM.grabar = frames
     c.armar()
+    c.S["near"] = (1.0, "", "")
     binar = I.GripperBinarizer(UMBRAL_GARRA, float(G_BR["gripper_hysteresis"]))
     thr, pac = float(JP["neural_auto_stop_threshold"]), max(1, int(JP.get("neural_auto_stop_patience_steps", 1)))
     quieto = c.brida()
@@ -312,6 +313,7 @@ def intento(item, pol, salida):
         subio = 1000 * float(c.sujecion()[0][2] - z0)
     r["subio_mm"] = round(subio, 1)
     r["sujeta"] = subio >= 1000 * P["prueba_de_agarre"]["minimo_m"]
+    r.update(self_distance_mm=round(1000 * c.S["near"][0], 1), self_pair=f"{c.S['near'][1]} - {c.S['near'][2]}", made_room=c.bridge.made_room, slowed=c.bridge.slowed)      # lo más cerca que estuvo el brazo de sí mismo, y en cuántas órdenes el puente tuvo que apartarlo
     r["exito"] = bool(r["sujeta"] and r["paro_solo"] and not err)          # criterio único (plan_evaluacion_simulada_5_herramientas.md)
     r["motivo"] = "" if r["exito"] else ("error de la caja %d" % err if err else ("no cerró" if not r["cerro"] else ("no quedó sujeta" if not r["sujeta"] else "no paró sola")))
     if final is not None:
@@ -320,7 +322,7 @@ def intento(item, pol, salida):
 
 
 CAMPOS = ["id", "celda", "herramienta", "escenario", "elevacion_m", "semilla_ambiente", "rest_pose", "lighting", "aruco_1", "aruco_1_cover", "aruco_2", "aruco_2_cover", "leaves_on_tool", "wind", "dust", "branch", "passerby", "scene_sha", "politica", "valido", "exito", "motivo", "cerro", "sujeta", "paro_solo", "error_caja",
-          "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "bisagra_deg", "brazo_al_cerrar_mm", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
+          "t_cierre_s", "t_termino_s", "done_max", "subio_mm", "empuje_mm", "apertura_final", "bisagra_deg", "brazo_al_cerrar_mm", "self_distance_mm", "self_pair", "made_room", "slowed", "error_xy_mm_al_cerrar", "error_z_mm_al_cerrar", "error_inclinacion_deg_al_cerrar",
           "error_giro_deg_al_cerrar", "hojas_adelante_al_cerrar", "error_xy_mm_final", "error_z_mm_final", "error_inclinacion_deg_final", "error_giro_deg_final", "corrida_mm", "pasos_politica", "reloj_s", "simulado_s"]
 
 

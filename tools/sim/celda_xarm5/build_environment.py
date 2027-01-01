@@ -24,6 +24,9 @@ def leaf_points(n=9, bend=0.10, width=0.36):
     return np.r_[np.c_[t - 0.5, w, z], np.c_[t[::-1] - 0.5, -w[::-1], z[::-1]]]
 
 
+BRANCH = [[round(0.028 * i - 0.07, 3), 0.018 * (-1) ** i, 0.004 * i] for i in range(6)]      # the centre of each leaf of the branch
+
+
 def leaf(stage, path, mat, flat=True, **kw):
     """``flat``: a single polygon, for those that only throw a shadow or fly past. The ones seen at rest have their midrib (leaves.py)."""
     p = leaf_points(**kw) if flat else H.leaf_shape(**kw)
@@ -110,9 +113,9 @@ def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, 
     r.AddRotateZOp().Set(0.0)
     r.CreateVisibilityAttr("invisible")
     rng = np.random.default_rng(4)
-    for i in range(6):
+    for i, at in enumerate(BRANCH):
         h = leaf(stage, f"{A}/branch/h{i}", [g1, g2][i % 2])
-        h.AddTranslateOp().Set(Gf.Vec3d(0.028 * i - 0.07, 0.018 * (-1) ** i, 0.004 * i))
+        h.AddTranslateOp().Set(Gf.Vec3d(*at))
         h.AddRotateXYZOp().Set(Gf.Vec3f(float(rng.uniform(-25, 25)), float(rng.uniform(-25, 25)), 60.0 * (-1) ** i))
         h.AddScaleOp().Set(Gf.Vec3f(float(rng.uniform(0.045, 0.065))))
     v = leaf(stage, A + "/flying", s2)
@@ -161,7 +164,7 @@ def add_environment(stage, isaac, params, c, tools, markers, top, robot_camera, 
     info = {"skies": skies, "tubes": len(c["luz"]["tubos_xy_m"]), "dome_lab": c["luz"]["ambiente_intensidad"], "ceiling_lab": c["luz"]["techo_intensidad"], "temperature_lab": c["luz"]["temperatura_k"],
             "table_z": top, "base_z": -float(c["suelo"]["z_m"]), "raise_m": m["elevacion_opcional_m"], "raise_max_m": m["elevacion_opcional_m"] + 0.02, "table_sides": [m["largo_x_m"], m["ancho_y_m"], m["giro_deg"]],
             "table_center": [m["borde_cercano_x_m"] + m["largo_x_m"] / 2, m["centro_y_m"]], "aruco_corners": [np.asarray(q, float).tolist() for q in markers], "aruco_border_m": m["margen_papel_aruco_m"],
-            "loose_leaves": loose, "leaf_shapes": LOOSE, "leaf_pile": leaf_pile, "cloth_normals": normals, "cloth_photos": [f"./celda_xarm5/texturas/{f.name}" for f in photos],
+            "loose_leaves": loose, "branch_leaves": BRANCH, "leaf_shapes": LOOSE, "leaf_pile": leaf_pile, "cloth_normals": normals, "cloth_photos": [f"./celda_xarm5/texturas/{f.name}" for f in photos],
             "passerby_height_m": 1.62 + 0.115, "cloth_relief": m["relieve_mantel"], "cloth_color": m["color_rgb_lineal"], "camera": robot_camera, "tools": tools}
     g = make_graph(stage, "/World/Control/environment", "pipelineStageSimulation")
     node(stage, g, "frame", "omni.graph.action.OnPlaybackTick", 2, execs=["tick"], outs=[("deltaSeconds", T.Double)], pos=(0, 0))

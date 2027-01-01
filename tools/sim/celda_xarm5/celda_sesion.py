@@ -76,7 +76,7 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     sim_time = lambda: SimulationManager._simulation_manager_interface.get_simulation_time_monotonic()
     PHYS_HZ = round(1.0 / SimulationManager.get_physics_dt())
     bridge = Bridge(puente, P["limites"], BOX)
-    S = {"k": 0, "q": npa(art.get_dof_positions())[0], "t": sim_time()}
+    S = {"k": 0, "q": npa(art.get_dof_positions())[0], "t": sim_time(), "near": (1.0, "", "")}
 
     def before_step(*_):
         if c.hook is not None:                                                # lo que corre entre dos imágenes: los retardos de la Jetson (jetson_loop.py)
@@ -87,6 +87,8 @@ def abrir(world, params, puente, instancia=0, app_name="isaacsim.exp.base.zero_d
     def after_step(*_):
         S["k"] += 1
         S["q"], S["t"] = npa(art.get_dof_positions())[0], sim_time()
+        if bridge.on and S["k"] % 4 == 0:                                         # 30 veces por segundo, con las juntas de la física: cuánto se acerca el brazo a sí mismo
+            S["near"] = min(S["near"], bridge.self_distance(S["q"][arm].tolist()))
 
     SimulationManager.register_callback(before_step, SimulationEvent.PHYSICS_PRE_STEP)
     SimulationManager.register_callback(after_step, SimulationEvent.PHYSICS_POST_STEP)

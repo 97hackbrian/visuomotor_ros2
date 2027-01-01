@@ -114,7 +114,7 @@ python3 tools/sim/celda_xarm5/demo_recipe.py --report datasets/raw_sim/<nombre> 
 docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/ensayo_numerico.py --alto 0.282 0.386
 ```
 
-5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta sprayer --giro 150` (con `run_cell.sh` abierto). Debe dar 9/9.
+5. Probarla con el driver y el puente: `check_ros_flow.py --semilla 12 --herramienta sprayer --giro 150` (con `run_cell.sh` abierto). Debe dar 10/10.
 
 **El punto de sujeción** se marca con dos clics sobre el modelo: `tools/scan/capture/run_capture.sh agarre <carpeta>`. También se puede escribir con
 `tools/scan/refine/poner_sujecion.py <carpeta> --centro x y z --cierre-deg 90`. Su marco tiene x = cierre de los dedos, y = hacia las hojas, z = hacia donde se retira la garra.
@@ -172,6 +172,7 @@ docker exec -u 1000 -w /ros visuomotor_ros2 python3 tools/sim/celda_xarm5/build_
 | Cinemática | La nominal del fabricante. Tu brazo tiene su propia calibración: difiere 5 mm en HOME3 |
 | Colores | Ajustados con fotos reales; acople negro. La curva de tono es lineal (la del simulador, ACES, oscurecía hasta 3 veces los tonos oscuros). Las patas de la mesa son aproximadas: la cámara no las ve |
 | Herramienta | Las cinco del laboratorio, escaneadas (`experiments/escaneo_3d/2026-12-30_cinco_herramientas/`). Rígidas, salvo la tijera de fruta, que tiene bisagra y resorte. Masas y fuerza del resorte, estimadas |
+| El brazo contra sí mismo | Los eslabones, el acople, la cámara y la garra chocan entre sí, y la caja de control obedece el rango por articulación que le da el puente (se detiene con C23; en la caja real falta ver con qué error). Cada demostración y cada intento anotan `self_distance_mm`, lo más cerca que estuvo: con menos de 15 mm, la demostración no se guarda |
 
 ## En otro PC
 
@@ -186,12 +187,13 @@ git**: pesa y lleva el acople sacado del CAD. Va en un paquete aparte, por croc 
 git clone https://github.com/97hackbrian/visuomotor_ros2.git ~/Documents/gits/visuomotor_ros2
 W=~/Documents/gits/visuomotor_ros2/isaac_worlds; mkdir -p -m 777 $W
 tar xzf celda_xarm5_<fecha>_<huella>.tar.gz -C $W && (cd $W && sha256sum -c SHA256SUMS)
+mv $W/xarm5_wrist_v2.npz $W/../visuomotor_bringup/config/xarm5/self_collision/          # las formas de choque del brazo: sin ellas, ni el experto ni el puente arrancan
 ```
 
 3. Crear los dos contenedores, Isaac Sim (`docker/isaac/README.md`) y ROS 2 con el driver (`docker/README.md`), y compilar el repo.
    Cada demostración y cada evaluación guardan la huella completa del mundo (`world_full_sha256`, `mundo_completo_sha256`): cuenta solo los archivos que el mundo usa, los mismos del paquete, así que tiene
    que ser igual en los dos PC.
-4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 8/8 (9/9 con `--semilla`).
+4. Abrir la celda como en «Usarla». `check_ros_flow.py` debe dar 9/9 (10/10 con `--semilla`).
 
 Con eso se usa el mundo. Para **rehacerlo** con los programas hace falta además el mundo anterior, de donde salen la base Husky y el suelo (`robo_imitate/xarm_bringup/isaac/new_world_3.usda` y lo que usa, 255 MB).
 
@@ -215,10 +217,13 @@ bash usd_python.sh build_cell.py  --isaac-dir /workspace/isaac_worlds --markers 
 | `check_leaves.py` | que ninguna hoja, papel ni trapo atraviese la herramienta, otra hoja, la mesa o el lugar de la garra, y que cada ArUco quede tan tapado como se pidió |
 | `speed_study.py`, `jetson_loop.py` | a qué velocidad mover las demostraciones, y los retardos de la Jetson medidos en el robot real |
 | `ros_policy_trials.sh`, `ros_policy_trials.py` | un modelo por toda la cadena del robot real (`policy_node`, filtro, puente y driver) contra el robot simulado |
+| `check_clearance.py` | que el robot no atraviese la rama ni la hoja que vuela, en todo su camino |
+| `showcase.sh` (`showcase.py`, `showcase_compose.py`) | videos y láminas de todas las escenas, herramientas y demostraciones, para mostrar; nunca a git |
 | `compare_worlds.py`, `world_fingerprint.py` | qué cambió en las herramientas entre dos mundos, y la huella del mundo con los archivos que usa (la misma en todos los equipos) |
 | `experts.py`, `run_experts.py`, `ensayo_numerico.py` | demostradores expertos, su banco de pruebas con ROS (no graba demostraciones) y el ensayo sin simulador |
 | `grabar.sh`, `record_demos.py`, `demo_writer.py`, `build_sim_dataset.py` | grabar demostraciones y armar el dataset de entrenamiento |
 | `simulated_bridge.py` | lo que hace `xarm5_bridge`, sin ROS: lo comparten el grabador y el ensayo sin simulador |
+| `tools/xarm5/collision/` | el brazo contra sí mismo: la cinemática inversa que conoce el acople, la cámara y la garra, y sus comprobaciones (15 mm como mínimo; la usan el experto y los dos puentes) |
 | `real/` | medir la mesa, el mantel y la cámara en las grabaciones reales y comparar con la simulación |
 | `cad2usd.py`, `usd_python.sh` | CAD a USD, y Python de USD sin abrir Isaac |
 

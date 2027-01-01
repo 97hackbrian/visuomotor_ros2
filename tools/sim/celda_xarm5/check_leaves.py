@@ -3,7 +3,7 @@
 height map they rest on (leaves.py).
 
     docker run --rm -u 1000:1000 -v "$PWD":/ros:ro -w /ros --entrypoint python3 visuomotor_scan_refine:v1 -B tools/sim/celda_xarm5/check_leaves.py isaac_worlds/celda_xarm5.usda \\
-        experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json [--seeds 3] [--jobs 8]
+        experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json [--seeds 3] [--jobs 8]
 It runs the script that the world carries inside (the environment node), without opening Isaac, at the given positions: first with their own conditions and then with others drawn from the recipe. Half a
 second per scene and process.
 """

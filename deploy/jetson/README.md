@@ -245,6 +245,12 @@ de emergencia. Con C2 activo (seta pulsada) se cancela: liberar la seta y reinte
   0 mm. Informa el desplazamiento del TCP al frenar.
 * `unwind_j1` solo por terminal (se retiró del menú de RViz2).
 
+### Con la muñeca nueva (acople de 18° y garra): el brazo no debe tocarse a sí mismo
+`xarm5_wrist_v2_params.yaml` enciende en el puente la cinemática que conoce el acople, la cámara, la garra y los eslabones, y mantiene 15 mm entre todos. Necesita las formas
+(`visuomotor_bringup/config/xarm5/self_collision/xarm5_wrist_v2.npz`, que no están en git: se copian por scp al lado de su `.yaml`), la imagen reconstruida (código nuevo y una librería en C) y que
+`ros2 run visuomotor_bringup self_collision_benchmark.py` diga FITS en la Jetson. Al armar, el puente le da a la caja de control un rango por articulación. **No usar HOME2**: deja el acople a 4 mm del antebrazo. Pasos y detalle:
+`tools/xarm5/collision/README.md`.
+
 ### Posiciones de reposo HOME1 / HOME2 (fabricante)
 Modelo: **UFACTORY xArm 5, código XF1305** ("XF13" en la caja; el controlador reporta `DETAIL: 5,5,XF1305`), 5 GDL,
 3 kg, 700 mm. Menú de RViz2 (doble clic, solo desarmado) o servicios `~/go_home1` y `~/go_home2`:

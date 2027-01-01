@@ -26,6 +26,8 @@ from std_srvs.srv import Trigger
 from xarm_msgs.msg import RobotMsg
 
 import experts
+from ament_index_python.packages import get_package_share_directory
+from visuomotor_bringup import self_collision
 from visuomotor_bringup.xarm5_interface import arm_azimuth, arm_plane_quat
 
 HOME, TILT = np.array([0.1493, 0.0, 0.6689]), -0.7792                 # HOME3 de la muñeca nueva (xarm5_wrist_v2_params.yaml)
@@ -43,7 +45,8 @@ ap.add_argument("--apoyo", type=int, help="con --semilla: posición de descanso 
 args = ap.parse_args()
 rclpy.init()
 n = rclpy.create_node("check_ros_flow", parameter_overrides=[Parameter("use_sim_time", value=True)])
-state, grip, count, ok = [], [None], [0], []
+state, grip, count, ok, near, status = [], [None], [0], [], [(1.0, "", "")], [""]
+SHAPES = self_collision.load(f"{get_package_share_directory('visuomotor_bringup')}/config/xarm5/self_collision/xarm5_wrist_v2.yaml")
 
 
 def now():
@@ -52,6 +55,8 @@ def now():
 
 def on_state(m):
     state.append((now(), m))
+    if len(state) % 4 == 0:                                          # cuánto se acerca el brazo a sí mismo, con las juntas que informa el driver
+        near[0] = min(near[0], SHAPES.model.distance(list(m.angle[:5])))
 
 
 def on_joints(_):
@@ -65,6 +70,7 @@ def on_grip(m):
 n.create_subscription(RobotMsg, "/xarm/robot_states", on_state, 200)
 n.create_subscription(JointState, "/xarm/joint_states", on_joints, 50)
 n.create_subscription(JointState, "/visuomotor/gripper_joint_states", on_grip, 10)
+n.create_subscription(String, "/xarm5_bridge/status", lambda m: status.__setitem__(0, m.data), 10)
 pub = n.create_publisher(PoseStamped, "/target_frame", 10)
 pub_grip = n.create_publisher(Float64MultiArray, "/position_controller/commands", 10)
 
@@ -174,6 +180,9 @@ report("el brazo no se mueve mientras cierra", moved < 1.0 and state[-1][1].err 
 report("cierra sobre la herramienta", g is not None and -0.0095 < g < -0.001, f"apertura medida {g:.4f} (0 abierto, -0.01 cerrado sin nada)")
 spin(1.0, lambda: send(grasp, PITCH, False, YAW))
 travel(grasp, hover, PITCH, PITCH, 2.0, YAW, YAW)                        # deja la herramienta suelta y el brazo arriba
+word = lambda k: next((w.split("=", 1)[1] for w in status[0].split() if w.startswith(k + "=")), "?")
+report("el brazo no se acerca a sí mismo", near[0][0] >= SHAPES.min_distance - 0.0007, f"lo más cerca, {1000 * near[0][0]:.1f} mm ({near[0][1]} - {near[0][2]}; mínimo {1000 * SHAPES.min_distance:.0f}); la cinemática del puente "
+       f"tarda {word('ik_ms')} ms, y {word('ik_ms_p99')} en 99 de 100 ciclos")
 good, msg = call("disarm")
 report("desarmar", good, msg[:80])
 print(f"RESUMEN: {sum(ok)}/{len(ok)}", flush=True)

@@ -21,13 +21,14 @@
 
 - **Celdas del diseño:** 5 herramientas × 2 escenas (`real_table`, `outdoor`) × 2 alturas de la mesa (baja y elevada +0,104 m) = 20 celdas.
 - **10 posiciones por celda: 200 intentos por modelo.** Se generan una vez con `evaluar.sh preparar` (semilla 20261230) y se guardan en
-  `experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json` (sha256 `96f6534cc681426d…`). Todas las evaluaciones usan ese archivo (las anteriores quedan como registro: §9).
+  `experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json` (sha256 `5da36ae64625add1…`). Todas las evaluaciones usan ese archivo (las anteriores quedan como registro: §9).
 - **El recolector, rodado y boca arriba:** aparece por partes iguales en las cuatro posiciones naturales de descanso que el robot puede tomar con la cámara alineada a la boca, como
   en las demostraciones (pedido del usuario, 2026-12-31).
 - **Distintas de las de entrenamiento:** el grabador reparte lugar y giro por bloques (`pose_draw.py`) y lo demás con la receta (`demo_recipe.py`), con las semillas de ambiente 10000 a 14999;
   el evaluador sortea las posiciones con su propio generador y el ambiente desde la semilla 700000. Misma zona de la mesa (`grabacion_params.yaml`, `zona`) y mismas
   restricciones por herramienta (`x_min_m`, `giro_robot_deg` del rociador): se evalúa dentro de la distribución de entrenamiento, con escenas que la política nunca vio.
-- Solo entran posiciones alcanzables para el puente (`Bridge.reachable`) y con la herramienta entera sobre la mesa, a 1 cm o más del borde. Igual que en el grabador.
+- Solo entran posiciones alcanzables para el puente (`Bridge.reachable`) sin que el brazo quede a menos de 15 mm de sí mismo, y con la herramienta entera sobre la mesa, a 1 cm o más del borde. Igual que en el grabador.
+  Por eso **no hay herramientas con las hojas hacia el robot**: la muñeca no puede girar hasta ahí con el acople puesto (§9, 2027-01-01).
 - **Inicio:** HOME3 exacto (en el robot real cada intento parte de HOME3). Las demostraciones parten de HOME3 con ruido de 8 mm y 0,02 rad.
 - **Ruido de la difusión:** semilla 0 + id del intento, la misma para todos los modelos.
 
@@ -77,7 +78,7 @@ el mismo para todos los modelos y se excluye de todos los pares.
   Holm. Detecta diferencias de unos 10–12 puntos. Las menores se informan con su IC, sin ordenar los modelos por ellas.
 - **Elección de época (S2):** se evalúan las épocas candidatas con las 200 posiciones y se elige la de más éxitos. Si dos difieren en menos de
   lo que detecta McNemar (p ≥ 0,05), se queda la más temprana. Al informar el éxito de la época elegida, se aclara que fue elegida con estas
-  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v9_b`,
+  posiciones. Para un número sin sesgo, la época elegida se evalúa además con un segundo juego de 200 posiciones (`evaluacion_sim_v10_b`,
   semilla 20261231), preparado ahora y sin mirar hasta entonces.
 - **Sensibilidad:** logística con efectos de herramienta, ambiente y altura, y sus interacciones con el modelo si hay dos modelos.
 
@@ -163,3 +164,8 @@ el mismo para todos los modelos y se excluye de todos los pares.
   - Cada intento anota `scene_sha`. Antes de comparar dos modelos evaluados en equipos distintos, los 200 códigos tienen que coincidir. En la v9 coinciden: portátil y escritorio, `1360b0319145f2a0`.
 - **2027-01-01, 01:30, también antes de grabar y de evaluar ningún modelo: las demostraciones van a 0,10 m/s y 0,67 rad/s** (antes 0,15 y 1,0), por decisión del usuario: una velocidad prudente para la Jetson
   (`experiments/celda_xarm5/2027-01-01_speed/`). El puente de la evaluación lleva los mismos límites, y el tiempo máximo por intento pasa de 30 a 45 s. Las posiciones no cambian.
+- **2027-01-01, 03:00: mundo definitivo `1a32900be225b683`** (huella completa `9982e7c9967f27eb`), con las mismas 400 posiciones. El robot atravesaba la rama y la hoja que vuela, que solo se ven
+  (`experiments/celda_xarm5/2026-12-31_agarres/README.md`, §17). Techo del experto en la v9, a 0,10 m/s: 200 de 200 (`evaluaciones/expert_v9_final_laptop/`). Ningún modelo se había evaluado.
+- **2027-01-01, 05:00, antes de grabar y de evaluar ningún modelo: las definitivas pasan a ser `evaluacion_sim_v10` y `evaluacion_sim_v10_b`** (sha256 `5da36ae64625add1…` y `5d039990ab970fbe…`), por pedido del
+  usuario: el brazo no puede quedar a menos de 15 mm de sí mismo, contando el acople de la cámara (`experiments/celda_xarm5/2027-01-01_self_collision/`). Mismas semillas, receta y celdas: 305 de las 400 posiciones
+  son idénticas a las de la v9 y la v9_b; las otras 95 pedían un giro de la muñeca que ya no se permite y se sortearon otra vez (solo cambian el lugar y el giro). Las de la v9 quedan como registro.

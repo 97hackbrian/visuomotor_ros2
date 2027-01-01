@@ -8,12 +8,16 @@ medido en ese instante.
 Fundamento y ensayo en números: docs/research/controladores_expertos.md.
 """
 import math
+import sys
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import yaml
 
-LIMITES = yaml.safe_load((Path(__file__).resolve().parent / "grabacion_params.yaml").read_text())["limites"]
+HERE = Path(__file__).resolve().parent
+_P = yaml.safe_load((HERE / "grabacion_params.yaml").read_text())
+LIMITES = _P["limites"]
 DT, V, W = 0.05, LIMITES["lineal_m_s"], LIMITES["angular_rad_s"]           # 20 Hz y la velocidad máxima de las demostraciones (m/s, rad/s)
 TOOL_MAX = 0.170                                                           # lo menos profundo que puede tomar, si inclinada la brida quedaría por debajo de su mínimo
 INCLINADA = 0.6                                                            # rad: desde aquí la garra llega de costado (rociador) y el embudo es otro
@@ -25,6 +29,17 @@ MESA = 0.020                                                               # sup
 CAM, A = np.array([0.1106, 0.0, -0.0167]), math.radians(18.0)              # sensor de color en la brida (cell_params.yaml)
 SHOULDER_Z, WRIST, SOFT_REACH = 0.267, (-0.076, 0.097), 0.52               # hombro, muñeca vista desde la brida y extensión cómoda (codo recto: 0,64)
 FX, FY, CX, CY = 606.76, 606.48, 321.99, 254.72
+
+
+@lru_cache(maxsize=1)
+def planner():
+    """The inverse kinematics that has the mount, the camera and the gripper as part of the robot (self_collision.py), with the distance of the demonstrations. None: the expert does not look at it."""
+    if not _P.get("self_collision"):
+        return None
+    shared = HERE.parents[2] / "visuomotor_bringup" if len(HERE.parents) > 2 else HERE
+    sys.path[:0] = [str(HERE), str(shared / "visuomotor_bringup")]
+    import self_collision as S
+    return S.load(S.find(_P["self_collision"], str(HERE), str(shared / "config/xarm5"))).planner()
 
 
 def make_goal(p, close_rad, yaw_now=0.0, axis=None, mesa=MESA, mira=None, brida=None, despeje=None):
@@ -158,6 +173,9 @@ class Campo:
 
     def __init__(self, tau=0.22, k=1.5, row=300.0):
         self.tau, self.k, self.row, self.vel, self.calm = tau, k, row, np.zeros(5), 0.0
+        self.plan, self.q = planner(), None
+        if self.plan:
+            self.plan.rest()                                                # the demonstration before this one leaves no trace
 
     def tilt(self, q, p, yaw):
         """Inclinación con la que el punto de sujeción queda en la fila ``row`` de la imagen."""
@@ -175,6 +193,8 @@ class Campo:
             ref = min(ref, max(ceiling(q) - goal[2], 0.03))
         else:                                                               # inclinada, lo que retrocede la acerca a la base: lo que deje el codo
             ref = min(ref, next((x for x in np.arange(HOVER, 0.045, -0.005) if fold(goal + np.r_[x * out, 0, 0]) > 0.17), 0.045))
+        late = abs(goal[4] - q[4])                                          # si la muñeca tuvo que esperar para girar, la garra no baja a la herramienta hasta que termina
+        ref = max(ref, HOVER * 0.6 * min(max(late - 0.10, 0.0) / 0.20, 1.0))
         d = e + (min(ref, h + 0.02) - h) * out
         if goal[3] >= INCLINADA:                                                 # y no baja pegada a la base
             d[:2] += 3.0 * max(min(0.26, fold(goal) + 0.5 * side) - fold(q), 0.0) * goal[:2] / max(math.hypot(goal[0], goal[1]), 1e-9)
@@ -184,11 +204,36 @@ class Campo:
             v = v * np.clip((fold(q) - 0.05) / 0.20, 0.4, 1.0)
         far = np.clip(side / (0.30 if goal[3] < INCLINADA else 0.16), 0, 1)      # inclinada, mira la herramienta hasta más cerca: si no, sale por abajo de la imagen
         far = far * far * (3 - 2 * far)
-        w = W * np.tanh(2.2 * np.array([far * self.tilt(q, p, math.atan2(q[1], q[0])) + (1 - far) * goal[3] - q[3], goal[4] - q[4]]) / W)
+        lean, yaw = far * self.tilt(q, p, math.atan2(q[1], q[0])) + (1 - far) * goal[3], goal[4]
+        if self.plan:
+            lean, yaw = self.make_way(q, goal, side, lean)
+        w = W * np.tanh(2.2 * np.array([lean - q[3], yaw - q[4]]) / W)
         self.vel += (np.r_[v, w] - self.vel) * (1 - math.exp(-DT / self.tau))
+        new = q + self.vel * DT
+        if self.plan:                                                       # lo que pide el campo, llevado a las juntas sin que el brazo se acerque a sí mismo
+            pose, self.q, note = self.plan.step(self.q, self.mirror(q), self.mirror(new), DT, W, -lean)
+            if note:
+                new = self.mirror(pose)
+                self.vel = (new - q) / DT
         ok = side < 0.002 and abs(h) < 0.002 and abs(q[3] - goal[3]) < 0.02 and abs(q[4] - goal[4]) < 0.02
         self.calm = self.calm + DT if ok else 0.0
-        return q + self.vel * DT, self.calm >= 0.4
+        return new, self.calm >= 0.4
+
+    @staticmethod
+    def mirror(q):
+        """Between the lean of the experts and the pitch of the bridge: the same angle with the other sign."""
+        return np.array([*q[:3], -q[3], q[4]])
+
+    def make_way(self, q, goal, side, lean):
+        """Lean and turn to go for now, with the mount in mind: where it does not fit yet, the turn waits; next to the tool, the gripper leans a little if that lets it through."""
+        az = math.atan2(q[1], q[0])
+        if self.q is None or not np.allclose(self.plan.arm.forward(self.q)[:3], q[:3], atol=1e-6):
+            self.q = self.plan.arm.inverse(self.mirror(q), self.q or [az, -1.0, -1.0, 1.3, az - q[4]])
+        if self.q is None:
+            raise ValueError(f"the arm does not reach {np.round(q, 3).tolist()}")
+        j5 = self.q[4] + (q[4] - goal[4]) + az - self.q[0]                       # yaw = J1 - J5
+        turn, more = self.plan.make_way(self.q, self.mirror(q), j5, side < 0.06)
+        return lean + more, q[4] - (turn - self.q[4])
 
 
 EXPERTS = {"pid": Pid, "campo": Campo}

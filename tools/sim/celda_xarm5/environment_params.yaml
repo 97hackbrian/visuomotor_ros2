@@ -45,6 +45,7 @@ passerby: {speed_m_s: [0.5, 1.1], starts_s: [2.0, 6.0], shadow_past_center_m: [0
 # Leaves on the tool and the table, resting on them (leaves.py). covers_max: how much of the tool they may hide, seen from above. gripper_m: half width and half length of what the open gripper
 # takes up when it comes down; no leaves or covers there
 leaves: {several: [2, 5], on_table: [4, 12], covers_max: 0.30, gripper_m: [0.075, 0.030], tilt_max_deg: 38, zone_m: [[0.42, 1.08], [-0.36, 0.34]]}
+branch: {x_m: [0.55, 0.72], y_m: [0.20, 0.26], over_table_m: [0.20, 0.32], clear_of_grasp_m: 0.23, leaf_m: 0.033}      # in link_base; y: on the other side from the tool
 wind: {none: [0.0, 0.0], light: [0.15, 0.45], strong: [0.55, 1.0], shake_mm: 0.5, shake_deg: 0.2, flying_leaf_every_s: 9}
 dust: {haze_at_08m: 0.15, specks: 15, color_linear: [0.50, 0.42, 0.31]}
 # The image of the D435i, measured on the same photos (camara_real.json): cyan centre and pink edges, its own sharpening, black level and noise

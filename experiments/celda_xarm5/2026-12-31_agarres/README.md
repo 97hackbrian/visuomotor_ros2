@@ -328,8 +328,8 @@ Cada demostración y cada intento guardan `scene_sha`, un resumen de qué quedó
 
 ## 16. La edad de la imagen, y por qué el lote se puede repartir (2027-01-01)
 
-Con el mundo `8249b3edda45dc19`, el escritorio dio también **200 de 200** en la v9 (a 0,15 m/s; sus archivos se agregan cuando lleguen), con los mismos 200 `scene_sha` que la portátil (`1360b0319145f2a0`): los dos equipos ven
-las mismas escenas. Aun así, las imágenes finales con viento diferían hasta 6 niveles de 255. Era otra cosa:
+Con el mundo `8249b3edda45dc19`, el escritorio dio también **200 de 200** en la v9, a 0,15 m/s (`../evaluaciones/expert_v9_desktop/`) y a 0,10 (`../evaluaciones/expert_v9_0.10_desktop/`), con los mismos números que la portátil y los mismos 200
+`scene_sha` (`1360b0319145f2a0`): los dos equipos ven las mismas escenas. Aun así, las imágenes finales con viento diferían hasta 6 niveles de 255. Era otra cosa:
 
 - **La última imagen no tiene la misma edad en los dos.** El render la entrega dos cuadros después en la portátil (100 ms) y uno en el escritorio (50 ms), siempre igual. Con viento, un cuadro ya corre la cámara 1–2
   píxeles.
@@ -337,3 +337,16 @@ las mismas escenas. Aun así, las imágenes finales con viento diferían hasta 6
   (el grano del dibujado), y con un cuadro de corrimiento, en 1,6–1,8. **El lote se puede repartir entre los dos.**
 - **La evaluación de un modelo sí:** le habría llegado la escena atrasada respecto del brazo, y distinto en cada equipo. Ahora el mundo espera: el evaluador vuelve a dibujar sin que pase el tiempo hasta tener la
   imagen de ese instante (`esperar_imagen`, en `celda_sesion.py`). El movimiento no cambia en nada (ocho intentos del experto, iguales en todos los datos) y cada intento tarda un 50 % más de reloj.
+
+## 17. El robot atravesaba la rama y la hoja que vuela (2027-01-01, mundo `1a32900be225b683`)
+
+Se vio al preparar los videos para el usuario: la cámara de la muñeca no lo muestra, la vista de afuera sí. La rama colgaba a un lado fijo (13–20 cm del centro), y el brazo gira hacia la herramienta: **donde había rama, el
+robot la atravesaba en unas 4 de cada 10** (el 42 % de 750 casos calculados con el camino completo del experto). La hoja que pasa volando cruzaba por el centro de la mesa, y podía pasar por la columna del robot o por la garra.
+
+Ahora (`_plan_air`, en `environment_node.py`) la rama cuelga del otro lado del robot respecto de la herramienta, entre 20 y 32 cm sobre la mesa y a 23 cm o más del punto de agarre, y la hoja vuela más allá de la herramienta. Si la
+rama no cabe, se vuelve a sortear el lugar de la herramienta, como con todo lo demás. `check_clearance.py` recorre el camino entero del experto, con el brazo, la garra abierta y la cámara como cápsulas:
+
+- **2.000 escenas con rama (las 400 posiciones de evaluación, cinco semillas): ninguna se toca.** Lo más cerca, 0,5 cm la rama y 3,3 cm la hoja; las medianas, 17 cm.
+- La cámara de la muñeca ve la rama en algún momento en el 92 % de los casos (antes, 97 %).
+
+Lo que se ve desde afuera lo arma `showcase.sh`: los videos y las láminas de todas las escenas, herramientas y demostraciones.

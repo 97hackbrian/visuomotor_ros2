@@ -326,9 +326,32 @@ def _plan_covers(e):
     if e.on_tool < {"none": 0, "one": 1, "several": q["several"][0]}[asked]:
         e.misses.append(f"{asked} leaves on the tool")
     e.loose, e.highest = (pos, rot, scale, kinds), float(table.H.max())
+    _plan_air(e, alone)
     # What was laid and where, to 0.1 mm: if two computers, or two runs, give the same one for the same demonstration, they saw the same scene
     laid = [[k, *(np.round([*v, a], 4) + 0.0).tolist()] for k, v, a in filter(None, e.covers)] + (np.c_[pos, rot, scale][scale > 1e-3].round(4) + 0.0).tolist()
+    laid += [(np.round([*e.branch_pos, e.branch_turn], 4) + 0.0).tolist()] if e.branch else []
     e.scene_sha = hashlib.sha256(json.dumps(laid).encode()).hexdigest()[:12]
+
+
+def _plan_air(e, tool):
+    """What hangs or flies over the table, away from the way of the robot (2027-01-01: the arm went through the branch in 4 of 10 demonstrations that had one). The gripper comes from the base and the camera
+    goes 11 cm from its axis: the branch hangs on the other side of the robot's plane from the tool, and the leaf that flies past goes beyond the tool. ``tool``: its height map."""
+    b, r = _ENV.p["branch"], np.random.default_rng([e.seed, 81])
+    g = np.array(e.grasp["xyz_m"][:2]) if e.grasp else np.array(_ENV.c["table_center"])
+    blows = np.array([math.cos(e.wind_az), math.sin(e.wind_az)])
+    across = np.array([-blows[1], blows[0]])
+    e.flight = g + b["clear_of_grasp_m"] * 1.2 * across * (1 if across[0] * g[0] + across[1] * g[1] >= 0 else -1)
+    e.branch_pos, e.branch_turn = None, 0.0
+    for _ in range(400 if e.branch else 0):
+        side = (1 if r.random() < 0.5 else -1) if abs(g[1]) < 1e-3 else -math.copysign(1, g[1])
+        at, turn = np.array([r.uniform(*b["x_m"]), side * r.uniform(*b["y_m"]), r.uniform(*b["over_table_m"])]), r.uniform(0, 2 * math.pi)
+        L = place(np.array(_ENV.c["branch_leaves"]), at[:2], turn) + [0, 0, at[2]]                               # the centre of each of its leaves, over the table
+        rim = np.concatenate([L + [b["leaf_m"] * math.cos(k), b["leaf_m"] * math.sin(k), 0.0] for k in np.arange(0, 6.2, 0.785)])
+        if np.hypot(L[:, 0] - g[0], L[:, 1] - g[1]).min() > b["clear_of_grasp_m"] and (tool.height(rim) < rim[:, 2] - b["leaf_m"]).all():
+            e.branch_pos, e.branch_turn = at + [0, 0, _ENV.c["table_z"] + e.raise_m], turn
+            return
+    if e.branch:
+        e.misses.append("a branch")
 
 
 # ------------------------------------------------------------------------------------------------ putting it in the scene
@@ -428,11 +451,11 @@ def _objects(e):
         e.foliage_phase = rng.uniform(0, 2 * math.pi, (n, 3))
         _set_leaves(A + "/foliage", e.foliage_pos, e.foliage_rot, rng.uniform(0.04, 0.085, n), rng.integers(0, 2, n))
     # A branch between the camera and the table, beside the way of the gripper
+    e.branch = e.branch and e.branch_pos is not None
     _show(A + "/branch", e.branch)
     if e.branch:
-        e.branch_pos = np.array([rng.uniform(0.40, 0.55), (1 if rng.random() < 0.5 else -1) * rng.uniform(0.13, 0.20), rng.uniform(0.86, 0.95)])
         _set(A + "/branch", "xformOp:translate", Gf.Vec3d(*e.branch_pos.tolist()))
-        _set(A + "/branch", "xformOp:rotateZ", float(rng.uniform(0, 360)))
+        _set(A + "/branch", "xformOp:rotateZ", math.degrees(e.branch_turn))
     _show(A + "/passerby", False)
     _show(A + "/flying", False)
     e.flights = [] if e.wind < 0.15 else list(np.cumsum(rng.exponential(p["wind"]["flying_leaf_every_s"] / e.wind, 12)))
@@ -552,7 +575,7 @@ def _continuous(e, t):
     flight = next((v for v in e.flights if v < t < v + 1.2), None)
     if flight is not None:
         s = (t - flight) * (0.9 + 0.8 * w) - 0.7
-        q = np.array([0.62, 0.0, _ENV.c["table_z"] + e.raise_m + max(0.215, e.highest + 0.09)]) + s * blows + [0, 0, 0.05 * math.sin(9 * t)]            # above the tool
+        q = np.array([*e.flight, _ENV.c["table_z"] + e.raise_m + max(0.215, e.highest + 0.09)]) + s * blows + [0, 0, 0.05 * math.sin(9 * t)]            # higher than the tool, and beyond it
         _set(A + "/flying", "xformOp:translate", Gf.Vec3d(*q.tolist()))
         _set(A + "/flying", "xformOp:rotateXYZ", Gf.Vec3f(400 * t % 360, 260 * t % 360, 0))
     if getattr(e, "_flies", None) != (flight is not None):

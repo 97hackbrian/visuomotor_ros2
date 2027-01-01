@@ -116,6 +116,8 @@ def before_step(*_):
 def after_step(*_):
     S["k"] += 1
     S["q"], S["t"] = npa(art.get_dof_positions())[0], sim_time()
+    if bridge.on and S["k"] % 4 == 0:                                      # 30 times per second, with the joints that the physics gives: how close the arm gets to itself
+        S["near"] = min(S.get("near", (1.0, "", "")), bridge.self_distance(S["q"][arm].tolist()))
     if S["rec"]:
         robot.append((S["t"], *S["q"][arm], S["q"][grip]))
 
@@ -244,6 +246,7 @@ def demo(d, attempt):
     for b in (robot, images, orders, grasps):
         b.clear()
     bridge.arm()
+    S["near"] = (1.0, "", "")
     cmd, expert, p0 = flange(), E.EXPERTS[a.expert](), grasp()[0]
     S["rec"], CAM.grabar = True, images                                    # the camera delivers each image with its time (camera_node.py)
     for _ in range(int(n["quieto_s"] * FPS)):
@@ -274,9 +277,12 @@ def demo(d, attempt):
         for k in range(steps):
             order(cmd + np.array([0, 0, t["sube_m"] * min(1.0, 1.25 * (k + 1) / steps), 0, 0]), True)
         r["lift_mm"] = round(1000 * float(grasp()[0][2] - z0), 1)
+    r.update(self_distance_mm=round(1000 * S["near"][0], 1), self_pair=f"{S['near'][1]} - {S['near'][2]}", made_room=bridge.made_room, slowed=bridge.slowed)
     r["problem"] = "did not arrive" if not done else "not held" if r["lift_mm"] < 1000 * t["minimo_m"] else ""
     if not r["problem"] and r["arm_while_closing_mm"] > P["brazo_al_cerrar_max_mm"]:
         r["problem"] = f"the arm moved {r['arm_while_closing_mm']} mm while closing"
+    if not r["problem"] and S["near"][0] < P["autochoque_min_m"]:
+        r["problem"] = f"the arm got to {r['self_distance_mm']} mm from itself ({r['self_pair']})"
     return r, data
 
 
@@ -375,7 +381,7 @@ for d in PLAN["demonstrations"][slice(*map(int, a.demos.split(":"))) if a.demos 
         if not a.rehearsal:
             with open(out / "attempts.jsonl", "a") as f:                   # the failed ones too: they tell how often the expert fails, and where
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "attempt", "problem", "approach_s", "xy_error_mm", "gripper", "arm_while_closing_mm", "lift_mm", "redraws", "images", "wall_s", "still_at_end_s") if k in r}, ensure_ascii=False), flush=True)
+        print("DEMO", json.dumps({k: r.get(k) for k in ("demo", "attempt", "problem", "approach_s", "xy_error_mm", "gripper", "arm_while_closing_mm", "self_distance_mm", "made_room", "lift_mm", "redraws", "images", "wall_s", "still_at_end_s") if k in r}, ensure_ascii=False), flush=True)
         if not r["problem"]:
             break
 wait_writer(0)

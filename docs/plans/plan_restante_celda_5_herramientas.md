@@ -1,13 +1,13 @@
 # Lo que falta para el paper: de la celda con las cinco herramientas al robot real
 
-Estado al 2027-01-01, 01:25. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
+Estado al 2027-01-01, 03:40. La celda simulada tiene las cinco herramientas reales, con los agarres que pidió el usuario y el brazo quieto al cerrar: **experto 200 de 200 en cada uno de los dos juegos de posiciones**. El grabador y el
 evaluador están listos. **El usuario no autoriza todavía grabar demostraciones, ni de prueba, ni entrenar** (lo repitió el 2026-12-31).
 
 **Hecho el 2026-12-31:** el rociador y la tijera de fruta, rehechos con las mismas fotos; la hoz y las dos tijeras aparecen por sus dos caras; la tijera de fruta se toma por los dos mangos y se
 cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11). Después, las cinco se rehicieron pieza por pieza y con materiales que brillan
 (`experiments/escaneo_3d/2026-12-31_parts_and_materials/`), y todo lo que varía de una demostración a otra se elige en porcentajes exactos (`demo_recipe.yaml`; §13 y §14).
 
-**Los dos equipos están listos** (2027-01-01): tienen el mismo mundo final (sha256 `8249b3edda45dc19`), que da la misma escena con la misma semilla en cualquiera de los dos; el escritorio está repitiendo las dos evaluaciones. **Falta, del usuario:** mirar los porcentajes de la receta y cambiar los que quiera
+**Los dos equipos están listos** (2027-01-01): tienen el mismo mundo final (sha256 `1a32900be225b683`), que da la misma escena con la misma semilla en cualquiera de los dos. El escritorio dio los mismos números que la portátil en la v9, a 0,10 m/s. **Falta, del usuario:** mirar los porcentajes de la receta y cambiar los que quiera
 (`python3 tools/sim/celda_xarm5/demo_recipe.py --demos 500`).
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el
@@ -58,7 +58,7 @@ Un entrenamiento a la vez y con el CPU limitado (equipo inestable). La época se
 Las demostraciones y la comparación entre modelos van sin retardos. Con el modelo ya elegido, y antes de llevarlo al brazo, se le ponen los de la Jetson:
 
 1. **En la celda, con los retardos medidos en el robot** (imagen y pose atrasadas, 72 ms de inferencia con el brazo en movimiento, órdenes a ráfagas y filtro; `tools/sim/celda_xarm5/jetson_loop.py`):
-   `evaluar.sh modelo experiments/celda_xarm5/evaluacion_sim_v9/posiciones.json <nombre> <checkpoint> --jetson-delays`. Son las mismas 200 posiciones, así que se compara por pares con el mismo modelo sin
+   `evaluar.sh modelo experiments/celda_xarm5/evaluacion_sim_v10/posiciones.json <nombre> <checkpoint> --jetson-delays`. Son las mismas 200 posiciones, así que se compara por pares con el mismo modelo sin
    retardos. El techo es el experto con esos mismos retardos. Si el modelo pierde éxitos ahí, se corrige antes de tocar el robot.
 2. **Con ROS, como en el robot real:** `policy_node`, `pose_smoother`, el puente y el driver oficial contra el robot simulado, en unos 10 casos. Mejor todavía con `policy_node` corriendo en la Jetson y la celda
    en la portátil: ahí los retardos son los de verdad (falta la red entre los dos). En un solo equipo: `tools/sim/celda_xarm5/ros_policy_trials.sh <posiciones> <nombre> <checkpoint>`.
@@ -66,5 +66,7 @@ Las demostraciones y la comparación entre modelos van sin retardos. Con el mode
 ## D. Robot real
 
 1. Imprimir y montar el acople de 18° y la garra; calibrar cámara y brida (lo aprendido del lente y de la profundidad: `experiments/escaneo_3d/2026-12-30_cinco_herramientas/`).
-2. Llevar a la Jetson el puente nuevo (abrir la garra al armar), `xarm5_wrist_v2_params.yaml` y el modelo.
+2. Llevar a la Jetson el puente nuevo (abrir la garra al armar; el brazo no se acerca a sí mismo), `xarm5_wrist_v2_params.yaml`, las formas de choque (`xarm5_wrist_v2.npz`, por scp: no están en git) y el modelo.
+   Antes de mover: `ros2 run visuomotor_bringup self_collision_benchmark.py` en la Jetson tiene que decir FITS, y con el usuario en la parada de emergencia se comprueba que la caja de control detiene sola a J5 cerca de 95° (`tools/xarm5/collision/README.md`).
+   **HOME2 queda prohibida con el acople nuevo:** lo deja a 4 mm del antebrazo.
 3. Ensayos con el protocolo de `plan_evaluacion_robot_real.md`, ahora con las cinco herramientas y cierre de la garra.

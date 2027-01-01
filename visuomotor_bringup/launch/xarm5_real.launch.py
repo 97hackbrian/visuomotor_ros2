@@ -132,6 +132,7 @@ def launch_setup(context, *args, **kwargs):
         name="xarm5_bridge",
         output="screen",
         emulate_tty=True,
+        additional_env={"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},      # matrices chicas: con varios hilos, de vez en cuando un ciclo tarda de más
         parameters=[
             params_file,
             *extra,

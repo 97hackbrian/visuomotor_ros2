@@ -79,6 +79,23 @@ No recomiendo RRT ni mezclar los tres expertos en un solo dataset antes de compa
 **Siguiente paso, cuando estén las herramientas:** programar el campo como nodo de ROS que publica `target_frame`, igual que la política,
 y probarlo en la celda con el ambiente variable. Sirve también en el robot real.
 
+## 4b. El experto y su propio cuerpo (2027-01-01)
+
+El campo decide la pose de la brida; una cinemática inversa la lleva a las juntas con el acople, la cámara y la garra como parte del robot (`visuomotor_bringup/self_collision.py`). En cada ciclo, si el paso pedido acerca demasiado
+dos partes, resuelve un problema cuadrático con tres incógnitas: cuánto avanzar por la línea pedida (`s`), cuánto inclinar (`δθ`) y cuánto girar (`δψ`).
+
+```
+mín   w_s (1 − s)² + w_θ ((δθ − δθ_d)/δ)² + w_ψ ((δψ − δψ_d)/δ)²
+s.a.  ∇d_i · J⁻¹ [s·δp, δθ, δψ] ≥ −α Δt (d_i − d_mín)        para cada par de partes a menos de 45 mm
+      |δq| ≤ q̇_máx Δt (y su aceleración),   q_mín ≤ q + δq ≤ q_máx,   |θ − θ_pedida| ≤ 15°
+```
+
+- La restricción sobre la distancia `d_i` es el amortiguador de velocidad de Faverjon y Tournassoud [17], que hoy se escribe como función de barrera de control en tiempo discreto [18]: lo que sobra por encima de los 15 mm se gasta de
+  a poco. Se resuelve con el método dual de Goldfarb e Idnani [19], y el paso solo se acepta si las distancias verdaderas, no las linealizadas, cumplen.
+- Las distancias salen de las mallas (un campo de distancia por eslabón). Su error del lado inseguro se mide par a par y se descuenta; después de eso, FCL [20], la librería de choques de MoveIt, encontró 0,8 mm como mucho en
+  miles de posturas al azar, y ningún contacto que el modelo no viera.
+- El brazo tiene cinco ejes: una pose completa de la garra tiene una sola postura en la zona de trabajo. La libertad está en el camino, no en la pose final; las poses finales que no caben se descartan al sortear.
+
 ## 5. Referencias (versión publicada)
 
 1. Belkhale, Cui, Sadigh. *Data Quality in Imitation Learning*. NeurIPS 2023.
@@ -98,3 +115,7 @@ y probarlo en la celda con el ambiente variable. Sirve también en el robot real
 15. Hogan. *Impedance Control: An Approach to Manipulation: Part I*. J. Dyn. Syst. Meas. Control 107, 1985. 10.1115/1.3140702
 16. Ross, Gordon, Bagnell. *A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning*. AISTATS 2011,
     PMLR 15:627–635.
+17. Faverjon, Tournassoud. *A local based approach for path planning of manipulators with a high number of degrees of freedom*. ICRA 1987. 10.1109/ROBOT.1987.1087982
+18. Ames et al. *Control Barrier Functions: Theory and Applications*. ECC 2019. 10.23919/ECC.2019.8796030
+19. Goldfarb, Idnani. *A numerically stable dual method for solving strictly convex quadratic programs*. Mathematical Programming 27, 1983. 10.1007/BF02591962
+20. Pan, Chitta, Manocha. *FCL: A general purpose library for collision and proximity queries*. ICRA 2012. 10.1109/ICRA.2012.6225337

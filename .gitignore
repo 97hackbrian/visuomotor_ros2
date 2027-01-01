@@ -138,6 +138,8 @@ datasets/*.sha
 datasets/*.tar.zst
 experiments/vio_gt/*/replay*/
 *.mcap
+# Formas de choque del brazo: llevan la forma del acople del usuario (CAD privado). Se rehacen con tools/xarm5/collision/build_collision_model.sh
+visuomotor_bringup/config/xarm5/self_collision/*.npz
 # Corridas de medición con el robot (JSON, npz y figuras pequeñas): sí van a git
 !experiments/vio_gt/*/runs/
 datasets/vio_frames/

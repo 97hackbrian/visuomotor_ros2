@@ -35,7 +35,7 @@ if ! docker exec "$C" nvidia-smi -L >/dev/null 2>&1; then
   docker exec "$C" nvidia-smi -L >/dev/null 2>&1 || { echo "sigue sin ver la GPU: revisar nvidia-smi en el equipo"; exit 1; }
 fi
 docker exec "$C" mkdir -p /tmp/celda
-for f in "$HERE"/{record_demos,demo_writer,demo_recipe,world_fingerprint,pose_draw,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,environment_params}.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/xarm5_interface.py \
+for f in "$HERE"/{record_demos,demo_writer,demo_recipe,world_fingerprint,pose_draw,experts,simulated_bridge,virtual_control_box}.py "$HERE"/{grabacion_params,environment_params}.yaml "$HERE"/usd_python.sh "$REPO"/visuomotor_bringup/visuomotor_bringup/{xarm5_interface,self_collision}.py "$REPO"/visuomotor_bringup/config/xarm5/self_collision/xarm5_wrist_v2.{yaml,npz} \
          "$REPO"/visuomotor_bringup/config/xarm5/{xarm5_real_params,xarm5_wrist_v2_params}.yaml; do docker cp "$f" "$C:/tmp/celda/" >/dev/null; done
 docker cp "$RECIPE" "$C:/tmp/celda/demo_recipe.yaml" >/dev/null
 docker exec -u 0 "$C" chown -R 1234:1234 /tmp/celda

@@ -1,0 +1,15 @@
+PASS  HOME3 is reached   HOME3 reached.
+PASS  HOME2, which would take the mount to 4 mm from the forearm, is rejected   HOME2 REJECTED: no way there keeps 15 mm between the parts of the arm (at HOME2: link3 - camera_mount at 4 mm, and a joint out of its safe range).
+PASS  it arms   ARMED (servo mode, sending commands)
+PASS  the control box holds the range of the joints   J4 -66..117, J5 -139..95 deg
+PASS  order 1 with the blades to the back (-115 deg): it goes there without touching itself   closest 20.8 mm (link3 - camera_mount), 0.0 mm from the point, J5 94 deg, J5_at_94_deg,_its_range_is_-138_to_94
+PASS  order 2 with the blades to the back (-140 deg): it goes there without touching itself   closest 21.2 mm (link3 - camera_mount), 0.0 mm from the point, J5 94 deg, J5_at_94_deg,_its_range_is_-138_to_94
+PASS  order 3 with the blades to the back (170 deg): it goes there without touching itself   closest 15.0 mm (link4 - camera_mount), 0.0 mm from the point, J5 -137 deg, J5_at_-137_deg,_its_range_is_-138_to_94
+PASS  order 4 with the blades to the back (-175 deg): it goes there without touching itself   closest 15.0 mm (link4 - camera_mount), 0.0 mm from the point, J5 94 deg, J5_at_94_deg,_its_range_is_-138_to_94
+PASS  120 random orders in 60 s: never too close, no errors   closest 18.7 mm (link3 - camera_mount), C0, armed=True
+PASS  the kinematics fits in the cycle of the bridge, 33 ms   2.6 ms usually, 7.2 in 99 of 100 cycles, 10.7 at most
+PASS  back to HOME3 from there   HOME3 reached.
+PASS  the box itself refuses to turn J5 to 130 deg when another program asks for it   ret=1, C23, closest 29.2 mm
+PASS  with the arm already too close to itself, it does not arm   at 11 mm: ARM REJECTED: link3 - camera_mount at 11 mm; J5 at 118 deg (safe: -138 to 94). Call ~/go_home3, which looks for a way out, or move it by hand.
+PASS  and HOME3 finds the way out   HOME3 reached.
+RESULT 14 of 14

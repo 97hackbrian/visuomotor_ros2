@@ -125,6 +125,31 @@ def add_gripper_physics(stage, m):
     return torque
 
 
+def add_self_collision(stage):
+    """The arm also hits itself, as the real one would: the importer leaves it going through its own links. Only parts with at least one link in between can touch; neighbours share a joint, and the fingers are left as
+    they were. link2 and link3 are bent, and as one convex shape they would fill the corner where the camera mount goes by: they collide in pieces. What keeps the distance is the inverse kinematics
+    (self_collision.py); this only shows, as a crash, that it failed."""
+    geometry = stage.GetPrimAtPath("/xarm5_gripper/Geometry")
+    root = next(p for p in Usd.PrimRange(geometry) if p.HasAPI(UsdPhysics.ArticulationRootAPI))
+    root.AddAppliedSchema("PhysxArticulationAPI")
+    set_attr(root, "physxArticulation:enabledSelfCollisions", Sdf.ValueTypeNames.Bool, True)
+    bodies = {p.GetName(): p for p in Usd.PrimRange(geometry) if p.HasAPI(UsdPhysics.RigidBodyAPI)}
+    place = {name: int(name[4]) if name[:4] == "link" and name[4:5].isdigit() else 0 if name == "link_base" else 5 for name in bodies}
+    for name in ("link2", "link3"):
+        shape = bodies[name].GetChild(name + "_1")
+        assert shape, f"{name}: the importer no longer calls its collision shape {name}_1"
+        shape.SetInstanceable(False)
+        mesh = next(p for p in Usd.PrimRange(shape) if p.HasAPI(UsdPhysics.CollisionAPI))
+        UsdPhysics.MeshCollisionAPI.Apply(mesh).CreateApproximationAttr("convexDecomposition")
+    off = 0
+    for a, pa in bodies.items():
+        targets = [pb.GetPath() for b, pb in bodies.items() if b > a and abs(place[a] - place[b]) < 2]
+        if targets:
+            UsdPhysics.FilteredPairsAPI.Apply(pa).CreateFilteredPairsRel().SetTargets(targets)
+            off += len(targets)
+    return len(bodies) * (len(bodies) - 1) // 2 - off
+
+
 def mesh_parts(points, faces):
     """Piezas sueltas de una malla de triángulos: etiqueta por cara (los vértices repetidos se unen por posición)."""
     _, w = np.unique(np.round(points / 1e-5).astype(np.int64), axis=0, return_inverse=True)
@@ -220,6 +245,7 @@ def main():
     add_wrist(stage, eef, m, "../" + str(cad.relative_to(out.parent.parent)), cad)
     add_camera(stage, eef, m)
     torque = add_gripper_physics(stage, m)
+    touch = add_self_collision(stage)
     painted = paint_gripper(stage, eef, m["gripper"]["colores"])
     set_initial_pose(stage, r["pose_inicial_rad"])
     stage.GetRootLayer().Save()
@@ -235,6 +261,7 @@ def main():
     print(f"brida en link_base: {e[3, :3].round(4).tolist()}  | cámara en la brida: {rel[3, :3].round(4).tolist()} inclinación {tilt:.2f}°")
     print(f"gripper: {m['gripper']['fuerza_maxima_n']} N -> par máximo {torque:.2f} N·m  | muñeca: {m['masa_acople_y_camara_kg']} kg")
     print("piezas pintadas del gripper:", painted)
+    print("pares de piezas del brazo que pueden chocar entre sí:", touch)
     print("escrito", out)
 
 

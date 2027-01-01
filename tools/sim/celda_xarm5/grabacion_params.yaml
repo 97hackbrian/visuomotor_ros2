@@ -5,6 +5,8 @@ imagenes_hz: 20                       # la del dataset real
 # lineal_m_s y angular_rad_s: la velocidad máxima de las demostraciones, y la del experto (experts.py la lee de aquí). 0.10 (usuario, 2027-01-01): a esa velocidad, el robot con la Jetson queda dentro de lo
 # ya probado en el brazo real, y las articulaciones van al 60 % de su límite (experiments/celda_xarm5/2027-01-01_speed/).
 limites: {lineal_m_s: 0.10, angular_rad_s: 0.67, brida_z_min_m: 0.198}
+autochoque_min_m: 0.015              # distancia mínima entre dos partes del brazo (eslabones, acople, cámara y garra), medida en cada cuadro; por debajo, la demostración no se guarda (usuario, 2027-01-01)
+self_collision: xarm5_wrist_v2.yaml   # the expert plans with the mount, the camera and the gripper as part of the robot, 2 mm farther than the bridge asks for (visuomotor_bringup/config/xarm5/self_collision/)
 inicio: {quieto_s: 0.5, ruido_m: 0.008, ruido_rad: 0.02}      # desviación estándar alrededor de HOME3, como la variación natural de las demos reales
 herramienta_corrida_max_mm: 15       # entre el lugar pedido y donde quedó quieta; si es más, no se graba y se repite en otra posición
 herramienta_volcada_max_deg: 12      # inclinación respecto de como se pidió: con la hoja fuera de la mesa, la hoz se volcaba y el corrimiento solo no lo mostraba

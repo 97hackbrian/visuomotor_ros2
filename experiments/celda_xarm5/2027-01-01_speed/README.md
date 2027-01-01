@@ -71,6 +71,7 @@ En la portátil, con el mundo `8249b3edda45dc19`:
   del punto y con el brazo quieto (0,34 mm).
 - **Con ROS** (driver oficial y puente real): 90 de 90 (10 casos, 9/9 en cada uno). **Ensayo del grabador, sin guardar nada:** 12 de 12, con 2,01 s o más de señal de término.
 - **Ritmo:** 550 demostraciones por hora con dos simuladores (620 a 0,15 m/s).
+- **En el escritorio:** 200 de 200, con los mismos números (`../evaluaciones/expert_v9_0.10_desktop/`), y ensayo del grabador 12 de 12 con las demostraciones 360 a 371; unas 218 por hora.
 
 ## 5. Lo que esto no dice
 

@@ -39,7 +39,7 @@ def node():
     G["_ENV"].p = json.loads(json.dumps({**PARAMS, "recipe": R.load(environment=PARAMS)}))
     G["_ENV"].c = {"skies": {k: {"sun": s, "elevation_deg": e, "azimuth_deg": 144.0, "sun_sky_ratio": r} for k, (s, e, r) in SKIES.items()}, "tubes": 4, "table_z": 0.445, "base_z": 0.425, "raise_m": 0.104,
                    "raise_max_m": 0.124, "passerby_height_m": 1.735, "table_sides": [0.70, 0.747, -1.35], "table_center": [0.75, -0.02], "aruco_corners": [square(0.689, -0.19), square(0.691, 0.154)], "aruco_border_m": 0.0045,
-                   "loose_leaves": 17, "leaf_shapes": [{}, {"width": 0.3, "bend": 0.18}], "leaf_pile": H.save_roof(m * [1, 1, 0.1], np.r_[F[:, [0, 1, 2]], F[:, [0, 2, 3]]], 0.001),
+                   "loose_leaves": 17, "branch_leaves": [[0.028 * i - 0.07, 0.018 * (-1) ** i, 0.004 * i] for i in range(6)], "leaf_shapes": [{}, {"width": 0.3, "bend": 0.18}], "leaf_pile": H.save_roof(m * [1, 1, 0.1], np.r_[F[:, [0, 1, 2]], F[:, [0, 2, 3]]], 0.001),
                    "tools": {"/World/Herramientas/bar": bar(0.20, 0.02, 0.015)}}
     return G
 
@@ -160,3 +160,20 @@ def test_the_specks_do_not_depend_on_what_was_before():
     G["_CAM"].t = 300.0
     G["_motas"](other, 1.0)
     assert (G["_motas"](scene, 2.0) == first).all() and not (G["_motas"](scene, 3.0) == first).all()
+
+
+def test_the_branch_hangs_away_from_the_way_of_the_robot(node):
+    """The arm went through it in 4 of 10 demonstrations that had one (2027-01-01)."""
+    b, sides = PARAMS["branch"], []
+    for seed in range(60):
+        y = 0.24 * (-1) ** seed * (seed % 7) / 7
+        e = plan(node, seed, scene="outdoor", conditions={"lighting": "full_sun", "branch": "present", "aruco": ["uncovered", "uncovered"]}, xy=[0.56, y], yaw=20.0 * seed, raise_m=0.104 * (seed % 2))
+        assert "a branch" not in e.misses
+        g, c, s = np.array(e.grasp["xyz_m"][:2]), math.cos(e.branch_turn), math.sin(e.branch_turn)
+        L = np.array([[c * x - s * v, s * x + c * v] for x, v, _ in node["_ENV"].c["branch_leaves"]]) + e.branch_pos[:2]
+        assert np.hypot(*(L - g).T).min() > b["clear_of_grasp_m"] and (abs(g[1]) < 1e-3 or e.branch_pos[1] * g[1] < 0)
+        assert b["over_table_m"][0] <= e.branch_pos[2] - 0.445 - e.raise_m <= b["over_table_m"][1]
+        sides.append(e.branch_pos[1] > 0)
+        line = np.array([-math.sin(e.wind_az), math.cos(e.wind_az)])            # the leaf that flies past keeps its distance from the gripper all the way
+        assert abs(line @ (e.flight - g)) > b["clear_of_grasp_m"]
+    assert 15 < sum(sides) < 45

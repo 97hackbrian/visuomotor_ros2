@@ -5,8 +5,10 @@ grabador (``record_demos.py``, dentro de Isaac) y el ensayo sin simulador (``ens
 ``[x, y, z, inclinación, giro]`` de la brida en link_base; la inclinación lleva el signo contrario al ``pitch`` del puente.
 """
 import struct
+from pathlib import Path
 
 import numpy as np
+import self_collision as S
 import virtual_control_box as B
 import xarm5_interface as I
 import yaml
@@ -39,15 +41,26 @@ class Bridge:
         self.closed, self.opened = g["xarm_gripper_joint_closed"], 0.0        # rad de la garra: cerrada y abierta (0 = del todo, 89 mm)
         self.rpm, self.target, self.on = g["xarm_gripper_speed"], None, False
         self.limits, self.box = limits, box
+        name = g.get("self_collision_file")                                   # la misma cinemática que el puente real: conoce el acople, la cámara y la garra
+        self.ik = S.load(S.find(name, *(str(Path(f).parent) for f in files))) if name else None
+        self.plan, self.q, self.note = self.ik and self.ik.planner(), None, ""
 
     def clamp(self, xyz, quat):
         near = self.boxed.clamp(xyz)[0]
         return I.clamp_to_workspace(xyz, I.project_arm_plane(quat, I.arm_azimuth(near), *self.pitch)[0], self.boxed, self.reach)
 
     def reachable(self, goal):
-        """¿El puente deja llegar a ``goal`` sin recortarlo?"""
+        """¿El puente deja llegar a ``goal`` sin recortarlo, y sin que el brazo se acerque demasiado a sí mismo, tampoco desde donde baja la garra?"""
         real, _, valid = self.clamp(goal[:3], quat_of(goal))
-        return bool(valid and self.pitch[0] < -goal[3] < self.pitch[1] and np.linalg.norm(real - goal[:3]) < 5e-4)
+        if not (valid and self.pitch[0] < -goal[3] < self.pitch[1] and np.linalg.norm(real - goal[:3]) < 5e-4):
+            return False
+        r = max(float(np.hypot(goal[0], goal[1])), 1e-9)
+        up = np.array([-np.sin(goal[3]) * goal[0] / r, -np.sin(goal[3]) * goal[1] / r, np.cos(goal[3])])
+        return self.plan is None or self.plan.can_approach([*goal[:3], -goal[3], goal[4]], [h * up for h in (0.0, 0.02, 0.04, 0.06)], self.home[4], self.home)
+
+    def self_distance(self, joints):
+        """Menor distancia entre dos partes del robot (m) y cuáles son, con las juntas que se le den."""
+        return self.ik.model.distance(joints) if self.ik else (float("nan"), "", "")
 
     def arm(self):
         c = self.box
@@ -57,7 +70,11 @@ class Bridge:
             c.mode, c.state, c.servo_goal = B.MODE_SERVO, 0, None
             c.grip_on, c.grip_rpm = True, float(self.rpm)
             m = B.forward(c.meas_q)
-        self.xyz, self.rpy, self.target, self.on = np.array(m[:3]), list(m[3:]), None, True
+            self.q = list(c.meas_q)
+        if self.ik:
+            self.ik.rest()
+        self.xyz, self.rpy, self.target, self.on, self.note, self.made_room = np.array(m[:3]), list(m[3:]), None, True, "", 0
+        self.slowed = 0
 
     def grip(self, close):
         with self.box.lock:
@@ -74,10 +91,16 @@ class Bridge:
         gp, gy, _ = I.project_arm_plane(quat, I.arm_azimuth(goal), *self.pitch)
         cp, cy = I.arm_plane_params(I.rpy_to_quat(*self.rpy), I.arm_azimuth(self.xyz))
         gy = I.clamp_yaw_near(gy, cy, *self.yaw)
-        q = I.arm_plane_quat(I.arm_azimuth(new), I.limit_angle_step(cp, gp, w, wrap=False), I.limit_angle_step(cy, gy, w, wrap=False))
+        pitch, yaw, joints = I.limit_angle_step(cp, gp, w, wrap=False), I.limit_angle_step(cy, gy, w, wrap=False), None
+        if self.ik:
+            pose, joints, self.note = self.ik.step(self.q, [*self.xyz, cp, cy], [*new, pitch, yaw], 1.0 / self.hz, self.limits["angular_rad_s"], gp, self.yaw, self.pitch)
+            new, pitch, yaw = pose[:3], float(pose[3]), float(pose[4])
+            self.made_room += self.note not in ("", S.SPEED)                  # órdenes en que tuvo que apartar el brazo de sí mismo, y en que lo frenó la velocidad de una junta
+            self.slowed += self.note == S.SPEED
+        q = I.arm_plane_quat(I.arm_azimuth(new), pitch, yaw)
         rpy = list(I.continuous_rpy(I.quat_to_rpy(q), self.rpy))
         with self.box.lock:
             self.box._command(B.MOVE_SERVO_CART, struct.pack("<9f", *map(float, I.to_servo_pose(new, rpy)), 0.0, 0.0, 0.0))
             ok = not self.box.err
         if ok:
-            self.xyz, self.rpy = new, rpy
+            self.xyz, self.rpy, self.q = new, rpy, joints or self.q

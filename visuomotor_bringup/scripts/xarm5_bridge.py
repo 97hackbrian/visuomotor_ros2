@@ -32,13 +32,18 @@ Todos los valores numéricos, tópicos y nombres se leen de
 
 from __future__ import annotations
 
+import gc
 import math
+import os
+import sys
 import threading
 import time
+from collections import deque
 from typing import Optional
 
 import numpy as np
 import rclpy
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
@@ -50,6 +55,7 @@ from std_msgs.msg import Bool, Empty, Float64MultiArray, String
 from std_srvs.srv import Trigger
 from tf2_ros import TransformBroadcaster
 
+from visuomotor_bringup import self_collision
 from visuomotor_bringup.xarm5_interface import (
     GRIPPER_TYPES,
     ORIENTATION_MODES,
@@ -83,7 +89,7 @@ from visuomotor_bringup.xarm5_interface import (
 try:  # xarm_msgs / control_msgs solo existen donde está compilado el driver (imagen Jetson)
     from control_msgs.action import GripperCommand
     from xarm_msgs.msg import RobotMsg
-    from xarm_msgs.srv import Call, MoveCartesian, MoveJoint, SetFloat32, SetInt16, SetInt16ById
+    from xarm_msgs.srv import Call, GetInt16, MoveCartesian, MoveJoint, SetFloat32, SetFloat32List, SetInt16, SetInt16ById
     from xarm_msgs.srv import SetTcpLoad, VacuumGripperCtrl
     _XARM_MSGS_ERROR = None
 except ImportError as exc:  # pragma: no cover - depende del entorno
@@ -125,6 +131,10 @@ class XArm5Bridge(Node):
         self._mt_brake = 0
         self._mt_able = 0
         self._joints: Optional[list] = None
+        self._cmd_q: Optional[list] = None       # juntas de la última orden (self_collision.py)
+        self._ik_ms = deque(maxlen=900)          # lo que tarda la cinemática en cada uno de los últimos ciclos (30 s)
+        self._ik_note = ""
+        self._last_ik_time, self._watch = 0.0, 0
         self._last_moving_time = self._time()  # último reporte con state == 1 (en movimiento)
         self._servo_pending = False
         self._servo_sent_time = 0.0
@@ -163,6 +173,12 @@ class XArm5Bridge(Node):
         self._cli_vacuum = mk(VacuumGripperCtrl, "set_vacuum_gripper")
         self._cli_set_tcp_load = mk(SetTcpLoad, "set_tcp_load")
         self._cli_set_teach_sensitivity = mk(SetInt16, "set_teach_sensitivity")
+        self._cli_joint_range = mk(SetFloat32List, "set_reduced_joint_range")
+        self._cli_reduced_tcp_speed = mk(SetFloat32, "set_reduced_max_tcp_speed")
+        self._cli_reduced_joint_speed = mk(SetFloat32, "set_reduced_max_joint_speed")
+        self._cli_reduced_mode = mk(SetInt16, "set_reduced_mode")
+        self._cli_get_reduced_mode = mk(GetInt16, "get_reduced_mode")
+        self._cli_self_collision = mk(SetInt16, "set_self_collision_detection")
         self._gripper_action = ActionClient(self, GripperCommand, self.xarm_gripper_action_name,
                                             callback_group=self._cb_io)
 
@@ -219,6 +235,14 @@ class XArm5Bridge(Node):
         self.get_logger().info(
             f"Speed limits: linear {self.max_linear_speed:.3f} m/s (ceiling {self.max_linear_speed_limit:.3f}) | "
             f"angular {self.max_angular_speed:.3f} rad/s (ceiling {self.max_angular_speed_limit:.3f})")
+        if self.ik is None:
+            self.get_logger().warn("The arm is NOT protected from itself: no self_collision_file (camera mount, camera and gripper are unknown to the bridge).")
+        else:
+            m = self.ik.model.meta
+            self.get_logger().info(
+                f"Self-collision: {m['name']} (shapes of {m['created_utc']}), at least {1000 * self.ik.min_distance:.0f} mm between any two parts, stop at {1000 * self.ik.stop_distance:.0f} mm | "
+                f"J4 {math.degrees(self.ik.lower[3]):.0f}..{math.degrees(self.ik.upper[3]):.0f} deg, J5 {math.degrees(self.ik.lower[4]):.0f}..{math.degrees(self.ik.upper[4]):.0f} deg"
+                f"{'' if self._fast else ' | WITHOUT the C library: slower (build the package with colcon)'}")
 
     # ------------------------------------------------------------------------------------------
     # Parámetros
@@ -277,6 +301,7 @@ class XArm5Bridge(Node):
         d("workspace_wrist_offset_m", [-0.076, 0.0, -0.097])
         d("workspace_max_reach_m", 0.6086)
         d("workspace_min_reach_m", 0.12)
+        d("self_collision_file", "")             # formas del brazo y de lo que lleva en la muñeca ("" = sin protección); ver config/xarm5/self_collision/
         d("max_linear_speed_m_s", 0.05)
         d("max_angular_speed_rad_s", 0.5)
         d("max_linear_speed_limit_m_s", 0.20)    # techo duro: ningún override de velocidad puede pasarlo
@@ -451,6 +476,10 @@ class XArm5Bridge(Node):
         if self.free_drive_confirm_timeout_s <= 0.0:
             raise ValueError(f"free_drive_confirm_timeout_s must be > 0 (got {self.free_drive_confirm_timeout_s})")
 
+        self._fast = self_collision.use_library(os.path.join(get_package_prefix("visuomotor_bringup"), "lib", "visuomotor_bringup", "libself_collision.so"))
+        name = g("self_collision_file")          # sin el archivo de las formas, el nodo no arranca: mejor eso que creerse protegido
+        self.ik = self_collision.load(self_collision.find(
+            name, os.path.join(get_package_share_directory("visuomotor_bringup"), "config", "xarm5"))) if name else None
         if self.orientation_mode not in ORIENTATION_MODES:
             raise ValueError(f"invalid orientation_mode={self.orientation_mode!r}. Options: {ORIENTATION_MODES}")
         if self.gripper_type not in GRIPPER_TYPES:
@@ -551,10 +580,18 @@ class XArm5Bridge(Node):
                            "C23 on the first step. Bring it back into range with a joint move (~/unwind_j1 for J1).")
             self.get_logger().error(res.message)
             return res
+        problem = self._self_collision_problem()
+        if problem:
+            res.success, res.message = False, f"ARM REJECTED: {problem}"
+            self.get_logger().error(res.message)
+            return res
         if not self.dry_run:
             if self._robot_err != 0:
                 self.get_logger().warn(f"Controller error C{self._robot_err}: trying clean_error...")
                 self._call_ok(self._cli_clean_error, Call.Request(), "clean_error")
+            if not self._limit_controller():
+                res.success, res.message = False, "ARM REJECTED: the control box did not take the range of the joints (see log)."
+                return res
             if not self._set_mode_state(XARM_MODE_SERVO):
                 res.success, res.message = False, "Could not switch to servo mode (see log)."
                 return res
@@ -571,9 +608,21 @@ class XArm5Bridge(Node):
                 res.success, res.message = False, "Could not configure the xArm gripper (see log)."
                 return res
         measured_closed = self._gripper_measured_closed() if self.gripper_type == "xarm_gripper" else None
+        start = self._measured_xyz.copy(), list(self._measured_rpy)
+        joints = None if self.ik is None else self.ik.arm.inverse(self._flange(*start), self._joints or self.home3_joints)
+        if self.ik is not None and joints is None:
+            if not self.dry_run:
+                self._set_mode_state(XARM_MODE_POSITION)
+            res.success, res.message = False, "ARM REJECTED: the kinematics finds no joints for the current pose of the robot."
+            self.get_logger().error(res.message)
+            return res
         with self._lock:
-            self._cmd_xyz = self._measured_xyz.copy()
-            self._cmd_rpy = list(self._measured_rpy)
+            self._cmd_xyz, self._cmd_rpy = start
+            self._ik_ms.clear()
+            self._ik_note = ""
+            if self.ik is not None:
+                self.ik.rest()
+                self._cmd_q = joints
             self._consecutive_failures = 0
             self._servo_pending = False
             self._last_cmd_time = 0.0
@@ -645,6 +694,16 @@ class XArm5Bridge(Node):
                                f"(> max_home_joint_delta_rad[{worst}] = {self.max_home_joint_delta[worst]:.2f}).{hint}")
                 self.get_logger().error(res.message)
                 return res
+        way = [list(joints)]
+        if self.ik is not None and self._joints is not None:
+            way = self.ik.joint_path(self._joints, joints)
+            if way is None:
+                d, a, b = self.ik.model.distance(joints)
+                res.success = False
+                res.message = (f"{label} REJECTED: no way there keeps {1000 * self.ik.min_distance:.0f} mm between the parts of the arm (at {label}: "
+                               f"{a} - {b} at {1000 * d:.0f} mm{'' if self.ik.inside(joints) else ', and a joint out of its safe range'}).")
+                self.get_logger().error(res.message)
+                return res
         if self.dry_run:
             if self.simulate_robot_state:
                 with self._lock:
@@ -660,6 +719,9 @@ class XArm5Bridge(Node):
                                "(emergency stop pressed? release it and retry).")
                 self.get_logger().error(res.message)
                 return res
+        if self.ik is not None and self._joints is not None and self.ik.inside(self._joints) and not self._limit_controller():
+            res.success, res.message = False, f"{label} CANCELLED: the control box did not take the range of the joints (see log)."
+            return res
         if not self._set_mode_state(XARM_MODE_POSITION):
             res.success, res.message = False, "Could not switch to position mode."
             return res
@@ -668,10 +730,15 @@ class XArm5Bridge(Node):
             res.success, res.message = False, f"{label} CANCELLED: {detail}"
             self.get_logger().error(res.message)
             return res
-        req = MoveJoint.Request()
-        req.angles = [float(v) for v in joints]
-        req.speed, req.acc, req.wait, req.timeout = self.home_speed, self.home_acc, True, self.home_timeout
-        ok = self._call_ok(self._cli_servo_angle, req, f"set_servo_angle({label})", timeout=self.home_timeout + 5.0)
+        if len(way) > 1:
+            self.get_logger().info(f"{label}: in {len(way)} moves, so that the wrist clears the arm.")
+        for stop in way:
+            req = MoveJoint.Request()
+            req.angles = [float(v) for v in stop]
+            req.speed, req.acc, req.wait, req.timeout = self.home_speed, self.home_acc, True, self.home_timeout
+            ok = self._call_ok(self._cli_servo_angle, req, f"set_servo_angle({label})", timeout=self.home_timeout + 5.0)
+            if not ok:
+                break
         res.success = ok
         res.message = f"{label} reached." if ok else f"Move to {label} failed (see log)."
         return res
@@ -1128,6 +1195,76 @@ class XArm5Bridge(Node):
     # ------------------------------------------------------------------------------------------
     # Callbacks de entrada
     # ------------------------------------------------------------------------------------------
+    # ------------------------------------------------------------------------------------------
+    # El brazo contra sí mismo: sus eslabones, el acople de la cámara, la cámara y la garra (self_collision.py)
+    # ------------------------------------------------------------------------------------------
+    @staticmethod
+    def _flange(xyz, rpy):
+        """[x, y, z, pitch, yaw] de la brida, como la usa la cinemática."""
+        return [*map(float, xyz), *arm_plane_params(rpy_to_quat(*rpy), arm_azimuth(xyz))]
+
+    def _self_collision_problem(self) -> Optional[str]:
+        """Por qué no se puede armar en la postura actual, o None."""
+        if self.ik is None:
+            return None
+        if self.simulate_robot_state:
+            self.ik.bias = [0.0] * 5
+            return None
+        if self._joints is None:
+            return "no joint angles from the robot: the distance between its parts is unknown"
+        if not self.ik.calibrate(self._flange(self._measured_xyz, self._measured_rpy), self._joints):
+            return "the joints and the pose that the robot reports do not match the kinematics of the xArm5 (is there a TCP offset in the controller?)"
+        d, a, b = self.ik.model.distance(self._joints)
+        out = [f"J{k + 1} at {math.degrees(v):.0f} deg (safe: {math.degrees(lo):.0f} to {math.degrees(hi):.0f})"
+               for k, (v, lo, hi) in enumerate(zip(self._joints, self.ik.lower, self.ik.upper)) if not lo <= v <= hi]
+        if d < self.ik.stop_distance or out:
+            return f"{a} - {b} at {1000 * d:.0f} mm{'; ' + ', '.join(out) if out else ''}. Call ~/go_home3, which looks for a way out, or move it by hand."
+        return None
+
+    def _limit_controller(self) -> bool:
+        """Le da a la caja de control el rango de cada articulación en el que el brazo no puede tocarse (modo reducido). La caja no lo guarda: al apagarla lo olvida, y se repite cada vez que se arma."""
+        limits = None if self.ik is None else self.ik.controller_range()
+        if limits is None:
+            return True
+        c = self.ik.p["controller"]
+        speed, joint, on = SetFloat32.Request(), SetFloat32.Request(), SetInt16.Request()
+        speed.data, joint.data, on.data = float(c["max_tcp_speed_mm_s"]), float(c["max_joint_speed_rad_s"]), 1
+        req = SetFloat32List.Request()
+        req.datas = [float(v) for v in limits] + [0.0] * (14 - len(limits))
+        if not (self._call_ok(self._cli_joint_range, req, "set_reduced_joint_range") and self._call_ok(self._cli_reduced_tcp_speed, speed, "set_reduced_max_tcp_speed")
+                and self._call_ok(self._cli_reduced_joint_speed, joint, "set_reduced_max_joint_speed") and self._call_ok(self._cli_reduced_mode, on, "set_reduced_mode(1)")
+                and self._call_ok(self._cli_self_collision, on, "set_self_collision_detection(1)")):
+            return False
+        now = self._call(self._cli_get_reduced_mode, GetInt16.Request())
+        if now is None or now.ret != 0 or now.data != 1:
+            self.get_logger().error(f"The control box does not confirm its reduced mode ({'no answer' if now is None else f'ret={now.ret} data={now.data}'}).")
+            return False
+        self.get_logger().info("Control box: joints limited to " + ", ".join(
+            f"J{k + 1} {math.degrees(limits[2 * k]):.0f}..{math.degrees(limits[2 * k + 1]):.0f}" for k in range(5)) + " deg (reduced mode, not saved).")
+        return True
+
+    def _too_close(self) -> Optional[str]:
+        """Con las juntas que informa el brazo, sin fiarse de las órdenes: qué partes están más cerca de lo que se tolera, o None."""
+        if self.ik is None or self._joints is None:
+            return None
+        self._watch = (self._watch + 1) % 5                                # en cada ciclo, la tabla de la muñeca (microsegundos); seis veces por segundo, todas las partes
+        if self._watch and float(self.ik.model.turning(self._joints[3], [self._joints[4]])[0]) > 1.3 * self.ik.stop_distance:
+            return None
+        d, a, b = self.ik.model.distance(self._joints, 2.0 * self.ik.stop_distance)
+        return f"{a} - {b} at {1000 * d:.1f} mm (stop at {1000 * self.ik.stop_distance:.0f})" if d < self.ik.stop_distance else None
+
+    def _make_room(self, cmd_xyz, cmd_rpy, new_xyz, new_rpy, goal_pitch, dt):
+        """La orden, corrida si acercaba demasiado dos partes del brazo: la posición sigue por su línea, y el giro de la muñeca y la inclinación de la garra hacen lugar. Devuelve también las juntas."""
+        pose, want = self._flange(cmd_xyz, cmd_rpy), self._flange(new_xyz, new_rpy)
+        out, joints, note = self.ik.step(self._cmd_q, pose, want, dt, self.max_angular_speed, goal_pitch, (self.yaw_min, self.yaw_max), self.pitch_limits)
+        if note and note != self_collision.SPEED and note.split(" at ")[0] != self._ik_note.split(" at ")[0]:
+            self.get_logger().warn(f"Self-collision: {note}", throttle_duration_sec=2.0)
+        self._ik_note = note
+        if not note:
+            return new_xyz, new_rpy, joints
+        rpy = quat_to_rpy(arm_plane_quat(arm_azimuth(out[:3]), float(out[3]), float(out[4])))
+        return np.array(out[:3]), list(continuous_rpy(rpy, cmd_rpy)), joints
+
     def _target_cb(self, msg: PoseStamped):
         frame = msg.header.frame_id.strip("/")
         if frame and frame != self.base_frame:
@@ -1313,7 +1450,8 @@ class XArm5Bridge(Node):
         # un ciclo y luego dispara dos seguidos, el segundo paso es más corto y la velocidad nunca supera el límite.
         now = self._time()
         dt_nominal = 1.0 / self.control_rate_hz
-        dt = dt_nominal if self._last_cmd_time <= 0.0 else min(max(now - self._last_cmd_time, 0.0), dt_nominal)
+        # Se cuenta desde que SALIÓ la última orden (_last_cmd_time se corrige al enviarla), más lo que suele tardar este cálculo: si un ciclo se demora, el siguiente da un paso más corto
+        dt = dt_nominal if self._last_cmd_time <= 0.0 else min(max(now - self._last_cmd_time + 0.003, 0.0), dt_nominal)
         self._last_cmd_time = now
         ang_step = self.max_angular_speed * dt
         new_xyz = limit_step(cmd_xyz, goal_xyz, self.max_linear_speed * dt)
@@ -1326,13 +1464,31 @@ class XArm5Bridge(Node):
             new_rpy = [limit_angle_step(cmd_rpy[0], goal_rpy[0], ang_step),
                        limit_angle_step(cmd_rpy[1], goal_rpy[1], ang_step),
                        limit_angle_step(cmd_rpy[2], goal_rpy[2], ang_step, wrap=False)]
+        new_q = self._cmd_q
+        if self.ik is not None:
+            t0 = time.perf_counter()
+            if now - self._last_ik_time > 3.0 * dt_nominal:                # hubo una pausa: el brazo está quieto
+                self.ik.rest()
+            self._last_ik_time = now
+            try:
+                problem = self._too_close()
+                if problem:
+                    self._disarm(f"the arm is too close to itself: {problem}")
+                    return
+                new_xyz, new_rpy, new_q = self._make_room(cmd_xyz, cmd_rpy, new_xyz, new_rpy, self._goal_pitch(q, goal_xyz, cmd_rpy), dt)
+            except Exception as exc:  # noqa: BLE001 - sin saber la distancia no se mueve
+                self._disarm(f"the collision-aware kinematics failed: {exc!r}")
+                return
+            self._ik_ms.append(1000.0 * (time.perf_counter() - t0))
+            if self._ik_ms[-1] > 700.0 * dt_nominal:
+                self.get_logger().warn(f"The inverse kinematics took {self._ik_ms[-1]:.0f} ms of the {1000.0 * dt_nominal:.0f} ms of a cycle.", throttle_duration_sec=5.0)
         # Sin recorte adicional: goal_xyz ya está dentro del volumen y el paso avanza en línea recta hacia él
         # (recortar aquí produciría un salto si el brazo se armó fuera de la caja).
 
         self._publish_preview(new_xyz, new_rpy)
         if self.dry_run:
             with self._lock:
-                self._cmd_xyz, self._cmd_rpy = new_xyz, new_rpy
+                self._cmd_xyz, self._cmd_rpy, self._cmd_q = new_xyz, new_rpy, new_q
                 if self.simulate_robot_state:
                     self._measured_xyz, self._measured_rpy = new_xyz.copy(), tuple(new_rpy)
                     self._robot_state_time = self._time()
@@ -1344,9 +1500,9 @@ class XArm5Bridge(Node):
         self._servo_seq += 1
         seq = self._servo_seq
         self._servo_pending = True
-        self._servo_sent_time = self._time()
+        self._servo_sent_time = self._last_cmd_time = self._time()
         future = self._cli_servo_cartesian.call_async(req)
-        future.add_done_callback(lambda f, x=new_xyz, r=new_rpy, s=seq: self._servo_done(f, x, r, s))
+        future.add_done_callback(lambda f, x=new_xyz, r=new_rpy, s=seq, j=new_q: self._servo_done(f, x, r, s, j))
 
     def _goal_pitch(self, q, xyz, cmd_rpy):
         """Inclinación (en el plano del brazo) de la orientación que se ejecutará: define dónde queda la muñeca."""
@@ -1377,7 +1533,7 @@ class XArm5Bridge(Node):
         rpy = quat_to_rpy(arm_plane_quat(arm_azimuth(new_xyz), pitch, yaw))
         return list(continuous_rpy(rpy, cmd_rpy))
 
-    def _servo_done(self, future, xyz, rpy, seq):
+    def _servo_done(self, future, xyz, rpy, seq, joints=None):
         if seq != self._servo_seq or not self._servo_pending:
             return  # respuesta tardía de una llamada ya dada por fallida (timeout): se descarta
         self._servo_pending = False
@@ -1388,7 +1544,7 @@ class XArm5Bridge(Node):
             return
         if res is not None and res.ret == 0:
             with self._lock:
-                self._cmd_xyz, self._cmd_rpy = xyz, rpy
+                self._cmd_xyz, self._cmd_rpy, self._cmd_q = xyz, rpy, joints
             self._consecutive_failures = 0
             return
         self._register_failure(f"set_servo_cartesian ret={getattr(res, 'ret', None)} ({getattr(res, 'message', '')})")
@@ -1457,13 +1613,24 @@ class XArm5Bridge(Node):
         text += (f" free_drive={self._free_drive} free_drive_enabled={self.free_drive_enabled} "
                  f"payload_measured={self.free_drive_payload_measured} free_drive_age_s={fd_age:.1f} "
                  f"free_drive_exit_reason={self._free_drive_exit_reason.replace(' ', '_') or 'none'}")
+        if self.ik is not None and self._joints is not None:
+            d, a, b = self.ik.model.distance(self._joints)
+            ms = np.percentile(self._ik_ms.copy(), [50, 99, 100]) if self._ik_ms else (0.0, 0.0, 0.0)
+            text += (f" self_distance_mm={1000 * d:.1f} self_pair={a or 'none'}/{b or 'none'} ik_ms={ms[0]:.1f} ik_ms_p99={ms[1]:.1f} ik_ms_max={ms[2]:.1f} "
+                     f"ik_note={self._ik_note.replace(' ', '_') or 'none'}")
         self._pub_status.publish(String(data=text))
         self._publish_free_drive(self._free_drive)
 
 
 def main(args=None):
+    # Python cambia de hilo cada 5 ms: el que calcula la orden esperaba hasta 35 ms a los que atienden los mensajes, y las órdenes salían a destiempo. Con 2, el cálculo entra en un turno
+    sys.setswitchinterval(0.002)
     rclpy.init(args=args)
     node = XArm5Bridge()
+    # Y la limpieza de memoria para todo unos 15 ms cada tanto: lo que ya está cargado no se vuelve a revisar
+    gc.collect()
+    gc.freeze()
+    gc.set_threshold(50000, 50, 1000)
     executor = MultiThreadedExecutor(num_threads=4)
     executor.add_node(node)
     try:

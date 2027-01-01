@@ -1,0 +1,37 @@
+# The arm must not touch itself: its links, the camera mount (18 degrees), the D435i and the G1 gripper. The bridge of the real robot, the simulated one and the expert read this file (self_collision.py).
+# WITH ANOTHER MOUNT: give its mesh in build.parts (or put it in the cell) and run   tools/xarm5/collision/build_collision_model.sh xarm5_wrist_v2   No code changes.
+distance:
+  uncertainty_m: 0.005          # what is not known to the millimetre: the printed mount and its assembly, and how far the arm is from its last order
+  safety_factor: 3.0            # minimum distance = uncertainty_m x safety_factor = 15 mm (user, 2027-01-01: at least 15)
+  planning_extra_m: 0.002       # the demonstrations keep this much more, so that the bridge never has to correct them
+  stop_m: 0.010                 # with the joints that the arm reports: below this, the bridge stops it
+ik:
+  react_from_m: 0.045           # pairs closer than this are taken into account
+  approach_rate_hz: 5.0         # the closer to the minimum, the slower it gets closer: at most this part of what is left, per second
+  max_lean_deg: 15.0            # how much the gripper may lean away from what is asked for, to make room
+  max_joint_speed_rad_s: 0.9    # the controller stops at 3.14 (C24), but between two orders a joint peaks at twice its mean or more, and more still if they come late. With 0.9, no stop with orders 12 ms off
+  max_joint_accel_rad_s2: 25.0  # the same for a joint that starts too suddenly; it does not touch the demonstrations. Stopping is always allowed
+  weights: {advance: 8.0, lean: 1.0, turn: 1.0}    # what it gives up last: first it leans or turns, and only then it slows down
+# The control box of the arm takes no meshes, but it does take a range for each joint (reduced mode). The build works out the turns of J5 in which nothing gets too close for any J4 of the task, and the bridge gives
+# that range to the box every time it arms: the arm protects itself whoever moves it, the bridge, UFACTORY Studio or another program. Nothing is saved in the box: it forgets it when it is switched off.
+controller:
+  set_joint_range: true         # the inverse kinematics stays inside that range too
+  j4_work_deg: [-65, 115]       # the fourth joint goes from -62 to 109 in the demonstrations
+  margin_deg: 1.5               # the box gets a range this much wider: the bridge acts first
+  max_tcp_speed_mm_s: 250.0     # the reduced mode also has speeds of its own: above those of the bridge, so that they change nothing
+  max_joint_speed_rad_s: 3.14
+build:                          # only to make the .npz; the robot does not need it
+  world: isaac_worlds/celda_xarm5.usda
+  robot: /World/xarm5
+  urdf: isaac_worlds/celda_xarm5/robot/xarm5_1305_g1_celda.urdf
+  joint_lower_rad: [-6.283185, -2.042035, -3.822271, -1.692969, -6.283185]       # Hardware Manual v2.7.1, XF1305
+  joint_upper_rad: [6.283185, 2.024582, 0.174533, 3.141593, 6.283185]
+  gripper_closed_rad: 0.85      # the fingers, open, halfway and closed
+  grid_step_m: 0.004
+  # What the wrist carries. A prim of the world, or a file of its own: {file: path.stl, scale: 0.001, xyz_m: [0, 0, 0], rpy_deg: [0, 0, 0]} in the frame of the flange (z outward, x toward the camera)
+  parts:
+    camera_mount: {prim: link_eef/cad_muneca/acople}
+    camera: {prim: link_eef/cad_muneca/d435i}
+  # Things without a mesh, as a tube on the flange. The USB plug of the camera (at the end opposite to the RGB sensor) was tried and never gets within 39 mm of the arm, so it is left out:
+  # {name: usb_plug, from_m: [0.1137, 0.078, -0.024], to_m: [0.1137, 0.110, -0.024], radius_m: 0.006}
+  tubes: []

@@ -7,6 +7,8 @@ reescribía en la base real filas de prueba con rutas ``/tmp/test_zarr_merge_*``
 """
 
 import os
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -20,3 +22,22 @@ def _isolated_experiments_db(tmp_path_factory):
         os.environ.pop("VISUOMOTOR_DB_PATH", None)
     else:
         os.environ["VISUOMOTOR_DB_PATH"] = previous
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _expert_without_the_private_shapes():
+    """The shapes of the user's wrist are not in git (build_collision_model.sh makes them). Without them the expert refuses to work, which is right when recording; the tests that only look at its motion go on without
+    that part, and tests/test_self_collision.py has a robot of its own."""
+    root = Path(__file__).resolve().parents[1]
+    if (root / "visuomotor_bringup/config/xarm5/self_collision/xarm5_wrist_v2.npz").exists():
+        yield
+        return
+    sys.path.insert(0, str(root / "tools/sim/celda_xarm5"))
+    try:
+        import experts
+    except ImportError:                                                    # somewhere without its libraries: nobody is going to use it
+        yield
+        return
+    keep, experts.planner = experts.planner, lambda: None
+    yield
+    experts.planner = keep

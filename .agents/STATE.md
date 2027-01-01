@@ -1,19 +1,18 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 02:10 (demostraciones a 0,10 m/s por decisión del usuario, comprobadas en la portátil; el mundo `8249b3ed` da la misma escena en los dos equipos; falta repetir en el escritorio;
+> **Última actualización:** 2027-01-01, 06:15 (**el brazo mantiene 15 mm consigo mismo, acople de la cámara incluido**, en la simulación y en el puente real; posiciones v10; mundo `f6d6004e`; demostraciones a 0,10 m/s;
 > **el usuario repitió el 2026-12-31 que aún no se graben demostraciones**; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
 >
-> **Mantenimiento:** corto, ≤ 150 líneas. Se reescribe lo superado en vez de acumular historia. Protocolo: skill
-> `update-knowledge`, paso 0.
+> **Mantenimiento:** corto, ≤ 150 líneas. Se reescribe lo superado en vez de acumular historia. Protocolo: skill `update-knowledge`, paso 0.
 
 ## 1. Qué corre ahora
 
 - **EN CURSO: la celda real clonada en Isaac Sim** (`docs/plans/plan_gemelo_digital_celda_xarm5.md`; uso: `tools/sim/celda_xarm5/README.md`).
   xArm5 + gripper AG1011 + D435i en el acople v2 de 18° + base Husky + mesa blanca, con el driver oficial (`robot_ip:=127.0.0.5`, caja de
-  control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,45 en el escritorio. `check_ros_flow.py` 9/9 con las cinco.
+  control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,45 en el escritorio. `check_ros_flow.py` 10/10 con las cinco.
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar. **A 0,10 m/s y 0,67 rad/s como máximo, sin retardos de la Jetson** (usuario, 2027-01-01);
     los retardos, solo en la última evaluación antes del robot (plan restante, C2).
   - **Receta del lote (usuario, 2026-12-31): LISTA.** Cuántas demostraciones tocan de cada cosa (herramienta, mesa elevada, escena, ArUco tapado a medias o del todo con papel, trapo u hojas, iluminación,
@@ -29,21 +28,22 @@
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
   - **El usuario AÚN NO autoriza grabar demostraciones (ni de prueba) ni entrenar.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
-  - **Mundo final `8249b3edda45dc19` (huella completa `69d0ad73fb4d9a96`), el mismo en los dos equipos: experto 200 de 200** en `evaluacion_sim_v9`, ROS 90 de 90 (10 casos, 9/9 en cada uno), ensayo del grabador 12 de 12 (`experiments/celda_xarm5/2026-12-31_agarres/`, §13 a §15). **Posiciones definitivas:
-    v9 y v9_b**; ninguna anterior vale. Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`). Cada intento guarda `scene_sha`: dos equipos vieron la misma escena si coincide.
+  - **El brazo contra sí mismo (usuario, 2027-01-01): 15 mm como mínimo** entre eslabones, acople, cámara y garra. Lo cumple la cinemática inversa (`visuomotor_bringup/self_collision.py`), la misma en el experto y en los dos
+    puentes; la caja de control recibe un rango por articulación al armar. El acople no se rehace; con otro, `build_collision_model.sh`. Guía: `tools/xarm5/collision/README.md`. **Falta en el robot:** `self_collision_benchmark.py` en la
+    Jetson, copiar el `.npz` y ver que la caja se detiene sola. HOME2, prohibida con la muñeca nueva.
+  - **Mundo final `f6d6004e6f6f71ee` (huella completa `1ff15add36925522`): experto 200 de 200** en `evaluacion_sim_v10`, ROS 100 de 100 (10 casos, 10/10 en cada uno), ensayo del grabador 12 de 12. **Posiciones definitivas:
+    v10 y v10_b** (305 de 400 iguales a las anteriores; no hay herramientas con las hojas hacia el robot); ninguna anterior vale. Evaluador: `tools/sim/celda_xarm5/evaluar.sh` (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`). Cada intento guarda `scene_sha`: dos equipos vieron la misma escena si coincide.
   - **Pendiente del usuario, con el robot:** bajar el límite del puente real de 0,205 a 0,198 m (hoy solo lo usa la simulación; lo pide la tijera naranja, con ±1,5 mm de tolerancia) y probar si la garra real
     cierra cada tijera (fuerza del resorte estimada).
   - **Para llevar a la Jetson:** la garra cierra al 50 % y reabre bajo el 10 % (usuario, medido en `2026-12-31_umbral_garra/`; puente y `policy_node`), y el puente abre la garra al armar.
   - Reparto: la portátil, el mundo, el grabador y los push; el escritorio tiene el mismo mundo final y rinde unas 215 demostraciones por hora (la portátil, 550). CAD, fotos y renders en `misc/` y el mundo en `isaac_worlds/`: nunca a git. Conocimiento 27.
-- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado).
-  Todo el detalle, en el conocimiento 26 y en `experiments/rl_sim_v2/eval_v1/analysis_final/`.
+- **RL en simulación v2 (DPPO sobre `train_500_dataV7_fixed`): TERMINADO** (iteración 233, 2026-12-19; informe entregado). Detalle: conocimiento 26 y `experiments/rl_sim_v2/eval_v1/analysis_final/`.
   - Test: ID 46/100 frente a 30/100 de la base (Holm p = 0,011); fuera de la zona, sin cambio. En la escena reconstruida de v7 la base ya logra 25/30 y DPPO no la mejora.
   - `last/` con `rl_state.pt` está en los dos equipos: se puede reanudar cambiando `TRAIN_DEADLINE` e `ITERATIONS`.
   - Opción B (DPPO desde la base en la escena reconstruida): en pausa desde el 2026-12-29. **No borrar** `datasets/_tmp_v7_done_fixed_stride10.zarr` (acciones y estados de v7).
 - **`practicas-Disc` (escritorio i9-13900K + RTX 4090, Docker rootless; sesión de Claude por Remote Control):**
   Isaac `isaac-sim-6.0-x11` + `visuomotor_ros2` en el mismo daemon (sin `-u 1000`); Husky en
-  `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). Throughput sin política:
-  RTF por instancia ~0,26 con N = 2–3 (gui/nativa ≈ fast/640×360: el render no es el cuello); N = 3 usa 14,9 GB.
+  `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). RTF por instancia sin política ~0,26 con N = 2–3; N = 3 usa 14,9 GB.
   **Se reinició solo el 2026-12-17 20:48 bajo carga** (journal volátil: sin causa confirmada; CPU inestable, ver abajo).
   Topes a mano (`tools/sim/host_power_caps.sh`; se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
   **Perfil de energía `power-saver` desde el 2026-12-17 20:32, deliberado** (inestabilidad; no cambiarlo): los núcleos van a

@@ -1,0 +1,34 @@
+{
+ "mundo_sha256": "8249b3edda45dc19475168ca2a15b43b27509be348207ddb62f65d6d5470f71a",
+ "posiciones_sha256": "96f6534cc681426d4fb27af0f4819ef832a043a3fb193544d4b685efa1aa512b",
+ "mundo_completo_sha256": "69d0ad73fb4d9a96ff888e71162742a11e57ffc786379c034ed6dccad37d061a",
+ "posiciones": "/workspace/robo_imitate/xarm_bringup/isaac/evaluaciones/expert_v9_desktop.posiciones.json",
+ "politica": {
+  "politica": "experto"
+ },
+ "etiqueta": "experto",
+ "parametros_evaluacion": {
+  "recipe": {
+   "seed": 700000,
+   "table": {
+    "low": 50,
+    "raised": 50
+   }
+  },
+  "semilla_politica": 0,
+  "experto": "campo",
+  "quieto_inicio_s": 0.5,
+  "tiempo_max_s": 30.0,
+  "tras_termino_s": 1.0
+ },
+ "auto_stop": {
+  "umbral": 0.6,
+  "paciencia": 5
+ },
+ "gripper": {
+  "umbral": -0.005,
+  "umbral_del_puente": -0.005,
+  "histeresis": 0.004
+ },
+ "creado_utc": "2027-01-01T03:43:45Z"
+}

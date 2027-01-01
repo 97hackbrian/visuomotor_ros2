@@ -28,6 +28,9 @@ pose medida. Los umbrales son nuestros, no del fabricante: la caja real compara 
 Rango cartesiano (C35, "Safety Boundary Limit"): ``set_reduced_tcp_boundary`` (registro 52, seis int32 en mm) y
 ``set_fence_mode`` (59). Con la cerca encendida, un destino fuera de la caja se rechaza con C35 y el TCP medido fuera de ella
 también la detiene. ``get_reduced_states`` (53) lo devuelve en el formato de 79 bytes.
+Rango por articulación: ``set_reduced_joint_range`` (58, catorce float32: mínimo y máximo de cada junta) rige con ``set_reduced_mode(1)`` (50). Fuera de él la caja se detiene con C23, como en los límites de
+fábrica: el manual (Developer Manual v2.0.1) dice que el modo reducido limita el rango, pero no con qué error; falta verlo en el brazo real. Guarda también las velocidades del modo reducido (47, 48), la
+detección de choque propio (77) y la forma de la herramienta (78: la caja real solo admite formas fijas, un cilindro o un prisma, no una malla), pero no las aplica: aquí el choque lo pone la física de Isaac.
 Un comando no implementado se contesta "inválido" y queda en ``unknown``.
 """
 from __future__ import annotations
@@ -45,6 +48,7 @@ GET_VERSION, GET_ROBOT_SN, CHECK_VERIFY = 1, 2, 3
 MOTION_EN, SET_STATE, GET_STATE, GET_CMDNUM, GET_ERROR, CLEAN_ERR, CLEAN_WAR, SET_BRAKE, SET_MODE = 11, 12, 13, 14, 15, 16, 17, 18, 19
 MOVE_JOINT, MOVE_JOINTB, MOVE_SERVOJ, MOVE_SERVO_CART = 23, 24, 29, 30
 SET_REDUCED_MODE, GET_REDUCED_MODE, SET_LIMIT_XYZ, GET_REDUCED_STATE, SET_FENCE_ON = 50, 49, 52, 53, 59
+SET_REDUCED_TCP_SPEED, SET_REDUCED_JOINT_SPEED, SET_REDUCED_JOINT_RANGE, SET_SELF_COLLISION, SET_COLLISION_TOOL = 47, 48, 58, 77, 78
 SET_TCP_OFFSET, SET_LOAD_PARAM, SET_COLLIS_SENS, SET_TEACH_SENS = 35, 36, 37, 38
 GET_TCP_POSE, GET_JOINT_POS, GET_JOINT_TAU, SERVO_DBMSG, GET_HD_TYPES = 41, 42, 55, 106, 141
 RS485_RTU, TGPIO_W16B, TGPIO_R16B = 124, 127, 128
@@ -163,6 +167,8 @@ class VirtualControlBox:
         self.collis_sens, self.teach_sens = 3, 3
         self.reduced_on, self.fence_on, self.collis_rebound = 0, 0, 0
         self.xyz_limits = [999, -999, 999, -999, 999, -999]          # mm: x máx, x mín, y máx, y mín, z máx, z mín
+        self.joint_range, self.reduced_speeds = list(zip(JOINT_LOWER, JOINT_UPPER)), [0.0, 0.0]
+        self.self_collision, self.collision_tool = 1, 0               # detección de choque propio: de fábrica, encendida y sin herramienta
         self._collis_t = 0.0
         self.queue, self.active, self.servo_goal = deque(), None, None
         # Gripper: pulsos por segundo = rpm x gripper_pulses_per_rpm_s (sin medir en el gripper real; ajustar al tenerlo)
@@ -329,13 +335,26 @@ class VirtualControlBox:
         if reg == SET_REDUCED_MODE:
             self.reduced_on = 1 if p[0] else 0
             return 0, b""
+        if reg in (SET_REDUCED_TCP_SPEED, SET_REDUCED_JOINT_SPEED):
+            self.reduced_speeds[reg - SET_REDUCED_TCP_SPEED] = fl(1)[0]
+            return 0, b""
+        if reg == SET_REDUCED_JOINT_RANGE:
+            v = fl(14)
+            self.joint_range = [(max(min(a, b), lo), min(max(a, b), hi)) for a, b, lo, hi in zip(v[:10:2], v[1:10:2], JOINT_LOWER, JOINT_UPPER)]
+            return 0, b""
+        if reg == SET_SELF_COLLISION:
+            self.self_collision = p[0]
+            return 0, b""
+        if reg == SET_COLLISION_TOOL:
+            self.collision_tool = p[-1]
+            return 0, b""
         if reg == GET_REDUCED_MODE:
             return 0, bytes([self.reduced_on])
         if reg == GET_REDUCED_STATE:
             jr = []
             for i in range(7):
-                jr += [JOINT_LOWER[i], JOINT_UPPER[i]] if i < 5 else [0.0, 0.0]
-            return 0, (bytes([self.reduced_on]) + struct.pack(">6h", *self.xyz_limits) + _f32([0.0, 0.0]) + _f32(jr)
+                jr += list(self.joint_range[i]) if i < 5 else [0.0, 0.0]
+            return 0, (bytes([self.reduced_on]) + struct.pack(">6h", *self.xyz_limits) + _f32(self.reduced_speeds) + _f32(jr)
                        + bytes([self.fence_on, self.collis_rebound]))
         if reg == SET_FEEDBACK_TYPE:
             if link:
@@ -367,7 +386,7 @@ class VirtualControlBox:
             goal = inverse((v[0] / 1000, v[1] / 1000, v[2] / 1000, v[3], v[4], v[5]), self.q)
             if goal is None:
                 self._fault(ERR_JOINT_LIMIT)
-            else:
+            elif self._within(goal):
                 self.servo_goal = goal
             return 0, b""
         self.unknown[reg] += 1
@@ -405,7 +424,7 @@ class VirtualControlBox:
         return self.err == 0 and self.state not in (4, 5) and self.mode == mode and self.mt_able == 0x1F and self.mt_brake == 0x1F
 
     def _within(self, q):
-        if all(lo <= v <= hi for v, lo, hi in zip(q, JOINT_LOWER, JOINT_UPPER)):
+        if all(lo <= v <= hi for v, (lo, hi) in zip(q, self.joint_range if self.reduced_on else zip(JOINT_LOWER, JOINT_UPPER))):
             return True
         self._fault(ERR_JOINT_LIMIT)
         return False

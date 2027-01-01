@@ -102,6 +102,14 @@ qué se decidió, por qué, y en qué se falló.
    el mismo orden no lo muestra: hay que mostrar las mismas escenas **en otro orden** y comparar las imágenes.
 8. **La última imagen no es la de ahora** (2027-01-01). El render la entrega 2 cuadros después en la portátil y 1 en el escritorio. Para grabar no importa (cada imagen lleva su hora y la pose se empareja con ella);
    para evaluar un modelo, sí: `c.esperar_imagen()` vuelve a dibujar con `/app/player/playSimulations` apagado, sin que pase el tiempo, hasta tener la de ese instante.
+9. **Lo que cuelga o vuela se revisa contra todo el camino del robot,** no contra la pose final, y desde afuera (2027-01-01). La rama estaba «al lado del camino de la garra», pero el brazo gira hacia la herramienta
+   y la atravesaba en 4 de cada 10. `check_clearance.py` corre el experto en números contra cápsulas del robot; la imagen de la muñeca no lo mostraba.
+10. **El robot no sabe lo que lleva en la muñeca** (2027-01-01): ni la caja de control, ni el driver, ni la física importada del URDF contaban con el acople, que pasaba a 8 mm del antebrazo. Ahora es parte del modelo del
+    robot en la cinemática inversa (`self_collision.py`; `tools/xarm5/collision/README.md`), con 15 mm como mínimo. La caja de control no acepta mallas, pero sí un rango por articulación: el puente se lo da al armar.
+11. **Con cinco ejes, una pose de la garra tiene una sola postura:** la cinemática inversa puede elegir cuándo girar o cuánto inclinarse en el camino, no cómo llegar a una pose final que no cabe. Con 15 mm y este acople, la
+    muñeca gira de −138° a 94°, y las herramientas con las hojas hacia el robot quedan fuera (95 de 400 posiciones).
+12. **Una malla de URDF no es un sólido:** los eslabones son cascarones abiertos, y preguntar «¿está adentro?» contando cruces de un rayo dio choques que no existían. Toda medida de choque se compara con otra hecha por
+    otro método (FCL, `judge.sh`) antes de informarla.
 
 ## 5. Evaluación (`docs/plans/plan_evaluacion_simulada_5_herramientas.md`, fijada antes de tener modelos)
 
