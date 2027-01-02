@@ -1,0 +1,9 @@
+{
+ "intentos": 16,
+ "validos": 16,
+ "exitos": 16,
+ "right_tool": 16,
+ "por_herramienta": {
+  "fruit_picker": "16/16"
+ }
+}

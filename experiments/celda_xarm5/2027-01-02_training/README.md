@@ -163,3 +163,19 @@ barras del recolector se rompían.
 2. `seen_tilt_far_deg=30`: lejos de la herramienta, hasta 30 grados de error, para poder volver de la inclinación equivocada.
 3. `before_m=0.003 before_deg=1.5`: en los ejemplos corridos, la imagen y el estado anteriores vienen de otro lugar. En una demostración la velocidad dice exactamente cuánto falta, y es más fácil de leer que la imagen; así deja de
    servir de atajo.
+
+### Resultado de `…_recovery_balanced` en su época 4 (11:10): 16 de 16, y todos bien inclinados
+
+Los mismos 16 recolectores, mismas escenas. Datos: `../evaluaciones/T7bal_e4_picker/`.
+
+| | Base, época 10 | `…_seen`, época 4 | `…_balanced`, época 4 |
+|---|---|---|---|
+| Sujetos y con parada propia | 13 | 16 | **16** |
+| Error de inclinación: mediana / percentil 90 | 6,8° / 19,9° | 1,8° / 19,8° | **1,6° / 7,0°** |
+| Con 8 grados o menos | 9 | 13 | **15** (el otro, 8,6) |
+| El peor | 50,5° | 53,6° | **8,6°** |
+
+- El 126, que pedía inclinarse al lado contrario, pasó de 53,6 a 6,3 grados; el 4, de 19,8 a 8,6. Vistas una por una, en las 16 imágenes la cámara queda como en el experto.
+- Parte de la inclinación de más que corrige con el recolector: 0,78 a 30 mm y 0,37 al cerrar (0,38 y 0,12 en `…_seen`).
+- **La altura no cambia en ninguna corrida** (0,35 a 0,55 lejos y 0,09 si está demasiado baja al cerrar). En parte es natural: estar más bajo en plena bajada es ir adelantado, no estar mal. En la celda queda a 1,4 mm (mediana).
+
