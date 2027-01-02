@@ -184,3 +184,10 @@ el mismo para todos los modelos y se excluye de todos los pares.
   - Semillas de ambiente: 730000 a 730099 y 740000 a 740099, sin usar antes.
   - **Techo del experto en la v11: 200 de 200 con las cinco** (portátil, `evaluaciones/expert_v11_all_tools_laptop/`), siempre a la pedida y sin mover las otras, **y 200 de 200 con una sola** (escritorio). Mundo
     `ba55d4d12d53119e`, huella completa `6932f1be2e719dc4`: admite varias herramientas en la mesa, y las escenas de una sola salen idénticas a las de antes.
+- **2027-01-02, 02:15, con el primer modelo entrenándose y antes de evaluar ninguno en la celda: cómo se elige su época.** Evaluar cada época con las 200 posiciones tardaría demasiado en la PC de escritorio (35 s por intento y
+  simulador). Se agrega un cribado, fijado antes de ver resultados:
+  1. **Cribado:** épocas 10, 20, 30 y 40, con 80 de las 200 posiciones de `all_tools.json` (`evaluation_v11/screening_ids.txt`): una escena de cada pareja de herramientas en cada ambiente y altura, pedida para las dos. Son 4 por celda.
+     Una época con fallas claras en las métricas de validación (ADE, `done` u obediencia al selector) se cambia por la evaluada más cercana, y se anota.
+  2. **Elección:** la de más éxitos. Si otra más temprana no difiere de ella (McNemar exacto sobre los 80 pares, p ≥ 0,05), se queda la más temprana, como en §7.
+  3. **Número del modelo:** la época elegida completa las 200 de `all_tools.json` y las 200 de `one_tool.json`. Se informa que 80 de ellas sirvieron para elegirla.
+  4. **Número sin sesgo, para el artículo:** el segundo juego, `evaluation_v11_b`, una sola vez y solo con la época elegida.
