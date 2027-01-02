@@ -1,0 +1,13 @@
+{
+ "intentos": 40,
+ "validos": 40,
+ "exitos": 40,
+ "right_tool": 40,
+ "por_herramienta": {
+  "fruit_picker": "8/8",
+  "fruit_shears": "8/8",
+  "pruning_shears": "8/8",
+  "sickle": "8/8",
+  "sprayer": "8/8"
+ }
+}

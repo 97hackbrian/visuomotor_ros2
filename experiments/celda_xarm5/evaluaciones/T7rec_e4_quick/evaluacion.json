@@ -1,0 +1,41 @@
+{
+ "mundo_sha256": "ba55d4d12d53119e757b0f1a32f8b1372be94bf4ccb28e338171f434451a9f68",
+ "posiciones_sha256": "8cece0f0d9e0da592103976fbb0ac955e06abfcd51b9b6179e066862a8300177",
+ "mundo_completo_sha256": "6932f1be2e719dc4f61cbde291946d95fe4d9342aaaf32d4db97ccfa5468b85c",
+ "posiciones": "/workspace/robo_imitate/xarm_bringup/isaac/evaluaciones/T7rec_e4_quick.posiciones.json",
+ "politica": {
+  "politica": "difusion",
+  "checkpoint": "visuomotor_core/outputs/train_sim_v1_T7_selector_vision_recovery/checkpoints/epoch_4",
+  "num_inference_steps": 5,
+  "n_action_steps": 3,
+  "use_temporal_ensemble": true,
+  "dispositivo": "cuda",
+  "selector": "asked",
+  "selector_tools": [
+   "fruit_picker",
+   "fruit_shears",
+   "pruning_shears",
+   "sickle",
+   "sprayer"
+  ],
+  "selector_in_vision": true
+ },
+ "etiqueta": "modelo",
+ "parametros_evaluacion": {
+  "semilla_politica": 0,
+  "experto": "campo",
+  "quieto_inicio_s": 0.5,
+  "tiempo_max_s": 45.0,
+  "tras_termino_s": 1.0
+ },
+ "auto_stop": {
+  "umbral": 0.6,
+  "paciencia": 5
+ },
+ "gripper": {
+  "umbral": -0.005,
+  "umbral_del_puente": -0.005,
+  "histeresis": 0.004
+ },
+ "creado_utc": "2027-01-02T09:38:32Z"
+}

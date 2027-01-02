@@ -105,3 +105,35 @@ Con el mismo dataset, sin grabar nada (`visuomotor_core/geometry/view_shift.py`,
 - Es la idea de SPARTN (CVPR 2023) para cámaras en la muñeca, con la profundidad en vez de un NeRF. Sigue siendo de extremo a extremo: en el robot no se agrega nada.
 
 `train_sim_v1_T7_selector_vision_recovery` parte de los pesos de la época 12 de la primera corrida, que queda en pausa y completa como base de comparación.
+
+### Resultado en la época 4 de esa corrida (06:54): 40 de 40
+
+Las mismas 40 escenas, con las cinco herramientas en la mesa. Datos: `../evaluaciones/T7rec_e4_quick/`.
+
+| Modelo | Aciertos | Plano, al cerrar | Altura | Giro |
+|---|---|---|---|---|
+| Base, época 6 | 28 | | | |
+| Base, época 10 | 30 | 7,0 mm | 4,3 mm | 2,2° |
+| **Con vuelta al camino, época 4** | **40** | **2,3 mm** | **1,6 mm** | **0,4°** |
+
+(Medianas. 8 de 8 con cada herramienta; 20 de 20 con la mesa baja y 20 de 20 elevada; todas a la pedida y todas pararon solas.)
+
+| Parte del desvío de 10 mm que corrige al cerrar | Base, época 10 | Época 2 | Época 4 |
+|---|---|---|---|
+| A un costado | 0,01 | 0,82 | 0,90 |
+| A lo largo de la herramienta | 0,05 | 0,78 | 0,91 |
+| Demasiado alto / demasiado bajo | 0,08 (juntos) | 0,23 (juntos) | 0,50 / 0,06 |
+
+- **Lo que cuesta:** el error sobre el camino sube (ADE de 1,6 a 4,0 mm en la época 1) y vuelve a bajar: 3,2 en la 2 y 2,5 en la 4.
+- **La altura es lo que menos corrige**, y demasiado bajo casi nada. En la celda no se nota: queda a 1,6 mm.
+
+### Lo que ese 40 de 40 esconde: el recolector, mal inclinado
+
+- **En 5 de 8 recolectores la garra llega de 6 a 23 grados más inclinada que el experto.** Los dedos toman el cuello donde marcó el usuario y queda sujeto, pero la cámara no mira dentro de la boca, que es la regla del usuario.
+- **Se descubrió por la distancia de la brida** (16 a 63 mm del lugar del experto): es justo la que da girar 162 mm de dedos ese ángulo. Las imágenes finales, al lado de las del experto, lo confirman.
+- **Pasa igual en las épocas 6 y 10 de la base.** El criterio de éxito (sujeta y para sola) no lo mide: `error_inclinacion_deg_al_cerrar` se informa aparte desde ahora.
+- **Causa:** la inclinación correcta depende de cómo quedó rodado el recolector, que hay que verlo, y los ejemplos corridos no incluían inclinación.
+
+**Siguiente corrida, `train_sim_v1_T7_selector_vision_recovery_tilt`:** parte de la época 6 de la anterior, 12 épocas, y agrega a la mitad de los ejemplos corridos hasta 10 grados de inclinación de más o de menos
+(`--recovery_set tilt_deg=10 nearer_m=0.015`), en el plano vertical del brazo y con el punto entre los dedos en su lugar. Para esas imágenes, los píxeles se mueven con más cuidado (`shift_view_careful`): con el método simple, las
+barras del recolector se rompían.
