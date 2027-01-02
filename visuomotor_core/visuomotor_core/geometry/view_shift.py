@@ -67,13 +67,15 @@ _OUTSIDE: dict = {}
 
 
 def _nearest_outside(mask: np.ndarray):
-    """For each pixel, the nearest one that is not in ``mask`` (row, column). The gripper hides what is behind it: this is what is put there, so that a handle goes on below it instead of ending."""
+    """For each pixel of ``mask``, the nearest one outside it: (flat indices of the pixels, flat indices of what is put there). The gripper hides what is behind it: a handle goes on below it instead of ending."""
     key = mask.tobytes()
     if key not in _OUTSIDE:
         from scipy.ndimage import distance_transform_edt
         if len(_OUTSIDE) > 8:
             _OUTSIDE.clear()
-        _OUTSIDE[key] = tuple(distance_transform_edt(mask, return_distances=False, return_indices=True))
+        r, c = distance_transform_edt(mask, return_distances=False, return_indices=True)
+        inside = np.flatnonzero(mask)
+        _OUTSIDE[key] = (inside, (r * mask.shape[1] + c).reshape(-1)[inside])
     return _OUTSIDE[key]
 
 
@@ -86,18 +88,31 @@ def rigid(offset, turn: float = 0.0) -> np.ndarray:
     return t
 
 
-def shift_view(image: np.ndarray, depth_m: np.ndarray, K, cam: np.ndarray, gripper: np.ndarray):
+_RAYS: dict = {}
+
+
+def _rays(h: int, w: int, K, step: int):
+    """Direction of each pixel (one of every ``step``, at the centre of its block), once per size and camera."""
+    key = (h, w, step, *K)
+    if key not in _RAYS:
+        v, u = np.mgrid[:h // step, :w // step].astype(np.float32) * step + (step - 1) / 2
+        _RAYS[key] = (u, v, (u - K[2]) / K[0], (v - K[3]) / K[1])
+    return _RAYS[key]
+
+
+def shift_view(image: np.ndarray, depth_m: np.ndarray, K, cam: np.ndarray, gripper: np.ndarray, step: int = 2):
     """The picture (H, W, 3) from a camera whose pose in the frame of the real one is ``cam`` (4 x 4). Returns it with its depth. ``K``: fx, fy, cx, cy. Without depth, outside the gripper, is what is nearer
-    than the camera can measure: it is taken at 16 cm."""
+    than the camera can measure: it is taken at 16 cm. Where each pixel comes from is solved in one of every ``step`` pixels and filled in between, which costs a quarter and leaves softer edges."""
     cv2 = _cv2()
-    fx, fy, cx, cy = (float(k) for k in K)
+    K = tuple(float(k) for k in K)
+    fx, fy, cx, cy = K
     h, w = depth_m.shape
-    v, u = np.mgrid[:h, :w].astype(np.float32)
-    rx, ry = (u - cx) / fx, (v - cy) / fy
-    behind = _nearest_outside(gripper)
-    scene, z = image[behind], np.where(depth_m > 0, depth_m, NEAREST_M).astype(np.float32)[behind]
+    u, v, rx, ry = _rays(h, w, K, step)
+    hidden, seen = _nearest_outside(gripper)
+    scene, z = image.copy(), np.where(depth_m > 0, depth_m, NEAREST_M).astype(np.float32)
+    scene.reshape(-1, 3)[hidden], z.reshape(-1)[hidden] = image.reshape(-1, 3)[seen], z.reshape(-1)[seen]
     R, t, back = cam[:3, :3].astype(np.float32), cam[:3, 3].astype(np.float32), np.linalg.inv(cam).astype(np.float32)
-    zn, su, sv = z.copy(), u, v
+    zn, su, sv = z[step // 2::step, step // 2::step].copy(), u, v
     for _ in range(4):                                       # which pixel of the real picture lands on each pixel of the moved one
         px, py = rx * zn, ry * zn
         ox, oy, oz = (R[i, 0] * px + R[i, 1] * py + R[i, 2] * zn + t[i] for i in range(3))
@@ -105,8 +120,14 @@ def shift_view(image: np.ndarray, depth_m: np.ndarray, K, cam: np.ndarray, gripp
         su, sv = cx + fx * ox / oz, cy + fy * oy / oz
         zs = cv2.remap(z, su, sv, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
         zn = np.maximum(back[2, 0] * (su - cx) / fx * zs + back[2, 1] * (sv - cy) / fy * zs + back[2, 2] * zs + back[2, 3], 1e-3)
+    if step > 1:                                             # how far each pixel comes from changes slowly: it is that, and not the place, what is filled in
+        du, dv, zn = (cv2.resize(x, (w, h), interpolation=cv2.INTER_LINEAR) for x in (su - u, sv - v, zn))
+        u, v, *_ = _rays(h, w, K, 1)
+        su, sv = u + du, v + dv
     moved = cv2.remap(scene, su, sv, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    return np.where(gripper[..., None], image, moved), np.where(gripper, depth_m, zn).astype(np.float32)
+    zn = np.ascontiguousarray(zn, dtype=np.float32)
+    moved.reshape(-1, 3)[hidden], zn.reshape(-1)[hidden] = image.reshape(-1, 3)[hidden], depth_m.reshape(-1)[hidden]
+    return moved, zn
 
 
 def decoy(image, depth_m, K, cam, gripper):
