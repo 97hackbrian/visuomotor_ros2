@@ -57,6 +57,9 @@ policy_node:
     depth_match_tolerance_s: 0.02     # máx. diferencia de sello entre la imagen y su profundidad
     depth_buffer_size: 10
     point_cloud_seed: -1              # -1 = muestreo aleatorio
+    # Which tool to go to (pruning_shears, fruit_shears, fruit_picker, sprayer, sickle; "" = nothing asked for). Only used if the checkpoint has a
+    # selector (selector_tools in its config.json). It is read when each episode starts: ros2 param set /policy_node tool sickle
+    tool: ""
     
     # Posición Home segura de inicio / reposo (metros y radianes)
     # = HOME3 del xArm5 real (pose de trabajo con el efector alineado, home3_joints_rad en xarm5_real_params.yaml;

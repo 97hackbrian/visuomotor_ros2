@@ -55,6 +55,9 @@ policy_node:
     depth_match_tolerance_s: 0.02
     depth_buffer_size: 10
     point_cloud_seed: -1
+    # Which tool to go to (pruning_shears, fruit_shears, fruit_picker, sprayer, sickle; "" = nothing asked for). Only used if the checkpoint has a
+    # selector (selector_tools in its config.json). It is read when each episode starts: ros2 param set /policy_node tool sickle
+    tool: ""
     
     # --- Configuración del Gripper ---
     # Comando de posición cuando el gripper debe estar abierto

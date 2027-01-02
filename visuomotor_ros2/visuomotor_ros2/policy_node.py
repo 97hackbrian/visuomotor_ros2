@@ -111,6 +111,10 @@ class PolicyNode(Node):
         self.declare_parameter('depth_match_tolerance_s', 0.02)   # máx. |sello color - sello profundidad|
         self.declare_parameter('depth_buffer_size', 10)           # profundidades recientes guardadas para emparejar
         self.declare_parameter('point_cloud_seed', -1)            # semilla del muestreo; -1 = aleatoria
+
+        # --- Tool selector: ONLY used if the checkpoint has one (config.json: selector_tools) ---
+        # Which tool to go to, by its name; "" = nothing asked for. It is read when an episode starts: in the middle of one it does not change.
+        self.declare_parameter('tool', '')
         
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         
@@ -161,6 +165,11 @@ class PolicyNode(Node):
             self.get_logger().warn("No checkpoint_path provided. Running in dummy mode.")
 
         self._setup_point_cloud()
+        self.tools = list(self.policy.config.selector_tools) if self.policy is not None else []
+        self.selector = None
+        problem = self._read_tool()
+        if problem:
+            raise ValueError(problem)
         self.q_mode, self.q_ref = self._resolve_quaternion_convention()
         self.last_valid_cmd_quat = None
         rep_mode = getattr(self.policy.config, 'action_representation', 'absolute') if self.policy is not None else '-'
@@ -299,6 +308,11 @@ class PolicyNode(Node):
             response.success = False
             response.message = f"episodio {self.episode_id} en curso ({self.state}); usar ~/stop_episode"
             return response
+        problem = self._read_tool()
+        if problem:
+            response.success = False
+            response.message = problem
+            return response
         if self.policy is not None:
             self.policy.reset()          # vacía colas y ensemble; no toca el CUDA Graph
         self.done_streak = 0
@@ -324,6 +338,19 @@ class PolicyNode(Node):
         response.success = True
         response.message = f"episodio {self.episode_id}: RESET"
         return response
+
+    def _read_tool(self):
+        """Takes the ``tool`` parameter for the episode that starts. Returns what is wrong with it, or None."""
+        tool = str(self.get_parameter('tool').value)
+        if not self.tools:
+            if tool:
+                self.get_logger().warn(f"tool '{tool}' ignored: this checkpoint has no selector, it goes to whatever it has learned")
+            return None
+        if tool and tool not in self.tools:
+            return f"tool '{tool}' is not one of those this checkpoint knows: {self.tools}"
+        self.selector = {"observation.selector": self.policy.selector_for(tool, device=self.device)}
+        self.get_logger().info(f"Tool asked for: {tool or 'none (empty selector)'}")
+        return None
 
     def _stop_episode_cb(self, request, response):
         prev = self.state
@@ -560,6 +587,8 @@ class PolicyNode(Node):
             
             if self.use_point_cloud:
                 observation["observation.points"], observation["observation.points_valid"] = self._cloud_observation()
+            if self.selector is not None:
+                observation.update(self.selector)
 
             with torch.inference_mode():
                 action_output = self.policy.select_action(observation)
