@@ -13,7 +13,7 @@ cierra con su bisagra (`experiments/celda_xarm5/2026-12-31_agarres/`, §9 a §11
 real). La simulación se parece a la realidad (`experiments/celda_xarm5/2027-01-01_real_model_T7/`).
 
 **Los catálogos, listos para grabar** (usuario, 2027-01-01): cinco, uno por herramienta, de 400 demostraciones, con las cinco herramientas en la mesa en el 35 % (§B). Los dos equipos tienen el mismo mundo
-(sha256 `ba55d4d12d53119e`, huella completa `6932f1be2e719dc4`) y el mismo plan. **Grabándose desde el 2027-01-01, ~17:40.**
+(sha256 `ba55d4d12d53119e`, huella completa `6932f1be2e719dc4`) y el mismo plan. **Hecho el 2027-01-01, de 17:27 a 20:28.**
 
 **Del usuario, con el robot delante:** cerrar la garra real sobre la tijera de fruta (¿la cierra?) y sobre la de poda (¿no puede?): la fuerza de los resortes está estimada, y es el argumento para el
 artículo. Y decidir si el límite de altura del puente baja de 0,205 a 0,198 m, que es lo que pide el agarre por los dos mangos.
@@ -41,19 +41,19 @@ Ninguna de estas tareas graba demostraciones ni entrena:
 
 Los commits quedan locales y vuelven a la portátil por `git bundle`: los push salen solo de la portátil.
 
-## B. Grabar (autorizado el 2027-01-01)
+## B. Grabar (HECHO el 2027-01-01: 2000 de 2000, dataset verificado)
 
 **Qué:** cinco catálogos de 400, 2000 demostraciones (`experiments/celda_xarm5/catalogs_v1/plan.json`; guía: README de la celda, «Los catálogos»). En cada uno, 130 + 130 con su herramienta sola y 70 + 70 con las cinco en
 la mesa, en la mesa real y al aire libre. Las 700 con las cinco son 350 escenas grabadas dos veces, una para cada una de las dos herramientas al alcance.
 
-1. **Una demostración de cada herramienta a la vista del usuario**, antes del lote.
-2. En cada equipo, su parte de los cinco catálogos:
+1. **Hecho.** Una demostración de cada herramienta a la vista del usuario, antes del lote.
+2. **Hecho.** En cada equipo, su parte de los cinco catálogos:
    - `COMPUTER=laptop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1` (288 de cada uno, 1440);
    - `COMPUTER=desktop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1` (112 de cada uno, 560).
    Si se corta, el mismo comando sigue. Las carpetas se juntan por croc: los números de episodio no se pisan.
-3. `build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward`, y copia congelada.
-4. `build_geometry_targets.py`, si el modelo lleva la ayuda 3D (5a): con las cinco en la mesa tiene que reconstruir solo la pedida. Falta hacerlo; cada episodio lleva dónde está cada una (`others`).
-5. Estudio secundario: 100 con el PID clásico (`record_demos.py --expert pid`), con las mismas escenas.
+3. **Hecho.** Dataset y copia congelada `demonstrations_sim_v1_xarm5_2027-01-01.zarr`, en la PC de escritorio: 1802 para entrenar y 198 para validar. Comprobaciones: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`.
+4. **Pendiente.** `build_geometry_targets.py`, si el modelo lleva la ayuda 3D (5a): con las cinco en la mesa tiene que reconstruir solo la pedida. Falta hacerlo; cada episodio lleva dónde está cada una (`others`).
+5. **Pendiente, y necesita su propia autorización.** Estudio secundario: 100 con el PID clásico (`record_demos.py --expert pid`), con las mismas escenas.
 
 A 0,10 m/s y 0,67 rad/s como máximo (usuario; `experiments/celda_xarm5/2027-01-01_speed/`). Ensayado sin guardar nada: resultados en `experiments/celda_xarm5/2027-01-01_catalogs/`.
 
@@ -61,6 +61,7 @@ A 0,10 m/s y 0,67 rad/s como máximo (usuario; `experiments/celda_xarm5/2027-01-
 
 ## C. Cuando el usuario lo pida: entrenar (escritorio, RTX 4090)
 
+Con la copia congelada y `--val_episodes_file …_val_episodes.json`: nunca `--val_ratio`, que repartiría entre los dos lados las dos grabaciones de una misma escena.
 Un entrenamiento a la vez y con el CPU limitado (equipo inestable). La época se elige con el evaluador de A2, no con la pérdida.
 
 ## C2. La última evaluación, antes del robot real (usuario, 2027-01-01)

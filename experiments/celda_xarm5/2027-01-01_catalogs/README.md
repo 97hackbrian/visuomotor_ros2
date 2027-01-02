@@ -71,12 +71,12 @@ graba, en copia liviana (`share_catalogs.sh`). Se pesa una de cada seis en el en
 | Terminó | 20:28 | 19:56 | |
 
 - **Porcentajes:** los de la receta, exactos, en cada catálogo y en la parte de cada equipo (`recipe_report.txt`: ninguna diferencia).
-- **Revisión independiente** (`check_catalogs.py`, que mide cada una desde sus datos): **0 con fallas**. En las 1440 de la portátil:
+- **Revisión independiente** (`check_catalogs.py`, que mide cada una desde sus datos): **0 con fallas** en las 2000, y 350 escenas grabadas para dos herramientas, iguales número por número (`dataset_sim_v1/checked.csv`):
 
 | Qué se midió | Mínimo | Mediana | Máximo |
 |---|---|---|---|
-| Imágenes, a 20 por segundo | 200 | 259 | 299 |
-| Imágenes del final, con todo quieto | 42 | 46 | 49 |
+| Imágenes, a 20 por segundo (7,1 h en total) | 200 | 260 | 299 |
+| Imágenes del final, con todo quieto | 42 | 46 | 50 |
 | Lo que se mueve el brazo mientras cierra la garra, mm | 0,00 | 0,00 | 0,41 |
 | Mesa vista por la cámara contra donde la pone la pose del brazo, mm | 0,2 | 0,4 | 1,9 |
 | Punto de sujeción en la última imagen, columna de 256 | 128,3 | 128,5 | 128,9 |
@@ -87,9 +87,26 @@ graba, en copia liviana (`share_catalogs.sh`). Se pesa una de cada seis en el en
 
 - **La revisión se probó antes** con 20 copias estropeadas a propósito (imágenes atrasadas, garra que no cierra, otra escena…): las encontró todas.
 - **Las láminas** con el inicio y el fin de cada demostración se miraron completas: la herramienta pedida siempre a la vista al empezar, y centrada, hojas adelante y con la garra cerrada al terminar.
-- Los cambios bruscos de luz (hasta 19 niveles de 255 entre dos imágenes) son la sombra de quien pasa. En la mesa real no pasan de 2,4.
+- Los cambios bruscos de luz (hasta 19 niveles de 255 entre dos imágenes) son la sombra de quien pasa. En la mesa real no pasan de 2,6.
+- Las imágenes de un equipo no se distinguen de las del otro: en la mesa real, la luz mediana difiere en 1,3 niveles de 255 o menos.
 - El límite de 0,67 rad/s se aplica por separado al giro y a la inclinación, como en el puente real: sumados, el brazo llega a 0,77.
 - Cada demostración empieza con medio segundo quieta, como las reales de los modelos T (0,35 a 0,6 s).
+
+## El dataset de entrenamiento
+
+`demonstrations_sim_v1_xarm5_2027-01-01.zarr`, copia congelada de solo lectura en la PC de escritorio (97 GB): **2000 demostraciones, 507 955 imágenes**. Es un derivado: se rehace desde los crudos con `build_sim_dataset.py`.
+
+| Comprobación | Resultado |
+|---|---|
+| Armado en la PC de escritorio contra lo calculado en la portátil | 1440 de 1440 idénticas (imagen, profundidad, estado y acción) |
+| Condiciones de cada demostración contra el plan | 2000 de 2000 |
+| `verify_training_dataset.py`, contra el dataset real de los modelos T | «LISTO para entrenar». Diferencias a propósito: HOME3 de la muñeca nueva y que la garra se cierra |
+| Un paso de entrenamiento en la GPU | pérdida y gradiente finitos |
+| `check_dataset.py`, releyendo del disco la copia congelada | «READY TO TRAIN» |
+
+- **Para entrenar:** 1802; **para validar:** 198, con la misma mezcla (39 o 40 por herramienta) y ninguna de las 1650 escenas repartida entre los dos lados. Lista: `dataset_sim_v1/demonstrations_sim_v1_xarm5_val_episodes.json`
+  (`train.py --val_episodes_file`).
+- **El selector** va como atributo de cada episodio (`selector`, cinco números; el orden, en `tools` de la raíz). La red que lo usa no está escrita: conocimiento 27, §5c.
 
 ## Lo que esto no dice
 

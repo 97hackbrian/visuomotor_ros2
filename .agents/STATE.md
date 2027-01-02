@@ -1,6 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 20:50 (**las 2000 demostraciones de los cinco catálogos, grabadas y revisadas; el dataset se arma en la PC de escritorio**; mundo `ba55d4d1`, plan `bc61f1cc`; entrenar todavía no; nada de pruebas en el robot real; opción B
+> **Última actualización:** 2027-01-01, 21:45 (**las 2000 demostraciones grabadas y el dataset listo para entrenar en la PC de escritorio**; mundo `ba55d4d1`, plan `bc61f1cc`; entrenar todavía no; nada de pruebas en el robot real; opción B
 > de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
@@ -15,10 +15,11 @@
   control virtual dentro del USD), a 1,0–1,1 veces el tiempo real en la portátil y ~0,45 en el escritorio. `check_ros_flow.py` 10/10 con las cinco.
   - **Tarea nueva (usuario, 2026-12-29):** aproximarse y cerrar el gripper en el punto de sujeción de la herramienta, sin levantar. **A 0,10 m/s y 0,67 rad/s como máximo, sin retardos de la Jetson** (usuario, 2027-01-01);
     los retardos, solo en la última evaluación antes del robot (plan restante, C2).
-  - **LAS 2000 DEMOSTRACIONES ESTÁN GRABADAS** (2027-01-01, 17:27 a 20:28; autorizadas por el usuario): 400 por herramienta, todas al primer intento, con los porcentajes exactos; revisión independiente, 0 con fallas.
-    - Originales: `datasets/raw_sim/catalogs_v1_<herramienta>/`, 0 a 287 en la portátil y 288 a 399 en la PC de escritorio (que tiene además la copia liviana de las otras). **Son crudos: no se tocan ni se borran.**
-    - Armándose en la PC de escritorio (`tmux grabar_desktop`, ventana «armado»): `demonstrations_sim_v1_xarm5.zarr`, su verificación y la copia congelada `…_2027-01-01.zarr`, que es con la que se entrena
-      (`train.py --val_episodes_file …_val_episodes.json`). Registro: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`. Skill: `sim-demo-recording`.
+  - **LAS 2000 DEMOSTRACIONES ESTÁN GRABADAS Y EL DATASET, LISTO PARA ENTRENAR** (2027-01-01; grabar lo autorizó el usuario, entrenar no): 400 por herramienta, todas al primer intento, 0 con fallas.
+    - **Dataset:** `datasets/demonstrations_sim_v1_xarm5_2027-01-01.zarr` (97 GB, congelado), **en la PC de escritorio**, con `…_val_episodes.json` (198; se entrena con `--val_episodes_file`, nunca con `--val_ratio`).
+    - **Crudos (no se tocan ni se borran):** `datasets/raw_sim/catalogs_v1_<herramienta>/`. 0 a 287, en la portátil; 288 a 399, en la PC de escritorio, viajando a la portátil (`tmux share`, a `raw_sim/from_desktop/`).
+    - Registro y comprobaciones: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`. Otra tanda: skill `sim-demo-recording`.
+    - **Sigue:** escribir el selector en la red (D, con interruptor para B; conocimiento 27, §5c) y entrenar, cuando el usuario lo diga.
   - **Los catálogos (usuario, 2027-01-01).** Cinco, uno por herramienta, de 400 (2000 en total), con los mismos porcentajes exactos (`demo_recipe.yaml`): mitad como su mesa real, limpia, y mitad al aire libre;
     en el 35 % de cada mitad, las cinco en la mesa y el robot va a la del catálogo. Esas son 350 escenas grabadas dos veces, para las dos herramientas al alcance: solo cambia cuál se pide. El plan, fijo para los dos equipos:
     `experiments/celda_xarm5/catalogs_v1/plan.json`. Cuántas de cada cosa: `demo_recipe.py --per-tool 400`. Dónde puede aparecer cada herramienta: README de la celda. Ensayos: `experiments/celda_xarm5/2027-01-01_catalogs/`. PDF con imágenes: `misc/demonstration_catalogs_v1/` (privado).
@@ -26,8 +27,7 @@
   - **Las dos evaluaciones del artículo (usuario):** las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas: `experiments/celda_xarm5/evaluation_v11/` (`_b`, reservada para la época elegida).
   - **Nombres en inglés** en todo lo nuevo (usuario, 2026-12-31): `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`; escenas `real_table` (mitad, fiel a las fotos) y `outdoor`.
   - **Las 5 herramientas: LISTAS** (escaneadas el 2026-12-30; rehechas pieza por pieza el 2026-12-31: `experiments/escaneo_3d/2026-12-31_parts_and_materials/`). Modelos en `datasets/scans/`:
-    `tijera_poda/refinado_v10`, `tijera_fruta/refinado_v8` (con bisagra; la correa se apoya en la mesa), `recolector/refinado_v5`, `rociador/refinado_v5`, `hoz/refinado_v3`. Se rehacen con
-    `tools/scan/refine/rebuild_*.sh`, en la portátil. Pesos estimados.
+    `tijera_poda/refinado_v10`, `tijera_fruta/refinado_v8`, `recolector/refinado_v5`, `rociador/refinado_v5`, `hoz/refinado_v3`. Se rehacen con `tools/scan/refine/rebuild_*.sh`, en la portátil. Pesos estimados.
   - **Agarre (usuario):** los puntos los marca el usuario (`run_capture.sh agarre`), no cambiarlos sin avisarle; hojas siempre adelante; rociador de frente, con la garra perpendicular al mango y cerca del
     cabezal (su segunda marca); **tijera roja por un solo mango; naranja por los dos, con bisagra**; recolector boca arriba, rodado, con la cámara siempre en el mismo ángulo y en su punto exacto. La garra
     empieza abierta del todo y termina cerrada. **El brazo llega, se queda quieto y recién entonces cierra.** Que la herramienta ruede un poco al cerrar está bien. La hoz y las tijeras, por sus dos caras.
@@ -89,7 +89,7 @@
 
 ## 4. Pendientes, en orden
 
-- **Celda simulada:** terminar la grabación y entregar el dataset (arriba); después, el selector en la red (conocimiento 27, §5c) y entrenar cuando el usuario lo diga. Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
+- **Celda simulada:** el selector en la red (conocimiento 27, §5c) y entrenar, cuando el usuario lo diga. Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
 - **Ciencia de Datos: ENTREGADO** (conocimiento 26, `experiments/rl_sim_v2/`). Del mundo anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
    pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,

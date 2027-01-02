@@ -498,7 +498,8 @@ El nodo de inferencia implementa dos capas independientes de detención:
 30. **La celda del xArm5 en Isaac Sim con cinco herramientas escaneadas (2026-12-29 → 2027-01-01), para el paper de revista:**
     - *Tarea (usuario):* aproximarse y cerrar la garra en el punto de sujeción de la herramienta; **no se levanta**. Herramientas: `pruning_shears` (roja),
       `fruit_shears` (naranja), `fruit_picker`, `sprayer` y `sickle`; sus escaneos siguen en `datasets/scans/{tijera_poda,tijera_fruta,recolector,rociador,hoz}`. El usuario marca los puntos y las reglas de agarre (conocimiento 27 §1): avisarle antes de cambiar uno.
-    - **Grabar los cinco catálogos: autorizado por el usuario el 2027-01-01.** *Entrenar, todavía no,* ni grabar otra cosa: hasta que lo diga.
+    - **Los cinco catálogos están grabados** (2000, autorizadas por el usuario, 2027-01-01) y son crudos: no se tocan (`datasets/raw_sim/`). Dataset: `demonstrations_sim_v1_xarm5_2027-01-01.zarr`, congelado en la PC de escritorio,
+      con `…_val_episodes.json`. *Entrenar, todavía no,* ni grabar otra cosa: hasta que el usuario lo diga. Skill: `.agents/skills/sim-demo-recording/SKILL.md`.
     - *Arquitectura:* la caja de control virtual va dentro del USD y habla el protocolo de UFACTORY; el driver y el puente reales se conectan con `robot_ip:=127.0.0.5`. El grabador y el
       evaluador usan las mismas funciones sin ROS. El mundo vive en `isaac_worlds/` (fuera de git; viaja con `pack_cell.sh`).
     - *Reglas:*
@@ -794,6 +795,9 @@ tools/sim/celda_xarm5/plan_catalogs.sh demos experiments/celda_xarm5/catalogs_v2
 tools/sim/celda_xarm5/demo_catalog.sh experiments/celda_xarm5/catalogs_v1 <carpeta fuera de git>
 REHEARSAL=1 PART=0:10 tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1      # ensayo: no guarda nada
 COMPUTER=laptop tools/sim/celda_xarm5/record_catalogs.sh experiments/celda_xarm5/catalogs_v1            # GRABA su parte de los cinco; en la PC de escritorio, COMPUTER=desktop
+python3 tools/sim/celda_xarm5/check_catalogs.py <carpeta> datasets/raw_sim/catalogs_v1_* --sheets        # mide cada una de nuevo desde sus datos; se puede correr mientras se graba
+CROC_SECRET=<clave> tools/sim/celda_xarm5/share_catalogs.sh send experiments/celda_xarm5/catalogs_v1 0:288 <carpeta de trabajo>     # las pasa al equipo que entrena (allá, receive)
+python3 tools/sim/celda_xarm5/build_sim_dataset.py datasets/demonstrations_sim_v1_xarm5.zarr datasets/raw_sim/catalogs_v1_* --forward && python3 tools/sim/celda_xarm5/check_dataset.py <copia congelada>.zarr --per-tool 400
 
 # 62. El brazo contra sí mismo (tools/xarm5/collision/README.md): recargar las formas tras cambiar el acople, segunda opinión con FCL, el puente real contra la caja virtual, y cuánto tarda un ciclo en este equipo
 tools/xarm5/collision/build_collision_model.sh xarm5_wrist_v2

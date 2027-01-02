@@ -167,7 +167,8 @@ modelos y la comparación del artículo.
 
 ## 5d. Las 2000 demostraciones: cómo se grabaron y cómo se sabe que están bien (2027-01-01)
 
-Resultado y cifras: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`, «Lo que se grabó». Procedimiento para otra tanda: skill `sim-demo-recording`.
+**2000 de 2000 al primer intento, 0 con fallas, 507 955 imágenes (7,1 h).** Dataset para entrenar, en la PC de escritorio: `demonstrations_sim_v1_xarm5_2027-01-01.zarr` (97 GB, congelado), 1802 para entrenar y 198 para validar.
+Cifras: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`. Procedimiento para otra tanda: skill `sim-demo-recording`.
 
 1. **Repartir y transferir a la vez.** La portátil grabó el 72 % de cada catálogo y la PC de escritorio el 28 %, en 3 h; lo de la portátil fue llegando allá por croc mientras se grababa (`share_catalogs.sh`).
 2. **Medir de nuevo, no creer.** `check_catalogs.py` no usa lo que anotó el grabador. La prueba que más dice: la altura de la mesa que ve la cámara de profundidad contra la que da la pose del brazo. Con imágenes atrasadas 0,1 s
