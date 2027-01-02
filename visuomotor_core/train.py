@@ -134,6 +134,7 @@ def main(
     recovery_p: float = 0.0,
     recovery_set: dict | None = None,
     init_checkpoint: str = "",
+    goal_lambda: float = 0.0,
 ):
     output_directory = Path(out_dir)
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -202,7 +203,7 @@ def main(
                           point_cloud_depth_scale=pc_depth_scale, point_cloud_feature_dim=pc_feature_dim,
                           point_cloud_hidden_dims=list(pc_hidden_dims),
                           selector_tools=selector_tools, selector_in_vision=(selector == "vision"),
-                          selector_dropout_p=selector_dropout_p)
+                          selector_dropout_p=selector_dropout_p, goal_lambda=goal_lambda)
     # Nube de puntos de entrada (5b): geometría y sus parámetros viajan en config.json; los aumentos, solo en training_meta
     pc_params = PointCloudParams.from_config(cfg) if point_cloud_input else None
     pc_augment = PointCloudAugment(hole_blocks_max=pc_hole_blocks_max, hole_size_px=tuple(pc_hole_size_px),
@@ -228,7 +229,8 @@ def main(
                                    aux_fg_points=aux_fg_points if use_aux else None,
                                    point_cloud=pc_params, point_cloud_augment=pc_augment, point_cloud_seed=seed,
                                    selector_tools=selector_tools or None,
-                                   recovery=Recovery(p=recovery_p, **(recovery_set or {})) if recovery_p > 0 else None)
+                                   recovery=Recovery(p=recovery_p, **(recovery_set or {})) if recovery_p > 0 else None,
+                                   goal=goal_lambda > 0)
     if recovery_p > 0:
         log.info(f"Off the way of the demonstration and back to it: {base_dataset.recovery}; the right tilt has to be seen "
                  f"with: {sorted(base_dataset.seen_tools) or 'none'}")
@@ -278,8 +280,10 @@ def main(
     policy = DiffusionPolicy(cfg, dataset_stats=stats)
     if init_checkpoint:                                       # starts from another model: its weights and its normalization, not its optimizer
         start = DiffusionPolicy.from_pretrained(Path(init_checkpoint))
-        policy.load_state_dict(start.state_dict(), strict=True)
-        log.info(f"Starts from the weights and the normalization of {init_checkpoint}")
+        new, left = policy.load_state_dict(start.state_dict(), strict=False)
+        if left or any(not k.startswith("diffusion.goal_head.") for k in new):
+            raise ValueError(f"{init_checkpoint} is another network: it lacks {new[:4]} and has {left[:4]} left over")
+        log.info(f"Starts from the weights and the normalization of {init_checkpoint}" + ("; the head that says where the gripper closes is new" if new else ""))
         del start
     policy.train()
     policy.to(device)
@@ -334,6 +338,7 @@ def main(
         "decision_weight": decision_weight,
         "recovery": dataclasses.asdict(base_dataset.recovery) if base_dataset.recovery is not None else None,
         "init_checkpoint": init_checkpoint or None,
+        "goal_lambda": goal_lambda,
         "point_cloud_input": point_cloud_input,
         "point_cloud": ({**dataclasses.asdict(pc_params), "feature_dim": pc_feature_dim, "hidden_dims": list(pc_hidden_dims),
                          "augment": dataclasses.asdict(pc_augment)} if point_cloud_input else None),
@@ -404,7 +409,7 @@ def main(
         # claves nuevas: se comparan solo si el estado guardado las trae (los estados viejos no las tienen)
         for key in ("state_conditioning", "state_dropout_dims", "state_dropout_p", "aux_geometry_root", "aux_points",
                     "aux_fg_points", "aux_frames", "selector", "selector_tools", "selector_dropout_p", "decision_weight",
-                    "recovery"):
+                    "recovery", "goal_lambda"):
             if key in st["training_meta"] and not _meta_same(key, st["training_meta"][key], training_meta.get(key)):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'][key]!r} != {training_meta.get(key)!r}")
@@ -473,7 +478,7 @@ def main(
 
     # CSV aparte con los términos de la pérdida auxiliar y la razón de gradientes (el CSV de pasos no cambia)
     aux_keys = ["aux_weight", "loss_diffusion", "aux_full", "aux_fg", "aux_frac_full", "aux_frac_fg", "aux_weighted",
-                "aux_nn_mm_full", "aux_nn_mm_fg", "grad_ratio"]
+                "aux_nn_mm_full", "aux_nn_mm_fg", *(["goal", "goal_mm", "goal_deg"] if goal_lambda > 0 else []), "grad_ratio"]
     aux_csv_file = aux_writer = None
     if use_aux:
         aux_csv_file, aux_writer = open_csv(output_directory / "train_aux_steps.csv", ["step", "epoch"] + aux_keys)
@@ -814,6 +819,8 @@ def main_cli():
                              'the picture is moved with its depth and the orders are the way back (geometry/view_shift.py)')
     parser.add_argument('--recovery_set', nargs='*', type=lambda x: (x.split('=')[0], float(x.split('=')[1])),
                         help='With --recovery_p: other values of geometry/view_shift.py Recovery, e.g. tilt_deg=10 nearer_m=0.015')
+    parser.add_argument('--goal_lambda', type=float, default=0.0,
+                        help='Weight of the second help of training: to say, from the picture and the state, where the gripper will close. 0 = none')
     parser.add_argument('--init_checkpoint', type=str, default='',
                         help='Folder of a checkpoint to start from: its weights and its normalization')
     parser.add_argument('--decision_weight', type=float, default=1.0,
@@ -859,7 +866,8 @@ def main_cli():
          pc_noise_sigma_ref=a.pc_noise_sigma_ref, pc_scale_jitter=a.pc_scale_jitter,
          pc_modality_dropout_p=a.pc_modality_dropout_p, pc_frame_dropout_p=a.pc_frame_dropout_p,
          selector=a.selector, selector_dropout_p=a.selector_dropout_p, decision_weight=a.decision_weight,
-         recovery_p=a.recovery_p, recovery_set=dict(a.recovery_set or ()), init_checkpoint=a.init_checkpoint)
+         recovery_p=a.recovery_p, recovery_set=dict(a.recovery_set or ()), init_checkpoint=a.init_checkpoint,
+         goal_lambda=a.goal_lambda)
 
 
 if __name__ == '__main__':

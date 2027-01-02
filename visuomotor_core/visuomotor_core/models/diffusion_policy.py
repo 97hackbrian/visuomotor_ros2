@@ -479,6 +479,10 @@ class DiffusionModel(nn.Module):
         std = config.aux_points_std if config.aux_points_std is not None else [1.0, 1.0, 1.0]
         self.register_buffer("aux_mean", torch.tensor(mean, dtype=torch.float32), persistent=False)
         self.register_buffer("aux_std", torch.tensor(std, dtype=torch.float32), persistent=False)
+        self.goal_head = None
+        if config.goal_lambda > 0:
+            self.goal_head = nn.Sequential(nn.Linear(self.rgb_encoder.feature_dim + state_dim, 256), nn.ReLU(), nn.Linear(256, 256), nn.ReLU(),
+                                           nn.Linear(256, 9))
         self.compute_aux_metrics = False
         # Si es True (solo en ejecución eager), ``last_loss_graph`` guarda los términos CON grafo (L_difusión y la pérdida
         # auxiliar ponderada) para medir la razón de gradientes con torch.autograd.grad.
@@ -788,6 +792,12 @@ class DiffusionModel(nn.Module):
             if self.keep_loss_graph:
                 self.last_loss_graph = {"diffusion": loss, "aux": aux_total}
             loss = loss + aux_total
+        if self.goal_head is not None and "aux.goal" in batch:
+            goal_total, goal_terms = self._goal_loss(img_features[:, -1], batch["observation.state"][:, -1], batch["aux.goal"], asked)
+            terms.update(goal_terms)
+            if self.keep_loss_graph and self.last_loss_graph:
+                self.last_loss_graph["aux"] = self.last_loss_graph["aux"] + goal_total
+            loss = loss + goal_total
         self.last_loss_terms = terms
         return loss
 
@@ -957,6 +967,24 @@ class DiffusionModel(nn.Module):
             weighted = self.aux_loss_weight.float() * total
         terms["aux_weighted"] = weighted.detach()
         return weighted, terms
+
+
+    def _goal_loss(self, z: Tensor, state: Tensor, goal: Tensor, asked: Tensor | None) -> tuple[Tensor, dict[str, Tensor]]:
+        """How far the head is from the pose where the gripper closes. ``goal`` [B, 9]: place (m) and the first two columns of the rotation, seen from the gripper now.
+
+        The place counts relative to what is left (1 cm more a tenth of the distance), so that the millimetres matter when it is near and not when it is far.
+        """
+        with torch.autocast(device_type=z.device.type, enabled=False):
+            goal = goal.float()
+            says = self.goal_head(torch.cat([z.float(), state.float()], dim=-1))
+            place, turn = says[:, :3] * 0.1 - goal[:, :3], says[:, 3:] - goal[:, 3:]
+            room = 0.01 + 0.1 * goal[:, :3].norm(dim=1, keepdim=True)
+            each = F.smooth_l1_loss(place / room, torch.zeros_like(place), reduction="none").mean(1) \
+                + F.smooth_l1_loss(turn / 0.1, torch.zeros_like(turn), reduction="none").mean(1)
+            counts = torch.ones_like(each) if asked is None else asked.float()          # nothing asked for: nobody said where to go
+            mean = lambda x: (x * counts).sum() / counts.sum().clamp_min(1.0)  # noqa: E731
+            total = self.config.goal_lambda * mean(each)
+        return total, {"goal": total.detach(), "goal_mm": 1000 * mean(place.detach().norm(dim=1)), "goal_deg": 57.3 * mean(turn.detach().norm(dim=1))}
 
 
 class AuxGeometryDecoder(nn.Module):

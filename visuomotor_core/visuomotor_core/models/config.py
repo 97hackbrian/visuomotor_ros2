@@ -207,6 +207,11 @@ class DiffusionConfig:
     selector_in_vision: bool = True     # True ("D"): it also modulates the 8 blocks of the vision (FiLM). False ("B"): only the action network
     selector_dropout_p: float = 0.1     # in training, share of the samples that arrive with the selector empty
 
+    # Second help, only in training (2027-01-02): from the vision of the present picture and the state, where the gripper will close, seen
+    # from where it is now (place and orientation). The demonstration itself gives the answer: it needs neither the simulator nor the 3D
+    # targets. 0 = none, and the network is exactly that of always. In use, the head is never run.
+    goal_lambda: float = 0.0
+
     def __post_init__(self):
         """Input validation (not exhaustive)."""
         if self.use_gripper:
@@ -292,6 +297,8 @@ class DiffusionConfig:
         self.selector_tools = [str(t) for t in self.selector_tools]
         if len(set(self.selector_tools)) != len(self.selector_tools):
             raise ValueError(f"`selector_tools` has repeated names: {self.selector_tools}.")
+        if self.goal_lambda < 0:
+            raise ValueError(f"`goal_lambda` must be >= 0. Got {self.goal_lambda}.")
         if not 0.0 <= float(self.selector_dropout_p) < 1.0:
             raise ValueError(f"`selector_dropout_p` must be in [0, 1). Got {self.selector_dropout_p}.")
         supported_prediction_types = ["epsilon", "sample"]

@@ -135,13 +135,16 @@ class ZarrDataset(Dataset):
             change). Part of the samples from before the gripper closes start a little off the way of the demonstration: the picture is the
             one that the camera would see from there, and the orders are the way back. It needs ``depth``, ``cam_pose_base`` and
             ``camera_K_256`` in each episode, and a camera fixed to the gripper.
+        goal: True adds ``aux.goal`` [9], ONLY for training: the pose where the demonstration closes the gripper (or ends, if it never
+            does), seen from the gripper now: place (m) and the first two columns of the rotation. The demonstration itself gives it.
         recovery_seed: None (each access draws another offset) or a number: the same offset for each window every time, to evaluate.
     """
 
     def __init__(self, root, n_obs_steps=2, h_act=16, max_episodes=0, episodes=None,
                  action_representation="absolute", stats=None, image_size=256, proprio_dropout_prob=0.15,
                  color_jitter=None, std_floor=1e-6, aux_root=None, aux_points=None, aux_fg_points=None,
-                 point_cloud=None, point_cloud_augment=None, point_cloud_seed=0, selector_tools=None, low_dim=None, recovery=None, recovery_seed=None):
+                 point_cloud=None, point_cloud_augment=None, point_cloud_seed=0, selector_tools=None, low_dim=None, recovery=None, recovery_seed=None,
+                 goal=False):
         self.root_path = root
         self.root = zarr.open_group(root, mode='r')
 
@@ -196,6 +199,12 @@ class ZarrDataset(Dataset):
 
         self.recovery = Recovery(**recovery) if isinstance(recovery, dict) else recovery
         self.recovery_seed = recovery_seed
+        self._goal = {}
+        if goal:
+            for name, _ in self.episodes:
+                state, action = self.low_dim[name]
+                shut = action[:, 7] < -0.005
+                self._goal[name] = state[int(np.argmax(shut)) if shut.any() else len(state) - 1, :7].astype(np.float64)
         if self.recovery is not None:
             self._init_recovery()
 
@@ -428,6 +437,10 @@ class ZarrDataset(Dataset):
         }
         if self.selector is not None:
             item["observation.selector"] = self.selector[ep_name]
+        if self._goal:
+            end, now = self._goal[ep_name], states_np[-1].astype(np.float64)
+            place, turn = relative_pose(now[:3], now[3:7], end[:3], end[3:7])
+            item["aux.goal"] = torch.from_numpy(np.concatenate([place, quat_rotate(turn, [1, 0, 0]), quat_rotate(turn, [0, 1, 0])]).astype(np.float32))
         if self.point_cloud is not None:
             pts, pts_valid = self._point_cloud_window(ep_name, group, frame_idx - self.n_obs_steps + 1, frame_idx + 1)
             item["observation.points"], item["observation.points_valid"] = pts, pts_valid
