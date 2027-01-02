@@ -236,6 +236,8 @@ Las dos evaluaciones del artículo (usuario, 2027-01-01), con 200 intentos cada 
 ```bash
 INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh modelo experiments/celda_xarm5/evaluation_v11/all_tools.json <nombre> <checkpoint>     # las cinco en la mesa: ¿va a la que se le pide?
 INSTANCIAS=2 bash tools/sim/celda_xarm5/evaluar.sh modelo experiments/celda_xarm5/evaluation_v11/one_tool.json  <nombre> <checkpoint>     # solo la pedida
+# Una al lado de la otra: tasas con su intervalo, errores al cerrar y la comparación por pares contra la primera. En el contenedor de ROS, que tiene scipy
+python3 tools/sim/celda_xarm5/compare_trials.py "base=experiments/celda_xarm5/evaluaciones/<nombre>" experiments/celda_xarm5/evaluaciones/<otro> --failures
 ```
 
 Cada intento anota a cuál fue (`went_to`), si era la pedida (`right_tool`) y cuánto movió las otras (`others_moved_mm`). Los intentos 2k y 2k+1 son la misma escena pidiendo cada una de las dos que están al

@@ -191,3 +191,12 @@ el mismo para todos los modelos y se excluye de todos los pares.
   2. **Elección:** la de más éxitos. Si otra más temprana no difiere de ella (McNemar exacto sobre los 80 pares, p ≥ 0,05), se queda la más temprana, como en §7.
   3. **Número del modelo:** la época elegida completa las 200 de `all_tools.json` y las 200 de `one_tool.json`. Se informa que 80 de ellas sirvieron para elegirla.
   4. **Número sin sesgo, para el artículo:** el segundo juego, `evaluation_v11_b`, una sola vez y solo con la época elegida.
+- **2027-01-02, 08:10, antes de ver más resultados: el modelo se está corrigiendo con lo que enseñan estas pruebas, y queda escrito qué se ha mirado.** Registro: `experiments/celda_xarm5/2027-01-02_training/README.md`.
+  - El cribado de la época 10 (58 de 80) mostró que la política no sabe volver al camino. Las corridas siguientes (`…_recovery`, `…_recovery_tilt`, `…_recovery_seen`) parten una de otra y se decidieron mirando las 80 escenas del
+    cribado, sobre todo las 40 de `quick_ids.txt`. **Para esos modelos, esas 80 escenas son de desarrollo:** su resultado ahí se informa como tal.
+  - Las otras 120 escenas de `all_tools.json`, las 200 de `one_tool.json` y las 400 de `evaluation_v11_b` no se han mirado con ningún modelo.
+  - **Elección:** el último modelo de la cadena, en su última época, pasa por las 80. Se cambia por otro anterior solo si aquel es mejor (McNemar exacto, p < 0,05). El elegido completa las 200 y las 200; el resultado de las 120 nuevas
+    se informa también por separado.
+  - **Número del artículo:** `evaluation_v11_b`, una sola vez, con el elegido. Base de comparación, por pares y en las mismas escenas: la primera corrida, sin vuelta al camino (`train_sim_v1_T7_selector_vision`).
+  - **Medida secundaria nueva:** la inclinación de la garra al cerrar (`error_inclinacion_deg_al_cerrar`), por herramienta. El criterio de éxito no la ve, y el usuario pide que la cámara quede siempre en el mismo ángulo con el recolector.
+    Se informa la parte de intentos con 8 grados de error o menos, que es lo que el experto mismo se permite. El criterio de éxito no cambia.
