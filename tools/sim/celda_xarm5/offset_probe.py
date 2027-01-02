@@ -20,36 +20,11 @@ import zarr
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "visuomotor_core"))
+from visuomotor_core.geometry.view_shift import rigid, shift_view, travels_with_camera  # noqa: E402
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy  # noqa: E402
 
 AXES = {"side": (1, 0, 0), "along": (0, 1, 0), "depth": (0, 0, 1)}              # of the camera: right, down, ahead
 STAGES = (60, 30, 15, 5, 0)                                                    # mm left to the place where the gripper closes
-
-
-def travels_with_camera(depth_mm):
-    """Pixels (H, W) that show the gripper: those without depth, because it is too near, or with the same one in every picture of ``depth_mm`` (n, H, W) although the arm moves between them."""
-    d = depth_mm.astype(np.int32)
-    same = (d == 0).all(0) | ((d > 0).all(0) & (d.max(0) - d.min(0) <= 3))
-    return cv2.dilate(same.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-
-
-def seen_from(image, depth_m, K, d, gripper):
-    """The picture as seen by the camera moved ``d`` (metres, in its own axes). The gripper moves with the camera: its pixels stay where they are."""
-    fx, fy, cx, cy = K
-    h, w = depth_m.shape
-    v, u = np.mgrid[:h, :w].astype(np.float32)
-    known = (depth_m > 0) & ~gripper
-    z = np.where(known, depth_m, 0).astype(np.float32)
-    far = float(np.median(z[known])) if known.any() else 0.5
-    z = np.where(known, z, far).astype(np.float32)
-    su, sv = u.copy(), v.copy()
-    for _ in range(4):                                                          # which pixel of the old picture lands on each pixel of the new one
-        zs = cv2.remap(z, su.astype(np.float32), sv.astype(np.float32), cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
-        su = cx + ((u - cx) * (zs - d[2]) + fx * d[0]) / zs
-        sv = cy + ((v - cy) * (zs - d[2]) + fy * d[1]) / zs
-    out = cv2.remap(image, su.astype(np.float32), sv.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    hidden = cv2.remap(gripper.astype(np.uint8), su.astype(np.float32), sv.astype(np.float32), cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE) > 0      # what the gripper was hiding: as it was
-    return np.where((gripper | (depth_m == 0) | hidden)[..., None], image, out)
 
 
 def main():
@@ -85,7 +60,7 @@ def main():
             for axis, e in {"none": (0, 0, 0), **AXES}.items():
                 for sign in ((1,) if axis == "none" else (1, -1)):
                     d = sign * a.offset_mm / 1000 * np.array(e, float)
-                    im = np.stack([seen_from(i, z, K, d, gripper) for i, z in zip(img, dep)]) if axis != "none" else img
+                    im = np.stack([shift_view(i, z, K, rigid(d), gripper)[0] for i, z in zip(img, dep)]) if axis != "none" else img
                     s = st[k - 1:k + 1].copy()
                     s[:, :3] += (R @ d).astype(np.float32)
                     jobs.append(dict(name=name, tool=at.get("tool"), many=at.get("tools_on_table") == "all", raised=bool(at.get("support_raised")), mm=mm, axis=axis, sign=sign, d=R @ d, image=im, state=s,

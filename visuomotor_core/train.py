@@ -28,6 +28,7 @@ import zarr
 
 from visuomotor_core.dataset.zarr_dataset import (ZarrDataset, aux_normalization_stats, list_episodes,
                                                   split_episodes)
+from visuomotor_core.geometry.view_shift import Recovery
 from visuomotor_core.geometry.pointcloud import PointCloudAugment, PointCloudParams
 from visuomotor_core.models.config import DiffusionConfig
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy
@@ -130,6 +131,8 @@ def main(
     selector: str = "off",
     selector_dropout_p: float = 0.1,
     decision_weight: float = 1.0,
+    recovery_p: float = 0.0,
+    init_checkpoint: str = "",
 ):
     output_directory = Path(out_dir)
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -223,7 +226,10 @@ def main(
                                    aux_root=aux_geometry_root or None, aux_points=aux_points if use_aux else None,
                                    aux_fg_points=aux_fg_points if use_aux else None,
                                    point_cloud=pc_params, point_cloud_augment=pc_augment, point_cloud_seed=seed,
-                                   selector_tools=selector_tools or None)
+                                   selector_tools=selector_tools or None,
+                                   recovery=Recovery(p=recovery_p) if recovery_p > 0 else None)
+    if recovery_p > 0:
+        log.info(f"Off the way of the demonstration and back to it: {base_dataset.recovery}")
     gpu_augment = make_gpu_augment(jitter)
     stats = base_dataset.stats
     # Conjuntos de evaluación: sin aumentos ni dropout. *_abs entrega acciones absolutas (verdad terreno).
@@ -234,6 +240,8 @@ def main(
     val_abs_ds = ZarrDataset(episodes=val_eps, action_representation="absolute", low_dim=val_loss_ds.low_dim,
                              **eval_kw) if val_eps else None
     train_abs_ds = ZarrDataset(episodes=train_eps, action_representation="absolute", low_dim=base_dataset.low_dim, **eval_kw)
+    val_off_ds = ZarrDataset(episodes=val_eps, action_representation="absolute", low_dim=val_loss_ds.low_dim, recovery=Recovery(p=1.0),
+                             recovery_seed=val_seed, **eval_kw) if val_eps and recovery_p > 0 else None
 
     obs_dim = stats["observation.state"]["mean"].shape[0]
     act_dim = stats["action"]["mean"].shape[0]
@@ -265,6 +273,11 @@ def main(
              "de lotes en vuelo")
 
     policy = DiffusionPolicy(cfg, dataset_stats=stats)
+    if init_checkpoint:                                       # starts from another model: its weights and its normalization, not its optimizer
+        start = DiffusionPolicy.from_pretrained(Path(init_checkpoint))
+        policy.load_state_dict(start.state_dict(), strict=True)
+        log.info(f"Starts from the weights and the normalization of {init_checkpoint}")
+        del start
     policy.train()
     policy.to(device)
     orig_policy = policy
@@ -316,6 +329,8 @@ def main(
         "no_compile": no_compile,
         "selector": selector, "selector_tools": selector_tools, "selector_dropout_p": selector_dropout_p,
         "decision_weight": decision_weight,
+        "recovery": dataclasses.asdict(base_dataset.recovery) if base_dataset.recovery is not None else None,
+        "init_checkpoint": init_checkpoint or None,
         "point_cloud_input": point_cloud_input,
         "point_cloud": ({**dataclasses.asdict(pc_params), "feature_dim": pc_feature_dim, "hidden_dims": list(pc_hidden_dims),
                          "augment": dataclasses.asdict(pc_augment)} if point_cloud_input else None),
@@ -383,7 +398,8 @@ def main(
                                  f"{st['training_meta'].get(key)!r} != {training_meta.get(key)!r}")
         # claves nuevas: se comparan solo si el estado guardado las trae (los estados viejos no las tienen)
         for key in ("state_conditioning", "state_dropout_dims", "state_dropout_p", "aux_geometry_root", "aux_points",
-                    "aux_fg_points", "aux_frames", "selector", "selector_tools", "selector_dropout_p", "decision_weight"):
+                    "aux_fg_points", "aux_frames", "selector", "selector_tools", "selector_dropout_p", "decision_weight",
+                    "recovery"):
             if key in st["training_meta"] and not _meta_same(key, st["training_meta"][key], training_meta.get(key)):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'][key]!r} != {training_meta.get(key)!r}")
@@ -431,6 +447,8 @@ def main(
                  "hold_fde_mm", "cv_ade_mm", "cv_ade_exec_mm", "cv_fde_mm"]
     if selector_tools:                                        # does it go to the tool it is asked for? (evaluation.evaluate_choice)
         eval_keys += ["choice_own", "choice_other", "choice_empty", "choice_change", "choice_windows"]
+    if val_off_ds is not None:                                # the same, starting off the way of the demonstration
+        eval_keys += ["off_ade_mm", "off_fde_mm", "off_hold_fde_mm", "off_cv_fde_mm"]
     rows_step = rows_epoch = rows_eval = None
     if resume:
         rows_step = [[r["step"], r["epoch"], r["loss"], r["loss_ema"], f"{r['lr']:.6e}", r["vram_peak_mb"],
@@ -473,6 +491,10 @@ def main(
                                       action_offset=action_offset)
                 if split == "val" and selector_tools:
                     m.update(evaluate_choice(model, ds, device))
+                if split == "val" and val_off_ds is not None:
+                    before = [i for i in idx if val_off_ds.frames[i][1] < val_off_ds._close[val_off_ds.frames[i][0]]]       # the gripper still open
+                    off = evaluate_sampling(model, val_off_ds, before, device, n_action_steps=cfg.n_action_steps, action_offset=action_offset)
+                    m.update({f"off_{k}": off[k] for k in ("ade_mm", "fde_mm", "hold_fde_mm", "cv_fde_mm")})
                 row = {"epoch": epoch_idx, "step": step, "split": split,
                        "denoise_loss": val_loss if split == "val" else float("nan"), **m,
                        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
@@ -487,7 +509,9 @@ def main(
                          + (f" | from rest, goes to the tool asked for: {100 * m['choice_own']:.0f} %, and to the other one if that is "
                             f"asked for: {100 * m['choice_other']:.0f} % ({m['choice_windows']} windows; nothing asked for: "
                             f"{100 * m['choice_empty']:.0f} %); turns on the way: {100 * m['choice_change']:.0f} %"
-                            if "choice_own" in m else ""))
+                            if "choice_own" in m else "")
+                         + (f" | starting off the way: ADE {m['off_ade_mm']:.1f}, FDE {m['off_fde_mm']:.1f} mm (constant speed "
+                            f"{m['off_cv_fde_mm']:.1f})" if "off_fde_mm" in m else ""))
             eval_csv_file.flush()
             try:
                 plot_eval_curves(output_directory, eval_history, steps_per_epoch, dataset_name, dpi=train_plot_dpi)
@@ -780,6 +804,11 @@ def main_cli():
                              "(FiLM) and in the action network; 'actions', only in the action network")
     parser.add_argument('--selector_dropout_p', type=float, default=0.1,
                         help='Share of the training samples that arrive with the selector empty')
+    parser.add_argument('--recovery_p', type=float, default=0.0,
+                        help='Share of the samples from before the gripper closes that start a few millimetres off the way of the demonstration: '
+                             'the picture is moved with its depth and the orders are the way back (geometry/view_shift.py)')
+    parser.add_argument('--init_checkpoint', type=str, default='',
+                        help='Folder of a checkpoint to start from: its weights and its normalization')
     parser.add_argument('--decision_weight', type=float, default=1.0,
                         help='How many times as often to use the windows in which the arm is still and there are several tools on the '
                              'table: the only ones in which the movement of the arm does not give its destination away')
@@ -822,7 +851,8 @@ def main_cli():
          pc_hole_blocks_max=a.pc_hole_blocks_max, pc_hole_size_px=[int(v) for v in _floats(a.pc_hole_size_px)],
          pc_noise_sigma_ref=a.pc_noise_sigma_ref, pc_scale_jitter=a.pc_scale_jitter,
          pc_modality_dropout_p=a.pc_modality_dropout_p, pc_frame_dropout_p=a.pc_frame_dropout_p,
-         selector=a.selector, selector_dropout_p=a.selector_dropout_p, decision_weight=a.decision_weight)
+         selector=a.selector, selector_dropout_p=a.selector_dropout_p, decision_weight=a.decision_weight,
+         recovery_p=a.recovery_p, init_checkpoint=a.init_checkpoint)
 
 
 if __name__ == '__main__':

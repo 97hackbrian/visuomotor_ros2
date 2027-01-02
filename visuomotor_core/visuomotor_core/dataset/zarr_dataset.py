@@ -8,7 +8,8 @@ import zlib
 
 from visuomotor_core.geometry.pointcloud import (PointCloudAugment, PointCloudParams, build_cloud_frame, empty_cloud, frame_rng,
                                                  sample_without_cloud)
-from visuomotor_core.utils.rotations import relative_pose
+from visuomotor_core.geometry.view_shift import Recovery, decoy, rigid, shift_view, travels_with_camera, way_back
+from visuomotor_core.utils.rotations import quat_rotate, relative_pose
 
 
 def episode_sort_key(name: str):
@@ -127,12 +128,17 @@ class ZarrDataset(Dataset):
             carries ``observation.selector`` (S,) f32: a 1 in the place of the tool that its episode asks for (attribute ``tool``).
         low_dim: states and actions already read by another ZarrDataset of the same root (its ``low_dim``), not to read them twice.
             They are always kept in memory (a few tens of MB): a sample then reads only its images from disk, not 18 files more.
+        recovery: ``geometry.view_shift.Recovery`` (or a dict with its fields), ONLY for training, or None (off: the sample does not
+            change). Part of the samples from before the gripper closes start a little off the way of the demonstration: the picture is the
+            one that the camera would see from there, and the orders are the way back. It needs ``depth``, ``cam_pose_base`` and
+            ``camera_K_256`` in each episode, and a camera fixed to the gripper.
+        recovery_seed: None (each access draws another offset) or a number: the same offset for each window every time, to evaluate.
     """
 
     def __init__(self, root, n_obs_steps=2, h_act=16, max_episodes=0, episodes=None,
                  action_representation="absolute", stats=None, image_size=256, proprio_dropout_prob=0.15,
                  color_jitter=None, std_floor=1e-6, aux_root=None, aux_points=None, aux_fg_points=None,
-                 point_cloud=None, point_cloud_augment=None, point_cloud_seed=0, selector_tools=None, low_dim=None):
+                 point_cloud=None, point_cloud_augment=None, point_cloud_seed=0, selector_tools=None, low_dim=None, recovery=None, recovery_seed=None):
         self.root_path = root
         self.root = zarr.open_group(root, mode='r')
 
@@ -185,6 +191,11 @@ class ZarrDataset(Dataset):
         self.low_dim = {n: (low_dim[n] if low_dim is not None and n in low_dim else (g['state'][:], g['action'][:]))
                         for n, g in self.episodes}
 
+        self.recovery = Recovery(**recovery) if isinstance(recovery, dict) else recovery
+        self.recovery_seed = recovery_seed
+        if self.recovery is not None:
+            self._init_recovery()
+
         self.frames = []
         for ep_name, ep_group in self.episodes:
             num_frames = ep_group['image'].shape[0]
@@ -212,6 +223,57 @@ class ZarrDataset(Dataset):
                 raise ValueError(f"{ep_name}/depth debe ser (T, 256, 256) uint16 con T = cuadros de imagen; "
                                  f"got {depth.shape} {depth.dtype}")
             self._cloud_k[ep_name] = [float(v) for v in ep_group.attrs["camera_K_256"]]
+
+    def _init_recovery(self) -> None:
+        """Checks that the episodes carry what is needed and keeps, once: when each one closes the gripper, its K, where the camera is in the
+        frame of the flange, and which pixels show the gripper (the same ones in all of them while it is open)."""
+        if self.image_size != 256:
+            raise ValueError(f"recovery needs image_size == 256, that of the depth; got {self.image_size}")
+        conv = dict(self.root.attrs).get("xarm5_conversion", {})
+        self._quat = (conv.get("quaternion_hemisphere") or "qw_positive", conv.get("quaternion_reference_xyzw"))
+        home = np.asarray(conv.get("home_xyz_m", [0, 0, 0]), dtype=np.float64) if conv.get("relative_coordinates", True) else np.zeros(3)
+        self._close, self._K, self._flange_cam, look = {}, {}, None, []
+        for n, (name, g) in enumerate(self.episodes):
+            missing = [k for k in ("depth", "cam_pose_base") if k not in g] + [k for k in ("camera_K_256",) if k not in g.attrs]
+            if missing:
+                raise ValueError(f"recovery: {self.root_path}/{name} has no {missing}")
+            state, action = self.low_dim[name]
+            shut = action[:, 7] < -0.005
+            self._close[name] = int(np.argmax(shut)) if shut.any() else 0                           # 0: it never closes, and is left as it is
+            k = g.attrs["camera_K_256"]
+            self._K[name] = (k[0], k[4], k[2], k[5])
+            if self._flange_cam is None:
+                x, y, z, w = state[0, 3:7] / np.linalg.norm(state[0, 3:7])
+                t = np.eye(4)
+                t[:3, :3] = np.stack([quat_rotate(np.array([x, y, z, w]), e) for e in np.eye(3)], 1)
+                t[:3, 3] = state[0, :3] + home
+                self._flange_cam = np.linalg.inv(t) @ np.asarray(g["cam_pose_base"][0], dtype=np.float64)
+            if len(look) < 30 and self._close[name] > 40 and n % max(len(self.episodes) // 5, 1) == 0:
+                look += [g["depth"][int(f)] for f in np.linspace(0, self._close[name] - 20, 6)]
+        if not look:
+            raise ValueError("recovery: no episode closes the gripper")
+        self._gripper_pixels = travels_with_camera(np.stack(look))
+
+    def _off_the_way(self, name: str, group, t: int, images: np.ndarray, states: np.ndarray):
+        """A sample that starts a little off the way of the demonstration, or the same one. Returns (images, states, orders or None, pose of the
+        real camera in the frame of the moved one or None)."""
+        r, close = self.recovery, self._close[name]
+        rng = np.random.default_rng(None if self.recovery_seed is None else [self.recovery_seed, _episode_seed_id(name), t])
+        if t >= close:
+            return images, states, None, None
+        off, fake = rng.random() < r.p, rng.random() < r.decoy_p
+        if not (off or fake):
+            return images, states, None, None
+        state, action = self.low_dim[name]
+        shift, turn = r.draw(rng, float(np.linalg.norm(state[t, :3] - state[close, :3])))
+        offset = self._flange_cam[:3, :3] @ shift
+        cam = np.linalg.inv(self._flange_cam) @ rigid(offset, turn) @ self._flange_cam               # the moved camera in the frame of the real one
+        depth = group["depth"][t - self.n_obs_steps + 1:t + 1].astype(np.float32) / 1000.0
+        if not off:
+            return np.stack([decoy(i, d, self._K[name], cam, self._gripper_pixels) for i, d in zip(images, depth)]), states, None, None
+        images = np.stack([shift_view(i, d, self._K[name], cam, self._gripper_pixels)[0] for i, d in zip(images, depth)])
+        states, orders = way_back(state, action, t, self.n_obs_steps, self.h_act, close, offset, turn, r, *self._quat)
+        return images, states, orders, np.linalg.inv(cam)
 
     def _point_cloud_window(self, ep_name: str, group, start: int, stop: int):
         """Nubes de los cuadros ``[start, stop)``: (``points`` (n, N, 3) f32, ``valid`` (n, N) bool)."""
@@ -307,6 +369,10 @@ class ZarrDataset(Dataset):
         state, action = self.low_dim[ep_name]
 
         imgs = group['image'][frame_idx - self.n_obs_steps + 1 : frame_idx + 1]
+        states_np = state[frame_idx - self.n_obs_steps + 1 : frame_idx + 1]
+        orders = moved = None
+        if self.recovery is not None:
+            imgs, states_np, orders, moved = self._off_the_way(ep_name, group, frame_idx, imgs, states_np)
         imgs = torch.tensor(imgs, dtype=torch.float32) / 255.0
         imgs = imgs.permute(0, 3, 1, 2)
         if imgs.shape[-2:] != (self.image_size, self.image_size):
@@ -315,7 +381,6 @@ class ZarrDataset(Dataset):
             # mismos parámetros para todo el historial (una llamada = un muestreo de parámetros)
             imgs = self.color_jitter(imgs).clamp(0.0, 1.0)
 
-        states_np = state[frame_idx - self.n_obs_steps + 1 : frame_idx + 1]
         states = torch.tensor(states_np, dtype=torch.float32)
 
         # Proprioception Dropout
@@ -336,6 +401,8 @@ class ZarrDataset(Dataset):
             actions = actual_actions
             action_is_pad = torch.zeros(self.h_act, dtype=torch.bool)
 
+        if orders is not None:
+            actions = orders
         # el ancla es la pose REAL actual (antes del dropout propioceptivo)
         actions = self.to_representation(states_np[-1], actions)
         actions = torch.tensor(actions, dtype=torch.float32)
@@ -357,7 +424,15 @@ class ZarrDataset(Dataset):
             for pts_key, uv_key, valid_key, k in (
                     ("points", "points_uv", "points_valid", self.aux_points),
                     ("fg_points", "fg_uv", "fg_valid", self.aux_fg_points)):
-                item[f"aux.{pts_key}"] = torch.from_numpy(np.ascontiguousarray(ag[pts_key][a:b, :k], dtype=np.float32))
-                item[f"aux.{uv_key}"] = torch.from_numpy(np.ascontiguousarray(ag[uv_key][a:b, :k]).astype(np.int64))
-                item[f"aux.{valid_key}"] = torch.from_numpy(np.ascontiguousarray(ag[valid_key][a:b, :k], dtype=bool))
+                pts, uv, valid = ag[pts_key][a:b, :k], ag[uv_key][a:b, :k], ag[valid_key][a:b, :k]
+                if moved is not None:                         # the same points, seen from the moved camera
+                    fx, fy, cx, cy = self._K[ep_name]
+                    pts = pts @ moved[:3, :3].T + moved[:3, 3]
+                    z = np.maximum(pts[..., 2], 1e-3)
+                    uv = np.round(np.stack([cx + fx * pts[..., 0] / z, cy + fy * pts[..., 1] / z], -1))
+                    valid = valid & (uv >= 0).all(-1) & (uv <= 255).all(-1)
+                    uv = np.clip(uv, 0, 255)
+                item[f"aux.{pts_key}"] = torch.from_numpy(np.ascontiguousarray(pts, dtype=np.float32))
+                item[f"aux.{uv_key}"] = torch.from_numpy(np.ascontiguousarray(uv).astype(np.int64))
+                item[f"aux.{valid_key}"] = torch.from_numpy(np.ascontiguousarray(valid, dtype=bool))
         return item
