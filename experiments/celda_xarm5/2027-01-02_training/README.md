@@ -137,3 +137,29 @@ Las mismas 40 escenas, con las cinco herramientas en la mesa. Datos: `../evaluac
 **Siguiente corrida, `train_sim_v1_T7_selector_vision_recovery_tilt`:** parte de la época 6 de la anterior, 12 épocas, y agrega a la mitad de los ejemplos corridos hasta 10 grados de inclinación de más o de menos
 (`--recovery_set tilt_deg=10 nearer_m=0.015`), en el plano vertical del brazo y con el punto entre los dedos en su lugar. Para esas imágenes, los píxeles se mueven con más cuidado (`shift_view_careful`): con el método simple, las
 barras del recolector se rompían.
+
+### Lo que pasó con la inclinación (07:36 a 09:40)
+
+| Parte de la inclinación de más que corrige en 0,75 s | 60 mm | 30 | 15 | 5 | Por cerrar |
+|---|---|---|---|---|---|
+| Con vuelta al camino, época 6 (sin inclinación en los ejemplos) | 0,00 | 0,00 | 0,00 | 0,00 | 0,00 |
+| `…_tilt`, época 4: tijeras y hoz | 0,93 | 0,92 | 0,88 | 0,81 | 0,59 |
+| `…_tilt`, época 4: **recolector** | 0,11 | 0,03 | 0,02 | 0,01 | 0,00 |
+| `…_seen`, época 2: recolector | 0,53 | 0,31 | 0,17 | 0,12 | 0,05 |
+| `…_seen`, época 4: recolector | 0,58 | 0,38 | 0,40 | 0,27 | 0,12 |
+
+- **Con cuatro herramientas se aprende enseguida y con el recolector no**, porque en esas la inclinación correcta es siempre la misma (0 o 70,6 grados) y basta con los estados. En el recolector va de −29 a +29 según cómo quedó
+  rodado: hay que verlo.
+- **La visión ya lo veía** (`what_the_vision_knows.py`): un regresor pequeño sobre sus 64 números acierta la inclinación que falta con 1,3 a 2,8 grados de error en demostraciones que no usó; con los estados solos, 3,6 a 4,1.
+  No faltaba ver: faltaban ejemplos para que la red de acciones lo usara. Eran el 4 % del total.
+- **`…_seen`** (desde la época 4 de `…_tilt`) da muchos más ejemplos inclinados a las herramientas cuya inclinación cambia entre demostraciones; las encuentra sola (`seen_p`, `seen_tilt_p`, `seen_tilt_deg`).
+- **En la celda, época 4: 16 de 16 recolectores** (`../evaluaciones/T7seen_e4_picker/`). Error de inclinación, mediana: 1,8 grados (6,8 en la época 10 de la base). Con 8 o menos: 13 de 16 (antes, 9).
+
+**Lo que queda:** el 126 llega con 54 grados de error y el 4 con 20. En las demostraciones, los recolectores muy rodados piden casi siempre +26 (90 de 103) y rara vez −26 (13): el modelo apuesta por lo común.
+
+**Siguiente, `…_recovery_balanced`** (desde la época 6 de `…_seen`, 10 épocas):
+
+1. `--balance_arrivals`: dentro de cada herramienta, cada inclinación de llegada cuenta lo mismo, tenga las demostraciones que tenga. En las otras cuatro no cambia nada.
+2. `seen_tilt_far_deg=30`: lejos de la herramienta, hasta 30 grados de error, para poder volver de la inclinación equivocada.
+3. `before_m=0.003 before_deg=1.5`: en los ejemplos corridos, la imagen y el estado anteriores vienen de otro lugar. En una demostración la velocidad dice exactamente cuánto falta, y es más fácil de leer que la imagen; así deja de
+   servir de atajo.
