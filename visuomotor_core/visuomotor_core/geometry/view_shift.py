@@ -53,6 +53,8 @@ class Recovery:
     seen_p: float = 0.0             # share of their samples that start off the way. 0: p
     seen_tilt_p: float = 0.0        # ... and of those, that are tilted. 0: tilt_p
     seen_tilt_deg: float = 0.0      # ... up to here. 0: tilt_deg
+    seen_tilt_far_deg: float = 0.0  # ... and up to here with ``far_m`` or more to go, to come back from a tilt of another kind (the picker may ask for 29 degrees to either side). 0: the same everywhere
+    far_m: float = 0.15
     seen_spread_deg: float = 2.0    # they are those whose tilt at closing changes this much or more (standard deviation) between demonstrations
 
     # In a demonstration the speed tells how much is left, exactly, and it is easier to read than the picture: a policy may go on with the speed it has instead of looking. An arm on its way back has another one.
@@ -74,6 +76,8 @@ class Recovery:
         z = rng.uniform(-room(self.farther_m), room(self.nearer_m))
         turn = math.radians(self.turn_deg) * rng.uniform(-1, 1)
         most, share = (self.seen_tilt_deg or self.tilt_deg, self.seen_tilt_p or self.tilt_p) if seen else (self.tilt_deg, self.tilt_p)
+        if seen and self.seen_tilt_far_deg:
+            most += (self.seen_tilt_far_deg - most) * min(left_m / self.far_m, 1.0)
         tilt = math.radians(most) * rng.uniform(-1, 1) if most and rng.random() < share else 0.0
         return np.array([x, y, z]), turn, tilt
 

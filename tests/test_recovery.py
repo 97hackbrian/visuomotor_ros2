@@ -202,3 +202,30 @@ def test_tools_whose_tilt_has_to_be_seen(world, tmp_path):
     r, rng = d.recovery, np.random.default_rng(0)
     lean = np.degrees(np.abs([[r.draw(rng, 0.1, seen)[2] for _ in range(400)] for seen in (False, True)]))
     assert 0.4 < (lean[0] == 0).mean() < 0.6 and 4 < lean[0].max() <= 5 and (lean[1] > 0).all() and 14 < lean[1].max() <= 15
+
+
+def test_every_kind_of_arrival_counts_the_same(tmp_path):
+    """Three demonstrations that arrive tilted to one side and one to the other: as often one as the other; a tool that always arrives the same way is not touched."""
+    root, home = zarr.open_group(str(tmp_path / "a.zarr"), mode="w"), np.array([0.15, 0.0, 0.70])
+    root.attrs["xarm5_conversion"] = {"relative_coordinates": True, "quaternion_hemisphere": "home", "quaternion_reference_xyzw": DOWN.tolist(), "home_xyz_m": home.tolist()}
+    for e, (tool, lean, n) in enumerate((("rolled", 26, 120), ("rolled", 28, 120), ("rolled", 25, 120), ("rolled", -27, 130), ("flat", 0, 140), ("flat", 0, 120))):
+        st, act = demo(n)
+        for s in st:
+            s[3:7] = quat_multiply(V._around(V.across_the_arm(s[:3] + home), math.radians(lean)), s[3:7].astype(float))
+        g = root.create_group(f"episode_{e}")
+        for k, v in (("image", np.zeros((n, 8, 8, 3), np.uint8)), ("state", st), ("action", act)):
+            g.create_dataset(k, data=v)
+        g.attrs["tool"] = tool
+    d = ZarrDataset(str(tmp_path / "a.zarr"))
+    w, kinds = d.arrival_weights()
+    names = np.array([n for n, _ in d.frames])
+    share = lambda *e: sum(w[names == f"episode_{k}"].sum() for k in e)  # noqa: E731
+    assert sorted(kinds["rolled"].values()) == [1, 3] and list(kinds["flat"].values()) == [2]
+    assert abs(share(0, 1, 2) / share(3) - 1) < 0.03 and np.allclose(w[(names == "episode_4") | (names == "episode_5")], 1.0)
+    assert abs(w.sum() / len(w) - 1) < 0.03                                   # each tool keeps its share
+
+
+def test_far_from_the_tool_it_may_be_more_tilted():
+    r, rng = V.Recovery(tilt_deg=10, seen_tilt_p=1.0, seen_tilt_deg=15, seen_tilt_far_deg=30), np.random.default_rng(0)
+    most = lambda left, seen: max(abs(math.degrees(r.draw(rng, left, seen)[2])) for _ in range(600))  # noqa: E731
+    assert 14 < most(0.0, True) <= 15 and 21 < most(0.075, True) <= 22.5 and 29 < most(0.4, True) <= 30 and most(0.4, False) <= 10

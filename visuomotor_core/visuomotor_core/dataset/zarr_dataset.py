@@ -243,8 +243,7 @@ class ZarrDataset(Dataset):
             raise ValueError(f"recovery needs image_size == 256, that of the depth; got {self.image_size}")
         conv = dict(self.root.attrs).get("xarm5_conversion", {})
         self._quat = (conv.get("quaternion_hemisphere") or "qw_positive", conv.get("quaternion_reference_xyzw"))
-        self._home = home = (np.asarray(conv.get("home_xyz_m", [0, 0, 0]), dtype=np.float64) if conv.get("relative_coordinates", True)
-                             else np.zeros(3))
+        self._home = home = self._home_xyz()
         self._close, self._K, self._flange_cam, look, tilts = {}, {}, None, [], {}
         for n, (name, g) in enumerate(self.episodes):
             missing = [k for k in ("depth", "cam_pose_base") if k not in g] + [k for k in ("camera_K_256",) if k not in g.attrs]
@@ -253,8 +252,7 @@ class ZarrDataset(Dataset):
             state, action = self.low_dim[name]
             shut = action[:, 7] < -0.005
             self._close[name] = int(np.argmax(shut)) if shut.any() else 0                           # 0: it never closes, and is left as it is
-            end = state[self._close[name]].astype(np.float64)
-            tilts.setdefault(str(g.attrs.get("tool")), []).append(math.degrees(tilt_of(end[:3] + home, end[3:7])))
+            tilts.setdefault(str(g.attrs.get("tool")), []).append(self._tilt_at_closing(name))
             k = g.attrs["camera_K_256"]
             self._K[name] = (k[0], k[4], k[2], k[5])
             if self._flange_cam is None:
@@ -270,6 +268,34 @@ class ZarrDataset(Dataset):
         self._gripper_pixels = travels_with_camera(np.stack(look))
         self.seen_tools = {t for t, v in tilts.items() if np.std(v) >= self.recovery.seen_spread_deg}
         self._seen = {name for name, g in self.episodes if str(g.attrs.get("tool")) in self.seen_tools}
+
+    def _home_xyz(self) -> np.ndarray:
+        """What has to be added to the place of the state to have it in link_base."""
+        conv = dict(self.root.attrs).get("xarm5_conversion", {})
+        return np.asarray(conv.get("home_xyz_m", [0, 0, 0]), dtype=np.float64) if conv.get("relative_coordinates", True) else np.zeros(3)
+
+    def _tilt_at_closing(self, name: str) -> float:
+        """Degrees that the gripper is tilted when the demonstration orders to close it (or at its end, if it never does)."""
+        state, action = self.low_dim[name]
+        shut = action[:, 7] < -0.005
+        end = state[int(np.argmax(shut)) if shut.any() else len(state) - 1].astype(np.float64)
+        return math.degrees(tilt_of(end[:3] + self._home_xyz(), end[3:7]))
+
+    def arrival_weights(self, bin_deg: float = 12.0) -> tuple[np.ndarray, dict]:
+        """How often each window has to be drawn so that, within each tool, every kind of arrival counts the same: the demonstrations are
+        grouped by the tilt of the gripper when it closes, ``bin_deg`` wide. Each tool keeps its share. Without this, the policy bets on the
+        most common one. Returns (weights [len(self)], {tool: {degrees: demonstrations}})."""
+        kind = {name: (str(g.attrs.get("tool")), int(round(self._tilt_at_closing(name) / bin_deg))) for name, g in self.episodes}
+        windows = np.array([len(self.low_dim[name][1]) for name, _ in self.episodes], dtype=np.float64)
+        total = {}
+        for (name, _), n in zip(self.episodes, windows):
+            total[kind[name]] = total.get(kind[name], 0.0) + n
+        weight = {k: sum(v for q, v in total.items() if q[0] == k[0]) / sum(q[0] == k[0] for q in total) / total[k] for k in total}
+        table = {}
+        for tool, b in kind.values():
+            table.setdefault(tool, {}).setdefault(round(b * bin_deg), 0)
+            table[tool][round(b * bin_deg)] += 1
+        return np.array([weight[kind[name]] for name, _ in self.frames]), table
 
     def _off_the_way(self, name: str, group, t: int, images: np.ndarray, states: np.ndarray):
         """A sample that starts a little off the way of the demonstration, or the same one. Returns (images, states, orders or None, poses

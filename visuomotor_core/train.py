@@ -135,6 +135,7 @@ def main(
     recovery_set: dict | None = None,
     init_checkpoint: str = "",
     goal_lambda: float = 0.0,
+    balance_arrivals: bool = False,
 ):
     output_directory = Path(out_dir)
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -257,15 +258,21 @@ def main(
     log.info(f"Dataset {dataset_name}: {len(base_dataset.episodes)} episodios train ({len(base_dataset.frames)} "
              f"ventanas). Dim Observación: {obs_dim} | Dim Acción: {act_dim}")
 
-    sampler = None
+    sampler = weights = None
     if decision_weight != 1.0:                                # the moments in which only the selector says where to go, more often
         at_rest = base_dataset.decision_windows()
         if not at_rest.any():
             raise ValueError("--decision_weight: the dataset has no scenes with several tools")
         weights = np.where(at_rest, float(decision_weight), 1.0)
-        sampler = torch.utils.data.WeightedRandomSampler(torch.from_numpy(weights), len(base_dataset), replacement=True)
         log.info(f"Windows at rest with several tools on the table: {at_rest.sum()} of {len(at_rest)} ({100 * at_rest.mean():.1f} %), each one "
                  f"{decision_weight:g} times as often: {100 * weights[at_rest].sum() / weights.sum():.1f} % of the samples")
+    if balance_arrivals:                                      # within each tool, every tilt with which the gripper arrives counts the same
+        by_arrival, kinds = base_dataset.arrival_weights()
+        weights = by_arrival if weights is None else weights * by_arrival
+        log.info(f"Every kind of arrival counts the same within its tool; demonstrations by the tilt of the gripper (degrees): "
+                 f"{ {t: dict(sorted(k.items())) for t, k in sorted(kinds.items())} }; weights from {by_arrival.min():.2f} to {by_arrival.max():.2f}")
+    if weights is not None:
+        sampler = torch.utils.data.WeightedRandomSampler(torch.from_numpy(weights), len(base_dataset), replacement=True)
     dataloader = torch.utils.data.DataLoader(
         base_dataset, batch_size=batch_size, num_workers=num_workers, shuffle=sampler is None, sampler=sampler, pin_memory=True,
         persistent_workers=(num_workers > 0), drop_last=True,
@@ -339,6 +346,7 @@ def main(
         "recovery": dataclasses.asdict(base_dataset.recovery) if base_dataset.recovery is not None else None,
         "init_checkpoint": init_checkpoint or None,
         "goal_lambda": goal_lambda,
+        "balance_arrivals": balance_arrivals,
         "point_cloud_input": point_cloud_input,
         "point_cloud": ({**dataclasses.asdict(pc_params), "feature_dim": pc_feature_dim, "hidden_dims": list(pc_hidden_dims),
                          "augment": dataclasses.asdict(pc_augment)} if point_cloud_input else None),
@@ -409,7 +417,7 @@ def main(
         # claves nuevas: se comparan solo si el estado guardado las trae (los estados viejos no las tienen)
         for key in ("state_conditioning", "state_dropout_dims", "state_dropout_p", "aux_geometry_root", "aux_points",
                     "aux_fg_points", "aux_frames", "selector", "selector_tools", "selector_dropout_p", "decision_weight",
-                    "recovery", "goal_lambda"):
+                    "recovery", "goal_lambda", "balance_arrivals"):
             if key in st["training_meta"] and not _meta_same(key, st["training_meta"][key], training_meta.get(key)):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'][key]!r} != {training_meta.get(key)!r}")
@@ -819,6 +827,8 @@ def main_cli():
                              'the picture is moved with its depth and the orders are the way back (geometry/view_shift.py)')
     parser.add_argument('--recovery_set', nargs='*', type=lambda x: (x.split('=')[0], float(x.split('=')[1])),
                         help='With --recovery_p: other values of geometry/view_shift.py Recovery, e.g. tilt_deg=10 nearer_m=0.015')
+    parser.add_argument('--balance_arrivals', action='store_true',
+                        help='Within each tool, every tilt with which the gripper arrives counts the same, however few demonstrations it has')
     parser.add_argument('--goal_lambda', type=float, default=0.0,
                         help='Weight of the second help of training: to say, from the picture and the state, where the gripper will close. 0 = none')
     parser.add_argument('--init_checkpoint', type=str, default='',
@@ -867,7 +877,7 @@ def main_cli():
          pc_modality_dropout_p=a.pc_modality_dropout_p, pc_frame_dropout_p=a.pc_frame_dropout_p,
          selector=a.selector, selector_dropout_p=a.selector_dropout_p, decision_weight=a.decision_weight,
          recovery_p=a.recovery_p, recovery_set=dict(a.recovery_set or ()), init_checkpoint=a.init_checkpoint,
-         goal_lambda=a.goal_lambda)
+         goal_lambda=a.goal_lambda, balance_arrivals=a.balance_arrivals)
 
 
 if __name__ == '__main__':
