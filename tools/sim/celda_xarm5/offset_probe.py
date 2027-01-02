@@ -90,6 +90,8 @@ def main():
     print("left to the tool, mm  " + "".join(f"{m:>8d}" for m in STAGES))
     for axis in AXES:
         print(f"{axis:20s}  " + "".join(f"{med(lambda r: r['axis'] == axis and r['left_mm'] == m):8.2f}" for m in STAGES))
+    for n, f in (("  too low", 1), ("  too high", -1)):                         # the same as depth, apart: ahead of the camera is lower
+        print(f"{n:20s}  " + "".join(f"{med(lambda r: r['axis'] == 'depth' and r['sign'] == f and r['left_mm'] == m):8.2f}" for m in STAGES))
     for t in sorted({r["tool"] for r in rows if r["tool"]}):
         print(f"{t:20s}  " + "".join(f"{med(lambda r: r['tool'] == t and r['left_mm'] == m):8.2f}" for m in STAGES))
     for n, f in (("low table", False), ("raised table", True)):
