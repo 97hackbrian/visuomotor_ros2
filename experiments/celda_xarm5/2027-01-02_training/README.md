@@ -40,3 +40,9 @@ Se eligió A, más lenta y más segura para ese procesador: 40 épocas, 284 880 
 ## Evaluaciones durante el entrenamiento
 
 Sobre 6000 ventanas de las 198 demostraciones de validación. «Obedece»: con el brazo quieto y las cinco en la mesa, cuántas veces va a la herramienta pedida, y cuántas a la otra si se le pide la otra con la misma imagen.
+
+| Época | ADE / FDE, mm | done F1 | Obedece: la pedida | Obedece: la otra | Sin pedir nada | Gira en camino |
+|---|---|---|---|---|---|---|
+| Referencia: quedarse quieto | 21,0 / – | | | | | |
+| Referencia: seguir a velocidad constante | 3,1 / 7,7 | | | | | |
+| 1 | 4,7 / 8,0 | 0,776 | 80 % | 85 % | 49 % | 34 % |
