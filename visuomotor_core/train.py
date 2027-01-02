@@ -129,6 +129,7 @@ def main(
     pc_frame_dropout_p: float = 0.05,
     selector: str = "off",
     selector_dropout_p: float = 0.1,
+    decision_weight: float = 1.0,
 ):
     output_directory = Path(out_dir)
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -243,8 +244,17 @@ def main(
     log.info(f"Dataset {dataset_name}: {len(base_dataset.episodes)} episodios train ({len(base_dataset.frames)} "
              f"ventanas). Dim Observación: {obs_dim} | Dim Acción: {act_dim}")
 
+    sampler = None
+    if decision_weight != 1.0:                                # the moments in which only the selector says where to go, more often
+        at_rest = base_dataset.decision_windows()
+        if not at_rest.any():
+            raise ValueError("--decision_weight: the dataset has no scenes with several tools")
+        weights = np.where(at_rest, float(decision_weight), 1.0)
+        sampler = torch.utils.data.WeightedRandomSampler(torch.from_numpy(weights), len(base_dataset), replacement=True)
+        log.info(f"Windows at rest with several tools on the table: {at_rest.sum()} of {len(at_rest)} ({100 * at_rest.mean():.1f} %), each one "
+                 f"{decision_weight:g} times as often: {100 * weights[at_rest].sum() / weights.sum():.1f} % of the samples")
     dataloader = torch.utils.data.DataLoader(
-        base_dataset, batch_size=batch_size, num_workers=num_workers, shuffle=True, pin_memory=True,
+        base_dataset, batch_size=batch_size, num_workers=num_workers, shuffle=sampler is None, sampler=sampler, pin_memory=True,
         persistent_workers=(num_workers > 0), drop_last=True,
         multiprocessing_context=("spawn" if num_workers > 0 else None),
         prefetch_factor=(max(1, prefetch_factor) if num_workers > 0 else None))
@@ -305,6 +315,7 @@ def main(
         "aux_grad_ratio_every": aux_grad_ratio_every, "val_episodes_file": val_episodes_file or None,
         "no_compile": no_compile,
         "selector": selector, "selector_tools": selector_tools, "selector_dropout_p": selector_dropout_p,
+        "decision_weight": decision_weight,
         "point_cloud_input": point_cloud_input,
         "point_cloud": ({**dataclasses.asdict(pc_params), "feature_dim": pc_feature_dim, "hidden_dims": list(pc_hidden_dims),
                          "augment": dataclasses.asdict(pc_augment)} if point_cloud_input else None),
@@ -372,7 +383,7 @@ def main(
                                  f"{st['training_meta'].get(key)!r} != {training_meta.get(key)!r}")
         # claves nuevas: se comparan solo si el estado guardado las trae (los estados viejos no las tienen)
         for key in ("state_conditioning", "state_dropout_dims", "state_dropout_p", "aux_geometry_root", "aux_points",
-                    "aux_fg_points", "aux_frames", "selector", "selector_tools", "selector_dropout_p"):
+                    "aux_fg_points", "aux_frames", "selector", "selector_tools", "selector_dropout_p", "decision_weight"):
             if key in st["training_meta"] and not _meta_same(key, st["training_meta"][key], training_meta.get(key)):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'][key]!r} != {training_meta.get(key)!r}")
@@ -769,6 +780,9 @@ def main_cli():
                              "(FiLM) and in the action network; 'actions', only in the action network")
     parser.add_argument('--selector_dropout_p', type=float, default=0.1,
                         help='Share of the training samples that arrive with the selector empty')
+    parser.add_argument('--decision_weight', type=float, default=1.0,
+                        help='How many times as often to use the windows in which the arm is still and there are several tools on the '
+                             'table: the only ones in which the movement of the arm does not give its destination away')
     parser.add_argument('--point_cloud_input', action='store_true',
                         help='Nube de puntos de la profundidad como ENTRADA (5b; el dataset debe traer depth y camera_K_256)')
     parser.add_argument('--pc_n_points', type=int, default=1024, help='5b: puntos por cuadro')
@@ -808,7 +822,7 @@ def main_cli():
          pc_hole_blocks_max=a.pc_hole_blocks_max, pc_hole_size_px=[int(v) for v in _floats(a.pc_hole_size_px)],
          pc_noise_sigma_ref=a.pc_noise_sigma_ref, pc_scale_jitter=a.pc_scale_jitter,
          pc_modality_dropout_p=a.pc_modality_dropout_p, pc_frame_dropout_p=a.pc_frame_dropout_p,
-         selector=a.selector, selector_dropout_p=a.selector_dropout_p)
+         selector=a.selector, selector_dropout_p=a.selector_dropout_p, decision_weight=a.decision_weight)
 
 
 if __name__ == '__main__':

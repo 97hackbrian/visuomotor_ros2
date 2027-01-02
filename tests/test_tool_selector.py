@@ -206,6 +206,15 @@ def test_dataset_gives_the_tool_of_each_episode(tmp_path):
     assert len(shared_scenes(g, [f"episode_{i}" for i in range(6)])) == 3 and shared_scenes(g, ["episode_0", "episode_3"]) == []
 
 
+def test_moments_of_decision(tmp_path):
+    """The windows with the hand still and several tools on the table: the ones that --decision_weight repeats."""
+    root = zarr.open_group(str(made_up(tmp_path / "w.zarr", scenes=3)), mode="a")
+    root["episode_5"].attrs["tools_on_table"] = "one"                          # alone on the table, the picture is enough
+    ds = ZarrDataset(str(tmp_path / "w.zarr"), image_size=IMG, proprio_dropout_prob=0.0, selector_tools=TOOLS)
+    at_rest = ds.decision_windows()
+    assert [f for f, m in zip(ds.frames, at_rest) if m] == [(f"episode_{e}", k) for e in range(5) for k in range(1, 11)]
+
+
 class Fake:
     """A policy that goes where it is told, or always to the first tool of the scene, to test the measure itself."""
 

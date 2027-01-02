@@ -285,6 +285,19 @@ class ZarrDataset(Dataset):
         }
         return stats
 
+    def decision_windows(self, done: float = 0.02) -> np.ndarray:
+        """Which windows are from a moment in which only the selector says where to go: several tools on the table and the arm still, or with
+        less than ``done`` of its way done. Afterwards its own movement gives the destination away."""
+        mask, first = np.zeros(len(self.frames), dtype=bool), {}
+        for name, group in self.episodes:
+            if group.attrs.get("tools_on_table") == "all":
+                xyz = self.low_dim[name][0][:, :3]
+                gone = np.linalg.norm(xyz - xyz[0], axis=1)
+                first[name] = int(np.argmax(gone > done * max(gone[-1], 1e-9)))
+        for i, (name, k) in enumerate(self.frames):
+            mask[i] = k < first.get(name, 0)
+        return mask
+
     def __len__(self):
         return len(self.frames)
 
