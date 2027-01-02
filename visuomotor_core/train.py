@@ -132,6 +132,7 @@ def main(
     selector_dropout_p: float = 0.1,
     decision_weight: float = 1.0,
     recovery_p: float = 0.0,
+    recovery_set: dict | None = None,
     init_checkpoint: str = "",
 ):
     output_directory = Path(out_dir)
@@ -227,7 +228,7 @@ def main(
                                    aux_fg_points=aux_fg_points if use_aux else None,
                                    point_cloud=pc_params, point_cloud_augment=pc_augment, point_cloud_seed=seed,
                                    selector_tools=selector_tools or None,
-                                   recovery=Recovery(p=recovery_p) if recovery_p > 0 else None)
+                                   recovery=Recovery(p=recovery_p, **(recovery_set or {})) if recovery_p > 0 else None)
     if recovery_p > 0:
         log.info(f"Off the way of the demonstration and back to it: {base_dataset.recovery}")
     gpu_augment = make_gpu_augment(jitter)
@@ -240,7 +241,8 @@ def main(
     val_abs_ds = ZarrDataset(episodes=val_eps, action_representation="absolute", low_dim=val_loss_ds.low_dim,
                              **eval_kw) if val_eps else None
     train_abs_ds = ZarrDataset(episodes=train_eps, action_representation="absolute", low_dim=base_dataset.low_dim, **eval_kw)
-    val_off_ds = ZarrDataset(episodes=val_eps, action_representation="absolute", low_dim=val_loss_ds.low_dim, recovery=Recovery(p=1.0),
+    val_off_ds = ZarrDataset(episodes=val_eps, action_representation="absolute", low_dim=val_loss_ds.low_dim,
+                             recovery=Recovery(p=1.0, **(recovery_set or {})),
                              recovery_seed=val_seed, **eval_kw) if val_eps and recovery_p > 0 else None
 
     obs_dim = stats["observation.state"]["mean"].shape[0]
@@ -389,6 +391,8 @@ def main(
         def _meta_same(k, a, b):
             if k in ("dataset_path", "aux_geometry_root") and a and b:
                 return Path(str(a)).name == Path(str(b)).name
+            if k == "recovery" and a and b:                   # a field that did not exist yet was off
+                return dataclasses.asdict(Recovery(**a)) == b
             return a == b
 
         for key in ("dataset_path", "action_representation", "batch_size", "epochs", "val_episodes", "steps_per_epoch",
@@ -807,6 +811,8 @@ def main_cli():
     parser.add_argument('--recovery_p', type=float, default=0.0,
                         help='Share of the samples from before the gripper closes that start a few millimetres off the way of the demonstration: '
                              'the picture is moved with its depth and the orders are the way back (geometry/view_shift.py)')
+    parser.add_argument('--recovery_set', nargs='*', type=lambda x: (x.split('=')[0], float(x.split('=')[1])),
+                        help='With --recovery_p: other values of geometry/view_shift.py Recovery, e.g. tilt_deg=10 nearer_m=0.015')
     parser.add_argument('--init_checkpoint', type=str, default='',
                         help='Folder of a checkpoint to start from: its weights and its normalization')
     parser.add_argument('--decision_weight', type=float, default=1.0,
@@ -852,7 +858,7 @@ def main_cli():
          pc_noise_sigma_ref=a.pc_noise_sigma_ref, pc_scale_jitter=a.pc_scale_jitter,
          pc_modality_dropout_p=a.pc_modality_dropout_p, pc_frame_dropout_p=a.pc_frame_dropout_p,
          selector=a.selector, selector_dropout_p=a.selector_dropout_p, decision_weight=a.decision_weight,
-         recovery_p=a.recovery_p, init_checkpoint=a.init_checkpoint)
+         recovery_p=a.recovery_p, recovery_set=dict(a.recovery_set or ()), init_checkpoint=a.init_checkpoint)
 
 
 if __name__ == '__main__':

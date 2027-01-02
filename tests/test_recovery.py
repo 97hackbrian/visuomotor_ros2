@@ -46,11 +46,12 @@ def test_the_moved_picture_is_the_one_from_there():
     for offset, turn in (((0.012, 0, 0), 0), ((0, -0.015, 0), 0), ((0, 0, 0.01), 0), ((0, 0, -0.015), 0), ((0.01, 0.008, -0.006), math.radians(7))):
         move = V.rigid(offset, turn)
         real, _ = look(cam @ move)
-        mine, z = V.shift_view(image, depth, K, move, nothing)
-        edge = np.s_[20:-20, 20:-20]                         # what was out of the picture cannot be known
-        off = lambda a: np.abs(a[edge].astype(int) - real[edge]).mean(-1)  # noqa: E731
-        assert np.median(off(mine)) < 2 and off(mine).mean() < 0.25 * off(image).mean(), (offset, turn, off(mine).mean(), off(image).mean())
-        assert abs(np.median(z[edge]) - np.median(look(cam @ move)[1][edge])) < 1e-3
+        for way in (V.shift_view, V.shift_view_careful):
+            mine, z = way(image, depth, K, move, nothing)
+            edge = np.s_[20:-20, 20:-20]                     # what was out of the picture cannot be known
+            off = lambda a: np.abs(a[edge].astype(int) - real[edge]).mean(-1)  # noqa: E731
+            assert np.median(off(mine)) < 2 and off(mine).mean() < 0.25 * off(image).mean(), (offset, turn, off(mine).mean(), off(image).mean())
+            assert abs(np.median(z[edge]) - np.median(look(cam @ move)[1][edge])) < 1e-3
 
 
 def test_the_gripper_stays_and_the_decoy_changes_nothing():
@@ -102,6 +103,26 @@ def test_the_way_back():
     assert np.array_equal(run(40)[1][:, 7:], act[40:56, 7:]) and run(94)[1][:, 7].min() < -0.005                         # far from the end nothing is late, and in the end it closes
 
 
+def test_the_way_back_from_a_wrong_tilt():
+    """The point between the fingers never leaves the way of the demonstration: only the tilt comes back, and then the gripper closes."""
+    st, act = demo()
+    cfg, tilt, across = V.Recovery(tilt_deg=10), math.radians(9), V.across_the_arm([0.4, 0.1, 0.5])
+    fingers = lambda a: a[:, :3] + quat_rotate(a[:, 3:7], np.broadcast_to([0.0, 0.0, cfg.fingers_m], (len(a), 3)))  # noqa: E731
+    lean = lambda a, b: np.degrees(2 * np.arccos(np.clip(np.abs((a[:, 3:7] * b[:, 3:7]).sum(1)), 0, 1)))  # noqa: E731
+    for t in (1, 40, 90):
+        obs, a = V.way_back(st, act, t, 2, 16, 95, np.zeros(3), 0.0, cfg, "home", DOWN, tilt=tilt, across=across)
+        want = act[np.minimum(t + np.arange(16), 119)]
+        assert np.allclose(fingers(a), fingers(want), atol=1e-6) and np.allclose(fingers(obs), fingers(st[t - 1:t + 1]), atol=1e-6)
+        assert np.allclose(lean(obs, st[t - 1:t + 1]), 9, atol=0.05) and np.allclose(obs[-1, :7], a[0, :7], atol=1e-6)
+        n = math.ceil(tilt / cfg.back_rad_s * 20)
+        assert np.allclose(a[n:, :7], want[n:, :7], atol=1e-6) and (np.diff(lean(a, want)) < 0.05).all()
+        ahead = quat_rotate(obs[-1, 3:7], [0.0, 0.0, 1.0])                     # it tilts in the vertical plane of the arm and in no other
+        assert abs(ahead @ across) < 1e-6 and abs(abs(math.degrees(math.asin(ahead[:2] @ np.array([0.4, 0.1]) / math.hypot(0.4, 0.1)))) - 9) < 0.05
+        shut = np.flatnonzero(a[:, 7] < -0.005)
+        assert not len(shut) or shut[0] >= n + cfg.settle
+    assert V.Recovery().draw(np.random.default_rng(3), 0.1)[2] == 0.0          # off unless it is asked for
+
+
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
     """Two demonstrations over the painted table, with the camera 10 cm ahead of the flange, as in the real ones."""
@@ -123,10 +144,11 @@ def world(tmp_path_factory):
     return path, home, fixed
 
 
-def test_samples_off_the_way(world):
+@pytest.mark.parametrize("tilt", [0.0, 10.0])
+def test_samples_off_the_way(world, tilt):
     path, home, fixed = world
     kw = dict(proprio_dropout_prob=0.0, action_representation="relative_ee")
-    plain, always = ZarrDataset(str(path), **kw), ZarrDataset(str(path), recovery=dict(p=1.0), **kw)
+    plain, always = ZarrDataset(str(path), **kw), ZarrDataset(str(path), recovery=dict(p=1.0, tilt_deg=tilt, tilt_p=1.0), **kw)
     assert np.allclose(always._flange_cam, fixed, atol=1e-5) and always._gripper_pixels[240:, 105:145].all() and always._gripper_pixels.mean() < 0.06
     for i in (3, 60, 88, 100, 118):
         a, b = plain[i], always[i]
@@ -136,7 +158,7 @@ def test_samples_off_the_way(world):
             continue
         s, x = b["observation.state"].numpy().astype(float), b["action"].numpy().astype(float)
         off = np.linalg.norm(s[-1, :3] - a["observation.state"][-1, :3].numpy())
-        assert 0 < off < 0.053 and np.allclose(x[0, :3], 0, atol=1e-6)               # the orders are seen from where the arm is
+        assert 0 < off < 0.053 + 0.162 * math.radians(tilt) and np.allclose(x[0, :3], 0, atol=1e-6)               # the orders are seen from where the arm is
         p, q = compose_pose(s[-1, :3], s[-1, 3:7], x[:, :3], x[:, 3:7])
         assert np.allclose(p[-1], plain.low_dim["episode_0"][1][min(t + 15, 119), :3], atol=2e-3)                           # and end on the way of the demonstration
         cam = pose(s[-1, :3] + home, s[-1, 3:7]) @ fixed

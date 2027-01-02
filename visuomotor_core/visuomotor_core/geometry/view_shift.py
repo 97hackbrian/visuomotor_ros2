@@ -4,7 +4,7 @@ The demonstrations of the simulated expert are perfect: a policy that learns onl
 (``tools/sim/celda_xarm5/offset_probe.py``, 2027-01-02). Nothing has to be recorded again to show it: with the depth of each picture it can be seen as from a camera moved a little, and the right answer is known,
 which is to go back to the way of the demonstration and only then close the gripper. For a camera on the wrist this is the idea of SPARTN (Zhou et al., CVPR 2023), with the depth instead of a NeRF.
 
-* :func:`shift_view`: the picture from the moved camera. Each pixel moves as its depth says; the gripper travels with the camera and stays in place.
+* :func:`shift_view`: the picture from the moved camera. Each pixel moves as its depth says; the gripper travels with the camera and stays in place. :func:`shift_view_careful`: the same when it also tilts.
 * :class:`Recovery`: how often and how far, and :func:`way_back`: the states and the orders of a demonstration that starts off its way.
 
 It imports neither ROS nor torch. Camera axes: x to the right, y down, z ahead.
@@ -46,13 +46,18 @@ class Recovery:
     back_m_s: float = 0.06          # how fast it goes back to the way
     back_rad_s: float = 0.5
     settle: int = 6                 # pictures at rest between being back and closing the gripper
+    tilt_deg: float = 0.0           # in the vertical plane of the arm, the only one in which the xArm5 tilts, around the point between the fingers. 0: none (the runs before it have no such field)
+    tilt_p: float = 0.5             # share of the samples off the way that are tilted too: their pictures cost more (shift_view_careful)
+    fingers_m: float = 0.162        # from the flange to that point
 
     def draw(self, rng: np.random.Generator, left_m: float):
-        """(offset in the axes of the camera (3,), turn in radians) for a moment with ``left_m`` metres to go."""
+        """(offset in the axes of the camera (3,), turn and tilt in radians) for a moment with ``left_m`` metres to go."""
         room = lambda m: min(m + self.per_metre * left_m, max(self.most_m, m))  # noqa: E731
         x, y = rng.uniform(-1, 1, 2) * room(self.side_m)
         z = rng.uniform(-room(self.farther_m), room(self.nearer_m))
-        return np.array([x, y, z]), math.radians(self.turn_deg) * rng.uniform(-1, 1)
+        turn = math.radians(self.turn_deg) * rng.uniform(-1, 1)
+        tilt = math.radians(self.tilt_deg) * rng.uniform(-1, 1) if self.tilt_deg and rng.random() < self.tilt_p else 0.0
+        return np.array([x, y, z]), turn, tilt
 
 
 def travels_with_camera(depth_mm: np.ndarray) -> np.ndarray:
@@ -130,33 +135,112 @@ def shift_view(image: np.ndarray, depth_m: np.ndarray, K, cam: np.ndarray, gripp
     return moved, zn
 
 
-def decoy(image, depth_m, K, cam, gripper):
-    """The picture moved and moved back: the same view, with the marks of having been moved."""
-    there, z = shift_view(image, depth_m, K, cam, gripper)
-    return shift_view(there, z, K, np.linalg.inv(cam), gripper)[0]
+def shift_view_careful(image: np.ndarray, depth_m: np.ndarray, K, cam: np.ndarray, gripper: np.ndarray, near_m: float = 0.03):
+    """The same as :func:`shift_view`, for a camera that also tilts: the bars of the fruit picker, with the table behind them, break there. It costs two to three times more.
+
+    Each pixel is sent to where it is seen from the moved camera, and where several land the nearest one wins. What was hidden behind something takes the nearest thing that is behind, and not its border: the
+    pixels of the background next to an edge (``near_m`` or more of a step) carry part of the colour of what is in front, and are not used."""
+    cv2 = _cv2()
+    K = tuple(float(k) for k in K)
+    fx, fy, cx, cy = K
+    h, w = depth_m.shape
+    u, v, rx, ry = _rays(h, w, K, 1)
+    hidden, seen = _nearest_outside(gripper)
+    scene, z = image.copy(), np.where(depth_m > 0, depth_m, NEAREST_M).astype(np.float32)
+    scene.reshape(-1, 3)[hidden], z.reshape(-1)[hidden] = image.reshape(-1, 3)[seen], z.reshape(-1)[seen]
+    back = np.linalg.inv(cam).astype(np.float32)
+    px, py = rx * z, ry * z
+    x, y, zn = (back[i, 0] * px + back[i, 1] * py + back[i, 2] * z + back[i, 3] for i in range(3))
+    zn = np.maximum(zn, 1e-3)
+    un, vn = cx + fx * x / zn, cy + fy * y / zn               # where each pixel lands
+    iu, iv = np.floor(un), np.floor(vn)
+    ok = (iu >= -1) & (iu < w) & (iv >= -1) & (iv < h) & (z <= cv2.erode(z, np.ones((3, 3), np.uint8)) + near_m)
+    at = ((iv[ok] + 1) * (w + 2) + iu[ok] + 1).astype(np.int64)
+    key = ((zn[ok] * 1e5).astype(np.int64) << 32) | np.flatnonzero(ok)
+    none = np.iinfo(np.int64).max
+    best = np.full((h + 2) * (w + 2), none, np.int64)          # with one more row and column on each side
+    for corner in (0, 1, w + 2, w + 3):                       # it covers the four pixels around the place
+        np.minimum.at(best, at + corner, key)
+    best = best.reshape(h + 2, w + 2)[1:-1, 1:-1]
+    empty = best == none
+    src = np.where(empty, 0, best & 0xFFFFFFFF)
+    zt = np.where(empty, 0, zn.reshape(-1)[src]).astype(np.float32)
+    su = (u.reshape(-1)[src] + u - un.reshape(-1)[src]).astype(np.float32)
+    sv = (v.reshape(-1)[src] + v - vn.reshape(-1)[src]).astype(np.float32)
+    if empty.any() and not empty.all():
+        far = ~empty & (zt >= cv2.dilate(zt, np.ones((31, 31), np.uint8)) - near_m)
+        _, label = cv2.distanceTransformWithLabels((~far).astype(np.uint8), cv2.DIST_L2, 3, labelType=cv2.DIST_LABEL_PIXEL)
+        place, good = np.zeros(int(label.max()) + 1, np.int64), np.flatnonzero(far)
+        place[label.reshape(-1)[good]] = good
+        put = place[label[empty]]
+        su[empty], sv[empty], zt[empty] = su.reshape(-1)[put], sv.reshape(-1)[put], zt.reshape(-1)[put]
+    moved = cv2.remap(scene, su, sv, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    moved.reshape(-1, 3)[hidden], zt.reshape(-1)[hidden] = image.reshape(-1, 3)[hidden], depth_m.reshape(-1)[hidden]
+    return moved, zt
+
+
+def decoy(image, depth_m, K, cam, gripper, move=None):
+    """The picture moved and moved back: the same view, with the marks of having been moved. ``move``: :func:`shift_view` or :func:`shift_view_careful`."""
+    move = move or shift_view
+    there, z = move(image, depth_m, K, cam, gripper)
+    return move(there, z, K, np.linalg.inv(cam), gripper)[0]
 
 
 def turned(q, turn):
     """Quaternions [..., 4] (x, y, z, w) turned ``turn`` [...] radians around their own z."""
-    half = 0.5 * np.asarray(turn, dtype=np.float64)
-    return quat_multiply(np.asarray(q, dtype=np.float64), np.stack([np.zeros_like(half), np.zeros_like(half), np.sin(half), np.cos(half)], -1))
+    return quat_multiply(np.asarray(q, dtype=np.float64), _around([0, 0, 1], turn))
 
 
-def way_back(state: np.ndarray, action: np.ndarray, t: int, n_obs: int, horizon: int, close: int, offset_flange, turn: float, cfg: Recovery, q_mode: str, q_ref, fps: float = 20.0):
-    """The sample of frame ``t`` if the arm were ``offset_flange`` (metres, in the axes of the flange) and ``turn`` (radians) off the way of the demonstration.
+def _around(axis, angle):
+    """Quaternions of ``angle`` [...] radians around ``axis`` (3,)."""
+    half = 0.5 * np.asarray(angle, dtype=np.float64)
+    return np.concatenate([np.sin(half)[..., None] * np.asarray(axis, dtype=np.float64), np.cos(half)[..., None]], -1)
+
+
+def across_the_arm(p) -> np.ndarray:
+    """Horizontal unit vector across the vertical plane of the arm when the flange is at ``p`` (metres, in link_base): the arm tilts around it."""
+    r = max(math.hypot(p[0], p[1]), 1e-9)
+    return np.array([-p[1] / r, p[0] / r, 0.0])
+
+
+def off_the_way(q_flange, offset_flange, turn: float, tilt: float, across, fingers_m: float) -> np.ndarray:
+    """4 x 4: the flange off the way in the frame of the flange on it. ``tilt`` turns it around ``across`` (in link_base), with the point between the fingers where it was."""
+    x, y, z, w = np.asarray(q_flange, dtype=np.float64)
+    axis = quat_rotate(np.array([-x, -y, -z, w]), np.asarray(across, dtype=np.float64))
+    t, lean = rigid(offset_flange, turn), np.eye(4)
+    lean[:3, :3] = np.stack([quat_rotate(_around(axis, tilt), e) for e in np.eye(3)], 1)
+    fingers = np.array([0.0, 0.0, fingers_m])
+    t[:3, :3] = lean[:3, :3] @ t[:3, :3]
+    t[:3, 3] += fingers - lean[:3, :3] @ fingers
+    return t
+
+
+def way_back(state: np.ndarray, action: np.ndarray, t: int, n_obs: int, horizon: int, close: int, offset_flange, turn: float, cfg: Recovery, q_mode: str, q_ref, fps: float = 20.0,
+             tilt: float = 0.0, across=(0.0, 1.0, 0.0)):
+    """The sample of frame ``t`` if the arm were ``offset_flange`` (metres, in the axes of the flange), ``turn`` and ``tilt`` (radians, see :func:`off_the_way`) off the way of the demonstration.
 
     ``state`` (T, 8) and ``action`` (T, 9) are those of the episode, absolute, with action[t] the pose of frame t. Returns the last ``n_obs`` states and the next ``horizon`` orders: back to the way with a soft
     ramp while the demonstration goes on, and the gripper (and the sign that it is done) late enough to close only once it is back and at rest. ``close``: frame in which the gripper is ordered to close.
     """
     off = np.asarray(offset_flange, dtype=np.float64)
-    steps = max(1, math.ceil(max(np.linalg.norm(off) / cfg.back_m_s, abs(turn) / cfg.back_rad_s) * fps))
+    steps = max(1, math.ceil(max(np.linalg.norm(off) / cfg.back_m_s, abs(turn) / cfg.back_rad_s, abs(tilt) / cfg.back_rad_s) * fps))
+
+    def lean(pose, part):                                    # tilts the flange around the point between the fingers, which stays where it was
+        if tilt:
+            tip = np.broadcast_to([0.0, 0.0, cfg.fingers_m], (len(pose), 3))
+            leaning = quat_multiply(_around(across, part * tilt), pose[:, 3:7])
+            pose[:, :3] += quat_rotate(pose[:, 3:7], tip) - quat_rotate(leaning, tip)
+            pose[:, 3:7] = leaning
     obs = state[t - n_obs + 1:t + 1].astype(np.float64).copy()
-    obs[:, :3] += quat_rotate(obs[:, 3:7], np.broadcast_to(off, (n_obs, 3)))
+    shift = quat_rotate(obs[:, 3:7], np.broadcast_to(off, (n_obs, 3)))
+    lean(obs, np.ones(n_obs))
+    obs[:, :3] += shift
     obs[:, 3:7] = canonicalize(turned(obs[:, 3:7], np.full(n_obs, turn)), q_mode, q_ref)
     j, last = np.arange(horizon), len(action) - 1
     act = action[np.minimum(t + j, last)].astype(np.float64).copy()
     x = np.clip(j / steps, 0, 1)
     left = 1 - x * x * (3 - 2 * x)                           # 1 at the start, 0 once it is back, without jerks
+    lean(act, left)
     act[:, :3] += left[:, None] * quat_rotate(state[t, 3:7].astype(np.float64), off)
     act[:, 3:7] = canonicalize(turned(act[:, 3:7], left * turn), q_mode, q_ref)
     late = max(0, t + steps + cfg.settle - close)

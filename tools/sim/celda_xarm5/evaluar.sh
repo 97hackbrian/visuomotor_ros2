@@ -30,8 +30,8 @@ run_isaac() {   # argumentos de evaluar_politica.py; falla si el programa termin
   local log; log="$(mktemp)"
   docker exec "$C" bash -c "cd /isaac-sim && export OMNI_KIT_ACCEPT_EULA=YES ROS_DISTRO=jazzy RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=88 \
     LD_LIBRARY_PATH=/isaac-sim/exts/isaacsim.ros2.core/jazzy/lib:\${LD_LIBRARY_PATH:-}; ./python.sh /tmp/celda/evaluar_politica.py $BOX_ISAAC/$WORLD $*" 2>&1 \
-    | grep --line-buffered -E "^(INTENTO|RESUMEN)|Traceback|(^|stderr\]: )[A-Za-z]*(Error|Exception)\b|^  File " | tee "$log" || true
-  if grep -q Traceback "$log"; then rm -f "$log"; return 1; fi
+    | grep --line-buffered -E "^(INTENTO|RESUMEN)|Traceback \(most recent|(^|stderr\]: )[A-Za-z]*(Error|Exception)\b|^  File " | tee "$log" || true
+  if grep -q "Traceback (most recent" "$log"; then rm -f "$log"; return 1; fi
   rm -f "$log"
 }
 NAME="${1:?nombre de la evaluación}"; shift

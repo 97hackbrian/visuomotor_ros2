@@ -8,7 +8,8 @@ import zlib
 
 from visuomotor_core.geometry.pointcloud import (PointCloudAugment, PointCloudParams, build_cloud_frame, empty_cloud, frame_rng,
                                                  sample_without_cloud)
-from visuomotor_core.geometry.view_shift import Recovery, decoy, rigid, shift_view, travels_with_camera, way_back
+from visuomotor_core.geometry.view_shift import (Recovery, across_the_arm, decoy, off_the_way, shift_view,
+                                                 shift_view_careful, travels_with_camera, way_back)
 from visuomotor_core.utils.rotations import quat_rotate, relative_pose
 
 
@@ -231,7 +232,8 @@ class ZarrDataset(Dataset):
             raise ValueError(f"recovery needs image_size == 256, that of the depth; got {self.image_size}")
         conv = dict(self.root.attrs).get("xarm5_conversion", {})
         self._quat = (conv.get("quaternion_hemisphere") or "qw_positive", conv.get("quaternion_reference_xyzw"))
-        home = np.asarray(conv.get("home_xyz_m", [0, 0, 0]), dtype=np.float64) if conv.get("relative_coordinates", True) else np.zeros(3)
+        self._home = home = (np.asarray(conv.get("home_xyz_m", [0, 0, 0]), dtype=np.float64) if conv.get("relative_coordinates", True)
+                             else np.zeros(3))
         self._close, self._K, self._flange_cam, look = {}, {}, None, []
         for n, (name, g) in enumerate(self.episodes):
             missing = [k for k in ("depth", "cam_pose_base") if k not in g] + [k for k in ("camera_K_256",) if k not in g.attrs]
@@ -265,14 +267,18 @@ class ZarrDataset(Dataset):
         if not (off or fake):
             return images, states, None, None
         state, action = self.low_dim[name]
-        shift, turn = r.draw(rng, float(np.linalg.norm(state[t, :3] - state[close, :3])))
-        offset = self._flange_cam[:3, :3] @ shift
-        cam = np.linalg.inv(self._flange_cam) @ rigid(offset, turn) @ self._flange_cam               # the moved camera in the frame of the real one
+        shift, turn, tilt = r.draw(rng, float(np.linalg.norm(state[t, :3] - state[close, :3])))
+        offset, across = self._flange_cam[:3, :3] @ shift, across_the_arm(state[t, :3] + self._home)
+        cam = (np.linalg.inv(self._flange_cam) @ off_the_way(state[t, 3:7], offset, turn, tilt, across, r.fingers_m)
+               @ self._flange_cam)                                                                   # the moved camera in the frame of the real one
         depth = group["depth"][t - self.n_obs_steps + 1:t + 1].astype(np.float32) / 1000.0
+        move = shift_view_careful if tilt else shift_view
         if not off:
-            return np.stack([decoy(i, d, self._K[name], cam, self._gripper_pixels) for i, d in zip(images, depth)]), states, None, None
-        images = np.stack([shift_view(i, d, self._K[name], cam, self._gripper_pixels)[0] for i, d in zip(images, depth)])
-        states, orders = way_back(state, action, t, self.n_obs_steps, self.h_act, close, offset, turn, r, *self._quat)
+            images = np.stack([decoy(i, d, self._K[name], cam, self._gripper_pixels, move) for i, d in zip(images, depth)])
+            return images, states, None, None
+        images = np.stack([move(i, d, self._K[name], cam, self._gripper_pixels)[0] for i, d in zip(images, depth)])
+        states, orders = way_back(state, action, t, self.n_obs_steps, self.h_act, close, offset, turn, r, *self._quat,
+                                  tilt=tilt, across=across)
         return images, states, orders, np.linalg.inv(cam)
 
     def _point_cloud_window(self, ep_name: str, group, start: int, stop: int):
