@@ -48,3 +48,22 @@ Sobre 6000 ventanas de las 198 demostraciones de validación. «Obedece»: con e
 | 1 | 4,7 / 8,0 | 0,776 | 80 % | 85 % | 49 % | 34 % |
 | 2 | 3,5 / 5,9 | 0,950 | 89 % | 88 % | 50 % | 38 % |
 | 4 | 2,5 / 4,2 | 0,982 | 92 % | 95 % | 50 % | 40 % |
+
+## Prueba temprana en la celda, época 6 (03:00 a 03:20)
+
+40 intentos con las cinco herramientas en la mesa (`evaluation_v11/quick_ids.txt`, 2 por celda), con el entrenamiento en pausa. Es una revisión de la cadena completa, no sirve para elegir la época.
+Datos: `../evaluaciones/T7sel_e6_quick/`.
+
+| | Éxitos | Fue a la pedida | La sujetó | Paró solo |
+|---|---|---|---|---|
+| `sprayer` | 8 de 8 | 8 | 8 | 8 |
+| `fruit_picker` | 6 de 8 | 8 | 6 | 8 |
+| `sickle` | 6 de 8 | 8 | 6 | 7 |
+| `fruit_shears` | 4 de 8 | 8 | 4 | 5 |
+| `pruning_shears` | 4 de 8 | 8 | 4 | 8 |
+| **Total** | **28 de 40** | **40 de 40** | 28 | 36 |
+
+- **Las fallas son de precisión, no de elección.** Cuando la toma, cierra a 8,4 mm del punto (mediana, en el plano) y con 4,2 mm de error de altura; cuando falla, a 20,6 y 10,3 mm.
+- **No hay un sesgo que corregir:** el error medio de altura es de +0,9 mm con la mesa baja y de −0,8 con la elevada; lo que sobra es dispersión (7 a 9 mm). Es lo que debería bajar entrenando.
+- Tres choques (C31), los tres con la tijera naranja y la mesa elevada: es la que menos altura perdona (1,5 mm).
+- **Desde aquí, el cribado de cada época se hace al llegar a ella** (10, 20, 30 y 40), con el entrenamiento en pausa, para ver pronto si la precisión mejora. Son los mismos 80 intentos por época ya fijados en el plan.
