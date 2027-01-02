@@ -55,6 +55,15 @@ class Recovery:
     seen_tilt_deg: float = 0.0      # ... up to here. 0: tilt_deg
     seen_spread_deg: float = 2.0    # they are those whose tilt at closing changes this much or more (standard deviation) between demonstrations
 
+    # In a demonstration the speed tells how much is left, exactly, and it is easier to read than the picture: a policy may go on with the speed it has instead of looking. An arm on its way back has another one.
+    before_m: float = 0.0           # the earlier pictures and states of a sample off the way, up to this far from the present offset on each axis (3 mm in 1/20 s are 6 cm/s). 0: the same offset
+    before_deg: float = 0.0         # the same for the turn and for the tilt, when there is one
+
+    def before(self, rng: np.random.Generator, n: int, tilted: bool):
+        """What the offset of the n earlier moments has on top of the present one: (n, 3) metres in the axes of the camera, (n,) turn and (n,) tilt in radians."""
+        most = math.radians(self.before_deg)
+        return rng.uniform(-1, 1, (n, 3)) * self.before_m, rng.uniform(-1, 1, n) * most, rng.uniform(-1, 1, n) * most * tilted
+
     def share(self, seen: bool) -> float:
         return max(self.p, self.seen_p) if seen and self.seen_p else self.p
 
@@ -231,11 +240,12 @@ def off_the_way(q_flange, offset_flange, turn: float, tilt: float, across, finge
 
 
 def way_back(state: np.ndarray, action: np.ndarray, t: int, n_obs: int, horizon: int, close: int, offset_flange, turn: float, cfg: Recovery, q_mode: str, q_ref, fps: float = 20.0,
-             tilt: float = 0.0, across=(0.0, 1.0, 0.0)):
+             tilt: float = 0.0, across=(0.0, 1.0, 0.0), before=None):
     """The sample of frame ``t`` if the arm were ``offset_flange`` (metres, in the axes of the flange), ``turn`` and ``tilt`` (radians, see :func:`off_the_way`) off the way of the demonstration.
 
     ``state`` (T, 8) and ``action`` (T, 9) are those of the episode, absolute, with action[t] the pose of frame t. Returns the last ``n_obs`` states and the next ``horizon`` orders: back to the way with a soft
     ramp while the demonstration goes on, and the gripper (and the sign that it is done) late enough to close only once it is back and at rest. ``close``: frame in which the gripper is ordered to close.
+    ``before``: what the earlier states have on top, as (n_obs - 1, 3) metres in the axes of the flange, turns and tilts (:meth:`Recovery.before`).
     """
     off = np.asarray(offset_flange, dtype=np.float64)
     steps = max(1, math.ceil(max(np.linalg.norm(off) / cfg.back_m_s, abs(turn) / cfg.back_rad_s, abs(tilt) / cfg.back_rad_s) * fps))
@@ -247,10 +257,15 @@ def way_back(state: np.ndarray, action: np.ndarray, t: int, n_obs: int, horizon:
             pose[:, :3] += quat_rotate(pose[:, 3:7], tip) - quat_rotate(leaning, tip)
             pose[:, 3:7] = leaning
     obs = state[t - n_obs + 1:t + 1].astype(np.float64).copy()
-    shift = quat_rotate(obs[:, 3:7], np.broadcast_to(off, (n_obs, 3)))
-    lean(obs, np.ones(n_obs))
+    offs, turns, leans = np.tile(off, (n_obs, 1)), np.full(n_obs, float(turn)), np.ones(n_obs)
+    if before is not None:
+        offs[:-1] += before[0]
+        turns[:-1] += before[1]
+        leans[:-1] += before[2] / tilt if tilt else 0.0
+    shift = quat_rotate(obs[:, 3:7], offs)
+    lean(obs, leans)
     obs[:, :3] += shift
-    obs[:, 3:7] = canonicalize(turned(obs[:, 3:7], np.full(n_obs, turn)), q_mode, q_ref)
+    obs[:, 3:7] = canonicalize(turned(obs[:, 3:7], turns), q_mode, q_ref)
     j, last = np.arange(horizon), len(action) - 1
     act = action[np.minimum(t + j, last)].astype(np.float64).copy()
     x = np.clip(j / steps, 0, 1)

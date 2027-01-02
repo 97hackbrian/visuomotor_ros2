@@ -144,11 +144,11 @@ def world(tmp_path_factory):
     return path, home, fixed
 
 
-@pytest.mark.parametrize("tilt", [0.0, 10.0])
-def test_samples_off_the_way(world, tilt):
+@pytest.mark.parametrize("tilt, before", [(0.0, 0.0), (10.0, 0.0), (10.0, 0.004)])
+def test_samples_off_the_way(world, tilt, before):
     path, home, fixed = world
     kw = dict(proprio_dropout_prob=0.0, action_representation="relative_ee")
-    plain, always = ZarrDataset(str(path), **kw), ZarrDataset(str(path), recovery=dict(p=1.0, tilt_deg=tilt, tilt_p=1.0), **kw)
+    plain, always = ZarrDataset(str(path), **kw), ZarrDataset(str(path), recovery=dict(p=1.0, tilt_deg=tilt, tilt_p=1.0, before_m=before, before_deg=500 * before), **kw)
     assert np.allclose(always._flange_cam, fixed, atol=1e-5) and always._gripper_pixels[240:, 105:145].all() and always._gripper_pixels.mean() < 0.06
     for i in (3, 60, 88, 100, 118):
         a, b = plain[i], always[i]
@@ -161,10 +161,12 @@ def test_samples_off_the_way(world, tilt):
         assert 0 < off < 0.053 + 0.162 * math.radians(tilt) and np.allclose(x[0, :3], 0, atol=1e-6)               # the orders are seen from where the arm is
         p, q = compose_pose(s[-1, :3], s[-1, 3:7], x[:, :3], x[:, 3:7])
         assert np.allclose(p[-1], plain.low_dim["episode_0"][1][min(t + 15, 119), :3], atol=2e-3)                           # and end on the way of the demonstration
-        cam = pose(s[-1, :3] + home, s[-1, 3:7]) @ fixed
-        real, got, was = look(cam)[0], (b["observation.image"][-1].permute(1, 2, 0) * 255).numpy(), (a["observation.image"][-1].permute(1, 2, 0) * 255).numpy()
-        mid = np.s_[30:-40, 30:-30]
-        assert np.abs(got[mid] - real[mid]).mean() < 0.35 * np.abs(was[mid] - real[mid]).mean()                              # the picture is the one from there
+        for k in (-2, -1):                                                           # the pictures are the ones from there, each one from its own place
+            real, got, was = (look(pose(s[k, :3] + home, s[k, 3:7]) @ fixed)[0], *((x["observation.image"][k].permute(1, 2, 0) * 255).numpy() for x in (b, a)))
+            mid = np.s_[30:-40, 30:-30]
+            assert np.abs(got[mid] - real[mid]).mean() < 0.35 * np.abs(was[mid] - real[mid]).mean(), (i, k)
+        step = s[-1, :3] - s[-2, :3] - (a["observation.state"][-1, :3] - a["observation.state"][-2, :3]).numpy()
+        assert (np.linalg.norm(step) < 2e-3) == (before == 0), (i, step)                                                      # and the speed is another one only if it is asked for
     if tilt:
         return
     some = ZarrDataset(str(path), recovery=dict(p=0.5, decoy_p=0.5), **kw)

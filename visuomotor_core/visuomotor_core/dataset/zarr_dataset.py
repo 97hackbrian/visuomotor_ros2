@@ -272,8 +272,8 @@ class ZarrDataset(Dataset):
         self._seen = {name for name, g in self.episodes if str(g.attrs.get("tool")) in self.seen_tools}
 
     def _off_the_way(self, name: str, group, t: int, images: np.ndarray, states: np.ndarray):
-        """A sample that starts a little off the way of the demonstration, or the same one. Returns (images, states, orders or None, pose of the
-        real camera in the frame of the moved one or None)."""
+        """A sample that starts a little off the way of the demonstration, or the same one. Returns (images, states, orders or None, poses
+        (n_obs, 4, 4) of the real camera in the frame of the moved one or None)."""
         r, close = self.recovery, self._close[name]
         rng = np.random.default_rng(None if self.recovery_seed is None else [self.recovery_seed, _episode_seed_id(name), t])
         if t >= close:
@@ -284,18 +284,24 @@ class ZarrDataset(Dataset):
             return images, states, None, None
         state, action = self.low_dim[name]
         shift, turn, tilt = r.draw(rng, float(np.linalg.norm(state[t, :3] - state[close, :3])), seen)
-        offset, across = self._flange_cam[:3, :3] @ shift, across_the_arm(state[t, :3] + self._home)
-        cam = (np.linalg.inv(self._flange_cam) @ off_the_way(state[t, 3:7], offset, turn, tilt, across, r.fingers_m)
-               @ self._flange_cam)                                                                   # the moved camera in the frame of the real one
+        offset, across, n = self._flange_cam[:3, :3] @ shift, across_the_arm(state[t, :3] + self._home), self.n_obs_steps
+        hold, free = self._flange_cam, np.linalg.inv(self._flange_cam)
+        cam_of = lambda o, a, b: free @ off_the_way(state[t, 3:7], o, a, b, across, r.fingers_m) @ hold  # noqa: E731  (the moved camera in the real one)
+        cam = cam_of(offset, turn, tilt)
         depth = group["depth"][t - self.n_obs_steps + 1:t + 1].astype(np.float32) / 1000.0
         move = shift_view_careful if tilt else shift_view
         if not off:
             images = np.stack([decoy(i, d, self._K[name], cam, self._gripper_pixels, move) for i, d in zip(images, depth)])
             return images, states, None, None
-        images = np.stack([move(i, d, self._K[name], cam, self._gripper_pixels)[0] for i, d in zip(images, depth)])
+        before, cams = None, [cam] * n
+        if r.before_m > 0 or r.before_deg > 0:
+            extra, turns, tilts = r.before(rng, n - 1, bool(tilt))
+            before = (extra @ hold[:3, :3].T, turns, tilts)
+            cams = [*(cam_of(offset + o, turn + a, tilt + b) for o, a, b in zip(*before)), cam]
+        images = np.stack([move(i, d, self._K[name], c, self._gripper_pixels)[0] for i, d, c in zip(images, depth, cams)])
         states, orders = way_back(state, action, t, self.n_obs_steps, self.h_act, close, offset, turn, r, *self._quat,
-                                  tilt=tilt, across=across)
-        return images, states, orders, np.linalg.inv(cam)
+                                  tilt=tilt, across=across, before=before)
+        return images, states, orders, np.linalg.inv(np.stack(cams))
 
     def _point_cloud_window(self, ep_name: str, group, start: int, stop: int):
         """Nubes de los cuadros ``[start, stop)``: (``points`` (n, N, 3) f32, ``valid`` (n, N) bool)."""
@@ -453,7 +459,7 @@ class ZarrDataset(Dataset):
                 pts, uv, valid = ag[pts_key][a:b, :k], ag[uv_key][a:b, :k], ag[valid_key][a:b, :k]
                 if moved is not None:                         # the same points, seen from the moved camera
                     fx, fy, cx, cy = self._K[ep_name]
-                    pts = pts @ moved[:3, :3].T + moved[:3, 3]
+                    pts = np.einsum("nij,nkj->nki", moved[:, :3, :3], pts) + moved[:, None, :3, 3]
                     z = np.maximum(pts[..., 2], 1e-3)
                     uv = np.round(np.stack([cx + fx * pts[..., 0] / z, cy + fy * pts[..., 1] / z], -1))
                     valid = valid & (uv >= 0).all(-1) & (uv <= 255).all(-1)
