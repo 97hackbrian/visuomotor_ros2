@@ -46,3 +46,4 @@ Sobre 6000 ventanas de las 198 demostraciones de validación. «Obedece»: con e
 | Referencia: quedarse quieto | 21,0 / – | | | | | |
 | Referencia: seguir a velocidad constante | 3,1 / 7,7 | | | | | |
 | 1 | 4,7 / 8,0 | 0,776 | 80 % | 85 % | 49 % | 34 % |
+| 2 | 3,5 / 5,9 | 0,950 | 89 % | 88 % | 50 % | 38 % |
