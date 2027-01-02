@@ -12,7 +12,7 @@ zarr = pytest.importorskip("zarr")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "visuomotor_core"))
 from visuomotor_core.dataset.zarr_dataset import ZarrDataset  # noqa: E402
 from visuomotor_core.geometry import view_shift as V  # noqa: E402
-from visuomotor_core.utils.rotations import compose_pose, quat_rotate  # noqa: E402
+from visuomotor_core.utils.rotations import compose_pose, quat_multiply, quat_rotate  # noqa: E402
 
 S, K = 256, (240.0, 240.0, 127.5, 127.5)
 DOWN = np.array([1.0, 0.0, 0.0, 0.0])                       # gripper straight down
@@ -165,8 +165,38 @@ def test_samples_off_the_way(world, tilt):
         real, got, was = look(cam)[0], (b["observation.image"][-1].permute(1, 2, 0) * 255).numpy(), (a["observation.image"][-1].permute(1, 2, 0) * 255).numpy()
         mid = np.s_[30:-40, 30:-30]
         assert np.abs(got[mid] - real[mid]).mean() < 0.35 * np.abs(was[mid] - real[mid]).mean()                              # the picture is the one from there
+    if tilt:
+        return
     some = ZarrDataset(str(path), recovery=dict(p=0.5, decoy_p=0.5), **kw)
     kinds = [(not torch.equal(y["observation.state"], plain[i]["observation.state"]), not torch.equal(y["observation.image"], plain[i]["observation.image"])) for i in range(0, 90, 2) for y in (some[i],)]
     moved, touched = np.array(kinds).T
     assert 0.3 < moved.mean() < 0.7 and (touched & ~moved).sum() >= 3 and (~touched).sum() >= 3
     assert all(torch.equal(plain[i][k], ZarrDataset(str(path), recovery=dict(p=0.0, decoy_p=0.0), **kw)[i][k]) for i in (5, 70) for k in plain[i])
+
+
+def test_tools_whose_tilt_has_to_be_seen(world, tmp_path):
+    """One that is always taken straight down and one whose tilt changes: only the second one gets the larger shares."""
+    path, home, _ = world
+    import shutil
+    shutil.copytree(path, tmp_path / "w.zarr")
+    root = zarr.open_group(str(tmp_path / "w.zarr"), mode="r+")
+    for name, tool, lean in (("episode_0", "flat", 0.0), ("episode_1", "rolled", -12.0), ("episode_2", "rolled", 9.0), ("episode_3", "flat", 0.0)):
+        if name not in root:
+            shutil.copytree(tmp_path / "w.zarr" / "episode_0", tmp_path / "w.zarr" / name)
+        g = root[name]
+        g.attrs["tool"] = tool
+        st = g["state"][:]
+        for s in st:
+            s[3:7] = quat_multiply(V._around(V.across_the_arm(s[:3] + home), math.radians(lean)), s[3:7].astype(float))
+        g["state"][:] = st
+        assert abs(abs(math.degrees(V.tilt_of(st[95, :3] + home, st[95, 3:7]))) - abs(lean)) < 0.01
+    d = ZarrDataset(str(tmp_path / "w.zarr"), proprio_dropout_prob=0.0, recovery=dict(p=0.0, decoy_p=0.0, tilt_deg=5, seen_p=1.0, seen_tilt_p=1.0, seen_tilt_deg=15))
+    assert d.seen_tools == {"rolled"}
+    still = ZarrDataset(str(tmp_path / "w.zarr"), proprio_dropout_prob=0.0)
+    for i in (20, 140, 260, 380):
+        name, t = d.frames[i]
+        same = torch.equal(d[i]["observation.state"], still[i]["observation.state"])
+        assert same == (root[name].attrs["tool"] == "flat"), (name, t)
+    r, rng = d.recovery, np.random.default_rng(0)
+    lean = np.degrees(np.abs([[r.draw(rng, 0.1, seen)[2] for _ in range(400)] for seen in (False, True)]))
+    assert 0.4 < (lean[0] == 0).mean() < 0.6 and 4 < lean[0].max() <= 5 and (lean[1] > 0).all() and 14 < lean[1].max() <= 15

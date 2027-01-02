@@ -1,3 +1,5 @@
+import math
+
 import torchvision.transforms as transforms
 import zarr
 import torch
@@ -9,7 +11,7 @@ import zlib
 from visuomotor_core.geometry.pointcloud import (PointCloudAugment, PointCloudParams, build_cloud_frame, empty_cloud, frame_rng,
                                                  sample_without_cloud)
 from visuomotor_core.geometry.view_shift import (Recovery, across_the_arm, decoy, off_the_way, shift_view,
-                                                 shift_view_careful, travels_with_camera, way_back)
+                                                 shift_view_careful, tilt_of, travels_with_camera, way_back)
 from visuomotor_core.utils.rotations import quat_rotate, relative_pose
 
 
@@ -234,7 +236,7 @@ class ZarrDataset(Dataset):
         self._quat = (conv.get("quaternion_hemisphere") or "qw_positive", conv.get("quaternion_reference_xyzw"))
         self._home = home = (np.asarray(conv.get("home_xyz_m", [0, 0, 0]), dtype=np.float64) if conv.get("relative_coordinates", True)
                              else np.zeros(3))
-        self._close, self._K, self._flange_cam, look = {}, {}, None, []
+        self._close, self._K, self._flange_cam, look, tilts = {}, {}, None, [], {}
         for n, (name, g) in enumerate(self.episodes):
             missing = [k for k in ("depth", "cam_pose_base") if k not in g] + [k for k in ("camera_K_256",) if k not in g.attrs]
             if missing:
@@ -242,6 +244,8 @@ class ZarrDataset(Dataset):
             state, action = self.low_dim[name]
             shut = action[:, 7] < -0.005
             self._close[name] = int(np.argmax(shut)) if shut.any() else 0                           # 0: it never closes, and is left as it is
+            end = state[self._close[name]].astype(np.float64)
+            tilts.setdefault(str(g.attrs.get("tool")), []).append(math.degrees(tilt_of(end[:3] + home, end[3:7])))
             k = g.attrs["camera_K_256"]
             self._K[name] = (k[0], k[4], k[2], k[5])
             if self._flange_cam is None:
@@ -255,6 +259,8 @@ class ZarrDataset(Dataset):
         if not look:
             raise ValueError("recovery: no episode closes the gripper")
         self._gripper_pixels = travels_with_camera(np.stack(look))
+        self.seen_tools = {t for t, v in tilts.items() if np.std(v) >= self.recovery.seen_spread_deg}
+        self._seen = {name for name, g in self.episodes if str(g.attrs.get("tool")) in self.seen_tools}
 
     def _off_the_way(self, name: str, group, t: int, images: np.ndarray, states: np.ndarray):
         """A sample that starts a little off the way of the demonstration, or the same one. Returns (images, states, orders or None, pose of the
@@ -263,11 +269,12 @@ class ZarrDataset(Dataset):
         rng = np.random.default_rng(None if self.recovery_seed is None else [self.recovery_seed, _episode_seed_id(name), t])
         if t >= close:
             return images, states, None, None
-        off, fake = rng.random() < r.p, rng.random() < r.decoy_p
+        seen = name in self._seen                                                                    # the right tilt of this tool has to be seen
+        off, fake = rng.random() < r.share(seen), rng.random() < r.decoy_p
         if not (off or fake):
             return images, states, None, None
         state, action = self.low_dim[name]
-        shift, turn, tilt = r.draw(rng, float(np.linalg.norm(state[t, :3] - state[close, :3])))
+        shift, turn, tilt = r.draw(rng, float(np.linalg.norm(state[t, :3] - state[close, :3])), seen)
         offset, across = self._flange_cam[:3, :3] @ shift, across_the_arm(state[t, :3] + self._home)
         cam = (np.linalg.inv(self._flange_cam) @ off_the_way(state[t, 3:7], offset, turn, tilt, across, r.fingers_m)
                @ self._flange_cam)                                                                   # the moved camera in the frame of the real one

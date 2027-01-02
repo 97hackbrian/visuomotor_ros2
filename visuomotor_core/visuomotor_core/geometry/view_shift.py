@@ -49,14 +49,23 @@ class Recovery:
     tilt_deg: float = 0.0           # in the vertical plane of the arm, the only one in which the xArm5 tilts, around the point between the fingers. 0: none (the runs before it have no such field)
     tilt_p: float = 0.5             # share of the samples off the way that are tilted too: their pictures cost more (shift_view_careful)
     fingers_m: float = 0.162        # from the flange to that point
+    # Tools that the gripper does not always take with the same tilt (the fruit picker, as it has rolled): the state does not tell which one is right, it has to be seen, and that takes many more examples.
+    seen_p: float = 0.0             # share of their samples that start off the way. 0: p
+    seen_tilt_p: float = 0.0        # ... and of those, that are tilted. 0: tilt_p
+    seen_tilt_deg: float = 0.0      # ... up to here. 0: tilt_deg
+    seen_spread_deg: float = 2.0    # they are those whose tilt at closing changes this much or more (standard deviation) between demonstrations
 
-    def draw(self, rng: np.random.Generator, left_m: float):
-        """(offset in the axes of the camera (3,), turn and tilt in radians) for a moment with ``left_m`` metres to go."""
+    def share(self, seen: bool) -> float:
+        return max(self.p, self.seen_p) if seen and self.seen_p else self.p
+
+    def draw(self, rng: np.random.Generator, left_m: float, seen: bool = False):
+        """(offset in the axes of the camera (3,), turn and tilt in radians) for a moment with ``left_m`` metres to go. ``seen``: the right tilt of this tool has to be seen."""
         room = lambda m: min(m + self.per_metre * left_m, max(self.most_m, m))  # noqa: E731
         x, y = rng.uniform(-1, 1, 2) * room(self.side_m)
         z = rng.uniform(-room(self.farther_m), room(self.nearer_m))
         turn = math.radians(self.turn_deg) * rng.uniform(-1, 1)
-        tilt = math.radians(self.tilt_deg) * rng.uniform(-1, 1) if self.tilt_deg and rng.random() < self.tilt_p else 0.0
+        most, share = (self.seen_tilt_deg or self.tilt_deg, self.seen_tilt_p or self.tilt_p) if seen else (self.tilt_deg, self.tilt_p)
+        tilt = math.radians(most) * rng.uniform(-1, 1) if most and rng.random() < share else 0.0
         return np.array([x, y, z]), turn, tilt
 
 
@@ -201,6 +210,12 @@ def across_the_arm(p) -> np.ndarray:
     """Horizontal unit vector across the vertical plane of the arm when the flange is at ``p`` (metres, in link_base): the arm tilts around it."""
     r = max(math.hypot(p[0], p[1]), 1e-9)
     return np.array([-p[1] / r, p[0] / r, 0.0])
+
+
+def tilt_of(p, q) -> float:
+    """Radians that the gripper is tilted in the vertical plane of the arm, for a flange at ``p`` (metres, in link_base) with quaternion ``q``: 0 straight down."""
+    ahead, r = quat_rotate(np.asarray(q, dtype=np.float64), np.array([0.0, 0.0, 1.0])), max(math.hypot(p[0], p[1]), 1e-9)
+    return math.atan2((ahead[0] * p[0] + ahead[1] * p[1]) / r, -ahead[2])
 
 
 def off_the_way(q_flange, offset_flange, turn: float, tilt: float, across, fingers_m: float) -> np.ndarray:

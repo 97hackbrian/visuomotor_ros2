@@ -230,7 +230,8 @@ def main(
                                    selector_tools=selector_tools or None,
                                    recovery=Recovery(p=recovery_p, **(recovery_set or {})) if recovery_p > 0 else None)
     if recovery_p > 0:
-        log.info(f"Off the way of the demonstration and back to it: {base_dataset.recovery}")
+        log.info(f"Off the way of the demonstration and back to it: {base_dataset.recovery}; the right tilt has to be seen "
+                 f"with: {sorted(base_dataset.seen_tools) or 'none'}")
     gpu_augment = make_gpu_augment(jitter)
     stats = base_dataset.stats
     # Conjuntos de evaluación: sin aumentos ni dropout. *_abs entrega acciones absolutas (verdad terreno).
