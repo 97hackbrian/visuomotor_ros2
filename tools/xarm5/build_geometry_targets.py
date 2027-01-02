@@ -34,6 +34,11 @@ Con ``pose_source == sim_joints`` (simulación, ``tools/sim/celda_xarm5/build_si
 del YAML: escala de profundidad (``depth_scale``, 1,0) y altura de la mesa (``table_z_m``) del propio episodio, vertical
 exacta, y la garra se saca de la nube con su superficie conocida (``gripper_model.py``, sección ``gripper_removal``).
 
+Several tools on the table (simulation, 2027-01-02): with ``--tool-places`` (``tools/sim/celda_xarm5/tool_places.sh``) the targets only
+rebuild the tool that the demonstration asks for: ``fg_points`` are the points inside its outline, and the points of the other tools are
+taken out of ``points`` too. It is what a policy with a tool selector has to learn to see. An episode with more than one tool is refused
+without that file.
+
 La salida es un derivado de nombre fijo: se escribe en ``<out>.tmp``, se verifica y solo entonces reemplaza a
 ``<out>``. Con la verificación fallida deja ``<out>.tmp`` y no toca ``<out>``.
 
@@ -208,30 +213,59 @@ def _radius_outlier_filter(points, mask, radius: float, min_neighbors: int):
     return torch.as_tensor(keep, device=mask.device)
 
 
+class NearSurface:
+    """A surface (M, 3) ready to be asked which points are near it, as many times as needed."""
+
+    def __init__(self, points):
+        from scipy.spatial import cKDTree
+        self.n = len(points)
+        if self.n:
+            self.tree, self.lo, self.hi = cKDTree(points), points.min(0), points.max(0)
+
+
 def exclude_near(pts, valid, surfaces, margin: float):
-    """``valid`` sin los puntos a menos de ``margin`` de ``surfaces[i]`` ((M, 3) en el mismo marco que ``pts[i]``).
+    """``valid`` sin los puntos a menos de ``margin`` de ``surfaces[i]`` ((M, 3) en el mismo marco que ``pts[i]``, o su ``NearSurface``).
     Devuelve el nuevo ``valid`` y cuántos puntos se quitaron por cuadro."""
     import torch
-    from scipy.spatial import cKDTree
     v = valid.cpu().numpy().copy()
     p = pts.cpu().numpy()
     n = np.zeros(len(v), np.int32)
     for i, surf in enumerate(surfaces):
-        ids = np.flatnonzero(v[i])
-        if len(ids) and len(surf):
-            d, _ = cKDTree(surf).query(p[i, ids], distance_upper_bound=margin)
+        if not isinstance(surf, NearSurface):
+            surf = NearSurface(surf)
+        if not surf.n:
+            continue
+        # outside the box of the surface no point can be near it: the slow question is only for the ones inside
+        ids = np.flatnonzero(v[i] & (p[i] >= surf.lo - margin).all(1) & (p[i] <= surf.hi + margin).all(1))
+        if len(ids):
+            d, _ = surf.tree.query(p[i, ids], distance_upper_bound=margin)
             near = ids[np.isfinite(d)]
             v[i, near] = False
             n[i] = len(near)
     return torch.as_tensor(v, device=valid.device), n
 
 
+def inside_outline(xy, place: dict, margin: float):
+    """Which points (N, 2), in metres, are inside the convex outline of a tool (its centre and its reach towards 72 sides), or near it."""
+    import torch
+    a = torch.arange(72, device=xy.device, dtype=torch.float32) * (2 * math.pi / 72)
+    side = torch.stack((torch.cos(a), torch.sin(a)))
+    at, rim = (torch.as_tensor(place[k], dtype=torch.float32, device=xy.device) for k in ("at", "rim"))
+    return torch.cat([((c - at) @ side - rim).amax(1) <= margin for c in xy.split(500_000)]) if len(xy) else xy.new_zeros(0, dtype=torch.bool)
+
+
 def compute_targets(depth_m, poses, intr, g: dict, box: tuple, ep_idx: int, frame0: int, device: str,
-                    exclude=None) -> dict:
+                    exclude=None, known_table_z: float | None = None, asked: dict | None = None, others=(),
+                    find_plane: bool = True) -> dict:
     """Núcleo por lote. ``depth_m`` (B,S,S) float32 torch (ya en metros, con la corrección de escala), ``poses``
     (B,4,4) np T_base_opt, ``box`` ((x0,x1),(y0,y1),(z0,z1)). ``exclude``: superficies (lista de (M, 3) en el marco
     óptico) cuyos puntos cercanos se descartan antes de todo (la garra; ``gripper_removal.margin_m``). Devuelve arrays
-    numpy listos para escribir."""
+    numpy listos para escribir.
+
+    ``known_table_z``: exact height of a level table (simulation): the foreground is measured from it and not from the plane found in
+    the picture. ``asked``: outline of the tool that is asked for; the foreground is then only what is inside it. ``others``: outlines
+    of the other tools, whose points are left out of both clouds. ``find_plane=False`` does not look for the plane (only with
+    ``known_table_z``: after the frames of the physical check it is not needed)."""
     import torch
     b = depth_m.shape[0]
     size = depth_m.shape[1]
@@ -246,6 +280,12 @@ def compute_targets(depth_m, poses, intr, g: dict, box: tuple, ep_idx: int, fram
     inb = valid
     for ax, (lo, hi) in enumerate(box):
         inb = inb & (base[..., ax] >= lo) & (base[..., ax] <= hi)
+    if others:
+        ids = torch.nonzero((inb & (base[..., 2] > known_table_z + float(g["tool_places"]["above_table_m"]))).reshape(-1))[:, 0]
+        xy, gone = base.reshape(-1, 3)[ids, :2], torch.zeros(len(ids), dtype=torch.bool, device=device)
+        for o in others:
+            gone |= inside_outline(xy, o, float(g["tool_places"]["other_margin_m"]))
+        inb = inb.reshape(-1).index_fill(0, ids[gone], False).reshape(inb.shape)
     n_box = inb.sum(1).cpu().numpy().astype(np.int32)
 
     # submuestreo aleatorio determinista por (episodio, cuadro) cuando hay demasiados puntos
@@ -263,13 +303,17 @@ def compute_targets(depth_m, poses, intr, g: dict, box: tuple, ep_idx: int, fram
     ok_t = torch.as_tensor(sel_ok, device=device)
     cpts = _gather(pts, sel_t)                                          # (B, cap, 3) óptico
     # plano de la mesa
-    n_it = int(g["ransac_iterations"])
-    tri = np.zeros((b, n_it, 3), dtype=np.int64)
-    for i in range(b):
-        m = int(sel_ok[i].sum())
-        if m >= 3:
-            tri[i] = frame_rng(g["seed"], ep_idx, frame0 + i, 1).integers(0, m, (n_it, 3))
-    plane = ransac_plane(cpts, ok_t, torch.as_tensor(tri, device=device), float(g["ransac_inlier_threshold_m"]))
+    if find_plane or known_table_z is None:
+        n_it = int(g["ransac_iterations"])
+        tri = np.zeros((b, n_it, 3), dtype=np.int64)
+        for i in range(b):
+            m = int(sel_ok[i].sum())
+            if m >= 3:
+                tri[i] = frame_rng(g["seed"], ep_idx, frame0 + i, 1).integers(0, m, (n_it, 3))
+        plane = ransac_plane(cpts, ok_t, torch.as_tensor(tri, device=device), float(g["ransac_inlier_threshold_m"]))
+    else:
+        zero = torch.zeros(b, 3, device=device)
+        plane = {"n": zero, "h": zero[:, 0], "centroid": zero, "count": zero[:, 0], "found": torch.zeros(b, dtype=torch.bool, device=device)}
 
     def sample(mask, k):
         idx, ok = farthest_point_sampling(cpts, mask, k)
@@ -279,11 +323,19 @@ def compute_targets(depth_m, poses, intr, g: dict, box: tuple, ep_idx: int, fram
         return p, uv, ok
 
     p_full, uv_full, ok_full = sample(ok_t, int(g["n_points"]))
-    height = plane["h"][:, None] - torch.einsum("bn,bpn->bp", plane["n"], cpts)
+    if known_table_z is None:
+        height, has_plane = plane["h"][:, None] - torch.einsum("bn,bpn->bp", plane["n"], cpts), plane["found"]
+    else:
+        height = _gather(base, sel_t)[..., 2] - known_table_z
+        has_plane = torch.ones(b, dtype=torch.bool, device=device)
     z = cpts[..., 2]
     sigma = float(g["sigma_ref_m"]) * (z / float(g["z_ref_m"])) ** 2          # ruido de profundidad ~ z^2
     h_fg = torch.clamp(float(g["fg_sigma_k"]) * sigma, min=float(g["fg_min_height_m"]))
-    fg_mask = ok_t & (height > h_fg) & plane["found"][:, None]
+    fg_mask = ok_t & (height > h_fg) & has_plane[:, None]
+    if asked is not None:
+        ids = torch.nonzero(fg_mask.reshape(-1))[:, 0]
+        mine = inside_outline(_gather(base, sel_t).reshape(-1, 3)[ids, :2], asked, float(g["tool_places"]["asked_margin_m"]))
+        fg_mask = fg_mask.reshape(-1).index_fill(0, ids[~mine], False).reshape(fg_mask.shape)
     fg_mask = _radius_outlier_filter(cpts, fg_mask, float(g["fg_radius_m"]), int(g["fg_min_neighbors"]))
     fg_cand = fg_mask.sum(1).cpu().numpy().astype(np.int32)
     p_fg, uv_fg, ok_fg = sample(fg_mask, int(g["n_fg_points"]))
@@ -354,6 +406,7 @@ class Context:
         self.droid_dir = str(a.droid_dir)
         self.from_dataset = bool(getattr(a, "from_dataset", False))
         self.source_name = str(getattr(a, "source_name", "") or "")
+        self.places = json.loads(Path(a.tool_places).read_text())["demonstrations"] if getattr(a, "tool_places", "") else None
         self._gripper = None
 
     def policy(self, pose_source: str) -> dict:
@@ -545,7 +598,25 @@ def process_episode(ctx: Context, key: str) -> dict:
     if pol["remove_gripper"]:
         t_opt_gb = np.asarray(src.attrs["T_opt_gripper_base"], dtype=np.float64)
         theta = state[:, 7] / float(src.attrs["gripper_policy_closed_pos"]) * float(src.attrs["gripper_drive_closed_rad"])
-        surf_model = ctx.gripper()
+        surf_model, surfaces = ctx.gripper(), {}
+
+        def surface(th: float) -> NearSurface:              # the gripper hardly changes from one frame to the next: 1e-4 rad are 0.01 mm
+            k = round(th, 4)
+            if k not in surfaces:
+                surfaces[k] = NearSurface(surf_model.points(k) @ t_opt_gb[:3, :3].T + t_opt_gb[:3, 3])
+            return surfaces[k]
+    gp = {**g, **pol.get("foreground", {})}                 # the thresholds of the foreground, if this source has its own
+    known_z = table_z if pol.get("plane") == "attribute" else None
+    asked, others = None, []
+    if src.attrs.get("others") and ctx.places is None:
+        raise RuntimeError(f"{key}: there are {1 + len(src.attrs['others'])} tools on the table: --tool-places says which points are of each one")
+    if ctx.places is not None and pose_source == "sim_joints":
+        tool = src.attrs["tool"]
+        place = ctx.places[f"{tool}/{int(raw.split('_')[1])}"]
+        if place["asked"] != tool or sorted(place["tools"]) != sorted([tool] + [o["tool"] for o in src.attrs.get("others", [])]) \
+                or abs(place["tools"][tool]["table_m"] - table_z) > 1e-3:
+            raise RuntimeError(f"{key}: the file of places is of another plan")
+        asked, others = place["tools"][tool], [v for k_, v in place["tools"].items() if k_ != tool]
 
     out = zarr.open_group(ctx.tmp, mode="r+").create_group(key)
     shapes = {"points": ((t_len, g["n_points"], 3), "f4"), "points_uv": ((t_len, g["n_points"], 2), "u1"),
@@ -556,15 +627,20 @@ def process_episode(ctx: Context, key: str) -> dict:
     if pol["remove_gripper"]:
         shapes["n_excluded"] = ((t_len,), "i4")
     for name, (shape, dtype) in shapes.items():
-        out.create_dataset(name, shape=shape, chunks=(1,) + shape[1:], dtype=dtype)
+        # one file per frame for what the training reads; the bookkeeping, in a single one per episode
+        out.create_dataset(name, shape=shape, chunks=((1,) + shape[1:]) if "points" in name or name.startswith("fg_") and len(shape) > 1 else shape,
+                           dtype=dtype)
 
-    bs = int(g["gpu_batch_frames"])
+    bs = int(gp["gpu_batch_frames"])
+    check_frames = int(g["physical_check"].get("head_frames") or 0)
     c_all = np.zeros((t_len, 3))
     n_all = np.zeros((t_len, 3))
     found = np.zeros(t_len, bool)
     sums = {"full": [np.zeros(3), np.zeros(3), 0], "fg": [np.zeros(3), np.zeros(3), 0]}
-    for s0 in range(0, t_len, bs):
-        s1 = min(t_len, s0 + bs)
+    # with the table known, the plane is only looked for in the frames of the physical check: they go apart, in a small batch
+    first = min(check_frames, t_len) if known_z is not None else 0
+    cuts = sorted({0, first, *range(first, t_len, bs), t_len})
+    for s0, s1 in zip(cuts, cuts[1:]):
         if ctx.from_dataset:
             depth = np.asarray(depth_all[s0:s1]).astype(np.float32)
         else:
@@ -575,8 +651,9 @@ def process_episode(ctx: Context, key: str) -> dict:
         poses = cam_poses[s0:s1]
         exclude = None
         if pol["remove_gripper"]:
-            exclude = [surf_model.points(float(th)) @ t_opt_gb[:3, :3].T + t_opt_gb[:3, 3] for th in theta[s0:s1]]
-        r = compute_targets(depth_m, poses, intr, g, ctx.box, ep_idx, s0, ctx.device, exclude=exclude)
+            exclude = [surface(float(th)) for th in theta[s0:s1]]
+        r = compute_targets(depth_m, poses, intr, gp, ctx.box, ep_idx, s0, ctx.device, exclude=exclude, known_table_z=known_z, asked=asked,
+                            others=others, find_plane=known_z is None or s0 < check_frames)
         r["cam_pose_base"] = poses.astype(np.float32)
         for name in shapes:
             out[name][s0:s1] = r[name]
@@ -826,6 +903,8 @@ def main(argv=None) -> int:
     ap.add_argument("--from-dataset", action="store_true",
                     help="dataset único: profundidad (depth) y pose de la cámara (cam_pose_base) del propio dataset, "
                          "sin caché ni DROID")
+    ap.add_argument("--tool-places", default="", help="outlines of the tools of each demonstration (tools/sim/celda_xarm5/tool_places.sh): only the "
+                                                      "one that is asked for is rebuilt")
     ap.add_argument("--source-name", default="", help="ruta que se registra como source_dataset (si el armado se hace "
                                                        "en una carpeta de trabajo y luego se mueve)")
     a = ap.parse_args(argv)

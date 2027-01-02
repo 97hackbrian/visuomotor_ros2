@@ -25,6 +25,8 @@ from visuomotor_core.models.point_cloud_encoder import PointCloudEncoder, points
 
 # Claves de la nube de puntos de entrada (5b) en el lote: puntos (.., N, 3) en m y su máscara de validez (.., N)
 POINTS_KEY, POINTS_VALID_KEY = "observation.points", "observation.points_valid"
+# Which tool is asked for (``selector_tools``): [B, S], one per sample and not per frame; all zeros = nothing asked for
+SELECTOR_KEY = "observation.selector"
 
 
 
@@ -162,6 +164,7 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
         # Estado crudo (sin normalizar) del instante actual: ancla de las acciones "relative_ee".
         raw_state = batch["observation.state"]
         self._require_point_cloud(batch)
+        selector = self._selector(batch)                     # the one of now: it is not queued, so a new order counts from the next chunk on
         batch = self.normalize_inputs(batch)
         batch["observation.image"] = batch[self.input_image_key]
 
@@ -180,6 +183,7 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
             # 2. Query model if it's time (simulated by checking the queue)
             if len(self._queues["action"]) == 0:
                 batch_for_model = {k: torch.stack(list(self._queues[k]), dim=1) for k in batch if k in self._queues}
+                batch_for_model.update(selector)
                 actions = self.diffusion.generate_actions(batch_for_model, return_full_horizon=True)
                 actions = self.unnormalize_outputs({"action": actions})["action"]
                 actions = self.actions_to_absolute(actions, raw_state)
@@ -226,6 +230,7 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
             if len(self._queues["action"]) == 0:
                 # stack n latest observations from the queue
                 batch = {k: torch.stack(list(self._queues[k]), dim=1) for k in batch if k in self._queues}
+                batch.update(selector)
                 actions = self.diffusion.generate_actions(batch)
     
                 # TODO(rcadene): make above methods return output dictionary?
@@ -286,6 +291,7 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
         model_in = {"observation.image": nb["observation.image"], "observation.state": nb["observation.state"]}
         if self.config.point_cloud_input:
             model_in.update({k: nb[k] for k in (POINTS_KEY, POINTS_VALID_KEY)})
+        model_in.update(self._selector(batch))
         actions = self.diffusion.generate_actions(model_in, return_full_horizon=True)
         actions = self.unnormalize_outputs({"action": actions})["action"]
         return self.actions_to_absolute(actions, raw_state)
@@ -299,6 +305,26 @@ class DiffusionPolicy(nn.Module, PyTorchModelHubMixin):
             missing = [k for k in (POINTS_KEY, POINTS_VALID_KEY) if k not in batch]
             if missing:
                 raise KeyError(f"El checkpoint usa nube de puntos (point_cloud_input) y al lote le faltan {missing}.")
+
+    def _selector(self, batch: dict[str, Tensor]) -> dict[str, Tensor]:
+        """``{"observation.selector": [B, S]}`` if the model has a selector, and ``{}`` if not. It is never left out in silence."""
+        tools = self.config.selector_tools
+        if not tools:
+            return {}
+        if SELECTOR_KEY not in batch:
+            raise KeyError(f"This model is told which tool to go to: the batch needs '{SELECTOR_KEY}', with a 1 in the place of the "
+                           f"tool in {tools} (all zeros = nothing asked for).")
+        sel = batch[SELECTOR_KEY]
+        if sel.dim() != 2 or sel.shape[1] != len(tools):
+            raise ValueError(f"'{SELECTOR_KEY}' must be [B, {len(tools)}]. Got {tuple(sel.shape)}.")
+        return {SELECTOR_KEY: sel}
+
+    def selector_for(self, tool: str | None, batch_size: int = 1, device=None) -> Tensor:
+        """The selector that asks for ``tool`` (None or "" = nothing asked for)."""
+        sel = torch.zeros(batch_size, len(self.config.selector_tools), device=device)
+        if tool:
+            sel[:, self.config.selector_tools.index(tool)] = 1.0
+        return sel
 
     def forward(self, batch: dict[str, Tensor]) -> dict[str, Tensor]:
         """Run the batch through the model and compute the loss for training or validation."""
@@ -432,7 +458,9 @@ class DiffusionModel(nn.Module):
         self.point_encoder = PointCloudEncoder(config.point_cloud_hidden_dims, config.point_cloud_feature_dim,
                                                config.point_cloud_min_points) if config.point_cloud_input else None
         points_cond_dim = (config.point_cloud_feature_dim + 1) if config.point_cloud_input else 0
-        self.global_cond_dim = (self.rgb_encoder.feature_dim + state_cond_dim + points_cond_dim) * config.n_obs_steps
+        # The selector goes once at the very end of the condition, not once per frame
+        self.selector_dim = len(config.selector_tools)
+        self.global_cond_dim = (self.rgb_encoder.feature_dim + state_cond_dim + points_cond_dim) * config.n_obs_steps + self.selector_dim
         self.unet = DiffusionConditionalUnet1d(config, global_cond_dim=self.global_cond_dim)
 
         # Dropout/enmascarado del estado: 1 donde la dimensión se conserva, 0 donde se enmascara (no persistente: no
@@ -533,15 +561,18 @@ class DiffusionModel(nn.Module):
             n_pts = int(n_points) if n_points else cfg.point_cloud_n_points
             static["points"] = torch.zeros((b, n, n_pts, 3), dtype=dtype, device=device)
             static["points_valid"] = torch.zeros((b, n, n_pts), dtype=torch.bool, device=device)
+        if self.selector_dim:
+            static["selector"] = torch.zeros((b, self.selector_dim), dtype=dtype, device=device)
         self.noise_scheduler.set_timesteps(self.num_inference_steps)
         timesteps = [int(t) for t in self.noise_scheduler.timesteps]
 
         def run() -> Tensor:
             # Mismo cálculo que generate_actions + conditional_sample (sin la generación del ruido)
-            feats = self.rgb_encoder(static["image"]).reshape(b, n, -1)
+            selector = static.get("selector")
+            feats = self.rgb_encoder(static["image"], selector=self._per_frame(selector, n)).reshape(b, n, -1)
             pts_feats, pts_ind = self.encode_points(static["points"], static["points_valid"]) \
                 if self.point_encoder is not None else (None, None)
-            global_cond = self.build_global_cond(feats, static["state"], pts_feats, pts_ind)
+            global_cond = self.build_global_cond(feats, static["state"], pts_feats, pts_ind, selector)
             x = static["noise"]
             for t in timesteps:
                 out = self.unet(x, torch.full((b,), t, dtype=torch.long, device=device), global_cond=global_cond)
@@ -583,6 +614,8 @@ class DiffusionModel(nn.Module):
             if n_points is not None:
                 st["points"].copy_(batch[POINTS_KEY])
                 st["points_valid"].copy_(batch[POINTS_VALID_KEY])
+            if self.selector_dim:
+                st["selector"].copy_(batch[SELECTOR_KEY])
             st["noise"].copy_(torch.randn(st["noise"].shape, dtype=st["noise"].dtype, device=st["noise"].device))
             g["graph"].replay()
             return g["out"].clone()
@@ -624,7 +657,7 @@ class DiffusionModel(nn.Module):
             "observation.image": (B, n_obs_steps, C, H, W)
         }
         y, con point_cloud_input, además "observation.points" (B, n_obs_steps, N, 3) en m y
-        "observation.points_valid" (B, n_obs_steps, N) bool.
+        "observation.points_valid" (B, n_obs_steps, N) bool. With a selector, also "observation.selector" (B, S).
         """
         batch_size, n_obs_steps = batch["observation.state"].shape[:2]
         assert n_obs_steps == self.config.n_obs_steps
@@ -633,7 +666,9 @@ class DiffusionModel(nn.Module):
         sample = self._sample_with_cuda_graph(batch)
         if sample is None:
             # Extract image feature (first combine batch and sequence dims).
-            img_features = self.rgb_encoder(einops.rearrange(batch["observation.image"], "b n ... -> (b n) ..."))
+            selector = batch[SELECTOR_KEY] if self.selector_dim else None
+            img_features = self.rgb_encoder(einops.rearrange(batch["observation.image"], "b n ... -> (b n) ..."),
+                                            selector=self._per_frame(selector, n_obs_steps))
 
             # Separate batch and sequence dims.
             img_features = einops.rearrange(img_features, "(b n) ... -> b n ...", b=batch_size)
@@ -641,7 +676,7 @@ class DiffusionModel(nn.Module):
             # Condición global (imagen + estado según config.state_conditioning), la misma que en entrenamiento
             pts_feats, pts_ind = self.encode_points(batch[POINTS_KEY], batch[POINTS_VALID_KEY]) \
                 if self.point_encoder is not None else (None, None)
-            global_cond = self.build_global_cond(img_features, batch["observation.state"], pts_feats, pts_ind)
+            global_cond = self.build_global_cond(img_features, batch["observation.state"], pts_feats, pts_ind, selector)
 
             # run sampling
             sample = self.conditional_sample(batch_size, global_cond=global_cond)
@@ -669,20 +704,32 @@ class DiffusionModel(nn.Module):
             "action_is_pad": (B, horizon)
         }
         y, con point_cloud_input, "observation.points" (B, n, N, 3) y "observation.points_valid" (B, n, N).
+        With a selector, "observation.selector" (B, S): in training it arrives empty in ``selector_dropout_p`` of the samples, so that
+        the model also works when nothing is asked for. Those samples do not count for the 3D help: nobody said which tool to rebuild.
         """
         # Input validation.
         required = {"observation.state", "observation.image", "action", "action_is_pad"}
         if self.point_encoder is not None:
             required |= {POINTS_KEY, POINTS_VALID_KEY}
-        assert set(batch).issuperset(required)
+        if self.selector_dim:
+            required |= {SELECTOR_KEY}
+        assert set(batch).issuperset(required), f"the batch lacks {sorted(required - set(batch))}"
 
         batch_size, n_obs_steps = batch["observation.state"].shape[:2]
         horizon = batch["action"].shape[1]
         assert horizon == self.config.horizon
         assert n_obs_steps == self.config.n_obs_steps 
 
+        selector = asked = None
+        if self.selector_dim:
+            selector = batch[SELECTOR_KEY]
+            if self.training and self.config.selector_dropout_p > 0:
+                asked = torch.rand(batch_size, device=selector.device) >= self.config.selector_dropout_p
+                selector = selector * asked[:, None]
+
         img_features, crop_offset = self.rgb_encoder(
-            einops.rearrange(batch["observation.image"], "b n ... -> (b n) ..."), return_crop_offset=True)
+            einops.rearrange(batch["observation.image"], "b n ... -> (b n) ..."), return_crop_offset=True,
+            selector=self._per_frame(selector, n_obs_steps))
         # print('____________ After RGB encoder:  ____________', img_features)
         # breakpoint()
         # Separate batch and sequence dims.
@@ -691,7 +738,7 @@ class DiffusionModel(nn.Module):
         # Condición global (imagen + estado según config.state_conditioning)
         pts_feats, pts_ind = self.encode_points(batch[POINTS_KEY], batch[POINTS_VALID_KEY]) \
             if self.point_encoder is not None else (None, None)
-        global_cond = self.build_global_cond(img_features, batch["observation.state"], pts_feats, pts_ind)
+        global_cond = self.build_global_cond(img_features, batch["observation.state"], pts_feats, pts_ind, selector)
 
         trajectory = batch["action"]
 
@@ -736,7 +783,7 @@ class DiffusionModel(nn.Module):
         loss = loss.mean()
         terms = {"loss_diffusion": loss.detach()}
         if self.aux_decoder is not None and "aux.points" in batch:
-            aux_total, aux_terms = self._aux_loss(img_features, batch, crop_offset)
+            aux_total, aux_terms = self._aux_loss(img_features, batch, crop_offset, asked)
             terms.update(aux_terms)
             if self.keep_loss_graph:
                 self.last_loss_graph = {"diffusion": loss, "aux": aux_total}
@@ -756,8 +803,13 @@ class DiffusionModel(nn.Module):
         indicator = points_indicator(valid, self.config.point_cloud_min_points).to(feats.dtype)
         return feats, indicator
 
+    @staticmethod
+    def _per_frame(selector: Tensor | None, n: int) -> Tensor | None:
+        """``[B, S]`` -> ``[B * n, S]``: the same selector for the n images of each sample, in the order of ``(b n)``."""
+        return None if selector is None else selector.repeat_interleave(n, dim=0)
+
     def build_global_cond(self, img_features: Tensor, state: Tensor, points_features: Tensor | None = None,
-                          points_present: Tensor | None = None) -> Tensor:
+                          points_present: Tensor | None = None, selector: Tensor | None = None) -> Tensor:
         """Condición global de la U-Net. ``img_features [B, n, F]``, ``state [B, n, S]`` (estado NORMALIZADO) -> ``[B, D]``.
 
         Única definición de la condición: la usan ``generate_actions``, ``compute_loss``, el CUDA Graph y
@@ -771,14 +823,18 @@ class DiffusionModel(nn.Module):
                     quedan enmascaradas (indicador 0).
         Con ``point_cloud_input`` (5b), AL FINAL de cualquiera de los modos se agregan ``points_features [B, n, Pf]``
         aplanados (Zp de :meth:`encode_points`) y el indicador de nube ``[B, n]``: ``n * (Pf + 1)`` dimensiones más. Con
-        la nube apagada la condición es exactamente la de siempre.
+        la nube apagada la condición es exactamente la de siempre. With a selector, its S numbers go last, once.
         """
         cond = self._image_state_cond(img_features, state)
-        if self.point_encoder is None:
-            return cond
-        if points_features is None or points_present is None:
-            raise ValueError("point_cloud_input exige points_features y el indicador de nube en build_global_cond.")
-        return torch.cat([cond, points_features.flatten(start_dim=1), points_present.to(cond.dtype)], dim=-1)
+        if self.point_encoder is not None:
+            if points_features is None or points_present is None:
+                raise ValueError("point_cloud_input exige points_features y el indicador de nube en build_global_cond.")
+            cond = torch.cat([cond, points_features.flatten(start_dim=1), points_present.to(cond.dtype)], dim=-1)
+        if self.selector_dim:
+            if selector is None:
+                raise ValueError("this model has a selector: build_global_cond needs it")
+            cond = torch.cat([cond, selector.to(cond.dtype)], dim=-1)
+        return cond
 
     def _image_state_cond(self, img_features: Tensor, state: Tensor) -> Tensor:
         """Parte imagen + estado de la condición (modos ``full`` / ``none`` / ``dropout``; ver :meth:`build_global_cond`)."""
@@ -858,12 +914,12 @@ class DiffusionModel(nn.Module):
                 mm = (torch.cat(nn_parts) * ok_f).sum() / n_ok.clamp_min(1.0) * 1000.0
         return loss, n_ok / max(1, pred.shape[0]), mm
 
-    def _aux_loss(self, img_features: Tensor, batch: dict[str, Tensor], crop_offset: tuple[int, int]
-                  ) -> tuple[Tensor, dict[str, Tensor]]:
+    def _aux_loss(self, img_features: Tensor, batch: dict[str, Tensor], crop_offset: tuple[int, int],
+                  asked: Tensor | None = None) -> tuple[Tensor, dict[str, Tensor]]:
         """Pérdida auxiliar: Chamfer de los puntos 3D predichos desde los rasgos Z (nunca desde el estado).
 
         Validez del objetivo = ``valid`` Y (u, v) dentro del recorte usado por el codificador (j <= u < j + w,
-        i <= v < i + h). Se calcula en fp32 con el autocast desactivado.
+        i <= v < i + h). Se calcula en fp32 con el autocast desactivado. ``asked`` [B] bool: samples that count (None = all).
         """
         cfg = self.config
         i0, j0 = crop_offset
@@ -890,6 +946,8 @@ class DiffusionModel(nn.Module):
                 u, v = uv[..., 0], uv[..., 1]
                 inside = (u >= j0) & (u < j0 + w) & (v >= i0) & (v < i0 + h)
                 ok_point = valid.reshape(b * m, -1) & inside
+                if asked is not None:
+                    ok_point = ok_point & asked.repeat_interleave(m)[:, None]
                 loss, frac, mm = self._chamfer_terms(pred, pts, ok_point, mean, std, self.compute_aux_metrics)
                 total = total + lam * loss
                 terms["aux_" + name] = loss.detach()
@@ -1048,16 +1106,49 @@ class DiffusionRgbEncoder(nn.Module):
         with torch.inference_mode():
             dummy_feature_map = self.backbone(dummy_input)
 
+        # Selector inside the vision: each block of the ResNet is scaled and shifted, channel by channel, by what is asked for (FiLM, after
+        # the second normalization). Without bias and starting at zero: an empty selector leaves the vision as it is, and before training
+        # it changes nothing.
+        self.selector_film = None
+        if config.selector_tools and config.selector_in_vision:
+            blocks = [b for stage in self.backbone if isinstance(stage, nn.Sequential) for b in stage]
+            if not blocks or not all(isinstance(b, torchvision.models.resnet.BasicBlock) for b in blocks):
+                raise ValueError(f"selector_in_vision needs a ResNet of basic blocks (18 or 34). Got {config.vision_backbone}.")
+            self.selector_film = nn.ModuleList(
+                [nn.Linear(len(config.selector_tools), 2 * b.conv2.out_channels, bias=False) for b in blocks])
+            for film in self.selector_film:
+                nn.init.zeros_(film.weight)
+
         feature_map_shape = tuple(dummy_feature_map.shape[1:])
         self.pool = SpatialSoftmax(feature_map_shape, num_kp=config.spatial_softmax_num_keypoints)
         self.feature_dim = config.spatial_softmax_num_keypoints * 2
         self.out = nn.Linear(config.spatial_softmax_num_keypoints * 2, self.feature_dim)
         self.relu = nn.ReLU()
 
-    def forward(self, x: Tensor, return_crop_offset: bool = False):
+    def _features(self, x: Tensor, selector: Tensor | None) -> Tensor:
+        """The feature map of the backbone, with the selector in each block if the model has it there."""
+        if self.selector_film is None:
+            return self.backbone(x)
+        if selector is None:
+            raise ValueError("this model has the selector in its vision: the encoder needs it")
+        k = 0
+        for stage in self.backbone:
+            if not isinstance(stage, nn.Sequential):
+                x = stage(x)
+                continue
+            for block in stage:
+                scale, shift = self.selector_film[k](selector)[:, :, None, None].chunk(2, dim=1)
+                k += 1
+                out = block.bn2(block.conv2(block.relu(block.bn1(block.conv1(x)))))
+                out = out * (1.0 + scale) + shift
+                x = block.relu(out + (x if block.downsample is None else block.downsample(x)))
+        return x
+
+    def forward(self, x: Tensor, return_crop_offset: bool = False, selector: Tensor | None = None):
         """
         Args:
             x: (B, C, H, W) image tensor with pixel values in [0, 1].
+            selector: (B, S), one per image; only for the models that have it in the vision.
             return_crop_offset: si es True devuelve además el desplazamiento (i, j) del recorte (fila, columna de la
                 esquina superior izquierda en la imagen de entrada), único para todo el lote.
         Returns:
@@ -1076,7 +1167,7 @@ class DiffusionRgbEncoder(nn.Module):
                 j = int(round((x.shape[-1] - w) / 2.0))
             x = torchvision.transforms.functional.crop(x, i, j, h, w)
         # Extract backbone feature.
-        x = torch.flatten(self.pool(self.backbone(x)), start_dim=1)
+        x = torch.flatten(self.pool(self._features(x, selector)), start_dim=1)
         # Final linear layer with non-linearity.
         x = self.relu(self.out(x))
         if return_crop_offset:

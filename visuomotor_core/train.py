@@ -33,8 +33,8 @@ from visuomotor_core.models.config import DiffusionConfig
 from visuomotor_core.models.diffusion_policy import DiffusionPolicy
 from visuomotor_core.training.augment import make_gpu_augment
 from visuomotor_core.training.ema import EMAModel
-from visuomotor_core.training.evaluation import (estimate_action_offset, evaluate_denoising_loss, evaluate_sampling,
-                                                 fixed_subset)
+from visuomotor_core.training.evaluation import (estimate_action_offset, evaluate_choice, evaluate_denoising_loss,
+                                                 evaluate_sampling, fixed_subset)
 from visuomotor_core.training.plots import plot_eval_curves, plot_training_curves
 from visuomotor_core.utils.logger import benchmark, configure_logging
 
@@ -127,6 +127,8 @@ def main(
     pc_scale_jitter: float = 0.01,
     pc_modality_dropout_p: float = 0.15,
     pc_frame_dropout_p: float = 0.05,
+    selector: str = "off",
+    selector_dropout_p: float = 0.1,
 ):
     output_directory = Path(out_dir)
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -177,6 +179,13 @@ def main(
     log.info(f"Línea base cinemática: action[t] ~ state[t+{action_offset}] (estimado en los episodios de entrenamiento)")
 
     use_aux = bool(aux_geometry_root)
+    if selector not in ("off", "actions", "vision"):
+        raise ValueError(f"--selector must be off, actions or vision. Got {selector!r}")
+    selector_tools = list(zarr.open_group(str(root), mode="r").attrs.get("tools", [])) if selector != "off" else []
+    if selector != "off" and not selector_tools:
+        raise ValueError(f"--selector {selector}: {root} does not say its tools (root attribute 'tools')")
+    if selector_tools:
+        log.info(f"Selector: {selector} | tools {selector_tools} | empty in {100 * selector_dropout_p:.0f} % of the samples")
     cfg = DiffusionConfig(action_representation=action_representation, quaternion_hemisphere=q_mode,
                           quaternion_reference=q_ref, state_conditioning=state_conditioning,
                           state_dropout_dims=list(state_dropout_dims), state_dropout_p=state_dropout_p,
@@ -186,7 +195,9 @@ def main(
                           point_cloud_input=point_cloud_input, point_cloud_n_points=pc_n_points,
                           point_cloud_min_points=pc_min_points, point_cloud_z_range_m=list(pc_z_range),
                           point_cloud_depth_scale=pc_depth_scale, point_cloud_feature_dim=pc_feature_dim,
-                          point_cloud_hidden_dims=list(pc_hidden_dims))
+                          point_cloud_hidden_dims=list(pc_hidden_dims),
+                          selector_tools=selector_tools, selector_in_vision=(selector == "vision"),
+                          selector_dropout_p=selector_dropout_p)
     # Nube de puntos de entrada (5b): geometría y sus parámetros viajan en config.json; los aumentos, solo en training_meta
     pc_params = PointCloudParams.from_config(cfg) if point_cloud_input else None
     pc_augment = PointCloudAugment(hole_blocks_max=pc_hole_blocks_max, hole_size_px=tuple(pc_hole_size_px),
@@ -210,15 +221,18 @@ def main(
                                    proprio_dropout_prob=proprio_dropout,
                                    aux_root=aux_geometry_root or None, aux_points=aux_points if use_aux else None,
                                    aux_fg_points=aux_fg_points if use_aux else None,
-                                   point_cloud=pc_params, point_cloud_augment=pc_augment, point_cloud_seed=seed)
+                                   point_cloud=pc_params, point_cloud_augment=pc_augment, point_cloud_seed=seed,
+                                   selector_tools=selector_tools or None)
     gpu_augment = make_gpu_augment(jitter)
     stats = base_dataset.stats
     # Conjuntos de evaluación: sin aumentos ni dropout. *_abs entrega acciones absolutas (verdad terreno).
     eval_kw = dict(root=root, n_obs_steps=cfg.n_obs_steps, h_act=cfg.horizon, stats=stats,
-                   proprio_dropout_prob=0.0, color_jitter=None, point_cloud=pc_params, point_cloud_seed=seed)
+                   proprio_dropout_prob=0.0, color_jitter=None, point_cloud=pc_params, point_cloud_seed=seed,
+                   selector_tools=selector_tools or None)
     val_loss_ds = ZarrDataset(episodes=val_eps, action_representation=action_representation, **eval_kw) if val_eps else None
-    val_abs_ds = ZarrDataset(episodes=val_eps, action_representation="absolute", **eval_kw) if val_eps else None
-    train_abs_ds = ZarrDataset(episodes=train_eps, action_representation="absolute", **eval_kw)
+    val_abs_ds = ZarrDataset(episodes=val_eps, action_representation="absolute", low_dim=val_loss_ds.low_dim,
+                             **eval_kw) if val_eps else None
+    train_abs_ds = ZarrDataset(episodes=train_eps, action_representation="absolute", low_dim=base_dataset.low_dim, **eval_kw)
 
     obs_dim = stats["observation.state"]["mean"].shape[0]
     act_dim = stats["action"]["mean"].shape[0]
@@ -290,6 +304,7 @@ def main(
         "aux_points_mean": cfg.aux_points_mean, "aux_points_std": cfg.aux_points_std,
         "aux_grad_ratio_every": aux_grad_ratio_every, "val_episodes_file": val_episodes_file or None,
         "no_compile": no_compile,
+        "selector": selector, "selector_tools": selector_tools, "selector_dropout_p": selector_dropout_p,
         "point_cloud_input": point_cloud_input,
         "point_cloud": ({**dataclasses.asdict(pc_params), "feature_dim": pc_feature_dim, "hidden_dims": list(pc_hidden_dims),
                          "augment": dataclasses.asdict(pc_augment)} if point_cloud_input else None),
@@ -357,7 +372,7 @@ def main(
                                  f"{st['training_meta'].get(key)!r} != {training_meta.get(key)!r}")
         # claves nuevas: se comparan solo si el estado guardado las trae (los estados viejos no las tienen)
         for key in ("state_conditioning", "state_dropout_dims", "state_dropout_p", "aux_geometry_root", "aux_points",
-                    "aux_fg_points", "aux_frames"):
+                    "aux_fg_points", "aux_frames", "selector", "selector_tools", "selector_dropout_p"):
             if key in st["training_meta"] and not _meta_same(key, st["training_meta"][key], training_meta.get(key)):
                 raise ValueError(f"--resume con configuración distinta en '{key}': "
                                  f"{st['training_meta'][key]!r} != {training_meta.get(key)!r}")
@@ -403,6 +418,8 @@ def main(
     eval_keys = ["n_windows", "ade_mm", "ade_exec_mm", "fde_mm", "rot_deg", "hold_ade_mm", "hold_ade_exec_mm", "progress_ratio",
                  "done_acc", "done_precision", "done_recall", "done_f1",
                  "hold_fde_mm", "cv_ade_mm", "cv_ade_exec_mm", "cv_fde_mm"]
+    if selector_tools:                                        # does it go to the tool it is asked for? (evaluation.evaluate_choice)
+        eval_keys += ["choice_own", "choice_other", "choice_empty", "choice_windows"]
     rows_step = rows_epoch = rows_eval = None
     if resume:
         rows_step = [[r["step"], r["epoch"], r["loss"], r["loss_ema"], f"{r['lr']:.6e}", r["vram_peak_mb"],
@@ -430,7 +447,7 @@ def main(
 
     train_eval_idx = fixed_subset(len(train_abs_ds), eval_train_windows, seed=val_seed)
     val_eval_idx = fixed_subset(len(val_abs_ds), eval_val_windows, seed=val_seed) if val_abs_ds else []
-    val_loss_idx = np.arange(len(val_loss_ds)) if val_loss_ds else []
+    val_loss_idx = fixed_subset(len(val_loss_ds), eval_val_windows, seed=val_seed) if val_loss_ds else []
     eval_model = (lambda: ema.model) if ema is not None else (lambda: orig_policy)
 
     def run_evaluation(epoch_idx):
@@ -443,6 +460,8 @@ def main(
                     continue
                 m = evaluate_sampling(model, ds, idx, device, n_action_steps=cfg.n_action_steps,
                                       action_offset=action_offset)
+                if split == "val" and selector_tools:
+                    m.update(evaluate_choice(model, ds, device))
                 row = {"epoch": epoch_idx, "step": step, "split": split,
                        "denoise_loss": val_loss if split == "val" else float("nan"), **m,
                        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
@@ -453,7 +472,10 @@ def main(
                 log.info(f"[Eval {split}] época {epoch_idx}: ADE {m['ade_mm']:.1f} mm | ADE exec {m['ade_exec_mm']:.1f} "
                          f"| FDE {m['fde_mm']:.1f} | rot {m['rot_deg']:.2f}° | hold-baseline {m['hold_ade_mm']:.1f}/{m['hold_ade_exec_mm']:.1f} mm "
                          f"| vel.-cte ADE/exec/FDE {m['cv_ade_mm']:.1f}/{m['cv_ade_exec_mm']:.1f}/{m['cv_fde_mm']:.1f} mm "
-                         f"| progreso {m['progress_ratio']:.2f} | done F1 {m['done_f1']:.3f}")
+                         f"| progreso {m['progress_ratio']:.2f} | done F1 {m['done_f1']:.3f}"
+                         + (f" | goes to the tool asked for: {100 * m['choice_own']:.0f} %, to the other one when that is asked for: "
+                            f"{100 * m['choice_other']:.0f} % ({m['choice_windows']} windows); with nothing asked for, "
+                            f"{100 * m['choice_empty']:.0f} %" if "choice_own" in m else ""))
             eval_csv_file.flush()
             try:
                 plot_eval_curves(output_directory, eval_history, steps_per_epoch, dataset_name, dpi=train_plot_dpi)
@@ -741,6 +763,11 @@ def main_cli():
     parser.add_argument('--val_episodes_file', type=str, default='',
                         help='JSON con la lista de episodios de validación (reemplaza a --val_ratio)')
     parser.add_argument('--no_compile', action='store_true', help='Sin torch.compile')
+    parser.add_argument('--selector', choices=['off', 'actions', 'vision'], default='off',
+                        help="Tool selector as an input of its own (the dataset has to say its 'tools'): 'vision' puts it in the vision "
+                             "(FiLM) and in the action network; 'actions', only in the action network")
+    parser.add_argument('--selector_dropout_p', type=float, default=0.1,
+                        help='Share of the training samples that arrive with the selector empty')
     parser.add_argument('--point_cloud_input', action='store_true',
                         help='Nube de puntos de la profundidad como ENTRADA (5b; el dataset debe traer depth y camera_K_256)')
     parser.add_argument('--pc_n_points', type=int, default=1024, help='5b: puntos por cuadro')
@@ -779,7 +806,8 @@ def main_cli():
          pc_feature_dim=a.pc_feature_dim, pc_hidden_dims=[int(v) for v in _floats(a.pc_hidden_dims)],
          pc_hole_blocks_max=a.pc_hole_blocks_max, pc_hole_size_px=[int(v) for v in _floats(a.pc_hole_size_px)],
          pc_noise_sigma_ref=a.pc_noise_sigma_ref, pc_scale_jitter=a.pc_scale_jitter,
-         pc_modality_dropout_p=a.pc_modality_dropout_p, pc_frame_dropout_p=a.pc_frame_dropout_p)
+         pc_modality_dropout_p=a.pc_modality_dropout_p, pc_frame_dropout_p=a.pc_frame_dropout_p,
+         selector=a.selector, selector_dropout_p=a.selector_dropout_p)
 
 
 if __name__ == '__main__':

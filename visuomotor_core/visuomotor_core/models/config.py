@@ -200,6 +200,13 @@ class DiffusionConfig:
     point_cloud_feature_dim: int = 64         # salida del codificador por cuadro (Zp)
     point_cloud_hidden_dims: list[int] = field(default_factory=lambda: [64, 128, 256])  # MLP PointNet por punto
 
+    # Tool selector (2027-01-02): which tool is asked for, as an input of its own (``observation.selector`` [B, S]: a 1 in the place of
+    # the tool in ``selector_tools``; all zeros = nothing is asked for). It is never part of the state: the state only carries what
+    # the sensors measure. Without tools the network, its weights and its outputs are exactly those of always.
+    selector_tools: list[str] = field(default_factory=list)   # names, in the order of the numbers; empty = no selector
+    selector_in_vision: bool = True     # True ("D"): it also modulates the 8 blocks of the vision (FiLM). False ("B"): only the action network
+    selector_dropout_p: float = 0.1     # in training, share of the samples that arrive with the selector empty
+
     def __post_init__(self):
         """Input validation (not exhaustive)."""
         if self.use_gripper:
@@ -282,6 +289,11 @@ class DiffusionConfig:
                 raise ValueError("point_cloud_input requiere depth_scale > 0 y feature_dim > 0.")
             if not self.point_cloud_hidden_dims or min(self.point_cloud_hidden_dims) <= 0:
                 raise ValueError(f"`point_cloud_hidden_dims` debe tener dimensiones > 0. Got {self.point_cloud_hidden_dims}.")
+        self.selector_tools = [str(t) for t in self.selector_tools]
+        if len(set(self.selector_tools)) != len(self.selector_tools):
+            raise ValueError(f"`selector_tools` has repeated names: {self.selector_tools}.")
+        if not 0.0 <= float(self.selector_dropout_p) < 1.0:
+            raise ValueError(f"`selector_dropout_p` must be in [0, 1). Got {self.selector_dropout_p}.")
         supported_prediction_types = ["epsilon", "sample"]
         if self.prediction_type not in supported_prediction_types:
             raise ValueError(

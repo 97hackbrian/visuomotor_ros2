@@ -123,12 +123,16 @@ class ZarrDataset(Dataset):
             muestreo es aleatorio en cada acceso (incluye el abandono por muestra y por cuadro). Sin ellos (evaluación), la nube de cada cuadro es determinista
             según ``point_cloud_seed`` y el cuadro.
         point_cloud_seed: semilla de la nube determinista de evaluación.
+        selector_tools: names of the tools in the order of the selector, or None (off: the sample does not change). Each sample then
+            carries ``observation.selector`` (S,) f32: a 1 in the place of the tool that its episode asks for (attribute ``tool``).
+        low_dim: states and actions already read by another ZarrDataset of the same root (its ``low_dim``), not to read them twice.
+            They are always kept in memory (a few tens of MB): a sample then reads only its images from disk, not 18 files more.
     """
 
     def __init__(self, root, n_obs_steps=2, h_act=16, max_episodes=0, episodes=None,
                  action_representation="absolute", stats=None, image_size=256, proprio_dropout_prob=0.15,
                  color_jitter=None, std_floor=1e-6, aux_root=None, aux_points=None, aux_fg_points=None,
-                 point_cloud=None, point_cloud_augment=None, point_cloud_seed=0):
+                 point_cloud=None, point_cloud_augment=None, point_cloud_seed=0, selector_tools=None, low_dim=None):
         self.root_path = root
         self.root = zarr.open_group(root, mode='r')
 
@@ -168,6 +172,18 @@ class ZarrDataset(Dataset):
         self._cloud_k = {}
         if point_cloud is not None:
             self._init_point_cloud(point_cloud, point_cloud_augment)
+
+        self.selector = None
+        if selector_tools:
+            self.selector = {}
+            for ep_name, ep_group in self.episodes:
+                tool = ep_group.attrs.get("tool")
+                if tool not in selector_tools:
+                    raise ValueError(f"{self.root_path}/{ep_name} asks for {tool!r}, and the selector has {list(selector_tools)}")
+                self.selector[ep_name] = torch.tensor([float(t == tool) for t in selector_tools], dtype=torch.float32)
+
+        self.low_dim = {n: (low_dim[n] if low_dim is not None and n in low_dim else (g['state'][:], g['action'][:]))
+                        for n, g in self.episodes}
 
         self.frames = []
         for ep_name, ep_group in self.episodes:
@@ -233,8 +249,7 @@ class ZarrDataset(Dataset):
         all_states = []
         all_actions = []
         for ep_name, ep_group in self.episodes:
-            states = ep_group['state'][:]
-            actions = ep_group['action'][:]
+            states, actions = self.low_dim[ep_name]
             all_states.append(states)
             if self.action_representation == "absolute":
                 all_actions.append(actions)
@@ -276,6 +291,7 @@ class ZarrDataset(Dataset):
     def __getitem__(self, idx):
         ep_name, frame_idx = self.frames[idx]
         group = self.root[ep_name]
+        state, action = self.low_dim[ep_name]
 
         imgs = group['image'][frame_idx - self.n_obs_steps + 1 : frame_idx + 1]
         imgs = torch.tensor(imgs, dtype=torch.float32) / 255.0
@@ -286,15 +302,15 @@ class ZarrDataset(Dataset):
             # mismos parámetros para todo el historial (una llamada = un muestreo de parámetros)
             imgs = self.color_jitter(imgs).clamp(0.0, 1.0)
 
-        states_np = group['state'][frame_idx - self.n_obs_steps + 1 : frame_idx + 1]
+        states_np = state[frame_idx - self.n_obs_steps + 1 : frame_idx + 1]
         states = torch.tensor(states_np, dtype=torch.float32)
 
         # Proprioception Dropout
         if self.proprio_dropout_prob > 0 and torch.rand(1).item() < self.proprio_dropout_prob:
             states = torch.zeros_like(states)
 
-        total_ep_frames = group['action'].shape[0]
-        actual_actions = group['action'][frame_idx : min(total_ep_frames, frame_idx + self.h_act)]
+        total_ep_frames = action.shape[0]
+        actual_actions = action[frame_idx : min(total_ep_frames, frame_idx + self.h_act)]
         actual_len = len(actual_actions)
 
         if actual_len < self.h_act:
@@ -317,6 +333,8 @@ class ZarrDataset(Dataset):
             "action": actions,
             "action_is_pad": action_is_pad
         }
+        if self.selector is not None:
+            item["observation.selector"] = self.selector[ep_name]
         if self.point_cloud is not None:
             pts, pts_valid = self._point_cloud_window(ep_name, group, frame_idx - self.n_obs_steps + 1, frame_idx + 1)
             item["observation.points"], item["observation.points_valid"] = pts, pts_valid

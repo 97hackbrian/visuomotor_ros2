@@ -94,7 +94,8 @@ def evaluate_sampling(policy, dataset, indices: Sequence[int], device: torch.dev
         for batch in loader:
             obs = {"observation.image": batch["observation.image"].to(device, non_blocking=True),
                    "observation.state": batch["observation.state"].to(device, non_blocking=True)}
-            for key in ("observation.points", "observation.points_valid"):   # nube de entrada (5b), si el dataset la trae
+            # nube de entrada (5b) y selector de herramienta, si el dataset los trae
+            for key in ("observation.points", "observation.points_valid", "observation.selector"):
                 if key in batch:
                     obs[key] = batch[key].to(device, non_blocking=True)
             gt = batch["action"].to(device)[:, 1:]                       # pasos ejecutables t+1 .. t+H-1
@@ -149,6 +150,64 @@ def evaluate_sampling(policy, dataset, indices: Sequence[int], device: torch.dev
         "done_recall": rec,
         "done_f1": 2 * prec * rec / max(1e-9, prec + rec),
     }
+
+
+def shared_scenes(root, episodes: Sequence[str]) -> list:
+    """Pairs of episodes that are the same scene recorded for two tools (same ``seed``, several tools on the table)."""
+    group = zarr.open_group(root, mode="r") if isinstance(root, str) else root
+    by_seed: Dict[int, list] = {}
+    for name in episodes:
+        a = group[name].attrs
+        if a.get("tools_on_table") == "all":
+            by_seed.setdefault(a["seed"], []).append(name)
+    return [tuple(v) for v in by_seed.values() if len(v) == 2 and group[v[0]].attrs["tool"] != group[v[1]].attrs["tool"]]
+
+
+@torch.no_grad()
+def evaluate_choice(policy, dataset, device: torch.device, every: int = 6, until: float = 0.45, batch_size: int = 128,
+                    seed: int = 0) -> Dict[str, float]:
+    """Does the policy go to the tool it is asked for? On the scenes of ``dataset`` recorded for two tools, A and B.
+
+    The same images, from the start of the demonstration that goes to A until the arm has done ``until`` of its way, are given to the
+    policy three times: asking for A, asking for B and asking for nothing. Each time it is seen towards which of the two places where
+    the flange ended (that of A or that of B) the predicted movement points most.
+    ``choice_own``: share that goes to A when A is asked for. ``choice_other``: share that goes to B when B is asked for, with the same
+    images: the real test of obeying, because the demonstration never went there. ``choice_empty``: share that goes to A with nothing
+    asked for; about a half, if the selector is what decides. ``dataset`` must give ABSOLUTE actions and the selector, without augmentation.
+    """
+    tools = list(policy.config.selector_tools)
+    pairs = shared_scenes(dataset.root, [n for n, _ in dataset.episodes]) if tools else []
+    if not pairs:
+        return {}
+    index = {f: i for i, f in enumerate(dataset.frames)}
+    jobs = []                                                     # (sample, tool of the twin, place of A, place of B)
+    for a, b in [p for pair in pairs for p in (pair, pair[::-1])]:
+        xyz, end_b = dataset.low_dim[a][0][:, :3], dataset.low_dim[b][0][-1, :3]
+        gone = np.linalg.norm(xyz - xyz[0], axis=1)
+        last = int(np.argmax(gone > until * gone[-1]))
+        twin = tools.index(dataset.root[b].attrs["tool"])
+        jobs += [(index[a, k], twin, xyz[-1], end_b) for k in range(dataset.n_obs_steps - 1, max(last, dataset.n_obs_steps), every)]
+    was_training = policy.training
+    policy.eval()
+    hits = {"own": 0, "other": 0, "empty": 0}
+    with torch.random.fork_rng(devices=[device] if device.type == "cuda" else []):
+        for s0 in range(0, len(jobs), batch_size):
+            part = jobs[s0:s0 + batch_size]
+            items = [dataset[j[0]] for j in part]
+            obs = {k: torch.stack([it[k] for it in items]).to(device) for k in items[0] if k.startswith("observation.")}
+            own = obs["observation.selector"]
+            other = torch.nn.functional.one_hot(torch.tensor([j[1] for j in part]), len(tools)).to(own)
+            cur = obs["observation.state"][:, -1, :3].float()
+            to_a, to_b = (torch.nn.functional.normalize(torch.tensor(np.stack([j[k] for j in part]), dtype=torch.float32,
+                                                                     device=device) - cur, dim=-1) for k in (2, 3))
+            for name, sel in (("own", own), ("other", other), ("empty", torch.zeros_like(own))):
+                torch.manual_seed(seed + s0)
+                move = policy.predict_chunk({**obs, "observation.selector": sel}).float()[:, -1, :3] - cur
+                goes_to_a = (move * to_a).sum(-1) > (move * to_b).sum(-1)
+                hits[name] += int((~goes_to_a if name == "other" else goes_to_a).sum())
+    if was_training:
+        policy.train()
+    return {"choice_windows": len(jobs), **{f"choice_{k}": v / len(jobs) for k, v in hits.items()}}
 
 
 @torch.no_grad()

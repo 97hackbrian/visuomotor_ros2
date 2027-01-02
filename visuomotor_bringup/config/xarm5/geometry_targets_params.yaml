@@ -79,7 +79,20 @@ geometry_targets:
   source_policies:
     droid_rgbd: {depth_scale: markers, table_z: markers, gravity_base: markers, remove_gripper: false}
     xarm5_encoders: {depth_scale: markers, table_z: markers, gravity_base: markers, remove_gripper: false}
-    sim_joints: {depth_scale: attribute, table_z: attribute, gravity_base: [0.0, 0.0, -1.0], remove_gripper: true}
+    # Simulation: the table is level and its height exact (plane: attribute), and the depth has no noise but its 1 mm steps: the foreground starts at 3 mm
+    # and not at 6, so that it also has the blades, and there are no loose points to clean.
+    sim_joints:
+      depth_scale: attribute
+      table_z: attribute
+      gravity_base: [0.0, 0.0, -1.0]
+      remove_gripper: true
+      plane: attribute
+      foreground: {fg_min_height_m: 0.003, sigma_ref_m: 0.0004, fg_min_neighbors: 0, gpu_batch_frames: 128}
+  # With --tool-places (several tools on the table): margins around the convex outline of each tool, which are 3 cm apart
+  tool_places:
+    above_table_m: 0.002        # lower than this it is the table, whoever it belongs to
+    asked_margin_m: 0.008       # the tool that is asked for can move a little when it is taken
+    other_margin_m: 0.008
   # La garra se ve abajo en toda la imagen (~2-3 % de los píxeles con profundidad) y quedaría en el primer plano. Se quitan los
   # puntos a menos de margin_m de su superficie: mallas y cinemática del paquete oficial xarm_description (gripper_model.py),
   # con la apertura de cada cuadro (state[7]) y la base del gripper en el marco óptico (T_opt_gripper_base del episodio).
