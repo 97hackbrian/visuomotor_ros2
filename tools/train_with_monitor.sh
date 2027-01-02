@@ -136,8 +136,11 @@ if [ "${TRAIN_ALLOW_CONCURRENT:-0}" != 1 ] && $PGREP -af "[t]rain.py" >/dev/null
   exit 1
 fi
 [ "$MODE" = new ] && printf '%s\n' "$ARGS" > "$LAUNCH"
+# The workers share their batches through open files: with 2000 demonstrations and 8 workers they go over the 1024 that a tmux server usually
+# gives («Too many open files», 2027-01-02). The soft limit goes up to the hard one; nothing of the system changes.
+ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
 if [ "$RT" = docker ]; then
-  docker exec -d -u 1000 -w /ros "$C" bash -c "python3 visuomotor_core/train.py $ARGS --out_dir /ros/$OUT_REL >> /ros/$STDOUT 2>&1"
+  docker exec -d -u 1000 -w /ros "$C" bash -c "ulimit -n \$(ulimit -Hn); python3 visuomotor_core/train.py $ARGS --out_dir /ros/$OUT_REL >> /ros/$STDOUT 2>&1"
 else   # desacoplado del terminal y del agente (setsid + nohup), igual que docker exec -d
   HOST_ARGS=${ARGS//\/ros\//$REPO\/}   # /ros/datasets/... -> <repo>/datasets/...
   (cd "$REPO" && setsid nohup bash -c "exec \"$PYRUN\" visuomotor_core/train.py $HOST_ARGS --out_dir $REPO/$OUT_REL" >> "$REPO/$STDOUT" 2>&1 < /dev/null &)

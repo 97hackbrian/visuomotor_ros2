@@ -20,3 +20,23 @@
 - **En movimiento, el brazo delata su destino.** Una red pequeña entrenada con demostraciones completas acertaba siempre a dónde iba la demostración sin mirar el selector: le bastaban los dos últimos estados. Solo con el brazo
   quieto al inicio hace falta que le digan cuál. Por eso la obediencia se mide aparte en los dos momentos (`evaluation.evaluate_choice`): `choice_own` y `choice_other` con el brazo quieto, `choice_change` en camino.
   Remedio preparado y apagado: `--decision_weight`, que repite más esos momentos.
+
+## Cómo corre
+
+PC de escritorio (RTX 4090, i9-13900K inestable), un solo entrenamiento, con `tools/train_with_monitor.sh` y `tools/train_watchdog.sh`, 1 hilo de OpenMP.
+
+| Prueba de velocidad (pasos 300 a 700, 8 procesos de carga) | Pasos por segundo | GPU |
+|---|---|---|
+| A: solo los núcleos eficientes (`taskset -c 16-31`) | 13,3 | 3,8 GB, 97 % |
+| B: todos los núcleos | 19,0 | 3,7 GB, 95 % |
+
+Se eligió A, más lenta y más segura para ese procesador: 40 épocas, 284 880 pasos (7122 por época; 1802 demostraciones para entrenar y 198 para validar).
+
+- **01:38, primer intento fallido:** «Too many open files», nueve veces, antes de guardar nada. Los procesos de carga comparten los lotes por archivos abiertos, y la sesión de tmux los limitaba a 1024. El límite sube ahora en
+  `train_with_monitor.sh`. Lo que quedó de ese intento está aparte, en `visuomotor_core/outputs/_failed_train_sim_v1_T7_selector_vision_nofile_2027-01-02/`.
+- **01:50, en marcha:** unos 12 pasos por segundo; fin estimado entre las 09:00 y las 09:30.
+- El dataset oficial no se tocó: ningún archivo escrito después de las 21:35 del 2027-01-01 y todo de solo lectura. Las formas 3D van en su propia carpeta (`…_geom.zarr`, 18 GB).
+
+## Evaluaciones durante el entrenamiento
+
+Sobre 6000 ventanas de las 198 demostraciones de validación. «Obedece»: con el brazo quieto y las cinco en la mesa, cuántas veces va a la herramienta pedida, y cuántas a la otra si se le pide la otra con la misma imagen.
