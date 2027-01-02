@@ -18,8 +18,8 @@
     - **Dataset:** `datasets/demonstrations_sim_v1_xarm5_2027-01-01.zarr` (97 GB, congelado), **en la PC de escritorio**, con `…_val_episodes.json` (198; se entrena con `--val_episodes_file`, nunca con `--val_ratio`).
     - **Crudos (no se tocan ni se borran):** las 2000, completas, en la portátil: `datasets/raw_sim/catalogs_v1_<herramienta>/` (102 GB).
     - Registro y comprobaciones: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`. Otra tanda: skill `sim-demo-recording`.
-  - **ENTRENANDO en la PC de escritorio desde el 2027-01-02** (usuario: entrenar solo ahí, supervisar e iterar sin pedir permiso hasta tener el modelo funcional): `train_sim_v1_T7_selector_vision`, el T7 más el selector en la visión y
-    en las acciones (`--selector vision`) y las formas 3D solo de la herramienta pedida. Vigilante: `tools/train_watchdog.sh`. Registro: `experiments/celda_xarm5/2027-01-02_training/README.md`. **No hacer `git pull` allá mientras entrena.**
+  - **ENTRENANDO en la PC de escritorio desde el 2027-01-02** (usuario: entrenar solo ahí, supervisar e iterar sin pedir permiso hasta tener el modelo funcional): T7 más selector en la visión y en las acciones (`--selector vision`), con las formas 3D solo
+    de la pedida. Base `train_sim_v1_T7_selector_vision`, en pausa en la época 12 (e10: 58/80, 79/80 a la pedida); corre `…_recovery`, que parte de ella y aprende a volver al camino (`--recovery_p 0.5`). Vigilante: `tools/train_watchdog.sh`. Registro: `experiments/celda_xarm5/2027-01-02_training/README.md`. **No hacer `git pull` allá mientras entrena.**
   - **Después de probarlo, y cuando el usuario lo diga:** imágenes en gris, `docs/plans/plan_grayscale_augmentation.md` (escrito, sin ejecutar).
   - **Los catálogos (usuario, 2027-01-01).** Cinco, uno por herramienta, de 400 (2000 en total), con los mismos porcentajes exactos (`demo_recipe.yaml`): mitad como su mesa real, limpia, y mitad al aire libre;
     en el 35 % de cada mitad, las cinco en la mesa y el robot va a la del catálogo. Esas son 350 escenas grabadas dos veces, para las dos herramientas al alcance: solo cambia cuál se pide. El plan, fijo para los dos equipos:

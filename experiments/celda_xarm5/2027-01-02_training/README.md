@@ -48,6 +48,9 @@ Sobre 6000 ventanas de las 198 demostraciones de validación. «Obedece»: con e
 | 1 | 4,7 / 8,0 | 0,776 | 80 % | 85 % | 49 % | 34 % |
 | 2 | 3,5 / 5,9 | 0,950 | 89 % | 88 % | 50 % | 38 % |
 | 4 | 2,5 / 4,2 | 0,982 | 92 % | 95 % | 50 % | 40 % |
+| 6 | 2,1 / 3,5 | 0,990 | 94 % | 94 % | 54 % | |
+| 8 | 1,8 / 3,1 | 0,990 | 94 % | 95 % | 53 % | |
+| 10 | 1,7 / 2,9 | 0,989 | 95 % | 95 % | 52 % | 41 % |
 
 ## Prueba temprana en la celda, época 6 (03:00 a 03:20)
 
@@ -67,3 +70,38 @@ Datos: `../evaluaciones/T7sel_e6_quick/`.
 - **No hay un sesgo que corregir:** el error medio de altura es de +0,9 mm con la mesa baja y de −0,8 con la elevada; lo que sobra es dispersión (7 a 9 mm). Es lo que debería bajar entrenando.
 - Tres choques (C31), los tres con la tijera naranja y la mesa elevada: es la que menos altura perdona (1,5 mm).
 - **Desde aquí, el cribado de cada época se hace al llegar a ella** (10, 20, 30 y 40), con el entrenamiento en pausa, para ver pronto si la precisión mejora. Son los mismos 80 intentos por época ya fijados en el plan.
+
+## Cribado de la época 10 (04:12 a 05:00)
+
+**58 de 80** con las cinco en la mesa; 79 de 80 fueron a la herramienta pedida, 70 pararon solas. Por herramienta, de 16: rociador 16, recolector 13, hoz 11, tijera naranja 10, tijera roja 8.
+Datos: `../evaluaciones/T7sel_e10_screening/`.
+
+- **En las mismas 40 escenas de la época 6: de 28 a 30.** Ninguna se perdió. Las métricas fuera de línea mejoraron mucho más (ADE de 2,1 a 1,7 mm) que los aciertos.
+- **Con la mesa baja, 34 de 40; elevada, 24 de 40.** Al cerrar, la garra queda a 7,0 mm del punto en el plano y a 4,3 de altura (medianas).
+- Tres tijeras rojas se tomaron por el otro mango (giro de 39 a 55 grados).
+
+## Por qué falla: no sabe volver al camino
+
+**Prueba** (`tools/sim/celda_xarm5/offset_probe.py`): 99 demostraciones que no usa para entrenar, vistas como si la cámara y el brazo estuvieran corridos 10 mm, moviendo cada píxel según su profundidad. Se mide qué parte del desvío
+corrige en los 0,75 s siguientes (1 = todo).
+
+| Desvío, época 10 | Faltan 60 mm | 30 | 15 | 5 | Por cerrar |
+|---|---|---|---|---|---|
+| A un costado | 0,22 | 0,13 | 0,06 | 0,02 | **0,01** |
+| A lo largo de la herramienta | 0,28 | 0,33 | 0,37 | 0,17 | **0,05** |
+| Más alto o más bajo | 0,26 | 0,31 | 0,37 | 0,37 | **0,08** |
+
+- **De la época 6 a la 10 casi no cambió:** más épocas iguales no lo arreglan. Con 5 y 20 mm da lo mismo, y con la mesa baja o elevada también.
+- **La causa está en los datos:** el experto nunca se sale del camino, así que ninguna demostración muestra cómo volver. Es la debilidad conocida de aprender solo de demostraciones perfectas.
+
+## Remedio: la misma demostración, empezando corrida (`--recovery_p`)
+
+Con el mismo dataset, sin grabar nada (`visuomotor_core/geometry/view_shift.py`, `tests/test_recovery.py`):
+
+- En la mitad de las muestras de antes de cerrar, el brazo empieza corrido: hasta 15 mm a los lados, 10 a 15 en altura y 8 grados de giro junto a la herramienta; algo más lejos de ella.
+- La imagen es la que vería la cámara desde ahí; la garra, que viaja con ella, no se mueve. Los puntos de la ayuda 3D se mueven igual.
+- La respuesta correcta es volver al camino sin tirones, a 6 cm/s, y **cerrar recién cuando haya vuelto y esté quieto**.
+- En parte de las demás muestras, la imagen se mueve y se devuelve: así las marcas de haberla movido no delatan que hay algo que corregir.
+- Es la idea de SPARTN (CVPR 2023) para cámaras en la muñeca, con la profundidad en vez de un NeRF. Sigue siendo de extremo a extremo: en el robot no se agrega nada.
+
+`train_sim_v1_T7_selector_vision_recovery` parte de los pesos de la época 12 de la primera corrida, que queda en pausa y completa como base de comparación.
