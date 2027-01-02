@@ -1,0 +1,12 @@
+clean depth (100 demonstrations with the five tools)
+   fruit_picker    of its points, found: median  99.8 %, worst  99.6 % | points of another tool by mistake: median  0.0 %, worst   0.0 % | right (finds >90 %, mixes <5 %): 20 of 20
+   fruit_shears    of its points, found: median  96.8 %, worst  90.1 % | points of another tool by mistake: median  0.0 %, worst  12.6 % | right (finds >90 %, mixes <5 %): 19 of 20
+   pruning_shears  of its points, found: median  98.6 %, worst  97.3 % | points of another tool by mistake: median  0.0 %, worst   5.5 % | right (finds >90 %, mixes <5 %): 19 of 20
+   sickle          of its points, found: median  98.2 %, worst  77.1 % | points of another tool by mistake: median  0.0 %, worst   0.0 % | right (finds >90 %, mixes <5 %): 18 of 20
+   sprayer         of its points, found: median  99.5 %, worst  99.0 % | points of another tool by mistake: median  0.0 %, worst   0.0 % | right (finds >90 %, mixes <5 %): 20 of 20
+with the noise and the holes of the real camera (100 demonstrations with the five tools)
+   fruit_picker    of its points, found: median  99.9 %, worst  99.6 % | points of another tool by mistake: median  0.0 %, worst   0.0 % | right (finds >90 %, mixes <5 %): 20 of 20
+   fruit_shears    of its points, found: median  96.7 %, worst  89.7 % | points of another tool by mistake: median  0.0 %, worst  12.1 % | right (finds >90 %, mixes <5 %): 18 of 20
+   pruning_shears  of its points, found: median  98.6 %, worst  97.4 % | points of another tool by mistake: median  0.0 %, worst   6.9 % | right (finds >90 %, mixes <5 %): 19 of 20
+   sickle          of its points, found: median  98.1 %, worst  76.3 % | points of another tool by mistake: median  0.0 %, worst   0.0 % | right (finds >90 %, mixes <5 %): 18 of 20
+   sprayer         of its points, found: median  99.5 %, worst  99.0 % | points of another tool by mistake: median  0.0 %, worst   0.0 % | right (finds >90 %, mixes <5 %): 20 of 20

@@ -147,7 +147,7 @@ Idea del usuario: un modelo entrenado solo con datos reales, en el mundo actual 
 - **La cinemática que evita choques, con un modelo de verdad:** nada en 23 de 28; en las cuatro junto a la base el giro de la muñeca queda en su tope (94°) y llega igual.
 - Cómo correrlo: `try_real_model.sh` y, por la cadena de ROS, `DECEMBER=1 ros_policy_trials.sh`. La cámara de diciembre tiene el sensor RGB 31 mm a un costado (`december_wrist.py`).
 
-## 5c. Un modelo con selector: lo que se sabe antes de implementarlo (2027-01-01)
+## 5c. Un modelo con selector (implementado el 2027-01-02: `train.py --selector vision|actions`; registro: `experiments/celda_xarm5/2027-01-02_training/`)
 
 **Opciones.** B: el selector entra solo en la red de acciones. D: además, dentro de la visión, con FiLM en los 8 bloques de la ResNet-18. Con la parte de la visión apagada, D es exactamente B: un desarrollo, dos
 modelos y la comparación del artículo.
@@ -158,7 +158,8 @@ modelos y la comparación del artículo.
 - **El problema que ataca, medido:** 8 de los 32 puntos del T7 siguen a la tijera y, con dos tijeras (12 imágenes reales unidas), quedan a medio camino (mediana 0,41 a 0,63). Aun así, en los 4 ensayos reales con dos tijeras
   llegó a una, dos veces a cada una: lo que falta es poder elegir.
 - **Límite:** FiLM elige por aspecto, no por lugar. No distingue dos iguales, y el par difícil serán las dos tijeras (en el robot real la política se guio mucho por el color naranja rojizo).
-- **La ayuda 3D del T7 (5a)** reconstruye toda la escena: con D tendría que reconstruir solo la pedida. Los datos lo permiten: cada episodio lleva dónde está cada herramienta.
+- **La ayuda 3D del T7 (5a)** reconstruía toda la escena: desde el 2027-01-02 reconstruye solo la pedida (`build_geometry_targets.py --tool-places`, con los lugares que da el simulador). **En demostraciones reales** la posición la da
+  la garra al terminar: separa bien 95 de 100 con el ruido y los huecos de la cámara real, sin ningún modelo (`experiments/celda_xarm5/2027-01-02_tool_from_the_gripper/`). Falta integrarlo y probarlo con grabaciones reales.
 - **Selector vacío:** dejarlo en cero en ~10 % de los ejemplos, para que también funcione sin pedir ninguna (BESO, RSS 2023, lo hace con la meta).
 - **Literatura (versiones publicadas; los números, leídos en las copias abiertas, hay que cotejarlos):** a favor, DeL-TaCo (ICLR 2023), con ResNet-18 y spatial softmax y tres objetos en la mesa: 22,4 % con FiLM contra 7,9 % uniendo la
   tarea después de la visión; BC-Z (CoRL 2021), 100 tareas en una ResNet-18 con FiLM. En contra, BAKU (NeurIPS 2024): 0,90 contra 0,87 en LIBERO-90 y 0,79 contra 0,79 en Meta-World. Sobre la capacidad: BAKU con 10 M de
