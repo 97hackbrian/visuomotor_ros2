@@ -499,7 +499,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
     - *Tarea (usuario):* aproximarse y cerrar la garra en el punto de sujeción de la herramienta; **no se levanta**. Herramientas: `pruning_shears` (roja),
       `fruit_shears` (naranja), `fruit_picker`, `sprayer` y `sickle`; sus escaneos siguen en `datasets/scans/{tijera_poda,tijera_fruta,recolector,rociador,hoz}`. El usuario marca los puntos y las reglas de agarre (conocimiento 27 §1): avisarle antes de cambiar uno.
     - **Los cinco catálogos están grabados** (2000, autorizadas por el usuario, 2027-01-01) y son crudos: no se tocan (`datasets/raw_sim/`). Dataset: `demonstrations_sim_v1_xarm5_2027-01-01.zarr`, congelado en la PC de escritorio,
-      con `…_val_episodes.json`. *Entrenar, todavía no,* ni grabar otra cosa: hasta que el usuario lo diga. Skill: `.agents/skills/sim-demo-recording/SKILL.md`.
+      con `…_val_episodes.json`. **Entrenar, autorizado el 2027-01-02, solo en la PC de escritorio** (`train_sim_v1_T7_selector_vision`). Grabar otra cosa, no: hasta que lo diga. Skill: `.agents/skills/sim-demo-recording/SKILL.md`.
     - *Arquitectura:* la caja de control virtual va dentro del USD y habla el protocolo de UFACTORY; el driver y el puente reales se conectan con `robot_ip:=127.0.0.5`. El grabador y el
       evaluador usan las mismas funciones sin ROS. El mundo vive en `isaac_worlds/` (fuera de git; viaja con `pack_cell.sh`).
     - *Reglas:*
@@ -532,7 +532,7 @@ El nodo de inferencia implementa dos capas independientes de detención:
       17. **Dónde puede aparecer cada herramienta está escrito** (usuario, 2027-01-01): README de la celda, «Dónde puede aparecer cada herramienta». La que se pide, solo donde el brazo llega y nunca con las hojas hacia el robot; el
          rociador, de pie y de frente, ni volteado ni lejos. Las que acompañan, en cualquier parte. Las mismas reglas valen al ponerlas a mano en el robot real. Si cambia una regla, cambiarla en los dos lados.
       18. **Un solo modelo con selector** (usuario, 2027-01-01): cinco números en su propia entrada (`observation.*`), nunca en el estado de 8 D. Primero en la visión y en las acciones, con un interruptor para dejarlo
-         solo en las acciones. Sin implementar: conocimiento 27, §5c.
+         solo en las acciones. Implementado el 2027-01-02 (`train.py --selector vision|actions`, clave `observation.selector`): conocimiento 27, §5c.
       19. **Las dos evaluaciones del artículo** (usuario, 2027-01-01): las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas, por pares.
     - *Documentos:* `tools/sim/celda_xarm5/README.md` (uso), `docs/plans/plan_restante_celda_5_herramientas.md` (lo que falta) y
       `docs/plans/plan_evaluacion_simulada_5_herramientas.md`.

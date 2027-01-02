@@ -1,7 +1,6 @@
 # Estado vivo del proyecto (leer justo después de AGENTS.md)
 
-> **Última actualización:** 2027-01-01, 21:45 (**las 2000 demostraciones grabadas y el dataset listo para entrenar en la PC de escritorio**; mundo `ba55d4d1`, plan `bc61f1cc`; entrenar todavía no; nada de pruebas en el robot real; opción B
-> de DPPO en pausa).
+> **Última actualización:** 2027-01-02, 01:50 (**entrenando en la PC de escritorio el primer modelo de las cinco herramientas, con selector**; mundo `ba55d4d1`, plan `bc61f1cc`; nada de pruebas en el robot real; opción B de DPPO en pausa).
 >
 > **Para qué sirve:** retomar el trabajo sin depender de la memoria del agente. En Claude Code, un hook `SessionStart` lo vuelve a cargar (`.claude/settings.json`).
 > **Qué no es:** no reemplaza las reglas (`AGENTS.md`) ni el detalle (`.agents/knowledge/`, `context.md`).
@@ -17,13 +16,15 @@
     los retardos, solo en la última evaluación antes del robot (plan restante, C2).
   - **LAS 2000 DEMOSTRACIONES ESTÁN GRABADAS Y EL DATASET, LISTO PARA ENTRENAR** (2027-01-01; grabar lo autorizó el usuario, entrenar no): 400 por herramienta, todas al primer intento, 0 con fallas.
     - **Dataset:** `datasets/demonstrations_sim_v1_xarm5_2027-01-01.zarr` (97 GB, congelado), **en la PC de escritorio**, con `…_val_episodes.json` (198; se entrena con `--val_episodes_file`, nunca con `--val_ratio`).
-    - **Crudos (no se tocan ni se borran):** `datasets/raw_sim/catalogs_v1_<herramienta>/`. 0 a 287, en la portátil; 288 a 399, en la PC de escritorio, viajando a la portátil (`tmux share`, a `raw_sim/from_desktop/`).
+    - **Crudos (no se tocan ni se borran):** las 2000, completas, en la portátil: `datasets/raw_sim/catalogs_v1_<herramienta>/` (102 GB).
     - Registro y comprobaciones: `experiments/celda_xarm5/2027-01-01_catalogs/README.md`. Otra tanda: skill `sim-demo-recording`.
-    - **Sigue:** escribir el selector en la red (D, con interruptor para B; conocimiento 27, §5c) y entrenar, cuando el usuario lo diga.
+  - **ENTRENANDO en la PC de escritorio desde el 2027-01-02** (usuario: entrenar solo ahí, supervisar e iterar sin pedir permiso hasta tener el modelo funcional): `train_sim_v1_T7_selector_vision`, el T7 más el selector en la visión y
+    en las acciones (`--selector vision`) y las formas 3D solo de la herramienta pedida. Vigilante: `tools/train_watchdog.sh`. Registro: `experiments/celda_xarm5/2027-01-02_training/README.md`. **No hacer `git pull` allá mientras entrena.**
+  - **Después de probarlo, y cuando el usuario lo diga:** imágenes en gris, `docs/plans/plan_grayscale_augmentation.md` (escrito, sin ejecutar).
   - **Los catálogos (usuario, 2027-01-01).** Cinco, uno por herramienta, de 400 (2000 en total), con los mismos porcentajes exactos (`demo_recipe.yaml`): mitad como su mesa real, limpia, y mitad al aire libre;
     en el 35 % de cada mitad, las cinco en la mesa y el robot va a la del catálogo. Esas son 350 escenas grabadas dos veces, para las dos herramientas al alcance: solo cambia cuál se pide. El plan, fijo para los dos equipos:
     `experiments/celda_xarm5/catalogs_v1/plan.json`. Cuántas de cada cosa: `demo_recipe.py --per-tool 400`. Dónde puede aparecer cada herramienta: README de la celda. Ensayos: `experiments/celda_xarm5/2027-01-01_catalogs/`. PDF con imágenes: `misc/demonstration_catalogs_v1/` (privado).
-  - **Un solo modelo con selector (usuario, 2027-01-01), sin implementar:** cinco números en su propia entrada, primero dentro de la visión y en las acciones, con un interruptor para dejarlo solo en las acciones. Conocimiento 27, §5c.
+  - **Un solo modelo con selector (usuario, 2027-01-01), implementado el 2027-01-02:** cinco números en su propia entrada (`observation.selector`); `--selector vision` (D) o `actions` (B). Conocimiento 27, §5c.
   - **Las dos evaluaciones del artículo (usuario):** las cinco en la mesa, y que vaya a la indicada; y solo la indicada. Las mismas 200 escenas: `experiments/celda_xarm5/evaluation_v11/` (`_b`, reservada para la época elegida).
   - **Nombres en inglés** en todo lo nuevo (usuario, 2026-12-31): `pruning_shears`, `fruit_shears`, `fruit_picker`, `sprayer`, `sickle`; escenas `real_table` (mitad, fiel a las fotos) y `outdoor`.
   - **Las 5 herramientas: LISTAS** (escaneadas el 2026-12-30; rehechas pieza por pieza el 2026-12-31: `experiments/escaneo_3d/2026-12-31_parts_and_materials/`). Modelos en `datasets/scans/`:
@@ -33,7 +34,7 @@
     empieza abierta del todo y termina cerrada. **El brazo llega, se queda quieto y recién entonces cierra.** Que la herramienta ruede un poco al cerrar está bien. La hoz y las tijeras, por sus dos caras.
   - **Meta (usuario, 2026-12-30): un paper de revista.** Diffusion Policy con 5 herramientas, en simulación y en el robot real. Experto elegido: el campo
     autónomo (`experts.py`); PID frente a campo, solo con pocos datos y como aporte secundario (`docs/research/controladores_expertos.md`).
-  - **Entrenar, todavía NO autorizado.** Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
+  - Lo que falta y qué hace cada equipo: `docs/plans/plan_restante_celda_5_herramientas.md`.
   - **El brazo contra sí mismo (usuario, 2027-01-01): 15 mm como mínimo** entre eslabones, acople, cámara y garra. Lo cumple la cinemática inversa (`visuomotor_bringup/self_collision.py`), la misma en el experto y en los dos
     puentes; la caja de control recibe un rango por articulación al armar. El acople no se rehace; con otro, `build_collision_model.sh`. Guía: `tools/xarm5/collision/README.md`. **Falta en el robot:** `self_collision_benchmark.py` en la
     Jetson, copiar el `.npz` y ver que la caja se detiene sola. HOME2, prohibida con la muñeca nueva.
@@ -54,9 +55,8 @@
   `/mnt/datadrive/hackbrian/isaac_assets/husky_standalone_5` (montaje ro, `ISAAC_HUSKY_DIR`). RTF por instancia sin política ~0,26 con N = 2–3; N = 3 usa 14,9 GB.
   Se reinició solo el 2026-12-17 bajo carga. Topes a mano (`tools/sim/host_power_caps.sh`; se pierden al reiniciar): P-cores 4,5 GHz, RAPL 125/180 W, GPU 350 W.
   **Perfil de energía `power-saver`, deliberado** (inestabilidad; no cambiarlo): la celda corre a RTF 0,46–0,57 (1,3 en la portátil). Puerto 502 en rootless: `/etc/sysctl.d/99-puerto-502.conf`.
-  Git por `git bundle` + croc. Libres el 2027-01-01: 1,4 TB NVMe en `/mnt/datadrive`, 62 GB de RAM (en la portátil, 179 GB de disco).
-- **Familia T (offline, cerrada el 2026-12-14):** T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30, T7 e30 (la mejor en
-  la ruta de la Jetson: fallas 8/7/9 de 48). `experiments/replay_v8v9fd_T*/README.md`; carpetas en `/mnt/wdc/backup_bc/train_dec_v1/`.
+  Git por GitHub o `git bundle` + croc. Libres: 1,2 TB NVMe en `/mnt/datadrive`, 62 GB de RAM (en la portátil, 77 GB de disco).
+- **Familia T (offline, cerrada el 2026-12-14):** T1 e35, T3 e35, T4 e40, T5 e40, T6 e40, T2 e30, T7 e30 (la mejor en la ruta de la Jetson: fallas 8/7/9 de 48). `experiments/replay_v8v9fd_T*/README.md`; carpetas en `/mnt/wdc/backup_bc/train_dec_v1/`.
 - **El escritorio i9-13900K es inestable** (16 de 21 replays en paralelo murieron con SIGSEGV/SIGILL): un trabajo a la vez, 1 hilo de BLAS y `taskset -c 16-31` hasta revisar el CPU.
 - **Jetson y robot:** apagados desde el 2026-12-07 (código `951c115`, brazo fuera de HOME3). Archivo al WD del 2026-12-06: `experiments/dataset_archive/2026-12-06/README.md` (`v7_done_fixed`, solo en `respaldo/`).
 
@@ -89,7 +89,7 @@
 
 ## 4. Pendientes, en orden
 
-- **Celda simulada:** el selector en la red (conocimiento 27, §5c) y entrenar, cuando el usuario lo diga. Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
+- **Celda simulada:** terminar el entrenamiento, elegir la época y evaluarla en la celda (`evaluation_v11`). Antes del robot real: plan §5 y llevar el puente nuevo a la Jetson.
 - **Ciencia de Datos: ENTREGADO** (conocimiento 26, `experiments/rl_sim_v2/`). Del mundo anterior, sin urgencia: `timeStamp` de `/isaac/joint_states` en `lite6.usda` y `grasped` en su origen.
 0. **Evaluación formal en el robot de los 9 modelos: listo en el PC; falta encender la Jetson (J0).** Plan
    pre-registrado `docs/plans/plan_evaluacion_robot_real.md` (§12: olas W1 T7, T1, T3, T4 → W2 T2, T6, T5 → W3 e125,

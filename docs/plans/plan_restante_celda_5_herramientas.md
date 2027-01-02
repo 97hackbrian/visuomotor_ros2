@@ -64,6 +64,11 @@ A 0,10 m/s y 0,67 rad/s como máximo (usuario; `experiments/celda_xarm5/2027-01-
 Con la copia congelada y `--val_episodes_file …_val_episodes.json`: nunca `--val_ratio`, que repartiría entre los dos lados las dos grabaciones de una misma escena.
 Un entrenamiento a la vez y con el CPU limitado (equipo inestable). La época se elige con el evaluador de A2, no con la pérdida.
 
+**En marcha desde el 2027-01-02** (usuario: «empieza a entrenar con el dataset que ya se tiene»; solo en la PC de escritorio): `train_sim_v1_T7_selector_vision`, el T7 con el selector en la visión y en las acciones. Las formas 3D son
+solo de la herramienta pedida (`tool_places.sh` y `build_geometry_targets.py --tool-places`). Registro: `experiments/celda_xarm5/2027-01-02_training/README.md`.
+
+**Después de probarlo, y cuando el usuario lo diga:** un porcentaje de imágenes en gris, `docs/plans/plan_grayscale_augmentation.md`.
+
 ## C2. La última evaluación, antes del robot real (usuario, 2027-01-01)
 
 Las demostraciones y la comparación entre modelos van sin retardos. Con el modelo ya elegido, y antes de llevarlo al brazo, se le ponen los de la Jetson:
