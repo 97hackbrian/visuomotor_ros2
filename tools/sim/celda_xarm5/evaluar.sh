@@ -4,6 +4,7 @@
 #   tools/sim/celda_xarm5/evaluar.sh experto  experiments/.../posiciones.json <nombre>                       # «política perfecta»: ~100 %
 #   tools/sim/celda_xarm5/evaluar.sh quieta   experiments/.../posiciones.json <nombre>                       # no se mueve: 0 %
 #   tools/sim/celda_xarm5/evaluar.sh modelo   experiments/.../posiciones.json <nombre> <checkpoint>          # una política entrenada
+# A model with a tool selector is asked for the tool of each trial. SELECTOR=empty asks for nothing; SELECTOR=sickle, always for that one.
 # Opciones extra (al final): las de evaluar_politica.py, p. ej. --solo 0:20. Resultados en experiments/celda_xarm5/evaluaciones/<nombre>/.
 # Si se corta, el mismo comando sigue donde quedó. INSTANCIAS=2 reparte los intentos entre dos simuladores (portátil: 2 como mucho; escritorio: 3). No arranca si hay
 # una celda, un grabador u otra evaluación abiertos.
@@ -52,7 +53,7 @@ trap 'stop_server; cp -r "$OUT/." "$DST/" 2>/dev/null || true' EXIT
 case "$MODE" in
   experto) run_all --politica experto "$@" ;;
   quieta|modelo)
-    if [ "$MODE" = quieta ]; then SARGS="--quieta"; else SARGS="--checkpoint ${1:?checkpoint}"; shift; fi
+    if [ "$MODE" = quieta ]; then SARGS="--quieta"; else SARGS="--checkpoint ${1:?checkpoint} --selector ${SELECTOR:-asked}"; shift; fi
     SERVER=1
     for k in $(seq 0 $((N - 1))); do
       p=$((PORT + k))

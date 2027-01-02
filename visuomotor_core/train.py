@@ -419,7 +419,7 @@ def main(
                  "done_acc", "done_precision", "done_recall", "done_f1",
                  "hold_fde_mm", "cv_ade_mm", "cv_ade_exec_mm", "cv_fde_mm"]
     if selector_tools:                                        # does it go to the tool it is asked for? (evaluation.evaluate_choice)
-        eval_keys += ["choice_own", "choice_other", "choice_empty", "choice_windows"]
+        eval_keys += ["choice_own", "choice_other", "choice_empty", "choice_change", "choice_windows"]
     rows_step = rows_epoch = rows_eval = None
     if resume:
         rows_step = [[r["step"], r["epoch"], r["loss"], r["loss_ema"], f"{r['lr']:.6e}", r["vram_peak_mb"],
@@ -473,9 +473,10 @@ def main(
                          f"| FDE {m['fde_mm']:.1f} | rot {m['rot_deg']:.2f}° | hold-baseline {m['hold_ade_mm']:.1f}/{m['hold_ade_exec_mm']:.1f} mm "
                          f"| vel.-cte ADE/exec/FDE {m['cv_ade_mm']:.1f}/{m['cv_ade_exec_mm']:.1f}/{m['cv_fde_mm']:.1f} mm "
                          f"| progreso {m['progress_ratio']:.2f} | done F1 {m['done_f1']:.3f}"
-                         + (f" | goes to the tool asked for: {100 * m['choice_own']:.0f} %, to the other one when that is asked for: "
-                            f"{100 * m['choice_other']:.0f} % ({m['choice_windows']} windows); with nothing asked for, "
-                            f"{100 * m['choice_empty']:.0f} %" if "choice_own" in m else ""))
+                         + (f" | from rest, goes to the tool asked for: {100 * m['choice_own']:.0f} %, and to the other one if that is "
+                            f"asked for: {100 * m['choice_other']:.0f} % ({m['choice_windows']} windows; nothing asked for: "
+                            f"{100 * m['choice_empty']:.0f} %); turns on the way: {100 * m['choice_change']:.0f} %"
+                            if "choice_own" in m else ""))
             eval_csv_file.flush()
             try:
                 plot_eval_curves(output_directory, eval_history, steps_per_epoch, dataset_name, dpi=train_plot_dpi)

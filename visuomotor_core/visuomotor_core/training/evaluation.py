@@ -164,32 +164,38 @@ def shared_scenes(root, episodes: Sequence[str]) -> list:
 
 
 @torch.no_grad()
-def evaluate_choice(policy, dataset, device: torch.device, every: int = 6, until: float = 0.45, batch_size: int = 128,
-                    seed: int = 0) -> Dict[str, float]:
+def evaluate_choice(policy, dataset, device: torch.device, every: int = 5, still: float = 0.01, until: float = 0.45,
+                    batch_size: int = 128, seed: int = 0) -> Dict[str, float]:
     """Does the policy go to the tool it is asked for? On the scenes of ``dataset`` recorded for two tools, A and B.
 
-    The same images, from the start of the demonstration that goes to A until the arm has done ``until`` of its way, are given to the
-    policy three times: asking for A, asking for B and asking for nothing. Each time it is seen towards which of the two places where
-    the flange ended (that of A or that of B) the predicted movement points most.
-    ``choice_own``: share that goes to A when A is asked for. ``choice_other``: share that goes to B when B is asked for, with the same
-    images: the real test of obeying, because the demonstration never went there. ``choice_empty``: share that goes to A with nothing
-    asked for; about a half, if the selector is what decides. ``dataset`` must give ABSOLUTE actions and the selector, without augmentation.
+    The images of the demonstration that goes to A are given to the policy asking for A, for B and for nothing, and it is seen towards
+    which of the two places where the flange ended (that of A or that of B) the predicted movement points most. Two moments, apart:
+
+    * with the arm still at the start (less than ``still`` of its way done), which is where the decision is taken: ``choice_own`` is the
+      share that goes to A when A is asked for, ``choice_other`` the share that goes to B when B is asked for, with the same images, and
+      ``choice_empty`` the share that goes to A with nothing asked for (about a half, if the selector is what decides);
+    * already on the way to A (until ``until`` of it): ``choice_change`` is the share that turns towards B when B is asked for. No
+      demonstration does that. The movement of the arm gives the destination away, and a network that only copies it would not turn:
+      here it is seen how much the selector weighs against that.
+
+    ``dataset`` must give ABSOLUTE actions and the selector, without augmentation.
     """
     tools = list(policy.config.selector_tools)
     pairs = shared_scenes(dataset.root, [n for n, _ in dataset.episodes]) if tools else []
     if not pairs:
         return {}
     index = {f: i for i, f in enumerate(dataset.frames)}
-    jobs = []                                                     # (sample, tool of the twin, place of A, place of B)
+    jobs = []                                                     # (sample, tool of the twin, place of A, place of B, is the arm still?)
     for a, b in [p for pair in pairs for p in (pair, pair[::-1])]:
         xyz, end_b = dataset.low_dim[a][0][:, :3], dataset.low_dim[b][0][-1, :3]
         gone = np.linalg.norm(xyz - xyz[0], axis=1)
-        last = int(np.argmax(gone > until * gone[-1]))
+        gone = gone / max(gone[-1], 1e-9)
+        k0, k1, k2 = dataset.n_obs_steps - 1, int(np.argmax(gone > still)), int(np.argmax(gone > until))
         twin = tools.index(dataset.root[b].attrs["tool"])
-        jobs += [(index[a, k], twin, xyz[-1], end_b) for k in range(dataset.n_obs_steps - 1, max(last, dataset.n_obs_steps), every)]
+        jobs += [(index[a, k], twin, xyz[-1], end_b, k < k1) for k in [*range(k0, max(k1, k0 + 1), every), *range(max(k1 + 2, k0 + 1), k2, every)]]
     was_training = policy.training
     policy.eval()
-    hits = {"own": 0, "other": 0, "empty": 0}
+    hits = {"own": [], "other": [], "empty": [], "change": []}
     with torch.random.fork_rng(devices=[device] if device.type == "cuda" else []):
         for s0 in range(0, len(jobs), batch_size):
             part = jobs[s0:s0 + batch_size]
@@ -197,17 +203,22 @@ def evaluate_choice(policy, dataset, device: torch.device, every: int = 6, until
             obs = {k: torch.stack([it[k] for it in items]).to(device) for k in items[0] if k.startswith("observation.")}
             own = obs["observation.selector"]
             other = torch.nn.functional.one_hot(torch.tensor([j[1] for j in part]), len(tools)).to(own)
+            at_rest = np.array([j[4] for j in part])
             cur = obs["observation.state"][:, -1, :3].float()
             to_a, to_b = (torch.nn.functional.normalize(torch.tensor(np.stack([j[k] for j in part]), dtype=torch.float32,
                                                                      device=device) - cur, dim=-1) for k in (2, 3))
-            for name, sel in (("own", own), ("other", other), ("empty", torch.zeros_like(own))):
+
+            def goes_to_a(selector):
                 torch.manual_seed(seed + s0)
-                move = policy.predict_chunk({**obs, "observation.selector": sel}).float()[:, -1, :3] - cur
-                goes_to_a = (move * to_a).sum(-1) > (move * to_b).sum(-1)
-                hits[name] += int((~goes_to_a if name == "other" else goes_to_a).sum())
+                move = policy.predict_chunk({**obs, "observation.selector": selector}).float()[:, -1, :3] - cur
+                return ((move * to_a).sum(-1) > (move * to_b).sum(-1)).cpu().numpy()
+            a_own, b_other, a_empty = goes_to_a(own), ~goes_to_a(other), goes_to_a(torch.zeros_like(own))
+            for name, x in (("own", a_own[at_rest]), ("other", b_other[at_rest]), ("empty", a_empty[at_rest]), ("change", b_other[~at_rest])):
+                hits[name].append(x)
     if was_training:
         policy.train()
-    return {"choice_windows": len(jobs), **{f"choice_{k}": v / len(jobs) for k, v in hits.items()}}
+    hits = {k: np.concatenate(v) for k, v in hits.items()}
+    return {"choice_windows": len(hits["own"]), **{f"choice_{k}": float(v.mean()) if len(v) else float("nan") for k, v in hits.items()}}
 
 
 @torch.no_grad()
